@@ -19,6 +19,59 @@ class SimulatorTransport implements Transport {
 
   static const vin = 'VF1RFB00X56123456';
 
+  /// Moteur déjà chaud au démarrage du simulateur (captures, démonstrations).
+  static bool warmStart = false;
+
+  // Test batterie simulé : interrogations rapides de ATRV = démarrage.
+  DateTime? _lastRv;
+  int _rvFast = 0;
+  bool _engineRunning = false;
+
+  String _atrv() {
+    final now = DateTime.now();
+    final fast = _lastRv != null && now.difference(_lastRv!) < const Duration(milliseconds: 400);
+    _lastRv = now;
+    _rvFast = fast ? _rvFast + 1 : 0;
+    if (!_engineRunning) {
+      if (_rvFast < 8) return '12.6V';
+      if (_rvFast < 16) return '${(10.4 - (_rvFast % 3) * 0.2).toStringAsFixed(1)}V';
+      _engineRunning = true;
+    }
+    return '${(14.1 - (_rvFast % 2) * 0.1).toStringAsFixed(1)}V';
+  }
+
+  String _mode06(int mid) {
+    switch (mid) {
+      case 0x00:
+        return _canFrames([0x46, 0x00, 0x80, 0x00, 0x00, 0x01]); // MID 01 + suite
+      case 0x20:
+        return _canFrames([0x46, 0x20, 0x80, 0x00, 0x00, 0x01]); // MID 21
+      case 0x40:
+      case 0x60:
+      case 0x80:
+        return _canFrames([0x46, mid, 0x00, 0x00, 0x00, 0x01]);
+      case 0xA0:
+        return _canFrames([0x46, 0xA0, 0x70, 0x00, 0x00, 0x00]); // MID A2, A3, A4
+      case 0x01: // sonde amont : seuils et temps de bascule
+        return _canFrames([
+          0x46, 0x01, 0x01, 0x0B, 0x01, 0xC2, 0x00, 0x00, 0x02, 0x58,
+          0x01, 0x05, 0x10, 0x00, 0x5A, 0x00, 0x00, 0x00, 0x96,
+        ]);
+      case 0x21: // catalyseur : rapport sonde aval / amont, proche de la limite
+        return _canFrames([0x46, 0x21, 0x80, 0x20, 0x00, 0x9E, 0x00, 0x00, 0x00, 0xB3]);
+      case 0xA2: // ratés cylindre 1 : au-dessus de la limite
+        return _canFrames([
+          0x46, 0xA2, 0x0B, 0x24, 0x00, 0x30, 0x00, 0x00, 0x00, 0x20,
+          0xA2, 0x0C, 0x24, 0x00, 0x15, 0x00, 0x00, 0x00, 0x20,
+        ]);
+      case 0xA3:
+      case 0xA4:
+        return _canFrames([0x46, mid, 0x0B, 0x24, 0x00, 0x02, 0x00, 0x00, 0x00, 0x20]);
+      default:
+        return 'NO DATA';
+    }
+  }
+
   @override
   bool get isOpen => _open;
 
@@ -104,7 +157,7 @@ class SimulatorTransport implements Transport {
       cycle = 0.1;
     }
     final rpm = speed == 0 ? 800 + 30 * sin(t * 3) : 1300 + ((speed % 35) / 35) * 3000 * (0.4 + 0.6 * cycle);
-    final warm = min(1.0, t / 120);
+    final warm = warmStart ? 1.0 : min(1.0, t / 120);
     int b(double v) => v.round().clamp(0, 255);
     List<int> w(double v) {
       final x = v.round().clamp(0, 65535);
@@ -191,7 +244,7 @@ class SimulatorTransport implements Transport {
       case 'ATDPN':
         r = 'A6';
       case 'ATRV':
-        r = '12.6V';
+        r = _atrv();
       case '03':
         r = _dtcResponse(0x43, stored);
       case '07':
@@ -208,6 +261,8 @@ class SimulatorTransport implements Transport {
       default:
         if (c.startsWith('AT')) {
           r = 'OK';
+        } else if (c.startsWith('06') && c.length == 4) {
+          r = _mode06(int.parse(c.substring(2), radix: 16));
         } else if (c.startsWith('02') && c.length == 6) {
           r = _mode02(int.parse(c.substring(2, 4), radix: 16));
         } else if (c.startsWith('01') && c.length >= 4 && c.length.isEven) {

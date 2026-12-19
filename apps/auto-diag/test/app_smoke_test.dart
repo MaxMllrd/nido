@@ -53,6 +53,15 @@ void main() {
     await tester.tap(find.text('En direct'));
     await tester.pumpAndSettle();
     expect(find.text('Démarrer'), findsOneWidget);
+    await tester.tap(find.text('Bilan santé'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => state.sampleHealth(duration: const Duration(seconds: 2)));
+    await tester.runAsync(state.readMonitorTests);
+    await tester.pumpAndSettle();
+    expect(state.healthValues, isNotEmpty);
+    expect(state.monitorTests, isNotEmpty);
+    expect(find.textContaining('Valeurs comparées aux normales'), findsOneWidget);
+    expect(find.text('Test batterie et alternateur'), findsOneWidget);
     await tester.tap(find.text('Performances'));
     await tester.pumpAndSettle();
     expect(find.text('Lancer la mesure'), findsOneWidget);

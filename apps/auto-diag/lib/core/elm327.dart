@@ -1,3 +1,4 @@
+import 'mode06.dart';
 import 'obd_parser.dart';
 import 'pids.dart';
 import 'transport.dart';
@@ -228,6 +229,36 @@ class Elm327 {
   }
 
   /// Messages du calculateur moteur en priorité (7E8 / 10), sinon tous.
+  /// Autotests embarqués (service 06). Réservé au réseau CAN : renvoie une
+  /// liste vide sur les protocoles plus anciens.
+  Future<List<MonitorTest>> readMonitorTests() async {
+    if (family != ProtocolFamily.can11 && family != ProtocolFamily.can29) return [];
+    final bitmaps = <int, List<int>>{};
+    for (var base = 0x00; base <= 0xE0; base += 0x20) {
+      final hex = base.toRadixString(16).padLeft(2, '0').toUpperCase();
+      final msgs = await _request('06$hex');
+      if (msgs == null) break;
+      final m = _engineMessages(msgs).firstWhere((m) => m.length >= 6 && m[0] == 0x46 && m[1] == base, orElse: () => const []);
+      if (m.isEmpty) break;
+      bitmaps[base] = m.sublist(2, 6);
+      if (m[5] & 0x01 == 0) break;
+    }
+    final out = <MonitorTest>[];
+    for (final mid in decodeSupportedMids(bitmaps).toList()..sort()) {
+      final hex = mid.toRadixString(16).padLeft(2, '0').toUpperCase();
+      try {
+        final msgs = await _request('06$hex');
+        if (msgs == null) continue;
+        for (final m in _engineMessages(msgs)) {
+          out.addAll(parseMode06(m));
+        }
+      } on ObdException {
+        continue;
+      }
+    }
+    return out;
+  }
+
   List<List<int>> _engineMessages(EcuMessages msgs) {
     for (final k in ['7E8', '18DAF110', '10']) {
       if (msgs.containsKey(k)) return msgs[k]!;

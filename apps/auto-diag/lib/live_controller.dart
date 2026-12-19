@@ -152,14 +152,25 @@ class LiveController extends ChangeNotifier {
     sink.writeln('# $vehicleLabel');
     sink.writeln(['Temps (s)', for (final p in _csvColumns) '${pidById[p]!.label} (${pidById[p]!.unit})'].join(';'));
     _csv = sink;
+    _csvLines = 0;
     _csvStart = now;
     csvPath = file.path;
     notifyListeners();
   }
 
+  /// Sécurité : un enregistrement s'arrête seul après ce nombre de lignes
+  /// (plusieurs heures, une quinzaine de Mo au plus).
+  static const maxCsvLines = 200000;
+  int _csvLines = 0;
+
   void _writeCsv(DateTime now, Map<int, double> v) {
     final sink = _csv;
     if (sink == null) return;
+    if (++_csvLines > maxCsvLines) {
+      error = 'Enregistrement arrêté automatiquement : limite de $maxCsvLines lignes atteinte.';
+      stopRecording();
+      return;
+    }
     final t = now.difference(_csvStart!).inMilliseconds / 1000;
     String fmt(double x) => x.toStringAsFixed(3).replaceAll('.', ',');
     sink.writeln([fmt(t), for (final p in _csvColumns) v.containsKey(p) ? fmt(v[p]!) : ''].join(';'));

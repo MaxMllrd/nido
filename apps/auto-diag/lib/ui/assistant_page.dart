@@ -63,7 +63,7 @@ class _AssistantPageState extends State<AssistantPage> {
     }
   }
 
-  String _systemPrompt() {
+  String _systemPrompt(Map<int, double> live) {
     final v = s.garage.selected;
     return buildSystemPrompt(
       vehicle: v,
@@ -71,7 +71,9 @@ class _AssistantPageState extends State<AssistantPage> {
       tracks: v == null ? const [] : s.history.tracks.where((t) => t.vehicleKey == HistoryEntry.keyFor(v)).toList(),
       due: v == null ? const [] : computeDue(v, s.maintenance.planFor(v.id), s.maintenance.jobsFor(v.id)),
       jobs: v == null ? const [] : s.maintenance.jobsFor(v.id),
-      liveValues: s.live.values,
+      liveValues: live,
+      liveHistory: s.live.running ? s.live.history : s.healthHistory,
+      monitorTests: s.monitorTests,
     );
   }
 
@@ -93,8 +95,10 @@ class _AssistantPageState extends State<AssistantPage> {
     try {
       // Les infos du véhicule sont recalculées à chaque question : changer
       // de véhicule dans la barre du haut est pris en compte tout de suite.
+      // Valeurs du moment, lues juste avant d'envoyer la question.
+      final live = await s.snapshotForAi();
       final messages = [
-        ChatMessage('system', _systemPrompt()),
+        ChatMessage('system', _systemPrompt(live)),
         ...s.chat.where((m) => m != answer),
       ];
       await for (final chunk in s.ai.client().chat(s.ai.model, messages)) {
@@ -241,7 +245,10 @@ class _AssistantPageState extends State<AssistantPage> {
         Text('Dernière lecture : ${s.scan!.dtcs.isEmpty ? 'aucun code' : s.scan!.dtcs.map((d) => d.code).join(', ')}'),
       ],
       const SizedBox(height: 8),
-      Text('+ l\'historique des codes, l\'entretien à prévoir, les interventions faites et les valeurs en direct.',
+      Text(
+          s.conn == ConnState.connected
+              ? '+ les valeurs du moteur, lues à chaque question et comparées aux normales, les autotests, l\'historique des codes et l\'entretien.'
+              : '+ l\'historique des codes et l\'entretien. Connecte-toi pour qu\'il lise aussi les valeurs du moteur en direct.',
           style: theme.textTheme.bodySmall),
       const Divider(height: 32),
       OutlinedButton.icon(

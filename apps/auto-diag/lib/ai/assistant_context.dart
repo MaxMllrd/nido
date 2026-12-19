@@ -1,5 +1,7 @@
 import '../core/elm327.dart';
+import '../core/mode06.dart';
 import '../core/pids.dart';
+import '../data/health.dart';
 import '../data/dtc_database.dart';
 import '../data/history.dart';
 import '../data/maintenance.dart';
@@ -15,6 +17,8 @@ String buildSystemPrompt({
   List<DueItem> due = const [],
   List<Job> jobs = const [],
   Map<int, double> liveValues = const {},
+  Map<int, List<double>> liveHistory = const {},
+  List<MonitorTest> monitorTests = const [],
 }) {
   final db = DtcDatabase.instance;
   final b = StringBuffer()
@@ -80,11 +84,30 @@ String buildSystemPrompt({
   }
   if (liveValues.isNotEmpty) {
     b.writeln();
-    b.writeln('VALEURS EN DIRECT (dernière mesure)');
+    b.writeln('VALEURS EN DIRECT (mesurées au moment de la question)');
     b.writeln(liveValues.entries
         .where((e) => pidById[e.key] != null)
         .map((e) => '${pidById[e.key]!.label} ${pidById[e.key]!.format(e.value)}')
         .join(', '));
+    if (vehicle != null) {
+      final checks = evaluateLive(liveValues, vehicle, history: liveHistory);
+      if (checks.isNotEmpty) {
+        b.writeln();
+        b.writeln('COMPARAISON AUX VALEURS NORMALES (repères généraux)');
+        b.writeln(healthSummaryText(checks));
+      }
+    }
+    b.writeln('Quand la question porte sur un symptôme (broute, fume, consomme, manque de puissance…), '
+        'appuie-toi sur ces valeurs : cite celles qui sont anormales ou normales et ce qu\'elles indiquent. '
+        'Si une mesure moteur chaud ou en roulant serait plus parlante, dis-le.');
+  }
+  if (monitorTests.isNotEmpty) {
+    b.writeln();
+    b.writeln('AUTOTESTS EMBARQUÉS (service 06)');
+    for (final t in monitorTests) {
+      b.writeln('- ${t.monitorName}, ${t.testName} : ${t.fmt(t.value)} (limites ${t.fmt(t.min)} à ${t.fmt(t.max)}) '
+          '${!t.passed ? 'HORS LIMITE' : t.margin < 15 ? 'proche de la limite' : 'correct'}');
+    }
   }
   return b.toString();
 }

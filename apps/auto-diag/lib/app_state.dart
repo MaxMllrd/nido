@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/pricing.dart';
+import 'data/autotest_store.dart';
+import 'core/mode06.dart';
 
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
@@ -70,6 +72,21 @@ class AppState extends ChangeNotifier {
   final HistoryStore history = HistoryStore();
 
   ScanResult? scan;
+
+  /// Autotests embarqués (service 06) et leur historique limité.
+  final AutotestStore autotests = AutotestStore();
+  List<MonitorTest> monitorTests = [];
+  DateTime? monitorTestsAt;
+
+  /// Dernier bilan santé : valeurs et petites séries (pour les sondes lambda).
+  Map<int, double> healthValues = {};
+  Map<int, List<double>> healthHistory = {};
+  DateTime? healthAt;
+
+  static const healthPids = [
+    0x0C, 0x0D, 0x05, 0x04, 0x06, 0x07, 0x08, 0x09, 0x10, 0x0B,
+    0x0F, 0x46, 0x14, 0x15, 0x42, 0x5C, 0x23, 0x2F, 0x1F,
+  ];
   bool busy = false;
   DateTime? lastScan;
 
@@ -83,6 +100,7 @@ class AppState extends ChangeNotifier {
     await garage.load();
     ai = await AiSettings.load();
     await maintenance.load();
+    await autotests.load();
     await live.loadPrefs();
     await history.load();
     refreshPorts();
@@ -210,6 +228,79 @@ class AppState extends ChangeNotifier {
     elm = null;
     conn = ConnState.disconnected;
     notifyListeners();
+  }
+
+  /// Mesure les valeurs du bilan santé pendant [duration].
+  Future<void> sampleHealth({Duration duration = const Duration(seconds: 12)}) async {
+    final e = elm;
+    if (e == null) return;
+    await live.stop();
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final pids = live.supported.isEmpty ? healthPids : healthPids.where(live.supported.contains).toList();
+      final values = <int, double>{};
+      final hist = <int, List<double>>{};
+      final end = DateTime.now().add(duration);
+      while (DateTime.now().isBefore(end)) {
+        final v = await e.readPids(pids);
+        values.addAll(v);
+        v.forEach((k, x) => hist.putIfAbsent(k, () => []).add(x));
+        healthValues = Map.of(values);
+        healthHistory = hist;
+        healthAt = DateTime.now();
+        notifyListeners();
+      }
+    } catch (err) {
+      error = 'Bilan interrompu : $err';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Valeurs du moment pour l'assistant IA : le direct s'il tourne, sinon une
+  /// lecture rapide des valeurs utiles.
+  Future<Map<int, double>> snapshotForAi() async {
+    if (live.running && live.values.isNotEmpty) return Map.of(live.values);
+    final e = elm;
+    if (e == null || conn != ConnState.connected || busy) return healthValues;
+    try {
+      final pids = live.supported.isEmpty ? healthPids : healthPids.where(live.supported.contains).toList();
+      final v = await e.readPids(pids);
+      healthValues = {...healthValues, ...v};
+      healthAt = DateTime.now();
+      return v;
+    } catch (_) {
+      return healthValues;
+    }
+  }
+
+  /// Lit les autotests embarqués et les ajoute à l'historique.
+  Future<void> readMonitorTests() async {
+    final e = elm;
+    if (e == null) return;
+    await live.stop();
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      monitorTests = await e.readMonitorTests();
+      monitorTestsAt = DateTime.now();
+      if (monitorTests.isEmpty) {
+        error = e.family == ProtocolFamily.legacy
+            ? 'Autotests non disponibles : ce véhicule n\'utilise pas le réseau CAN.'
+            : 'Le véhicule n\'a renvoyé aucun autotest.';
+      } else {
+        await autotests.add(HistoryEntry.keyFor(vehicle), monitorTests);
+      }
+    } catch (err) {
+      error = 'Autotests : $err';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
   }
 
   Future<void> readCodes() async {

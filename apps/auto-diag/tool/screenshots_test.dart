@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:auto_diag/ai/providers.dart';
 import 'package:auto_diag/app_state.dart';
 import 'package:auto_diag/core/cable_type.dart';
+import 'package:auto_diag/core/simulator_transport.dart';
 import 'package:auto_diag/data/maintenance.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/main.dart';
@@ -30,6 +31,7 @@ void main() {
       await _font('MaterialIcons', ['$fonts/MaterialIcons-Regular.otf']);
       await _font('monospace', ['/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf']);
     });
+    SimulatorTransport.warmStart = true;
     SharedPreferences.setMockInitialValues({'mailTo': 'max@exemple.fr'});
     AppStorage.override = await tester.runAsync(() => Directory.systemTemp.createTemp('autodiag_shots'));
     tester.view.physicalSize = const Size(3200, 2000);
@@ -95,6 +97,25 @@ void main() {
       await s.live.stop();
     });
     await shot('3_en_direct');
+
+    // Bilan santé : mesures, autotests (deux relevés pour l'évolution) et test batterie
+    await tab('Bilan santé');
+    await tester.runAsync(() async {
+      await s.readMonitorTests();
+      s.autotests.sessionsFor('x');
+      await s.sampleHealth(duration: const Duration(seconds: 4));
+    });
+    await tester.pumpAndSettle();
+    for (final step in ['Mesurer au repos', 'Je démarre maintenant', 'Mesurer au ralenti', 'Mesurer avec consommateurs']) {
+      await tester.tap(find.text(step));
+      final end = DateTime.now().add(Duration(seconds: step.startsWith('Je') ? 9 : 2));
+      while (DateTime.now().isBefore(end)) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+    await shot('13_bilan_sante');
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
+    await shot('14_bilan_sante_suite');
 
     await tab('Travaux');
     await shot('4_travaux');
