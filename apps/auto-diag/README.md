@@ -19,7 +19,13 @@ les adaptateurs **ELM327** en Bluetooth et en câble USB.
   corrections de mélange… avec des courbes. Lecture groupée de 6 valeurs par
   requête en CAN, pour aller plus vite. Enregistrement en CSV, lisible dans Excel.
 - **Performances** : chrono 0 à 100 km/h, reprise 80 à 120 km/h, puissance estimée.
-- **Historique** de chaque diagnostic par véhicule, avec export en PDF.
+- **Historique** de chaque diagnostic par véhicule, sauvegardé automatiquement en
+  fichiers dans `Documents\AutoDiag`, avec un export PDF :
+  - `historique.json` : l'historique complet, relu au démarrage, avec une copie `.bak` ;
+  - `historique_codes.csv` : le journal, avec une ligne par code et par lecture ou effacement
+    (état, calculateur, voyant, km depuis effacement, km voyant allumé, batterie) ;
+  - `suivi_codes.csv` : le suivi par code (situation actuelle, première et dernière fois vu,
+    nombre de lectures, effacé ou non et quand, revenu après effacement).
 - **Simulateur** pour essayer le logiciel sans voiture.
 
 Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDiag`.

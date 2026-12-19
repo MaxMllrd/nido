@@ -27,11 +27,21 @@ class FreezeFrame {
 }
 
 class ScanResult {
-  ScanResult(this.dtcs, this.mil, this.warnings, {this.freezeFrame});
+  ScanResult(this.dtcs, this.mil, this.warnings,
+      {this.freezeFrame, this.kmWithMil, this.kmSinceClear, this.battery});
   final List<DtcReading> dtcs;
   final MilStatus? mil;
   final List<String> warnings;
   final FreezeFrame? freezeFrame;
+
+  /// Distance parcourue voyant allumé (PID 21), si disponible.
+  final int? kmWithMil;
+
+  /// Distance depuis le dernier effacement des codes (PID 31), si disponible.
+  final int? kmSinceClear;
+
+  /// Tension batterie lue par l'adaptateur.
+  final String? battery;
 }
 
 /// PIDs demandés dans les données figées.
@@ -131,7 +141,19 @@ class Elm327 {
         warnings.add('Données figées : ${e.message}');
       }
     }
-    return ScanResult(all, mil, warnings, freezeFrame: ff);
+    int? kmMil, kmClear;
+    String? battery;
+    try {
+      final km = await readPids(const [0x21]);
+      kmMil = km[0x21]?.round();
+      final km2 = await readPids(const [0x31]);
+      kmClear = km2[0x31]?.round();
+    } catch (_) {}
+    try {
+      battery = await batteryVoltage();
+    } catch (_) {}
+    return ScanResult(all, mil, warnings,
+        freezeFrame: ff, kmWithMil: kmMil, kmSinceClear: kmClear, battery: battery);
   }
 
   /// Lit les données figées (trame 0) : valeurs du moteur au moment du défaut.

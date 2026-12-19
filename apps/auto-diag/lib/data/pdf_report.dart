@@ -55,6 +55,31 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
     build: (ctx) => [
       pw.Text(_safe(title ?? 'Rapport de diagnostic'), style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 12),
+      if (buildCodeTracks(entries).isNotEmpty) ...[
+        pw.Text('Suivi des codes', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 4),
+        pw.TableHelper.fromTextArray(
+          headers: ['Code', 'Situation', 'Dernier état', 'Vu la 1re fois', 'Vu la dernière fois', 'Lectures', 'Effacé le', 'Revenu'],
+          data: [
+            for (final t in buildCodeTracks(entries))
+              [
+                t.code,
+                _safe(t.state.label),
+                _safe(t.lastStatus),
+                t.firstSeen == null ? '' : formatDate(t.firstSeen!),
+                t.lastSeen == null ? '' : formatDate(t.lastSeen!),
+                '${t.timesSeen}',
+                t.clearedOn.isEmpty ? 'Non' : t.clearedOn.map(formatDate).join('\n'),
+                t.timesReturned == 0 ? 'Non' : '${t.timesReturned} fois',
+              ],
+          ],
+          cellStyle: const pw.TextStyle(fontSize: 8),
+          headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 16),
+        pw.Text('Détail des diagnostics', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 8),
+      ],
       for (final e in entries) ...[
         pw.Container(
           padding: const pw.EdgeInsets.all(8),
@@ -64,6 +89,13 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
                 style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
             pw.Text(_safe('Véhicule : ${e.vehicleLabel}${e.vin.isNotEmpty ? ' – VIN ${e.vin}' : ''}')),
             pw.Text('Voyant moteur : ${e.milOn ? 'allumé' : 'éteint'}'),
+            if (e.kmWithMil != null || e.kmSinceClear != null || (e.battery ?? '').isNotEmpty)
+              pw.Text(_safe([
+                if (e.kmWithMil != null) 'Km voyant allumé : ${e.kmWithMil}',
+                if (e.kmSinceClear != null) 'Km depuis le dernier effacement : ${e.kmSinceClear}',
+                if ((e.battery ?? '').isNotEmpty) 'Batterie : ${e.battery}',
+              ].join(' · '))),
+            if (e.cleared) pw.Text('Codes présents au moment de l\'effacement :'),
           ]),
         ),
         pw.SizedBox(height: 8),
