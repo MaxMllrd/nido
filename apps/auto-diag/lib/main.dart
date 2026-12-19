@@ -4,6 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_state.dart';
 import 'ui/codes_page.dart';
 import 'ui/connection_page.dart';
+import 'ui/history_page.dart';
+import 'ui/live_page.dart';
+import 'ui/performance_page.dart';
 import 'ui/vehicle_page.dart';
 
 void main() {
@@ -58,6 +61,9 @@ class _HomePageState extends State<HomePage> {
           ConnectionPage(state: s),
           VehiclePage(state: s),
           CodesPage(state: s, goToConnection: () => setState(() => _index = 0)),
+          LivePage(state: s, goToConnection: () => setState(() => _index = 0)),
+          PerformancePage(state: s, goToConnection: () => setState(() => _index = 0)),
+          HistoryPage(state: s),
         ];
         return Scaffold(
           appBar: AppBar(
@@ -79,6 +85,9 @@ class _HomePageState extends State<HomePage> {
                   NavigationRailDestination(icon: Icon(Icons.cable), label: Text('Connexion')),
                   NavigationRailDestination(icon: Icon(Icons.directions_car), label: Text('Véhicule')),
                   NavigationRailDestination(icon: Icon(Icons.warning_amber), label: Text('Codes défaut')),
+                  NavigationRailDestination(icon: Icon(Icons.monitor_heart), label: Text('En direct')),
+                  NavigationRailDestination(icon: Icon(Icons.timer), label: Text('Performances')),
+                  NavigationRailDestination(icon: Icon(Icons.history), label: Text('Historique')),
                 ],
               ),
               const VerticalDivider(width: 1),

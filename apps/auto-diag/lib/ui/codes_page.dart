@@ -3,7 +3,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../core/elm327.dart';
+import '../core/obd_parser.dart';
+import '../core/pids.dart';
 import '../data/dtc_database.dart';
+import '../data/history.dart';
+import '../data/pdf_report.dart';
 import '../data/parts_search.dart';
 
 class CodesPage extends StatelessWidget {
@@ -72,6 +76,16 @@ class CodesPage extends StatelessWidget {
             icon: const Icon(Icons.delete_sweep),
             label: const Text('Effacer les codes'),
           ),
+          OutlinedButton.icon(
+            onPressed: s.busy || scan == null
+                ? null
+                : () async {
+                    final path = await exportPdf([HistoryEntry.fromScan(s.vehicle, scan)]);
+                    await launchUrl(Uri.file(path));
+                  },
+            icon: const Icon(Icons.picture_as_pdf),
+            label: const Text('Rapport PDF'),
+          ),
           if (!s.vehicle.isEmpty) Chip(avatar: const Icon(Icons.directions_car, size: 18), label: Text(s.vehicle.label)),
         ]),
         if (s.error != null) ...[
@@ -101,6 +115,9 @@ class CodesPage extends StatelessWidget {
               ),
             ),
           for (final d in scan.dtcs) _DtcCard(reading: d, state: s),
+          if (scan.freezeFrame != null && scan.freezeFrame!.values.isNotEmpty)
+            _FreezeFrameCard(ff: scan.freezeFrame!),
+          if (scan.mil != null && scan.mil!.monitors.isNotEmpty) _ReadinessCard(mil: scan.mil!),
           for (final w in scan.warnings)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -186,6 +203,92 @@ class _DtcCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FreezeFrameCard extends StatelessWidget {
+  const _FreezeFrameCard({required this.ff});
+  final FreezeFrame ff;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Données figées${ff.dtc != null ? ' – défaut ${ff.dtc}' : ''}', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text('État du moteur enregistré au moment où le défaut est apparu.', style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Wrap(spacing: 24, runSpacing: 8, children: [
+            for (final e in ff.values.entries)
+              if (pidById[e.key] != null)
+                SizedBox(
+                  width: 220,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(pidById[e.key]!.label, style: theme.textTheme.labelMedium),
+                    Text(pidById[e.key]!.format(e.value), style: theme.textTheme.titleMedium),
+                  ]),
+                ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _ReadinessCard extends StatelessWidget {
+  const _ReadinessCard({required this.mil});
+  final MilStatus mil;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ready = mil.readyForInspection;
+    final inc = mil.incomplete.length;
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(ready ? Icons.verified : Icons.pending, color: ready ? Colors.green : Colors.orange),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                ready
+                    ? 'Prêt pour le contrôle technique (antipollution)'
+                    : mil.milOn
+                        ? 'Pas prêt : voyant moteur allumé'
+                        : 'Pas encore prêt : $inc test(s) antipollution non terminé(s)',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ]),
+          if (!ready && !mil.milOn)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Après un effacement des codes ou un débranchement de batterie, il faut rouler '
+                'plusieurs jours (ville et route) pour que la voiture refasse ses tests.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final m in mil.monitors)
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(m.complete ? Icons.check : Icons.hourglass_empty,
+                    size: 16, color: m.complete ? Colors.green : Colors.orange),
+                label: Text(m.name),
+              ),
+          ]),
+        ]),
       ),
     );
   }

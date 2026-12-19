@@ -305,25 +305,86 @@ String? extractVin(EcuMessages messages, ProtocolFamily family) {
   return null;
 }
 
-/// État du voyant moteur et nombre de défauts (service 01 PID 01).
+/// État d'un test antipollution embarqué (moniteur de disponibilité).
+class ReadinessMonitor {
+  ReadinessMonitor(this.name, {required this.complete});
+  final String name;
+  final bool complete;
+}
+
+/// État du voyant moteur, nombre de défauts et tests antipollution
+/// (service 01 PID 01).
 class MilStatus {
-  MilStatus(this.milOn, this.dtcCount);
+  MilStatus(this.milOn, this.dtcCount, {this.diesel = false, this.monitors = const []});
   final bool milOn;
   final int dtcCount;
+  final bool diesel;
+
+  /// Tests supportés par le véhicule, terminés ou non.
+  final List<ReadinessMonitor> monitors;
+
+  List<ReadinessMonitor> get incomplete => monitors.where((m) => !m.complete).toList();
+
+  /// Prêt pour le contrôle technique : voyant éteint et tous les tests faits
+  /// (une tolérance d'un test non terminé existe dans certains pays).
+  bool get readyForInspection => !milOn && incomplete.isEmpty;
+}
+
+const _sparkMonitors = [
+  'Catalyseur', 'Catalyseur chauffé', 'Système d\'évaporation (vapeurs d\'essence)',
+  'Air secondaire', 'Climatisation (réfrigérant)', 'Sondes lambda',
+  'Chauffage des sondes lambda', 'Vanne EGR / distribution variable',
+];
+const _dieselMonitors = [
+  'Catalyseur NMHC', 'Réduction des NOx / SCR (AdBlue)', '', 'Pression de suralimentation',
+  '', 'Capteurs de gaz d\'échappement', 'Filtre à particules', 'Vanne EGR / distribution variable',
+];
+const _continuousMonitors = ['Ratés d\'allumage', 'Système de carburant', 'Composants'];
+
+/// Décode les octets A, B, C, D de la réponse 41 01.
+MilStatus decodeMilBytes(int a, int b, int c, int d) {
+  final diesel = b & 0x08 != 0;
+  final monitors = <ReadinessMonitor>[];
+  for (var i = 0; i < 3; i++) {
+    if (b & (1 << i) != 0) {
+      monitors.add(ReadinessMonitor(_continuousMonitors[i], complete: b & (1 << (i + 4)) == 0));
+    }
+  }
+  final names = diesel ? _dieselMonitors : _sparkMonitors;
+  for (var i = 0; i < 8; i++) {
+    if (names[i].isEmpty) continue;
+    if (c & (1 << i) != 0) {
+      monitors.add(ReadinessMonitor(names[i], complete: d & (1 << i) == 0));
+    }
+  }
+  return MilStatus(a & 0x80 != 0, a & 0x7F, diesel: diesel, monitors: monitors);
 }
 
 MilStatus? extractMilStatus(EcuMessages messages) {
+  MilStatus? best;
+  var total = 0;
   var mil = false;
-  var count = 0;
-  var found = false;
   for (final msgs in messages.values) {
     for (final m in msgs) {
-      if (m.length >= 3 && m[0] == 0x41 && m[1] == 0x01) {
-        found = true;
-        if (m[2] & 0x80 != 0) mil = true;
-        count += m[2] & 0x7F;
+      if (m.length >= 6 && m[0] == 0x41 && m[1] == 0x01) {
+        final st = decodeMilBytes(m[2], m[3], m[4], m[5]);
+        total += st.dtcCount;
+        mil = mil || st.milOn;
+        if (best == null || st.monitors.length > best.monitors.length) best = st;
+      } else if (m.length >= 3 && m[0] == 0x41 && m[1] == 0x01) {
+        total += m[2] & 0x7F;
+        mil = mil || m[2] & 0x80 != 0;
+        best ??= MilStatus(false, 0);
       }
     }
   }
-  return found ? MilStatus(mil, count) : null;
+  if (best == null) return null;
+  return MilStatus(mil, total, diesel: best.diesel, monitors: best.monitors);
+}
+
+/// Convertit une réponse au service 02 (données figées) en réponse 01,
+/// pour réutiliser les formules : 42 PID TRAME données → 41 PID données.
+List<int>? freezeFrameToMode01(List<int> m) {
+  if (m.length < 4 || m[0] != 0x42) return null;
+  return [0x41, m[1], ...m.sublist(3)];
 }

@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/cable_type.dart';
 import 'core/elm327.dart';
+import 'core/kkl_transport.dart';
 import 'core/obd_parser.dart';
 import 'core/serial_transport.dart';
 import 'core/simulator_transport.dart';
 import 'core/transport.dart';
+import 'data/history.dart';
 import 'data/vehicle.dart';
+import 'live_controller.dart';
 
 enum ConnState { disconnected, connecting, connected }
 
@@ -28,6 +33,12 @@ class AppState extends ChangeNotifier {
 
   Vehicle vehicle = Vehicle();
 
+  /// Données en direct.
+  final LiveController live = LiveController();
+
+  /// Historique des diagnostics.
+  final HistoryStore history = HistoryStore();
+
   ScanResult? scan;
   bool busy = false;
   DateTime? lastScan;
@@ -44,6 +55,8 @@ class AppState extends ChangeNotifier {
         vehicle = Vehicle.decode(v);
       } catch (_) {}
     }
+    await live.loadPrefs();
+    await history.load();
     refreshPorts();
   }
 
@@ -117,14 +130,16 @@ class AppState extends ChangeNotifier {
     conn = ConnState.connecting;
     notifyListeners();
 
-    final rates = cable == CableType.simulator
+    final rates = cable == CableType.simulator || cable == CableType.kklVag
         ? [0]
         : (baud == 0 ? autoBaudRates : [baud]);
     Object? lastError;
     for (final rate in rates) {
-      final Transport t = cable == CableType.simulator
-          ? SimulatorTransport()
-          : SerialTransport(portName!, baudRate: rate);
+      final Transport t = switch (cable) {
+        CableType.simulator => SimulatorTransport(),
+        CableType.kklVag => KklTransport(portName!),
+        _ => SerialTransport(portName!, baudRate: rate),
+      };
       final candidate = Elm327(t, log: _log);
       try {
         if (rate != 0) _log('— Essai à $rate bauds sur $portName');
@@ -141,6 +156,7 @@ class AppState extends ChangeNotifier {
           _log('— Adaptateur trouvé à $rate bauds');
         }
         notifyListeners();
+        unawaited(live.attach(candidate));
         return;
       } catch (e) {
         lastError = e;
@@ -156,6 +172,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> disconnect() async {
+    await live.detach();
     await elm?.close();
     elm = null;
     conn = ConnState.disconnected;
@@ -165,12 +182,14 @@ class AppState extends ChangeNotifier {
   Future<void> readCodes() async {
     final e = elm;
     if (e == null) return;
+    await live.stop();
     busy = true;
     error = null;
     notifyListeners();
     try {
       scan = await e.scan();
       lastScan = DateTime.now();
+      await history.add(HistoryEntry.fromScan(vehicle, scan!));
     } catch (ex) {
       error = 'Lecture impossible : $ex';
     } finally {
@@ -183,11 +202,16 @@ class AppState extends ChangeNotifier {
   Future<bool> clearCodes() async {
     final e = elm;
     if (e == null) return false;
+    await live.stop();
     busy = true;
     error = null;
     notifyListeners();
     try {
+      final before = scan;
       await e.clearDtcs();
+      if (before != null) {
+        await history.add(HistoryEntry.fromScan(vehicle, before, cleared: true));
+      }
       scan = await e.scan();
       lastScan = DateTime.now();
       return true;
@@ -203,6 +227,7 @@ class AppState extends ChangeNotifier {
   Future<String?> readVinFromCar() async {
     final e = elm;
     if (e == null) return null;
+    await live.stop();
     try {
       return await e.readVin();
     } catch (ex) {

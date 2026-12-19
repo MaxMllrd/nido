@@ -22,10 +22,12 @@ enum CableType {
     defaultBaud: 38400,
   ),
   kklVag(
-    'Câble KKL « VAG-COM 409.1 » (ligne K)',
-    'Ce câble n\'est pas un ELM327 : il demande un pilotage bas niveau de la '
-        'ligne K. Prise en charge prévue dans une version suivante.',
-    supported: false,
+    'Câble KKL « VAG-COM 409.1 » (ligne K, expérimental)',
+    'Pilotage direct de la ligne K. Marche seulement sur les voitures dont la '
+        'prise OBD utilise la ligne K (la plupart d\'avant 2008), pas sur les '
+        'voitures récentes en CAN. La connexion prend 5 à 10 secondes. Installe '
+        'le pilote FTDI ou CH340 si le port n\'apparaît pas.',
+    supported: true,
     defaultBaud: 10400,
   ),
   hexCanVcds(

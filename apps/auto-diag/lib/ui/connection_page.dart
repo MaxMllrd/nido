@@ -80,6 +80,8 @@ class ConnectionPage extends StatelessWidget {
               ),
             ],
           ),
+        ],
+        if (s.cable.usesSerialPort && s.cable != CableType.kklVag) ...[
           const SizedBox(height: 16),
           Text('Vitesse', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),

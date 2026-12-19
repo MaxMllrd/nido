@@ -1,4 +1,5 @@
 import 'obd_parser.dart';
+import 'pids.dart';
 import 'transport.dart';
 
 /// Un code défaut lu dans un calculateur.
@@ -18,12 +19,23 @@ enum DtcStatus {
   final String label;
 }
 
+/// Valeurs enregistrées par le calculateur au moment d'un défaut.
+class FreezeFrame {
+  FreezeFrame(this.dtc, this.values);
+  final String? dtc;
+  final Map<int, double> values;
+}
+
 class ScanResult {
-  ScanResult(this.dtcs, this.mil, this.warnings);
+  ScanResult(this.dtcs, this.mil, this.warnings, {this.freezeFrame});
   final List<DtcReading> dtcs;
   final MilStatus? mil;
   final List<String> warnings;
+  final FreezeFrame? freezeFrame;
 }
+
+/// PIDs demandés dans les données figées.
+const freezeFramePids = [0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x0E, 0x42];
 
 /// Pilote d'un adaptateur ELM327 (ou compatible) au-dessus d'un [Transport].
 class Elm327 {
@@ -109,7 +121,41 @@ class Elm327 {
         warnings.add('${status.label} : ${e.message}');
       }
     }
-    return ScanResult(all, mil, warnings);
+    FreezeFrame? ff;
+    if (all.isNotEmpty) {
+      try {
+        ff = await readFreezeFrame();
+      } on ObdException catch (e) {
+        warnings.add('Données figées : ${e.message}');
+      } on TransportException catch (e) {
+        warnings.add('Données figées : ${e.message}');
+      }
+    }
+    return ScanResult(all, mil, warnings, freezeFrame: ff);
+  }
+
+  /// Lit les données figées (trame 0) : valeurs du moteur au moment du défaut.
+  Future<FreezeFrame?> readFreezeFrame() async {
+    String? dtc;
+    final head = await _request('020200');
+    if (head == null) return null;
+    for (final m in _engineMessages(head)) {
+      if (m.length >= 5 && m[0] == 0x42 && m[1] == 0x02) {
+        if (m[3] == 0 && m[4] == 0) return null; // aucune donnée figée
+        dtc = decodeDtc(m[3], m[4]);
+      }
+    }
+    final values = <int, double>{};
+    for (final pid in freezeFramePids) {
+      final hex = pid.toRadixString(16).padLeft(2, '0').toUpperCase();
+      final msgs = await _request('02${hex}00', timeout: const Duration(seconds: 3));
+      if (msgs == null) continue;
+      for (final m in _engineMessages(msgs)) {
+        final conv = freezeFrameToMode01(m);
+        if (conv != null) values.addAll(decodeMode01(conv));
+      }
+    }
+    return FreezeFrame(dtc, values);
   }
 
   /// Efface les codes défaut et éteint le voyant (service 04).
@@ -132,6 +178,57 @@ class Elm327 {
   Future<String?> readVin() async {
     final msgs = await _request('0902', timeout: const Duration(seconds: 10));
     return msgs == null ? null : extractVin(msgs, family);
+  }
+
+  /// Liste des paramètres en direct que le moteur sait fournir.
+  Future<Set<int>> supportedPids() async {
+    final bitmaps = <int, List<int>>{};
+    for (var base = 0x00; base <= 0x60; base += 0x20) {
+      final hex = base.toRadixString(16).padLeft(2, '0').toUpperCase();
+      final msgs = await _request('01$hex');
+      if (msgs == null) break;
+      final m = _engineMessages(msgs).firstWhere(
+          (m) => m.length >= 6 && m[0] == 0x41 && m[1] == base,
+          orElse: () => const []);
+      if (m.isEmpty) break;
+      bitmaps[base] = m.sublist(2, 6);
+      // Le dernier bit indique si la plage suivante existe.
+      if (m[5] & 0x01 == 0) break;
+    }
+    return decodeSupportedPids(bitmaps);
+  }
+
+  /// Messages du calculateur moteur en priorité (7E8 / 10), sinon tous.
+  List<List<int>> _engineMessages(EcuMessages msgs) {
+    for (final k in ['7E8', '18DAF110', '10']) {
+      if (msgs.containsKey(k)) return msgs[k]!;
+    }
+    return [for (final l in msgs.values) ...l];
+  }
+
+  /// Taille maximale d'un groupe de PIDs par requête : jusqu'à 6 en CAN,
+  /// un seul sur les anciens protocoles.
+  int get maxPidsPerRequest => family == ProtocolFamily.legacy ? 1 : 6;
+
+  /// Lit plusieurs paramètres en direct, regroupés pour aller plus vite.
+  /// Fonctionne sans journal pour ne pas ralentir la boucle.
+  Future<Map<int, double>> readPids(List<int> pids) async {
+    final out = <int, double>{};
+    final n = maxPidsPerRequest;
+    for (var i = 0; i < pids.length; i += n) {
+      final group = pids.sublist(i, (i + n).clamp(0, pids.length));
+      final cmd = '01${group.map((p) => p.toRadixString(16).padLeft(2, '0').toUpperCase()).join()}';
+      final raw = await transport.send(cmd, timeout: const Duration(seconds: 3));
+      try {
+        final msgs = parseResponse(raw, family);
+        for (final m in _engineMessages(msgs)) {
+          out.addAll(decodeMode01(m));
+        }
+      } on ObdException catch (e) {
+        if (!e.noData) rethrow;
+      }
+    }
+    return out;
   }
 
   Future<void> close() => transport.close();

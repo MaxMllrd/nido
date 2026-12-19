@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'transport.dart';
 
 /// Faux ELM327 qui simule une voiture en CAN 11 bits avec quelques défauts.
@@ -10,6 +12,7 @@ class SimulatorTransport implements Transport {
   List<String> stored;
   List<String> pending;
   bool _open = false;
+  bool _cleared = false;
 
   static const vin = 'VF1RFB00X56123456';
 
@@ -62,9 +65,116 @@ class SimulatorTransport implements Transport {
     return _canFrames(body);
   }
 
+  final DateTime _start = DateTime.now();
+
+  /// PIDs simulés (voir pids.dart).
+  static const simulatedPids = [
+    0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
+    0x14, 0x15, 0x1F, 0x21, 0x2F, 0x31, 0x33, 0x42, 0x46, 0x49, 0x5C,
+  ];
+
+  List<int> _bitmap(int base) {
+    final bytes = [0, 0, 0, 0];
+    for (final p in [...simulatedPids, 0x20, 0x40]) {
+      final i = p - base - 1;
+      if (i >= 0 && i < 32) bytes[i ~/ 8] |= 0x80 >> (i % 8);
+    }
+    return bytes;
+  }
+
+  /// Valeurs brutes d'un PID pour une voiture qui roule en ville.
+  List<int>? _pidBytes(int pid) {
+    final t = DateTime.now().difference(_start).inMilliseconds / 1000.0;
+    // Cycle de 32 s : arrêt, forte accélération, décélération.
+    final ct = t % 32;
+    final double speed;
+    double cycle; // 0 = au repos, 1 = pied au plancher
+    if (ct < 4) {
+      speed = 0;
+      cycle = 0;
+    } else if (ct < 16) {
+      speed = 150 * (1 - exp(-(ct - 4) / 7));
+      cycle = 1;
+    } else {
+      final top = 150 * (1 - exp(-12 / 7));
+      speed = max(0, top * (1 - (ct - 16) / 14));
+      cycle = 0.1;
+    }
+    final rpm = speed == 0 ? 800 + 30 * sin(t * 3) : 1300 + ((speed % 35) / 35) * 3000 * (0.4 + 0.6 * cycle);
+    final warm = min(1.0, t / 120);
+    int b(double v) => v.round().clamp(0, 255);
+    List<int> w(double v) {
+      final x = v.round().clamp(0, 65535);
+      return [x >> 8, x & 0xFF];
+    }
+
+    switch (pid) {
+      case 0x00:
+      case 0x20:
+      case 0x40:
+        return _bitmap(pid);
+      case 0x04: return [b((20 + 60 * cycle) * 2.55)];
+      case 0x05: return [b(40 + 20 + 70 * warm)];
+      case 0x06: return [b(128 + 6 * sin(t * 2))];
+      case 0x07: return [b(128 + 4)];
+      case 0x0B: return [b(100 + 80 * cycle)];
+      case 0x0C: return w(rpm * 4);
+      case 0x0D: return [b(speed)];
+      case 0x0E: return [b((10 + 15 * cycle + 64) * 2)];
+      case 0x0F: return [b(40 + 18)];
+      case 0x10: return w((3 + 40 * cycle) * 100);
+      case 0x11: return [b((15 + 60 * cycle) * 2.55)];
+      case 0x14: return [b((0.45 + 0.4 * sin(t * 5)) * 200), 0xFF];
+      case 0x15: return [b(0.7 * 200), 0xFF];
+      case 0x1F: return w(t);
+      case 0x21: return w(0);
+      case 0x2F: return [b(62 * 2.55)];
+      case 0x31: return w(1342);
+      case 0x33: return [101];
+      case 0x42: return w((14.1 + 0.1 * sin(t)) * 1000);
+      case 0x46: return [b(40 + 8)];
+      case 0x49: return [b((15 + 60 * cycle) * 2.55)];
+      case 0x5C: return [b(40 + 20 + 80 * warm)];
+      default: return null;
+    }
+  }
+
+  /// Données figées : moteur chaud, 2 900 tr/min, 87 km/h au moment du raté.
+  String _mode02(int pid) {
+    if (pid == 0x02) {
+      final code = stored.isEmpty ? const [0, 0] : _encode(stored.first);
+      return _canFrames([0x42, 0x02, 0x00, ...code]);
+    }
+    if (stored.isEmpty) return 'NO DATA';
+    const frozen = {
+      0x04: [0x99], 0x05: [0x7F], 0x06: [0x88], 0x07: [0x84], 0x0B: [0x9B],
+      0x0C: [0x2D, 0x50], 0x0D: [0x57], 0x0E: [0xA0], 0x0F: [0x3A],
+      0x10: [0x0C, 0x80], 0x11: [0x66], 0x42: [0x36, 0xB0],
+    };
+    final b = frozen[pid];
+    return b == null ? 'NO DATA' : _canFrames([0x42, pid, 0x00, ...b]);
+  }
+
+  String _mode01(String pidsHex) {
+    final payload = <int>[0x41];
+    for (var i = 0; i + 1 < pidsHex.length; i += 2) {
+      final pid = int.tryParse(pidsHex.substring(i, i + 2), radix: 16);
+      if (pid == null) continue;
+      if (pid == 0x01) {
+        final n = stored.length;
+        payload.addAll([0x01, (n > 0 ? 0x80 : 0) | n, 0x07, 0xE5, _cleared ? 0xA1 : 0x00]);
+        continue;
+      }
+      final bytes = _pidBytes(pid);
+      if (bytes == null) continue;
+      payload..add(pid)..addAll(bytes);
+    }
+    return payload.length == 1 ? 'NO DATA' : _canFrames(payload);
+  }
+
   @override
   Future<String> send(String command, {Duration timeout = const Duration(seconds: 5)}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
     final c = command.trim().toUpperCase();
     String r;
     switch (c) {
@@ -74,11 +184,6 @@ class SimulatorTransport implements Transport {
         r = 'A6';
       case 'ATRV':
         r = '12.6V';
-      case '0100':
-        r = _canFrames([0x41, 0x00, 0xBE, 0x3F, 0xA8, 0x13]);
-      case '0101':
-        final n = stored.length;
-        r = _canFrames([0x41, 0x01, (n > 0 ? 0x80 : 0) | n, 0x07, 0xE5, 0x00]);
       case '03':
         r = _dtcResponse(0x43, stored);
       case '07':
@@ -88,11 +193,20 @@ class SimulatorTransport implements Transport {
       case '04':
         stored = [];
         pending = [];
+        _cleared = true;
         r = _canFrames([0x44]);
       case '0902':
         r = _canFrames([0x49, 0x02, 0x01, ...vin.codeUnits]);
       default:
-        r = c.startsWith('AT') ? 'OK' : 'NO DATA';
+        if (c.startsWith('AT')) {
+          r = 'OK';
+        } else if (c.startsWith('02') && c.length == 6) {
+          r = _mode02(int.parse(c.substring(2, 4), radix: 16));
+        } else if (c.startsWith('01') && c.length >= 4 && c.length.isEven) {
+          r = _mode01(c.substring(2));
+        } else {
+          r = 'NO DATA';
+        }
     }
     return '$r\r\r';
   }
