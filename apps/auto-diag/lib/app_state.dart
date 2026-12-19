@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/pricing.dart';
 import 'data/autotest_store.dart';
 import 'core/mode06.dart';
+import 'core/uds.dart';
 
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
@@ -77,6 +78,11 @@ class AppState extends ChangeNotifier {
   final AutotestStore autotests = AutotestStore();
   List<MonitorTest> monitorTests = [];
   DateTime? monitorTestsAt;
+
+  /// Diagnostic constructeur : résultat du scan des calculateurs.
+  List<ModuleScan> moduleScans = [];
+  DateTime? moduleScanAt;
+  String? moduleProgress;
 
   /// Dernier bilan santé : valeurs et petites séries (pour les sondes lambda).
   Map<int, double> healthValues = {};
@@ -275,6 +281,67 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       return healthValues;
     }
+  }
+
+  /// Scanne tous les calculateurs connus pour la marque du véhicule.
+  Future<void> scanModules() async {
+    final e = elm;
+    final modules = modulesForMake(vehicle.make);
+    if (e == null || modules == null) return;
+    if (!e.canUds) {
+      error = 'Ce véhicule ne dialogue pas en CAN 11 bits : diagnostic constructeur impossible avec cet adaptateur.';
+      notifyListeners();
+      return;
+    }
+    await live.stop();
+    busy = true;
+    error = null;
+    moduleScans = [];
+    notifyListeners();
+    try {
+      for (final m in modules) {
+        moduleProgress = 'Interrogation : ${m.name}…';
+        notifyListeners();
+        moduleScans = [...moduleScans, await e.scanModule(m)];
+      }
+      moduleScanAt = DateTime.now();
+    } catch (err) {
+      error = '$err';
+    } finally {
+      moduleProgress = null;
+      try {
+        await e.restoreObd();
+      } catch (_) {}
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Efface les codes d'un calculateur puis le relit.
+  Future<String?> clearModuleCodes(UdsModule m) async {
+    final e = elm;
+    if (e == null) return 'Non connecté.';
+    await live.stop();
+    busy = true;
+    notifyListeners();
+    String? result;
+    try {
+      result = await e.clearModule(m);
+      final again = await e.scanModule(m);
+      moduleScans = [for (final x in moduleScans) x.module.address == m.address ? again : x];
+      if (result == null && again.dtcs.isNotEmpty) {
+        result = 'Codes effacés, mais ${again.dtcs.length} code(s) revenu(s) aussitôt : le défaut est toujours présent.';
+      }
+    } catch (err) {
+      result = '$err';
+    } finally {
+      try {
+        await e.restoreObd();
+      } catch (_) {}
+      busy = false;
+      notifyListeners();
+    }
+    return result;
   }
 
   /// Lit les autotests embarqués et les ajoute à l'historique.

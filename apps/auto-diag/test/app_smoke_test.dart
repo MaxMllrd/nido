@@ -62,6 +62,9 @@ void main() {
     expect(state.monitorTests, isNotEmpty);
     expect(find.textContaining('Valeurs comparées aux normales'), findsOneWidget);
     expect(find.text('Test batterie et alternateur'), findsOneWidget);
+    await tester.tap(find.text('Tous les calculateurs'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Seat, Cupra'), findsWidgets); // véhicule Renault : message
     await tester.tap(find.text('Performances'));
     await tester.pumpAndSettle();
     expect(find.text('Lancer la mesure'), findsOneWidget);

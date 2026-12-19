@@ -164,6 +164,24 @@ void main() {
     await tab('Historique');
     await shot('11_historique');
 
+    // Seat : tous les calculateurs
+    await tester.runAsync(() async {
+      final seat = await s.addVehicle();
+      seat
+        ..make = 'Seat'
+        ..model = 'Leon III'
+        ..year = '2016'
+        ..engine = '1.4 TSI 125 ch'
+        ..fuel = 'Essence'
+        ..plate = 'GH-789-JK';
+      await s.saveVehicle(seat);
+      await s.selectVehicle(seat.id);
+      await s.scanModules();
+    });
+    await tab('Diagnostic');
+    await tab('Tous les calculateurs');
+    await shot('15_tous_les_calculateurs');
+
     await tester.runAsync(s.disconnect);
     await tester.pump();
   });

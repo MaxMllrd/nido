@@ -40,6 +40,39 @@ class SimulatorTransport implements Transport {
     return '${(14.1 - (_rvFast % 2) * 0.1).toStringAsFixed(1)}V';
   }
 
+  // Calculateurs constructeur simulés (Seat récente) : en-tête choisi par ATSH.
+  String _header = '7DF';
+  final Map<String, List<List<int>>> _udsDtcs = {
+    '7E1': [],
+    '713': [[0x40, 0x35, 0x31, 0x09]], // C0035 pas de signal, actif
+    '715': [[0x80, 0x81, 0x13, 0x08]], // B0081 coupure, mémorisé
+    '714': [[0xC1, 0x21, 0x00, 0x08]], // U0121 mémorisé
+    '710': [],
+    '70E': [],
+  };
+  static const _udsParts = {
+    '7E1': '0CW300045', '713': '5Q0907379AF', '715': '5Q0959655BJ',
+    '714': '5G0920740A', '710': '5Q0907530AE', '70E': '5Q0937084CJ',
+  };
+
+  String? _udsReply(String c) {
+    if (_header == '7DF' || _header == '7E0') return null;
+    final dtcs = _udsDtcs[_header];
+    if (dtcs == null) return 'NO DATA';
+    final rx = (int.parse(_header, radix: 16) + (_header.startsWith('7E') ? 8 : 0x6A)).toRadixString(16).toUpperCase();
+    String send(List<int> p) => _canFrames(p, header: rx);
+    if (c == '22F187') return send([0x62, 0xF1, 0x87, ..._udsParts[_header]!.codeUnits]);
+    if (c == '1902FF') return send([0x59, 0x02, 0xFF, for (final d in dtcs) ...d]);
+    if (c == '1003') return send([0x50, 0x03, 0x00, 0x32, 0x01, 0xF4]);
+    if (c == '14FFFFFF') {
+      // Le capteur de roue ABS est toujours en panne : il revient tout de suite.
+      dtcs.removeWhere((d) => d[3] & 0x01 == 0);
+      return send([0x54]);
+    }
+    if (c == '3E00') return send([0x7E, 0x00]);
+    return send([0x7F, int.parse(c.substring(0, 2), radix: 16), 0x11]);
+  }
+
   String _mode06(int mid) {
     switch (mid) {
       case 0x00:
@@ -238,6 +271,14 @@ class SimulatorTransport implements Transport {
     await Future<void>.delayed(const Duration(milliseconds: 40));
     final c = command.trim().toUpperCase();
     String r;
+    if (c.startsWith('ATSH')) {
+      _header = c.substring(4);
+      return 'OK\r\r';
+    }
+    if (!c.startsWith('AT')) {
+      final u = _udsReply(c);
+      if (u != null) return '$u\r\r';
+    }
     switch (c) {
       case 'ATZ':
         r = '\r\rELM327 v1.5';

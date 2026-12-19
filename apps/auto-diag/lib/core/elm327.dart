@@ -1,4 +1,5 @@
 import 'mode06.dart';
+import 'uds.dart';
 import 'obd_parser.dart';
 import 'pids.dart';
 import 'transport.dart';
@@ -257,6 +258,83 @@ class Elm327 {
       }
     }
     return out;
+  }
+
+  // ---------------------------------------------------------------------
+  // Diagnostic constructeur (UDS sur CAN 11 bits)
+  // ---------------------------------------------------------------------
+
+  bool get canUds => family == ProtocolFamily.can11;
+
+  Future<void> _target(UdsModule m) async {
+    for (final c in ['ATSH${m.txHex}', 'ATCRA${m.rxHex}', 'ATFCSH${m.txHex}', 'ATFCSD300000', 'ATFCSM1', 'ATSTFF']) {
+      final r = await _cmd(c);
+      if (r.contains('?')) {
+        throw ObdException('L\'adaptateur refuse la commande $c : c\'est probablement une copie d\'ELM327 trop limitée pour les autres calculateurs.');
+      }
+    }
+  }
+
+  /// Revient au dialogue OBD standard avec le moteur.
+  Future<void> restoreObd() async {
+    for (final c in ['ATCRA', 'ATFCSM0', 'ATSH7DF', 'ATST32']) {
+      await _cmd(c);
+    }
+  }
+
+  /// Envoie une requête UDS et renvoie la réponse du calculateur visé
+  /// (null s'il ne répond pas). Gère « réponse en attente » (7F xx 78).
+  Future<List<int>?> _uds(UdsModule m, String req) async {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final msgs = await _request(req, timeout: const Duration(seconds: 4));
+      if (msgs == null) return null;
+      final list = msgs[m.rxHex] ?? [for (final l in msgs.values) ...l];
+      final resp = list.lastWhere((x) => x.isNotEmpty, orElse: () => const []);
+      if (resp.length >= 3 && resp[0] == 0x7F && resp[2] == 0x78) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        continue;
+      }
+      return resp.isEmpty ? null : resp;
+    }
+    return null;
+  }
+
+  static String _ascii(List<int> b) => String.fromCharCodes(b.where((c) => c >= 0x20 && c < 0x7F)).trim();
+
+  /// Interroge un calculateur : présence, référence, codes défaut.
+  Future<ModuleScan> scanModule(UdsModule m) async {
+    try {
+      await _target(m);
+      final id = await _uds(m, '22F187');
+      if (id == null) return ModuleScan(m);
+      final part = id[0] == 0x62 && id.length > 3 ? _ascii(id.sublist(3)) : null;
+      final r = await _uds(m, '1902FF');
+      if (r == null) return ModuleScan(m, present: true, partNumber: part, error: 'Pas de réponse à la lecture des codes.');
+      if (r[0] == 0x7F) {
+        return ModuleScan(m, present: true, partNumber: part, error: 'Lecture refusée par le calculateur (code ${r.length > 2 ? r[2].toRadixString(16) : '?'}).');
+      }
+      return ModuleScan(m, present: true, partNumber: part, dtcs: parseUdsDtcs(r));
+    } on ObdException catch (e) {
+      if (e.noData) return ModuleScan(m);
+      rethrow;
+    }
+  }
+
+  /// Efface les codes d'un calculateur. Renvoie un message d'erreur, ou null.
+  Future<String?> clearModule(UdsModule m) async {
+    await _target(m);
+    var r = await _uds(m, '14FFFFFF');
+    if (r != null && r[0] == 0x7F) {
+      // Certains calculateurs exigent la session étendue.
+      await _uds(m, '1003');
+      r = await _uds(m, '14FFFFFF');
+    }
+    if (r == null) return 'Le calculateur n\'a pas répondu.';
+    if (r[0] == 0x54) return null;
+    if (r[0] == 0x7F && r.length > 2 && r[2] == 0x22) {
+      return 'Effacement refusé : conditions non remplies (moteur tournant, défaut toujours présent ou données de collision).';
+    }
+    return 'Effacement refusé (réponse ${r.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}).';
   }
 
   List<List<int>> _engineMessages(EcuMessages msgs) {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:auto_diag/core/elm327.dart';
 import 'package:auto_diag/core/mode06.dart';
 import 'package:auto_diag/core/simulator_transport.dart';
+import 'package:auto_diag/core/uds.dart';
 import 'package:auto_diag/data/autotest_store.dart';
 import 'package:auto_diag/data/battery_test.dart';
 import 'package:auto_diag/data/health.dart';
@@ -77,5 +78,35 @@ void main() {
     final again = AutotestStore();
     await again.load();
     expect(again.trend('v', 0x21, 0x80).length, AutotestStore.maxPerVehicle);
+  });
+
+  test('UDS : décodage des codes constructeur', () {
+    final d = parseUdsDtcs([0x59, 0x02, 0xFF, 0x40, 0x35, 0x31, 0x09, 0xC1, 0x21, 0x00, 0x08]);
+    expect(d.map((x) => x.code), ['C003531', 'U012100']);
+    expect(d.first.active, isTrue);
+    expect(d.first.faultType, 'pas de signal');
+    expect(d.last.statusLabel, startsWith('Mémorisé'));
+    expect(modulesForMake('SEAT'), isNotNull);
+    expect(modulesForMake('Renault'), isNull);
+  });
+
+  test('UDS : scan et effacement des calculateurs Seat (simulateur)', () async {
+    final elm = Elm327(SimulatorTransport());
+    await elm.transport.open();
+    await elm.initialize();
+    final scans = [for (final m in vagModules) await elm.scanModule(m)];
+    final present = scans.where((x) => x.present).map((x) => x.module.address).toSet();
+    expect(present, containsAll(['02', '03', '15', '17', '19', '09']));
+    expect(present, isNot(contains('08')));
+    final abs = scans.firstWhere((x) => x.module.address == '03');
+    expect(abs.dtcs.single.code, 'C003531');
+    expect(abs.partNumber, '5Q0907379AF');
+    final airbag = vagModules.firstWhere((m) => m.address == '15');
+    expect(await elm.clearModule(airbag), isNull);
+    expect((await elm.scanModule(airbag)).dtcs, isEmpty);
+    final absModule = vagModules.firstWhere((m) => m.address == '03');
+    await elm.clearModule(absModule);
+    expect((await elm.scanModule(absModule)).dtcs, isNotEmpty); // défaut toujours actif
+    await elm.restoreObd();
   });
 }
