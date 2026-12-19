@@ -1,0 +1,247 @@
+import 'storage.dart';
+import 'vehicle.dart';
+
+/// Une opération d'entretien périodique.
+class PlanItem {
+  PlanItem({
+    required this.id,
+    required this.name,
+    this.intervalKm,
+    this.intervalMonths,
+    this.fuel = '',
+    this.parts = const [],
+  });
+
+  final String id;
+  String name;
+  int? intervalKm;
+  int? intervalMonths;
+
+  /// '' = toutes énergies, sinon 'Essence' ou 'Diesel'.
+  final String fuel;
+  final List<String> parts;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'intervalKm': intervalKm,
+        'intervalMonths': intervalMonths,
+        'fuel': fuel,
+        'parts': parts,
+      };
+
+  factory PlanItem.fromJson(Map<String, dynamic> j) => PlanItem(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        intervalKm: (j['intervalKm'] as num?)?.toInt(),
+        intervalMonths: (j['intervalMonths'] as num?)?.toInt(),
+        fuel: j['fuel'] as String? ?? '',
+        parts: [for (final p in (j['parts'] as List? ?? const [])) '$p'],
+      );
+}
+
+/// Plan d'entretien indicatif. Les intervalles réels dépendent du
+/// constructeur et du moteur : à adapter selon le carnet d'entretien.
+List<PlanItem> defaultPlan() => [
+      PlanItem(id: 'vidange', name: 'Vidange huile moteur + filtre à huile', intervalKm: 15000, intervalMonths: 12, parts: ['Huile moteur', 'Filtre à huile', 'Joint de bouchon de vidange']),
+      PlanItem(id: 'filtre_air', name: 'Filtre à air', intervalKm: 30000, intervalMonths: 24, parts: ['Filtre à air']),
+      PlanItem(id: 'filtre_habitacle', name: 'Filtre d\'habitacle', intervalKm: 15000, intervalMonths: 12, parts: ['Filtre d\'habitacle']),
+      PlanItem(id: 'filtre_gazole', name: 'Filtre à gazole', intervalKm: 40000, intervalMonths: 24, fuel: 'Diesel', parts: ['Filtre à gazole']),
+      PlanItem(id: 'filtre_essence', name: 'Filtre à essence (si accessible)', intervalKm: 60000, intervalMonths: 48, fuel: 'Essence', parts: ['Filtre à essence']),
+      PlanItem(id: 'bougies', name: 'Bougies d\'allumage', intervalKm: 60000, intervalMonths: 48, fuel: 'Essence', parts: ['Bougies d\'allumage']),
+      PlanItem(id: 'distribution', name: 'Kit de distribution + pompe à eau', intervalKm: 120000, intervalMonths: 72, parts: ['Kit de distribution', 'Pompe à eau']),
+      PlanItem(id: 'accessoires', name: 'Courroie d\'accessoires', intervalKm: 80000, intervalMonths: 60, parts: ['Courroie d\'accessoires', 'Galet tendeur']),
+      PlanItem(id: 'liquide_frein', name: 'Purge du liquide de frein', intervalMonths: 24, parts: ['Liquide de frein DOT 4']),
+      PlanItem(id: 'liquide_refroidissement', name: 'Liquide de refroidissement', intervalKm: 100000, intervalMonths: 48, parts: ['Liquide de refroidissement']),
+      PlanItem(id: 'plaquettes', name: 'Contrôle plaquettes et disques', intervalKm: 20000, intervalMonths: 12, parts: ['Plaquettes de frein', 'Disques de frein']),
+      PlanItem(id: 'pneus', name: 'Contrôle des pneus (usure, pression)', intervalKm: 10000, intervalMonths: 6, parts: ['Pneus']),
+      PlanItem(id: 'boite', name: 'Vidange de boîte de vitesses', intervalKm: 60000, intervalMonths: 60, parts: ['Huile de boîte']),
+      PlanItem(id: 'clim', name: 'Entretien climatisation', intervalMonths: 24, parts: ['Recharge de clim', 'Filtre d\'habitacle']),
+      PlanItem(id: 'batterie', name: 'Contrôle de la batterie', intervalMonths: 12, parts: ['Batterie']),
+      PlanItem(id: 'adblue', name: 'Plein d\'AdBlue (si équipé)', intervalKm: 10000, fuel: 'Diesel', parts: ['AdBlue']),
+      PlanItem(id: 'ct', name: 'Contrôle technique', intervalMonths: 24),
+    ];
+
+/// Une intervention : prévue ou réalisée.
+class Job {
+  Job({
+    String? id,
+    required this.vehicleId,
+    required this.title,
+    DateTime? date,
+    this.km,
+    this.done = false,
+    this.dtcCodes = const [],
+    this.partsReplaced = const [],
+    this.planItemIds = const [],
+    this.cost,
+    this.notes = '',
+  })  : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36),
+        date = date ?? DateTime.now();
+
+  final String id;
+  final String vehicleId;
+  String title;
+  DateTime date;
+  int? km;
+  bool done;
+  List<String> dtcCodes;
+  List<String> partsReplaced;
+  List<String> planItemIds;
+  double? cost;
+  String notes;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'vehicleId': vehicleId,
+        'title': title,
+        'date': date.toIso8601String(),
+        'km': km,
+        'done': done,
+        'dtcCodes': dtcCodes,
+        'partsReplaced': partsReplaced,
+        'planItemIds': planItemIds,
+        'cost': cost,
+        'notes': notes,
+      };
+
+  factory Job.fromJson(Map<String, dynamic> j) => Job(
+        id: j['id'] as String?,
+        vehicleId: j['vehicleId'] as String? ?? '',
+        title: j['title'] as String? ?? '',
+        date: DateTime.tryParse(j['date'] as String? ?? '') ?? DateTime.now(),
+        km: (j['km'] as num?)?.toInt(),
+        done: j['done'] as bool? ?? false,
+        dtcCodes: [for (final x in (j['dtcCodes'] as List? ?? const [])) '$x'],
+        partsReplaced: [for (final x in (j['partsReplaced'] as List? ?? const [])) '$x'],
+        planItemIds: [for (final x in (j['planItemIds'] as List? ?? const [])) '$x'],
+        cost: (j['cost'] as num?)?.toDouble(),
+        notes: j['notes'] as String? ?? '',
+      );
+}
+
+enum DueState {
+  overdue('En retard'),
+  soon('Bientôt'),
+  ok('À jour'),
+  unknown('À renseigner');
+
+  const DueState(this.label);
+  final String label;
+}
+
+/// Échéance d'une opération du plan pour un véhicule.
+class DueItem {
+  DueItem(this.item, this.state, {this.dueKm, this.dueDate, this.lastDone, this.lastKm});
+  final PlanItem item;
+  final DueState state;
+  final int? dueKm;
+  final DateTime? dueDate;
+  final DateTime? lastDone;
+  final int? lastKm;
+}
+
+DateTime? parseFrenchDate(String s) {
+  final m = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(s.trim());
+  if (m != null) return DateTime(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
+  final y = int.tryParse(s.trim());
+  if (y != null && y > 1950 && y < 2100) return DateTime(y);
+  return null;
+}
+
+DateTime _addMonths(DateTime d, int months) => DateTime(d.year, d.month + months, d.day);
+
+/// Calcule les échéances. Sans entretien enregistré, on part de la mise en
+/// circulation (0 km). [now] est passé pour les tests.
+List<DueItem> computeDue(Vehicle v, List<PlanItem> plan, List<Job> jobs, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final origin = parseFrenchDate(v.firstRegistration) ?? parseFrenchDate(v.year);
+  final out = <DueItem>[];
+  for (final item in plan) {
+    if (item.fuel.isNotEmpty && v.fuel.isNotEmpty && !v.fuel.startsWith(item.fuel)) continue;
+    final done = jobs
+        .where((j) => j.vehicleId == v.id && j.done && j.planItemIds.contains(item.id))
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final last = done.isEmpty ? null : done.first;
+    final baseKm = last?.km ?? (last == null ? 0 : null);
+    final baseDate = last?.date ?? origin;
+    final dueKm = item.intervalKm != null && baseKm != null ? baseKm + item.intervalKm! : null;
+    final dueDate = item.intervalMonths != null && baseDate != null ? _addMonths(baseDate, item.intervalMonths!) : null;
+
+    var state = DueState.unknown;
+    final states = <DueState>[];
+    if (dueKm != null && v.mileage != null) {
+      final left = dueKm - v.mileage!;
+      states.add(left < 0 ? DueState.overdue : (left <= 1500 ? DueState.soon : DueState.ok));
+    }
+    if (dueDate != null) {
+      final left = dueDate.difference(today).inDays;
+      states.add(left < 0 ? DueState.overdue : (left <= 31 ? DueState.soon : DueState.ok));
+    }
+    if (states.contains(DueState.overdue)) {
+      state = DueState.overdue;
+    } else if (states.contains(DueState.soon)) {
+      state = DueState.soon;
+    } else if (states.isNotEmpty) {
+      state = DueState.ok;
+    }
+    out.add(DueItem(item, state, dueKm: dueKm, dueDate: dueDate, lastDone: last?.date, lastKm: last?.km));
+  }
+  const order = [DueState.overdue, DueState.soon, DueState.unknown, DueState.ok];
+  out.sort((a, b) => order.indexOf(a.state).compareTo(order.indexOf(b.state)));
+  return out;
+}
+
+/// Plans personnalisés par véhicule et interventions, dans maintenance.json.
+class MaintenanceStore {
+  static const fileName = 'maintenance.json';
+
+  final Map<String, List<PlanItem>> plans = {};
+  List<Job> jobs = [];
+
+  List<PlanItem> planFor(String vehicleId) => plans[vehicleId] ?? defaultPlan();
+
+  List<Job> jobsFor(String vehicleId) =>
+      jobs.where((j) => j.vehicleId == vehicleId).toList()..sort((a, b) => b.date.compareTo(a.date));
+
+  Future<void> load() async {
+    final data = await AppStorage.readJson(fileName);
+    if (data is! Map) return;
+    plans.clear();
+    final p = data['plans'] as Map? ?? const {};
+    p.forEach((k, v) {
+      plans['$k'] = [for (final x in v as List) PlanItem.fromJson(x as Map<String, dynamic>)];
+    });
+    jobs = [for (final x in (data['jobs'] as List? ?? const [])) Job.fromJson(x as Map<String, dynamic>)];
+  }
+
+  Future<void> save() async {
+    try {
+      await AppStorage.writeJson(fileName, {
+        'plans': {for (final e in plans.entries) e.key: [for (final i in e.value) i.toJson()]},
+        'jobs': [for (final j in jobs) j.toJson()],
+      });
+    } catch (_) {}
+  }
+
+  Future<void> savePlan(String vehicleId, List<PlanItem> plan) async {
+    plans[vehicleId] = plan;
+    await save();
+  }
+
+  Future<void> upsertJob(Job j) async {
+    final i = jobs.indexWhere((x) => x.id == j.id);
+    if (i >= 0) {
+      jobs[i] = j;
+    } else {
+      jobs.add(j);
+    }
+    await save();
+  }
+
+  Future<void> removeJob(String id) async {
+    jobs.removeWhere((j) => j.id == id);
+    await save();
+  }
+}

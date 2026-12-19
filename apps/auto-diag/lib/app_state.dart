@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data/pricing.dart';
+
+import 'ai/providers.dart';
 import 'core/cable_type.dart';
 import 'core/elm327.dart';
 import 'core/kkl_transport.dart';
@@ -11,6 +14,8 @@ import 'core/serial_transport.dart';
 import 'core/simulator_transport.dart';
 import 'core/transport.dart';
 import 'data/history.dart';
+import 'data/garage.dart';
+import 'data/maintenance.dart';
 import 'data/vehicle.dart';
 import 'live_controller.dart';
 
@@ -31,7 +36,29 @@ class AppState extends ChangeNotifier {
   String battery = '';
   final List<String> log = [];
 
-  Vehicle vehicle = Vehicle();
+  /// Véhicules de l'utilisateur.
+  final Garage garage = Garage();
+
+  /// Entretien et interventions.
+  final MaintenanceStore maintenance = MaintenanceStore();
+
+  final Vehicle _empty = Vehicle(id: 'aucun');
+
+  /// Question préparée pour l'assistant IA depuis un autre écran.
+  String? assistantDraft;
+
+  /// Réglages de l'IA et conversation en cours.
+  AiSettings ai = AiSettings();
+  final List<ChatMessage> chat = [];
+
+  Future<void> saveAi(AiSettings s) async {
+    ai = s;
+    await s.save();
+    notifyListeners();
+  }
+
+  /// Véhicule sélectionné (fiche vide si le garage est vide).
+  Vehicle get vehicle => garage.selected ?? _empty;
 
   /// Données en direct.
   final LiveController live = LiveController();
@@ -49,15 +76,19 @@ class AppState extends ChangeNotifier {
     cable = CableType.values.firstWhere((e) => e.name == c, orElse: () => CableType.elm327Bluetooth);
     portName = prefs.getString('port');
     baud = prefs.getInt('baud') ?? 0;
-    final v = prefs.getString('vehicle');
-    if (v != null) {
-      try {
-        vehicle = Vehicle.decode(v);
-      } catch (_) {}
-    }
+    garageHourlyRate = prefs.getDouble('hourlyRate') ?? garageHourlyRate;
+    await garage.load();
+    ai = await AiSettings.load();
+    await maintenance.load();
     await live.loadPrefs();
     await history.load();
     refreshPorts();
+  }
+
+  Future<void> setHourlyRate(double r) async {
+    garageHourlyRate = r;
+    (await SharedPreferences.getInstance()).setDouble('hourlyRate', r);
+    notifyListeners();
   }
 
   Future<void> _save() async {
@@ -65,7 +96,6 @@ class AppState extends ChangeNotifier {
     await prefs.setString('cable', cable.name);
     if (portName != null) await prefs.setString('port', portName!);
     await prefs.setInt('baud', baud);
-    await prefs.setString('vehicle', vehicle.encode());
   }
 
   void refreshPorts() {
@@ -190,6 +220,13 @@ class AppState extends ChangeNotifier {
       scan = await e.scan();
       lastScan = DateTime.now();
       await history.add(HistoryEntry.fromScan(vehicle, scan!));
+      final odo = scan!.odometer;
+      if (odo != null && garage.selected != null && (vehicle.mileage == null || odo >= vehicle.mileage!)) {
+        vehicle
+          ..mileage = odo
+          ..mileageDate = DateTime.now();
+        await garage.save();
+      }
     } catch (ex) {
       error = 'Lecture impossible : $ex';
     } finally {
@@ -237,9 +274,40 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void saveVehicle(Vehicle v) {
-    vehicle = v;
-    _save();
+  Future<void> saveVehicle(Vehicle v) async {
+    await garage.update(v);
+    notifyListeners();
+  }
+
+  Future<void> selectVehicle(String id) async {
+    await garage.select(id);
+    notifyListeners();
+  }
+
+  Future<Vehicle> addVehicle() async {
+    final v = await garage.add();
+    notifyListeners();
+    return v;
+  }
+
+  Future<void> removeVehicle(String id) async {
+    await garage.remove(id);
+    notifyListeners();
+  }
+
+  Future<void> saveJob(Job j) async {
+    await maintenance.upsertJob(j);
+    notifyListeners();
+  }
+
+  Future<void> removeJob(String id) async {
+    await maintenance.removeJob(id);
+    notifyListeners();
+  }
+
+  Future<void> savePlan(List<PlanItem> plan) async {
+    await maintenance.savePlan(vehicle.id, plan);
+    notifyListeners();
     notifyListeners();
   }
 }

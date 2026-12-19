@@ -26,7 +26,26 @@ les adaptateurs **ELM327** en Bluetooth et en câble USB.
     (état, calculateur, voyant, km depuis effacement, km voyant allumé, batterie) ;
   - `suivi_codes.csv` : le suivi par code (situation actuelle, première et dernière fois vu,
     nombre de lectures, effacé ou non et quand, revenu après effacement).
+- **Mon garage** : plusieurs véhicules, choisis à tout moment dans la barre du haut
+  (bouton + pour en ajouter un). Les infos du véhicule choisi sont envoyées aux
+  recherches de pièces et à l'assistant IA.
+- **Budget** : sous chaque code, le prix indicatif des pièces probables et un coût
+  global, pièces seules ou avec la main-d'œuvre d'un garage (taux réglable).
+- **Travaux** : entretien à prévoir selon le kilométrage et l'âge (plan modifiable),
+  travaux exigés par les codes défaut actifs, et interventions faites.
+- **Assistant guidé** : « Nouvelle intervention » propose les soins courants (vidange,
+  freins, distribution…), pose les bonnes questions (avant, arrière, les deux…) et ce
+  qui se fait en même temps, puis prépare le **compte rendu par mail** : code défaut,
+  pièces changées, coût, kilométrage et toutes les données du véhicule.
+- **Assistant IA** : un mécanicien virtuel qui connaît le véhicule, ses codes et son
+  entretien. Fonctionne avec une IA locale gratuite (Ollama, LM Studio, détectés
+  automatiquement) ou n'importe quelle IA en ligne par clé API (OpenAI, Anthropic,
+  Mistral, Gemini, Groq, OpenRouter…). La clé reste sur le PC.
 - **Simulateur** pour essayer le logiciel sans voiture.
+
+Six onglets : Mon garage, Diagnostic (codes, en direct, performances), Travaux,
+Assistant IA, Historique et Paramètres (câble, IA, mail et budget). La connexion se
+lance depuis la barre du haut.
 
 Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDiag`.
 

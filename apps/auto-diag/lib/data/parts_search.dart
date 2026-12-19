@@ -6,8 +6,7 @@ import 'vehicle.dart';
 /// recherche déjà remplie chez des vendeurs en ligne. La compatibilité
 /// finale se vérifie sur leur site avec la plaque ou le VIN.
 class PartsSearch {
-  static String _vehicleText(Vehicle v) =>
-      [v.make, v.model, v.engine, v.year].where((s) => s.isNotEmpty).join(' ');
+  static String _vehicleText(Vehicle v) => v.searchText;
 
   static Uri google(String part, Vehicle v) => Uri.https('www.google.com', '/search', {
         'q': '$part ${_vehicleText(v)}'.trim(),
@@ -22,9 +21,15 @@ class PartsSearch {
       });
 
   /// Liens proposés à l'utilisateur, dans l'ordre d'affichage.
+  /// Recherche Google avec le VIN, pour retrouver la référence exacte.
+  static Uri googleVin(String part, Vehicle v) => Uri.https('www.google.com', '/search', {
+        'q': '$part ${v.vin}'.trim(),
+      });
+
   static Map<String, Uri> links(String part, Vehicle v) => {
         'Oscaro': oscaro(part, v),
         'Autodoc': autodoc(part, v),
         'Google': google(part, v),
+        if (v.vin.length == 17) 'VIN': googleVin(part, v),
       };
 }

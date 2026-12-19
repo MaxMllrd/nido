@@ -73,12 +73,12 @@ class SimulatorTransport implements Transport {
   /// PIDs simulés (voir pids.dart).
   static const simulatedPids = [
     0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
-    0x14, 0x15, 0x1F, 0x21, 0x2F, 0x31, 0x33, 0x42, 0x46, 0x49, 0x5C,
+    0x14, 0x15, 0x1F, 0x21, 0x2F, 0x31, 0x33, 0x42, 0x46, 0x49, 0x5C, 0xA6,
   ];
 
   List<int> _bitmap(int base) {
     final bytes = [0, 0, 0, 0];
-    for (final p in [...simulatedPids, 0x20, 0x40]) {
+    for (final p in [...simulatedPids, 0x20, 0x40, 0x60, 0x80, 0xA0]) {
       final i = p - base - 1;
       if (i >= 0 && i < 32) bytes[i ~/ 8] |= 0x80 >> (i % 8);
     }
@@ -115,6 +115,9 @@ class SimulatorTransport implements Transport {
       case 0x00:
       case 0x20:
       case 0x40:
+      case 0x60:
+      case 0x80:
+      case 0xA0:
         return _bitmap(pid);
       case 0x04: return [b((20 + 60 * cycle) * 2.55)];
       case 0x05: return [b(40 + 20 + 70 * warm)];
@@ -138,6 +141,7 @@ class SimulatorTransport implements Transport {
       case 0x46: return [b(40 + 8)];
       case 0x49: return [b((15 + 60 * cycle) * 2.55)];
       case 0x5C: return [b(40 + 20 + 80 * warm)];
+      case 0xA6: return [0x00, 0x0D, 0x5F, 0xA3]; // 87 645,1 km
       default: return null;
     }
   }

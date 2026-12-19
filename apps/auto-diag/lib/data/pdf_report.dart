@@ -17,6 +17,9 @@ String formatDate(DateTime d) {
 String _safe(String s) => s
     .replaceAll('’', "'")
     .replaceAll('≈', '~')
+    .replaceAll(RegExp('[\u2013\u2014]'), '-')
+    .replaceAll('•', '-')
+    .replaceAll('…', '...')
     .replaceAll(RegExp(r'[^\u0000-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u2013\u2014\u2018-\u201E\u2022\u2026\u20AC]'), '');
 
 /// Construit un rapport PDF pour un ou plusieurs diagnostics et renvoie le chemin du fichier.
@@ -129,4 +132,37 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
   ));
 
   return doc.save();
+}
+
+/// PDF simple : un titre et un texte (récapitulatif d'intervention).
+Future<List<int>> buildTextPdf(String title, String body) async {
+  final doc = pw.Document(title: title, author: 'Auto dIAg');
+  final theme = pw.ThemeData.withFont(base: pw.Font.helvetica(), bold: pw.Font.helveticaBold());
+  doc.addPage(pw.MultiPage(
+    theme: theme,
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(36),
+    build: (ctx) => [
+      pw.Text(_safe(title), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 12),
+      for (final line in body.split('\n'))
+        pw.Text(_safe(line),
+            style: line.isNotEmpty && !line.contains(':') && line == line.toUpperCase() && line.trim().length > 3
+                ? pw.TextStyle(fontWeight: pw.FontWeight.bold)
+                : null),
+    ],
+  ));
+  return doc.save();
+}
+
+/// Enregistre des octets PDF dans Documents\AutoDiag et renvoie le chemin.
+Future<String> savePdf(List<int> bytes, String prefix) async {
+  final dir = await getApplicationDocumentsDirectory();
+  final folder = Directory('${dir.path}${Platform.pathSeparator}AutoDiag');
+  await folder.create(recursive: true);
+  final now = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final file = File('${folder.path}${Platform.pathSeparator}${prefix}_${now.year}-${two(now.month)}-${two(now.day)}_${two(now.hour)}h${two(now.minute)}m${two(now.second)}.pdf');
+  await file.writeAsBytes(bytes);
+  return file.path;
 }

@@ -28,7 +28,7 @@ class FreezeFrame {
 
 class ScanResult {
   ScanResult(this.dtcs, this.mil, this.warnings,
-      {this.freezeFrame, this.kmWithMil, this.kmSinceClear, this.battery});
+      {this.freezeFrame, this.kmWithMil, this.kmSinceClear, this.battery, this.odometer});
   final List<DtcReading> dtcs;
   final MilStatus? mil;
   final List<String> warnings;
@@ -42,6 +42,9 @@ class ScanResult {
 
   /// Tension batterie lue par l'adaptateur.
   final String? battery;
+
+  /// Compteur kilométrique (PID A6, véhicules récents seulement).
+  final int? odometer;
 }
 
 /// PIDs demandés dans les données figées.
@@ -141,7 +144,7 @@ class Elm327 {
         warnings.add('Données figées : ${e.message}');
       }
     }
-    int? kmMil, kmClear;
+    int? kmMil, kmClear, odo;
     String? battery;
     try {
       final km = await readPids(const [0x21]);
@@ -150,10 +153,14 @@ class Elm327 {
       kmClear = km2[0x31]?.round();
     } catch (_) {}
     try {
+      final o = await readPids(const [0xA6]);
+      odo = o[0xA6]?.round();
+    } catch (_) {}
+    try {
       battery = await batteryVoltage();
     } catch (_) {}
     return ScanResult(all, mil, warnings,
-        freezeFrame: ff, kmWithMil: kmMil, kmSinceClear: kmClear, battery: battery);
+        freezeFrame: ff, kmWithMil: kmMil, kmSinceClear: kmClear, battery: battery, odometer: odo);
   }
 
   /// Lit les données figées (trame 0) : valeurs du moteur au moment du défaut.
@@ -205,7 +212,7 @@ class Elm327 {
   /// Liste des paramètres en direct que le moteur sait fournir.
   Future<Set<int>> supportedPids() async {
     final bitmaps = <int, List<int>>{};
-    for (var base = 0x00; base <= 0x60; base += 0x20) {
+    for (var base = 0x00; base <= 0xC0; base += 0x20) {
       final hex = base.toRadixString(16).padLeft(2, '0').toUpperCase();
       final msgs = await _request('01$hex');
       if (msgs == null) break;

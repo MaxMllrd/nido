@@ -1,8 +1,9 @@
 import 'dart:convert';
 
-/// Véhicule choisi par l'utilisateur.
+/// Un véhicule du garage.
 class Vehicle {
   Vehicle({
+    String? id,
     this.make = '',
     this.model = '',
     this.year = '',
@@ -10,8 +11,15 @@ class Vehicle {
     this.fuel = '',
     this.vin = '',
     this.plate = '',
-  });
+    this.gearbox = '',
+    this.engineCode = '',
+    this.firstRegistration = '',
+    this.mileage,
+    this.mileageDate,
+    this.notes = '',
+  }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
+  final String id;
   String make;
   String model;
   String year;
@@ -19,15 +27,54 @@ class Vehicle {
   String fuel;
   String vin;
   String plate;
+  String gearbox;
 
-  bool get isEmpty => make.isEmpty && model.isEmpty && vin.isEmpty;
+  /// Code moteur (ex. K9K, DV6), utile pour les pièces.
+  String engineCode;
+
+  /// Date de 1re mise en circulation (carte grise, case B), au format JJ/MM/AAAA.
+  String firstRegistration;
+
+  /// Kilométrage relevé et date du relevé.
+  int? mileage;
+  DateTime? mileageDate;
+  String notes;
+
+  bool get isEmpty => make.isEmpty && model.isEmpty && vin.isEmpty && plate.isEmpty;
 
   String get label {
     final parts = [make, model, engine, year].where((s) => s.isNotEmpty).join(' ');
-    return parts.isEmpty ? (vin.isEmpty ? 'Aucun véhicule' : 'VIN $vin') : parts;
+    if (parts.isNotEmpty) return parts;
+    if (plate.isNotEmpty) return plate;
+    return vin.isEmpty ? 'Nouveau véhicule' : 'VIN $vin';
   }
 
-  Map<String, String> toJson() => {
+  /// Toutes les informations utiles, une par ligne (mail, IA, rapports).
+  List<(String, String)> get details => [
+        ('Marque', make),
+        ('Modèle', model),
+        ('Motorisation', engine),
+        ('Code moteur', engineCode),
+        ('Énergie', fuel),
+        ('Boîte de vitesses', gearbox),
+        ('Année', year),
+        ('1re mise en circulation', firstRegistration),
+        ('Plaque', plate),
+        ('VIN', vin),
+        ('Kilométrage', mileage == null ? '' : '$mileage km'),
+      ].where((e) => e.$2.isNotEmpty).toList();
+
+  String get detailsText => details.map((e) => '${e.$1} : ${e.$2}').join('\n');
+
+  /// Texte court pour les recherches de pièces : marque, modèle, motorisation,
+  /// code moteur, énergie et année.
+  String get searchText =>
+      [make, model, engine, engineCode, fuel, year].where((s) => s.isNotEmpty).join(' ');
+
+  Vehicle copy() => Vehicle.fromJson(toJson());
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
         'make': make,
         'model': model,
         'year': year,
@@ -35,9 +82,16 @@ class Vehicle {
         'fuel': fuel,
         'vin': vin,
         'plate': plate,
+        'gearbox': gearbox,
+        'engineCode': engineCode,
+        'firstRegistration': firstRegistration,
+        'mileage': mileage,
+        'mileageDate': mileageDate?.toIso8601String(),
+        'notes': notes,
       };
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
+        id: j['id'] as String?,
         make: j['make'] as String? ?? '',
         model: j['model'] as String? ?? '',
         year: j['year'] as String? ?? '',
@@ -45,6 +99,12 @@ class Vehicle {
         fuel: j['fuel'] as String? ?? '',
         vin: j['vin'] as String? ?? '',
         plate: j['plate'] as String? ?? '',
+        gearbox: j['gearbox'] as String? ?? '',
+        engineCode: j['engineCode'] as String? ?? '',
+        firstRegistration: j['firstRegistration'] as String? ?? '',
+        mileage: (j['mileage'] as num?)?.toInt(),
+        mileageDate: j['mileageDate'] == null ? null : DateTime.tryParse(j['mileageDate'] as String),
+        notes: j['notes'] as String? ?? '',
       );
 
   String encode() => jsonEncode(toJson());

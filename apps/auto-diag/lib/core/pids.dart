@@ -53,6 +53,7 @@ const List<PidDef> pidDefs = [
   PidDef(0x1F, 'Temps depuis le démarrage', 's', 2, _word, min: 0, max: 65535, short: 'Temps moteur'),
   PidDef(0x21, 'Distance parcourue voyant allumé', 'km', 2, _word, min: 0, max: 65535, short: 'Km voyant allumé'),
   PidDef(0x31, 'Distance depuis l\'effacement des codes', 'km', 2, _word, min: 0, max: 65535, short: 'Km depuis effacement'),
+  PidDef(0xA6, 'Compteur kilométrique', 'km', 4, _odometer, min: 0, max: 999999, decimals: 1, short: 'Compteur'),
 ];
 
 double _rpm(List<int> d) => (d[0] * 256 + d[1]) / 4;
@@ -65,6 +66,7 @@ double _railBar(List<int> d) => (d[0] * 256 + d[1]) * 10 / 100; // kPa ×10 → 
 double _fuelPressure(List<int> d) => d[0] * 3.0;
 double _fuelRate(List<int> d) => (d[0] * 256 + d[1]) / 20;
 double _volt(List<int> d) => (d[0] * 256 + d[1]) / 1000;
+double _odometer(List<int> d) => ((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) / 10;
 
 final Map<int, PidDef> pidById = {for (final p in pidDefs) p.pid: p};
 
