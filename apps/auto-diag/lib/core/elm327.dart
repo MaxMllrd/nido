@@ -206,9 +206,29 @@ class Elm327 {
     return [for (final l in msgs.values) ...l];
   }
 
+  /// Faux sur les adaptateurs (souvent des copies) qui ne gèrent pas les
+  /// requêtes à plusieurs valeurs : on repasse alors à une valeur par requête.
+  bool multiPidOk = true;
+
   /// Taille maximale d'un groupe de PIDs par requête : jusqu'à 6 en CAN,
   /// un seul sur les anciens protocoles.
-  int get maxPidsPerRequest => family == ProtocolFamily.legacy ? 1 : 6;
+  int get maxPidsPerRequest => family == ProtocolFamily.legacy || !multiPidOk ? 1 : 6;
+
+  Future<Map<int, double>> _readGroup(List<int> group) async {
+    final out = <int, double>{};
+    final cmd = '01${group.map((p) => p.toRadixString(16).padLeft(2, '0').toUpperCase()).join()}';
+    final raw = await transport.send(cmd, timeout: const Duration(seconds: 3));
+    try {
+      final msgs = parseResponse(raw, family);
+      for (final m in _engineMessages(msgs)) {
+        out.addAll(decodeMode01(m));
+      }
+    } on ObdException catch (e) {
+      // « ? » : l'adaptateur ne comprend pas la requête groupée.
+      if (!e.noData && group.length == 1) rethrow;
+    }
+    return out;
+  }
 
   /// Lit plusieurs paramètres en direct, regroupés pour aller plus vite.
   /// Fonctionne sans journal pour ne pas ralentir la boucle.
@@ -217,15 +237,21 @@ class Elm327 {
     final n = maxPidsPerRequest;
     for (var i = 0; i < pids.length; i += n) {
       final group = pids.sublist(i, (i + n).clamp(0, pids.length));
-      final cmd = '01${group.map((p) => p.toRadixString(16).padLeft(2, '0').toUpperCase()).join()}';
-      final raw = await transport.send(cmd, timeout: const Duration(seconds: 3));
-      try {
-        final msgs = parseResponse(raw, family);
-        for (final m in _engineMessages(msgs)) {
-          out.addAll(decodeMode01(m));
+      final got = await _readGroup(group);
+      out.addAll(got);
+      final missing = group.where((p) => !got.containsKey(p)).toList();
+      if (group.length > 1 && missing.isNotEmpty) {
+        // Vérifie une par une : si elles répondent seules, le groupage ne marche pas.
+        var recovered = 0;
+        for (final p in missing) {
+          final single = await _readGroup([p]);
+          if (single.isNotEmpty) recovered++;
+          out.addAll(single);
         }
-      } on ObdException catch (e) {
-        if (!e.noData) rethrow;
+        if (recovered > 0) {
+          multiPidOk = false;
+          log?.call('— Requêtes groupées non gérées par l\'adaptateur : passage en mode une valeur à la fois');
+        }
       }
     }
     return out;

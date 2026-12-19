@@ -47,6 +47,17 @@ void main() {
     });
   });
 
+  test('copie d\'ELM327 sans requêtes groupées : repli automatique', () async {
+    final t = SimulatorTransport(multiPid: false);
+    final elm = Elm327(t);
+    await t.open();
+    await elm.initialize();
+    final v = await elm.readPids([0x0C, 0x0D, 0x05]);
+    expect(v.keys, containsAll([0x0C, 0x0D, 0x05]));
+    expect(elm.multiPidOk, isFalse);
+    expect(elm.maxPidsPerRequest, 1);
+  });
+
   group('Contrôle technique', () {
     test('essence, tests terminés', () {
       final st = decodeMilBytes(0x00, 0x07, 0x65, 0x00);

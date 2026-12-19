@@ -5,13 +5,16 @@ import 'transport.dart';
 /// Faux ELM327 qui simule une voiture en CAN 11 bits avec quelques défauts.
 /// Sert à essayer le logiciel sans voiture, et aux tests automatiques.
 class SimulatorTransport implements Transport {
-  SimulatorTransport({List<String>? stored, List<String>? pending})
+  SimulatorTransport({List<String>? stored, List<String>? pending, this.multiPid = true})
       : stored = stored ?? ['P0301', 'P0420', 'P0171'],
         pending = pending ?? ['P0133'];
 
   List<String> stored;
   List<String> pending;
   bool _open = false;
+
+  /// Faux : imite une copie d'ELM327 qui ne répond qu'à la première valeur d'une requête groupée.
+  final bool multiPid;
   bool _cleared = false;
 
   static const vin = 'VF1RFB00X56123456';
@@ -168,6 +171,7 @@ class SimulatorTransport implements Transport {
       final bytes = _pidBytes(pid);
       if (bytes == null) continue;
       payload..add(pid)..addAll(bytes);
+      if (!multiPid) break;
     }
     return payload.length == 1 ? 'NO DATA' : _canFrames(payload);
   }
