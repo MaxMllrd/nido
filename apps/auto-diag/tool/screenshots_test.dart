@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Génère des captures d'écran des principaux écrans (simulateur).
 // flutter test tool/screenshots_test.dart --update-goldens
 import 'dart:io';
@@ -117,6 +118,9 @@ void main() {
     await shot('8_compte_rendu');
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
+
+    await tab('Boutique');
+    await shot('12_boutique');
 
     s.chat.addAll([
       ChatMessage('user', 'J\'ai le code P0301, par quoi je commence ?'),

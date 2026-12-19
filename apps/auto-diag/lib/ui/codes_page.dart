@@ -11,6 +11,7 @@ import '../data/maintenance.dart';
 import '../data/parts_search.dart';
 import '../data/pdf_report.dart';
 import '../data/pricing.dart';
+import '../data/troubleshoot.dart';
 import 'job_dialog.dart';
 import 'layout.dart';
 
@@ -154,6 +155,9 @@ class _DtcCard extends StatelessWidget {
     final budget = budgetFor(info.parts, vehicle: v);
     final likely = budget.likely;
     final overall = budget.overall;
+    final byProb = byProbability(info.parts, vehicle: v);
+    final smart = smartOrder(info.parts, vehicle: v);
+    final sameOrder = [for (final x in smart) x.rank].join(',') == [for (final x in byProb) x.rank].join(',');
     final statusColor = switch (reading.status) {
       DtcStatus.stored => Colors.orange,
       DtcStatus.pending => Colors.amber,
@@ -193,24 +197,44 @@ class _DtcCard extends StatelessWidget {
             ]),
             if (info.parts.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('Causes probables et prix des pièces', style: theme.textTheme.labelLarge),
+              Text('1. Par probabilité', style: theme.textTheme.titleSmall),
               const SizedBox(height: 6),
               Table(
-                columnWidths: const {0: FixedColumnWidth(28), 1: FlexColumnWidth(3), 2: FlexColumnWidth(2), 3: IntrinsicColumnWidth()},
+                columnWidths: const {
+                  0: FixedColumnWidth(28),
+                  1: FlexColumnWidth(3),
+                  2: FlexColumnWidth(1.4),
+                  3: FlexColumnWidth(1.6),
+                  4: IntrinsicColumnWidth(),
+                },
                 defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                 children: [
-                  for (final (i, item) in budget.items.indexed)
+                  TableRow(children: [
+                    const SizedBox(),
+                    Text('Pièce ou vérification', style: theme.textTheme.labelSmall),
+                    Text('Prix des pièces', style: theme.textTheme.labelSmall),
+                    Text('Pénibilité', style: theme.textTheme.labelSmall),
+                    const SizedBox(),
+                  ]),
+                  for (final st in byProb)
                     TableRow(children: [
-                      Text('${i + 1}.', style: theme.textTheme.bodySmall),
-                      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(item.$1)),
+                      Text('${st.rank}.', style: theme.textTheme.bodySmall),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text.rich(TextSpan(children: [
+                          TextSpan(text: st.part),
+                          TextSpan(text: '  ${st.likelihood.toLowerCase()}', style: theme.textTheme.bodySmall),
+                        ])),
+                      ),
                       Text(
-                        item.$2 == null
+                        st.estimate == null
                             ? '—'
-                            : '${range(item.$2!.min, item.$2!.max)}${item.$2!.unit.isEmpty ? '' : ' (${item.$2!.unit})'}',
+                            : '${range(st.estimate!.min, st.estimate!.max)}${st.estimate!.unit.isEmpty ? '' : ' (${st.estimate!.unit})'}',
                         style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                       ),
+                      Tooltip(message: st.reason, child: PenibilityGauge(level: st.level)),
                       Wrap(children: [
-                        for (final e in PartsSearch.links(item.$1, v).entries)
+                        for (final e in PartsSearch.links(st.part, v).entries)
                           TextButton(
                             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                             onPressed: () => launchUrl(e.value),
@@ -220,6 +244,35 @@ class _DtcCard extends StatelessWidget {
                     ]),
                 ],
               ),
+              if (smart.length > 1) ...[
+                const SizedBox(height: 14),
+                Text('2. Par où commencer (probabilité, pénibilité et prix)', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  sameOrder
+                      ? 'Même ordre : la cause la plus probable est aussi la plus simple à vérifier.'
+                      : 'Vérifie d\'abord ce qui est rapide et pas cher avant d\'attaquer une grosse intervention.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+                for (final (i, st) in smart.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 28, child: Text('${i + 1}.', style: theme.textTheme.bodySmall)),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            Text(st.part, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            PenibilityGauge(level: st.level),
+                            Text('${st.likelihood} (n°${st.rank})', style: theme.textTheme.bodySmall),
+                          ]),
+                          Text(st.reason, style: theme.textTheme.bodySmall),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ],
               if (likely != null) ...[
                 const SizedBox(height: 10),
                 Container(
@@ -363,5 +416,28 @@ class _ReadinessCard extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// Pénibilité en 5 clés à molette, avec son libellé.
+class PenibilityGauge extends StatelessWidget {
+  const PenibilityGauge({super.key, required this.level});
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = switch (level) {
+      <= 2 => Colors.green.shade600,
+      3 => Colors.orange.shade700,
+      _ => Colors.red.shade600,
+    };
+    return Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(Icons.build, size: 13, color: i <= level ? color : theme.colorScheme.outlineVariant),
+      ]),
+      Text(penibilityLabels[level], style: theme.textTheme.bodySmall?.copyWith(color: color)),
+    ]);
   }
 }

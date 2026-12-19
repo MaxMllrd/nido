@@ -5,6 +5,8 @@ import 'package:auto_diag/data/job_catalog.dart';
 import 'package:auto_diag/data/job_report.dart';
 import 'package:auto_diag/data/maintenance.dart';
 import 'package:auto_diag/data/pricing.dart';
+import 'package:auto_diag/data/shopping.dart';
+import 'package:auto_diag/data/troubleshoot.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/data/vehicle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,5 +88,33 @@ void main() {
     expect(g2.vehicles.map((v) => v.make), ['Renault', 'Ford']);
     expect(g2.selected?.id, b.id);
     expect(a.id, isNot(b.id));
+  });
+
+  test('pénibilité : bougies de préchauffage très pénibles, vérifiées après le relais', () {
+    final parts = ['Bougies de préchauffage', 'Boîtier / relais de préchauffage', 'Faisceau de préchauffage'];
+    expect(penibilityFor(parts.first).$1, 5);
+    final prob = byProbability(parts, vehicle: _clio());
+    expect(prob.first.part, 'Bougies de préchauffage');
+    final smart = smartOrder(parts, vehicle: _clio());
+    expect(smart.first.part, isNot('Bougies de préchauffage'));
+    expect(smart.last.part, 'Bougies de préchauffage');
+  });
+
+  test('pénibilité : la cause probable et simple reste en tête', () {
+    final smart = smartOrder(['Bobine d\'allumage du cylindre 1', 'Injecteur du cylindre 1'], vehicle: _clio());
+    expect(smart.first.rank, 1);
+  });
+
+  test('boutique : pièce commune regroupée et total', () {
+    final items = buildShoppingList({
+      'P0101': {'Débitmètre d\'air'},
+      'P0171': {'Débitmètre d\'air', 'Prise d\'air à l\'admission (durites, joint)'},
+    });
+    expect(items.length, 2);
+    expect(items.firstWhere((i) => i.part.startsWith('Débitmètre')).codes, ['P0101', 'P0171']);
+    final (min, max) = shoppingTotal(items);
+    expect(max, greaterThan(min));
+    expect(shoppingText(items, _clio()), contains('P0171'));
+    expect(defaultPartsFor('P0380', vehicle: _clio()), isNot(contains('Bougies de préchauffage')));
   });
 }

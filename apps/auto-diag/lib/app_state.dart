@@ -47,6 +47,9 @@ class AppState extends ChangeNotifier {
   /// Question préparée pour l'assistant IA depuis un autre écran.
   String? assistantDraft;
 
+  /// Boutique : codes choisis -> pièces cochées (gardé pendant la session).
+  final Map<String, Set<String>> shop = {};
+
   /// Réglages de l'IA et conversation en cours.
   AiSettings ai = AiSettings();
   final List<ChatMessage> chat = [];
@@ -281,6 +284,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> selectVehicle(String id) async {
     await garage.select(id);
+    shop.clear();
     notifyListeners();
   }
 

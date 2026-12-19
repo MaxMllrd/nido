@@ -28,7 +28,7 @@ void main() {
     await tester.pumpWidget(AutoDiagApp(state: state));
 
     // Six onglets principaux
-    for (final t in ['Mon garage', 'Diagnostic', 'Travaux', 'Assistant IA', 'Historique', 'Paramètres']) {
+    for (final t in ['Mon garage', 'Diagnostic', 'Travaux', 'Boutique', 'Assistant IA', 'Historique', 'Paramètres']) {
       expect(find.text(t), findsWidgets);
     }
 
@@ -46,6 +46,7 @@ void main() {
     await tester.pump();
     expect(find.text('P0301'), findsWidgets);
     expect(find.textContaining('Budget estimé'), findsWidgets);
+    expect(find.textContaining('Par où commencer'), findsWidgets);
 
     // Sous-onglets En direct et Performances
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
@@ -80,6 +81,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.maintenance.jobsFor(v.id).single.partsReplaced,
         containsAll(['Plaquettes de frein avant', 'Plaquettes de frein arrière', 'Liquide de frein DOT 4']));
+
+    // Boutique : codes cochés d'office, panier rempli
+    await tester.tap(find.text('Boutique'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tout ouvrir sur Autodoc'), findsOneWidget);
+    expect(state.shop.keys, contains('P0301'));
 
     // Historique et Paramètres
     await tester.tap(find.text('Historique'));

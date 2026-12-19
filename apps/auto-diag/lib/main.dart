@@ -8,6 +8,7 @@ import 'ui/garage_page.dart';
 import 'ui/history_page.dart';
 import 'ui/maintenance_page.dart';
 import 'ui/settings_page.dart';
+import 'ui/shop_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,9 +41,9 @@ class AutoDiagApp extends StatelessWidget {
   }
 }
 
-/// Six onglets seulement : les réglages sont rangés dans « Paramètres » et
+/// Sept onglets seulement : les réglages sont rangés dans « Paramètres » et
 /// les écrans de mesure dans « Diagnostic ».
-enum AppTab { garage, diagnostic, maintenance, assistant, history, settings }
+enum AppTab { garage, diagnostic, maintenance, shop, assistant, history, settings }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.state});
@@ -74,6 +75,7 @@ class _HomePageState extends State<HomePage> {
             },
           ),
         AppTab.maintenance => MaintenancePage(state: s),
+        AppTab.shop => ShopPage(state: s),
         AppTab.assistant => AssistantPage(state: s),
         AppTab.history => HistoryPage(state: s),
         AppTab.settings => SettingsPage(key: ValueKey(_settingsTab), state: s, initialTab: _settingsTab),
@@ -106,6 +108,7 @@ class _HomePageState extends State<HomePage> {
                   NavigationRailDestination(icon: Icon(Icons.garage), label: Text('Mon garage')),
                   NavigationRailDestination(icon: Icon(Icons.troubleshoot), label: Text('Diagnostic')),
                   NavigationRailDestination(icon: Icon(Icons.build), label: Text('Travaux')),
+                  NavigationRailDestination(icon: Icon(Icons.shopping_cart), label: Text('Boutique')),
                   NavigationRailDestination(icon: Icon(Icons.smart_toy), label: Text('Assistant IA')),
                   NavigationRailDestination(icon: Icon(Icons.history), label: Text('Historique')),
                   NavigationRailDestination(icon: Icon(Icons.settings), label: Text('Paramètres')),
