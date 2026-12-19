@@ -191,7 +191,7 @@ class _JobWizardState extends State<_JobWizard> {
 
     return AlertDialog(
       title: Text(title),
-      content: SizedBox(width: 760, height: 520, child: body),
+      content: SizedBox(width: 760, height: _onSummary ? 640 : 520, child: body),
       actions: [
         if (_step > 0 || _free) TextButton(onPressed: _back, child: const Text('Retour')),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
@@ -303,7 +303,7 @@ class _JobWizardState extends State<_JobWizard> {
     final budget = budgetFor(_split(_parts.text), vehicle: widget.state.vehicle);
     final priced = budget.items.where((i) => i.$2 != null).toList();
     InputDecoration dec(String l, {String? hint}) => InputDecoration(labelText: l, hintText: hint, border: const OutlineInputBorder());
-    return ListView(children: [
+    return ListView(padding: const EdgeInsets.only(top: 8), children: [
       TextField(controller: _title, decoration: dec('Travaux')),
       const SizedBox(height: 12),
       TextField(
