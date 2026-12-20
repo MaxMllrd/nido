@@ -46,6 +46,9 @@ select test.egal(public.core_peut('diay_projet', 'projet-alice', test.id('max'))
 select test.refuse(format($$select public.core_revoquer_partage(%L)$$, :'p'), 'bob ne peut pas révoquer le partage d''alice');
 select test.refuse($$select public.core_partager('diay_projet', 'projet-alice', (select id from public.core_groupes limit 1), null, 'ecriture')$$, 'bob ne peut pas s''octroyer l''écriture sur le partage d''alice');
 select test.refuse($$select public.core_partager('diay_projet', 'x', null, test.id('max'))$$, 'partager avec quelqu''un hors de ses groupes');
+select test.refuse($$select public.core_partager('diay_projet', 'projet-alice', (select id from public.core_groupes limit 1), null, 'lecture')$$, 'bob ne peut pas partager le projet d''alice');
+select test.refuse($$select public.core_partager('diay_projet', 'projet-alice', null, test.id('alice'))$$, 'bob ne peut pas créer de partage sur le projet d''alice, même vers elle');
+select test.refuse($$select public.core_partager('type_inconnu', 'x', (select id from public.core_groupes limit 1))$$, 'type de ressource non déclaré refusé');
 reset role;
 select test.en_tant_que('max', 'aal2');
 select test.egal(public.core_peut('diay_projet', 'projet-alice', test.id('alice')), false, 'max (hors groupe) ne peut pas lire');

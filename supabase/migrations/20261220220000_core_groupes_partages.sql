@@ -264,6 +264,17 @@ $$;
 -- 7. Partages ------------------------------------------------------------------------------------
 -- Le module qui appelle vérifie que la ressource existe ; ici on garantit que seul son
 -- propriétaire (l'appelant) peut la partager, et seulement à un groupe dont il est membre.
+-- Qui possède une ressource ? Chaque type partageable est déclaré ici (une branche par type,
+-- ajoutée par la migration du module). Un type inconnu ne peut pas être partagé.
+create or replace function public.core_proprietaire_ressource(p_type text, p_id text) returns uuid
+  language plpgsql stable security definer set search_path = '' as $$
+begin
+  case p_type
+    when 'diay_projet' then return (select user_id from diay.projects where id = p_id);
+    else return null;
+  end case;
+end $$;
+
 create or replace function public.core_partager(p_type text, p_id text, p_groupe uuid default null, p_user uuid default null,
   p_droit text default 'lecture', p_jours int default null) returns uuid
   language plpgsql security definer set search_path = '' as $$
@@ -273,6 +284,7 @@ begin
   if (p_groupe is null) = (p_user is null) then raise exception 'partager avec un groupe OU une personne'; end if;
   if p_groupe is not null and not public.core_est_membre(p_groupe) then raise exception 'tu n''es pas membre de ce groupe'; end if;
   if p_user is not null and not public.core_meme_groupe(p_user) then raise exception 'cette personne n''est dans aucun de tes groupes'; end if;
+  if public.core_proprietaire_ressource(p_type, p_id) is distinct from moi then raise exception 'ressource introuvable ou pas à toi'; end if;
   insert into public.core_partages (ressource_type, ressource_id, proprietaire, groupe_id, user_id, droit, expire_le)
   values (p_type, p_id, moi, p_groupe, p_user, coalesce(p_droit, 'lecture'),
           case when p_jours is null then null else now() + make_interval(days => greatest(1, p_jours)) end)
@@ -354,6 +366,7 @@ do $$ declare f text; begin
   end loop;
 end $$;
 revoke all on function public.core_journaliser(text, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.core_proprietaire_ressource(text, text) from public, anon, authenticated;
 
 -- Direct : invitations et membres à jour sur tous les appareils.
 do $$ begin

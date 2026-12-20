@@ -41,6 +41,10 @@ Fonctions : `core_creer_groupe`, `core_inviter`, `core_repondre_invitation`, `co
 
 **Être dans un groupe ne partage rien.** Seule une ligne de `core_partages` ouvre une ressource.
 
+On ne peut partager que ce qu'on possède : chaque type partageable est déclaré dans
+`core_proprietaire_ressource(type, id)` (une branche par type, ajoutée par la migration du module).
+Un type non déclaré est refusé.
+
 ## Brancher une appli sur le partage
 
 Dans la policy de lecture d'une table de l'appli :
