@@ -4,6 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [{ "source": "/", "destination": "/anglais/", "permanent": false }],
-  "rewrites": [{ "source": "/anglais/:path*", "destination": "/:path*" }],
+  "rewrites": [
+    { "source": "/anglais", "destination": "/index.html" },
+    { "source": "/anglais/", "destination": "/index.html" },
+    { "source": "/anglais/:path*", "destination": "/:path*" }
+  ],
   "headers": [{ "source": "/anglais/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }
