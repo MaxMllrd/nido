@@ -39,26 +39,39 @@ class AiSettings {
   String apiKey;
   String model;
 
-  /// Vrai quand la clé vient de « Nido › Réglages › Clés API »
-  /// (coffre-fort Supabase, la même sur tous les appareils).
+  /// Vrai quand la clé est rangée dans « Nido › Réglages › Clés API ».
+  /// Elle ne quitte alors jamais le serveur : l'appli passe par le relais
+  /// ia-relais avec son jeton de session, et n'affiche que les 4 derniers caractères.
   bool fromPortal = false;
 
-  /// Fournit la clé enregistrée dans le portail (null si absente ou hors connexion).
+  /// Les 4 derniers caractères de la clé du portail (pour l'affichage).
+  String portalPreview = '';
+
+  /// Aperçu de la clé enregistrée dans le portail (null si absente ou hors connexion).
   /// Branché par AppState sur le compte connecté.
-  static Future<String?> Function(String fournisseur)? portalKey;
+  static Future<String?> Function(String fournisseur)? portalKeyPreview;
+
+  /// Jeton de session à jour, pour le relais (branché par AppState).
+  static Future<String?> Function()? portalToken;
+
+  /// Adresse du relais, suivie de `/fournisseur/chemin`.
+  static String relayUrl = '';
+
+  /// En-têtes fixes du relais (clé publishable Supabase).
+  static Map<String, String> relayHeaders = const {};
 
   /// Fournisseurs dont le portail garde la clé.
   static const portalProviders = {'gemini', 'anthropic', 'openai', 'mistral'};
 
-  /// Remplace la clé saisie sur l'appareil par celle du portail, si elle existe.
+  /// Utilise la clé du portail (via le relais) si elle existe.
   Future<AiSettings> _withPortalKey() async {
-    final get = portalKey;
-    if (get == null || !portalProviders.contains(kind.name)) return this;
+    final get = portalKeyPreview;
+    if (get == null || relayUrl.isEmpty || !portalProviders.contains(kind.name)) return this;
     try {
-      final k = await get(kind.name).timeout(const Duration(seconds: 6));
-      if (k != null && k.trim().isNotEmpty) {
-        apiKey = k.trim();
+      final apercu = await get(kind.name).timeout(const Duration(seconds: 6));
+      if (apercu != null) {
         fromPortal = true;
+        portalPreview = apercu;
       }
     } catch (_) {
       // Hors ligne : on garde la clé de l'appareil.
@@ -97,11 +110,26 @@ class AiSettings {
     await p.setString('ai.model.${kind.name}', model);
   }
 
-  AiClient client() => switch (kind) {
-        ProviderKind.ollama => OllamaAdapter(OllamaClient(baseUrl: baseUrl)),
-        ProviderKind.anthropic => AnthropicClient(baseUrl, apiKey),
-        _ => OpenAiCompatibleClient(baseUrl, apiKey, kind.label),
-      };
+  AiClient client() {
+    if (fromPortal) {
+      final url = '$relayUrl/${kind.name}';
+      final token = portalToken;
+      Future<Map<String, String>> relay() async {
+        final t = token == null ? null : await token();
+        if (t == null) throw OllamaException('Reconnecte-toi à Nido pour utiliser ta clé ${kind.label}.');
+        return {...relayHeaders, 'Authorization': 'Bearer $t'};
+      }
+
+      return kind == ProviderKind.anthropic
+          ? AnthropicClient(url, '', relay: relay)
+          : OpenAiCompatibleClient(url, '', kind.label, relay: relay);
+    }
+    return switch (kind) {
+      ProviderKind.ollama => OllamaAdapter(OllamaClient(baseUrl: baseUrl)),
+      ProviderKind.anthropic => AnthropicClient(baseUrl, apiKey),
+      _ => OpenAiCompatibleClient(baseUrl, apiKey, kind.label),
+    };
+  }
 }
 
 /// Interface commune à tous les fournisseurs.
@@ -140,17 +168,21 @@ String _errorText(int status, String body) {
 
 /// OpenAI, Mistral, Groq, OpenRouter, Gemini, LM Studio… (format OpenAI).
 class OpenAiCompatibleClient implements AiClient {
-  OpenAiCompatibleClient(this.baseUrl, this.apiKey, this.name);
+  OpenAiCompatibleClient(this.baseUrl, this.apiKey, this.name, {this.relay});
   final String baseUrl;
   final String apiKey;
   final String name;
 
-  Map<String, String> get _headers => {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'};
+  /// Passage par le relais Nido : en-têtes de session au lieu de la clé.
+  final Future<Map<String, String>> Function()? relay;
+
+  Future<Map<String, String>> _headers() async =>
+      relay != null ? await relay!() : {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'};
 
   @override
   Future<List<String>> listModels() async {
     try {
-      final (status, body) = await _get(Uri.parse('$baseUrl/models'), _headers);
+      final (status, body) = await _get(Uri.parse('$baseUrl/models'), await _headers());
       if (status != 200) throw OllamaException(_errorText(status, body));
       final data = jsonDecode(body) as Map<String, dynamic>;
       final list = [for (final m in (data['data'] as List? ?? const [])) '${(m as Map)['id']}'];
@@ -167,7 +199,7 @@ class OpenAiCompatibleClient implements AiClient {
   Stream<String> chat(String model, List<ChatMessage> messages) async* {
     final LineResponse res;
     try {
-      res = await httpPostStream(Uri.parse('$baseUrl/chat/completions'), _headers, {
+      res = await httpPostStream(Uri.parse('$baseUrl/chat/completions'), await _headers(), {
         'model': model,
         'stream': true,
         'messages': [for (final m in messages) m.toJson()],
@@ -191,27 +223,33 @@ class OpenAiCompatibleClient implements AiClient {
 
 /// API Claude d'Anthropic (Messages API en HTTP direct, pas de SDK Dart officiel).
 class AnthropicClient implements AiClient {
-  AnthropicClient(this.baseUrl, this.apiKey);
+  AnthropicClient(this.baseUrl, this.apiKey, {this.relay});
   final String baseUrl;
   final String apiKey;
+
+  /// Passage par le relais Nido : la clé reste sur le serveur.
+  final Future<Map<String, String>> Function()? relay;
 
   static const apiVersion = '2026-10-21';
 
   /// Modèles qui acceptent le repli automatique côté serveur en cas de refus.
   static const _fallbackModels = {'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'};
 
-  Map<String, String> get _headers => {
-        'x-api-key': apiKey,
-        'anthropic-version': apiVersion,
-        // Version en ligne : la clé reste dans le navigateur de l'utilisateur.
-        if (kIsWeb) 'anthropic-dangerous-direct-browser-access': 'true',
-      };
+  Future<Map<String, String>> _headers() async => relay != null
+      ? {...await relay!(), 'anthropic-version': apiVersion}
+      : {
+          'x-api-key': apiKey,
+          'anthropic-version': apiVersion,
+          // Clé saisie sur l'appareil, version en ligne : elle reste dans le navigateur.
+          if (kIsWeb) 'anthropic-dangerous-direct-browser-access': 'true',
+        };
 
   @override
   Future<List<String>> listModels() async {
-    if (apiKey.isEmpty) throw OllamaException('Saisis ta clé API Anthropic.');
+    if (relay == null && apiKey.isEmpty) throw OllamaException('Saisis ta clé API Anthropic.');
     try {
-      final (status, body) = await _get(Uri.parse('$baseUrl/models?limit=100'), _headers);
+      final (status, body) = await _get(
+          Uri.parse(relay != null ? '$baseUrl/models' : '$baseUrl/models?limit=100'), await _headers());
       if (status != 200) throw OllamaException(_errorText(status, body));
       final data = jsonDecode(body) as Map<String, dynamic>;
       return [for (final m in (data['data'] as List? ?? const [])) '${(m as Map)['id']}'];
@@ -228,7 +266,7 @@ class AnthropicClient implements AiClient {
     final LineResponse res;
     try {
       res = await httpPostStream(Uri.parse('$baseUrl/messages'), {
-        ..._headers,
+        ...await _headers(),
         if (useFallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
       }, {
         'model': model,

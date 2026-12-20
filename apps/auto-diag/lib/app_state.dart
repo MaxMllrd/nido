@@ -132,7 +132,10 @@ class AppState extends ChangeNotifier {
     baud = prefs.getInt('baud') ?? 0;
     garageHourlyRate = prefs.getDouble('hourlyRate') ?? garageHourlyRate;
     await garage.load();
-    AiSettings.portalKey = sync.portalApiKey;
+    AiSettings.portalKeyPreview = sync.portalKeyPreview;
+    AiSettings.portalToken = sync.accessToken;
+    AiSettings.relayUrl = CloudSync.relayUrl;
+    AiSettings.relayHeaders = CloudSync.relayHeaders;
     ai = await AiSettings.load();
     await maintenance.load();
     await autotests.load();
