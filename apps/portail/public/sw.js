@@ -19,6 +19,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   // L'atelier mécanique (Auto dIAg) a son propre fonctionnement hors connexion.
   if (url.pathname.startsWith('/mecanique')) return;
+  // L'atelier anglais (Parley) a son propre service worker sous /anglais/.
+  if (url.pathname.startsWith('/anglais')) return;
   event.respondWith(
     fetch(req)
       .then((res) => {
