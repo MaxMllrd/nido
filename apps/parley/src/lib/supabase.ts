@@ -9,6 +9,3 @@ const SUPABASE_KEY = 'sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq'
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'diay.auth' },
 })
-
-// Adresse du portail « Mes ateliers » (connexion, changement d'appli)
-export const HUB_URL = '/'

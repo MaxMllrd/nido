@@ -1,27 +1,21 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 
+// Cet écran ne sert que hors du site (Parley ouvert à sa propre adresse) :
+// sur le site, c'est la page de connexion du portail qui s'affiche.
+const HUB_SITE = 'https://diay-ten.vercel.app'
+
 export default function Auth() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setMsg(null)
-    if (mode === 'login') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setMsg({ text: error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message === 'Email not confirmed' ? 'Confirme d\'abord ton e-mail (clique le lien reçu), puis reconnecte-toi.' : error.message, error: true })
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email, password, options: { data: { display_name: name || email.split('@')[0] }, emailRedirectTo: window.location.href },
-      })
-      if (error) setMsg({ text: error.message, error: true })
-      else if (!data.session) setMsg({ text: 'Compte créé ! Clique sur le lien de confirmation reçu par e-mail, puis connecte-toi ici.' })
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) setMsg({ text: error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message === 'Email not confirmed' ? 'Confirme d\'abord ton e-mail (clique le lien reçu), puis reconnecte-toi.' : error.message, error: true })
     setBusy(false)
   }
 
@@ -34,23 +28,12 @@ export default function Auth() {
         <p className="small muted">Même compte que tes autres ateliers.</p>
       </div>
       <form className="card col" onSubmit={submit} style={{ gap: 14 }}>
-        <div className="row" style={{ background: 'var(--primary-soft)', borderRadius: 14, padding: 4 }}>
-          {(['login', 'signup'] as const).map((m) => (
-            <button type="button" key={m} className={`btn sm grow ${mode === m ? '' : 'ghost'}`} style={mode === m ? {} : { background: 'transparent' }} onClick={() => setMode(m)}>
-              {m === 'login' ? 'Connexion' : 'Créer un compte'}
-            </button>
-          ))}
-        </div>
-        {mode === 'signup' && (
-          <label className="field">Prénom<input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Max" autoComplete="given-name" /></label>
-        )}
         <label className="field">E-mail<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></label>
-        <label className="field">Mot de passe<input className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+        <label className="field">Mot de passe<input className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
         {msg && <p className="small" style={{ color: msg.error ? 'var(--red)' : 'var(--green)' }}>{msg.text}</p>}
-        <button className="btn block" disabled={busy}>{busy ? '…' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
+        <button className="btn block" disabled={busy}>{busy ? '…' : 'Se connecter'}</button>
       </form>
-      <a className="small center" href="/">← Mes ateliers</a>
-      <p className="tiny muted center">Astuce iPhone : ouvre ce site dans Safari → bouton Partager → « Sur l'écran d'accueil ».</p>
+      <p className="small muted center">Pas encore de compte ? Crée-le sur <a href={`${HUB_SITE}/`}>Mes ateliers</a>.</p>
     </div>
   )
 }

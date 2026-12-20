@@ -16,6 +16,8 @@ export interface Store {
   setProfile: (p: Profile) => void
   go: (s: Screen) => void
   flash: (msg: string, error?: boolean) => void
+  /** Avatar emoji choisi dans « Mes ateliers » (vide si aucun) */
+  avatar: string
 }
 
 export const StoreCtx = createContext<Store>(null as unknown as Store)

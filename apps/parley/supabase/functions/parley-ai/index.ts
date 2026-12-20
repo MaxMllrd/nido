@@ -35,26 +35,68 @@ function extractJson(text: string): any {
   throw new Error("Réponse IA illisible");
 }
 
-// Clé : secret Edge Function GEMINI_API_KEY, sinon coffre-fort Supabase (vault, nom "parley_gemini_api_key")
-let cachedKey: string | null = null;
-async function getKey(): Promise<string> {
-  if (cachedKey) return cachedKey;
-  const env = Deno.env.get("GEMINI_API_KEY");
-  if (env) return (cachedKey = env);
+// Clés Gemini, dans l'ordre :
+//  1. celle de l'utilisateur, enregistrée dans « Mes ateliers › Réglages › Clés API »
+//     (coffre-fort Supabase, fonction portail_get_api_key_for) : chacun son quota ;
+//  2. la clé commune : secret Edge Function GEMINI_API_KEY, sinon vault "parley_gemini_api_key".
+let sharedKey: string | null = null;
+// Utilisateur de la requête en cours (une requête à la fois par instance de fonction).
+let currentUser: string | null = null;
+const userKeys = new Map<string, { key: string | null; at: number }>();
+
+async function rpc(name: string, body: unknown): Promise<any> {
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const res = await fetch(`${url}/rest/v1/rpc/parley_get_gemini_key`, {
+  const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { apikey: service!, authorization: `Bearer ${service}`, "content-type": "application/json" },
-    body: "{}",
+    body: JSON.stringify(body),
   });
-  const key = res.ok ? await res.json() : null;
-  if (!key) throw new Error("Clé Gemini introuvable (secret GEMINI_API_KEY ou vault)");
-  return (cachedKey = key);
+  return res.ok ? await res.json() : null;
 }
 
+async function getSharedKey(): Promise<string | null> {
+  if (sharedKey) return sharedKey;
+  const env = Deno.env.get("GEMINI_API_KEY");
+  if (env) return (sharedKey = env);
+  return (sharedKey = (await rpc("parley_get_gemini_key", {})) || null);
+}
+
+async function getUserKey(userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const hit = userKeys.get(userId);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.key;
+  let key: string | null = null;
+  try { key = (await rpc("portail_get_api_key_for", { p_user: userId, p_fournisseur: "gemini" })) || null; } catch { key = null; }
+  userKeys.set(userId, { key, at: Date.now() });
+  return key;
+}
+
+async function getKeys(userId: string | null): Promise<string[]> {
+  const keys = [await getUserKey(userId), await getSharedKey()].filter((k): k is string => !!k);
+  const unique = [...new Set(keys)];
+  if (!unique.length) throw new Error("Clé Gemini introuvable (Mes ateliers, secret GEMINI_API_KEY ou vault)");
+  return unique;
+}
+
+class KeyRefused extends Error {}
+
 async function callLLM(system: string, messages: Msg[], temperature = 0.8): Promise<any> {
-  const key = await getKey();
+  const keys = await getKeys(currentUser);
+  for (let i = 0; i < keys.length; i++) {
+    try {
+      return await callWithKey(keys[i], system, messages, temperature);
+    } catch (e) {
+      // Clé personnelle refusée (expirée, mal copiée) : on passe à la clé commune.
+      if (e instanceof KeyRefused && i < keys.length - 1) continue;
+      if (e instanceof KeyRefused) throw new Error("Clé Gemini refusée : vérifie ta clé dans Mes ateliers › Réglages");
+      throw e;
+    }
+  }
+  throw new Error("L'IA est indisponible pour le moment");
+}
+
+async function callWithKey(key: string, system: string, messages: Msg[], temperature: number): Promise<any> {
   let lastErr = "aucun modèle disponible";
   for (const model of MODELS) {
     if ((cooldown.get(model) ?? 0) > Date.now()) continue;
@@ -80,8 +122,8 @@ async function callLLM(system: string, messages: Msg[], temperature = 0.8): Prom
         console.warn(lastErr);
         if (res.status === 429) cooldown.set(model, Date.now() + 60_000);
         else if (res.status === 404) cooldown.set(model, Date.now() + 3_600_000);
-        else cooldown.set(model, Date.now() + 15_000);
-        if (res.status === 401 || res.status === 403) throw new Error("Clé Gemini refusée : vérifie GEMINI_API_KEY");
+        else if (res.status !== 400 && res.status !== 401 && res.status !== 403) cooldown.set(model, Date.now() + 15_000);
+        if (res.status === 401 || res.status === 403 || (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errText))) throw new KeyRefused(model);
         continue;
       }
       const data = await res.json();
@@ -92,7 +134,7 @@ async function callLLM(system: string, messages: Msg[], temperature = 0.8): Prom
       json._model = model;
       return json;
     } catch (e) {
-      if (String(e).includes("Clé Gemini")) throw e;
+      if (e instanceof KeyRefused) throw e;
       lastErr = `${model}: ${e}`;
       console.warn(lastErr);
     }
@@ -160,6 +202,7 @@ Deno.serve(async (req) => {
         status: 401, headers: { ...CORS, "content-type": "application/json" },
       });
     }
+    currentUser = ((await who.json()) as { id?: string }).id ?? null;
     const { action, payload } = await req.json();
     const result = await handle(action, payload ?? {});
     return new Response(JSON.stringify(result), { headers: { ...CORS, "content-type": "application/json" } });

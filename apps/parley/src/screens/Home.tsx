@@ -6,7 +6,7 @@ import type { Profile, Level, GameType } from '../lib/types'
 import { GAMES } from './Play'
 
 export default function Home() {
-  const { profile, setProfile, go, flash } = useStore()
+  const { profile, setProfile, go, flash, avatar } = useStore()
   const [due, setDue] = useState<number | null>(null)
   const [duo, setDuo] = useState<Profile[]>([])
   const [active, setActive] = useState<any | null>(null)
@@ -35,11 +35,10 @@ export default function Home() {
   const playedToday = profile.last_active_date === today
 
   return (
-    <div className="page">
+    <div className="page home">
       <div className="row between">
         <div>
-          <a className="small" href="/" style={{ textDecoration: 'none' }}>← Mes ateliers</a>
-          <p className="muted small" style={{ marginTop: 6 }}>Hello {profile.display_name} 👋</p>
+          <p className="muted small hello">Hello {profile.display_name} <span className="avatar" aria-hidden>{avatar || '👋'}</span></p>
           <h1>Ready to play?</h1>
         </div>
         <span className="pill" style={{ fontSize: 15, padding: '6px 12px' }}>{profile.cefr_level}</span>
