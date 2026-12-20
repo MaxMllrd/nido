@@ -3,10 +3,32 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "redirects": [{ "source": "/", "destination": "/homy/", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/homy/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/homy", "destination": "/index.html" },
-    { "source": "/homy/", "destination": "/index.html" },
-    { "source": "/homy/:path*", "destination": "/:path*" }
-  ]
+    {
+      "source": "/homy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/homy/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/homy/:path*",
+      "destination": "/:path*"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  },
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- ."
 }
