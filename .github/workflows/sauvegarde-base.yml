@@ -1,0 +1,71 @@
+name: Sauvegarde de la base
+
+# Chaque nuit : copie de la base Supabase (applis + comptes), restauration d'essai dans une
+# base vide pour prouver que la copie est complète, puis chiffrement avec la clé publique age.
+# Le fichier chiffré est gardé 30 jours dans les artefacts de ce workflow.
+# Seule la clé privée (gardée hors de GitHub, par Max) permet de le relire : voir supabase/sauvegarde/restaurer.md.
+#
+# Secrets à créer (Settings > Secrets and variables > Actions) :
+#   SUPABASE_DB_URL          chaîne « Session pooler » de Supabase (Connect > Session pooler), mot de passe compris
+#   SAUVEGARDE_CLE_PUBLIQUE  clé publique age (« age1… »)
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-base
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      verif:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: verif
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SAUVEGARDE_CLE_PUBLIQUE: ${{ secrets.SAUVEGARDE_CLE_PUBLIQUE }}
+      VERIF_DB_URL: postgresql://postgres:verif@localhost:5432/postgres
+      TRAVAIL: ${{ runner.temp }}/sauvegarde
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets présents
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$SAUVEGARDE_CLE_PUBLIQUE" ]; then
+            echo "::error::Crée les secrets SUPABASE_DB_URL et SAUVEGARDE_CLE_PUBLIQUE (voir supabase/sauvegarde/restaurer.md)."
+            exit 1
+          fi
+      - name: Outils (client PostgreSQL 17, age)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Extraire
+        run: supabase/sauvegarde/sauvegarder.sh extraire "$TRAVAIL"
+      - name: Restauration d'essai
+        run: supabase/sauvegarde/sauvegarder.sh verifier "$TRAVAIL"
+      - name: Chiffrer
+        id: chiffrer
+        run: |
+          nom="nido-base-$(date -u +%Y-%m-%d)"
+          supabase/sauvegarde/sauvegarder.sh chiffrer "$TRAVAIL" "${{ runner.temp }}/sortie/$nom.tar.age"
+          rm -rf "$TRAVAIL"
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.chiffrer.outputs.nom }}
+          path: ${{ runner.temp }}/sortie/
+          retention-days: 30
+          if-no-files-found: error

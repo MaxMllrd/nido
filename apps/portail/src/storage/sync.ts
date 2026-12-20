@@ -239,8 +239,8 @@ export class CloudSync {
 
 function explainDbError(msg: string): string {
   if (/schema must be one of|invalid schema/i.test(msg)) return 'Le schéma « diay » n\'est pas exposé : dans Supabase, Project Settings > Data API > Exposed schemas, ajoute « diay ».';
-  if (/relation .* does not exist|could not find the table/i.test(msg)) return 'Les tables ne sont pas créées dans Supabase : lance le script supabase/sql/diay.sql dans le SQL Editor.';
-  if (/permission denied/i.test(msg)) return 'Accès refusé par Supabase : relance le script supabase/sql/diay.sql (droits du schéma « diay »).';
+  if (/relation .* does not exist|could not find the table/i.test(msg)) return 'Les tables ne sont pas créées dans Supabase : lance le script supabase/migrations/20261220081446_diay_init_schema.sql dans le SQL Editor.';
+  if (/permission denied/i.test(msg)) return 'Accès refusé par Supabase : relance le script supabase/migrations/20261220081446_diay_init_schema.sql (droits du schéma « diay »).';
   return msg;
 }
 

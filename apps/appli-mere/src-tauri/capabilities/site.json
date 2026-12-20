@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "site",
+  "description": "Toutes les pages du site (portail et sous-applis, Parley compris) : seulement accorder la barre de titre au thème. Rien qui touche à l'ordinateur.",
+  "windows": ["main"],
+  "remote": { "urls": ["https://diay-ten.vercel.app/*"] },
+  "permissions": ["core:default", "core:window:allow-set-theme"]
+}

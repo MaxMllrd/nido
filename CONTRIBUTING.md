@@ -29,7 +29,7 @@ il doit pouvoir le suivre tel quel.
 2. Copier le modèle : `cp -r apps/_modele apps/<appli>` (l'id de l'appli : minuscules et tirets, ex. `cuisine`).
 3. Suivre `apps/<appli>/README.md` : nom, adresse `/<appli>/`, titre.
 4. Données : tables préfixées par l'id (`cuisine_recettes`), RLS activé, SQL dans
-   `supabase/migrations/AAAAMMJJ_<appli>_<sujet>.sql`. Ne jamais modifier les tables d'une autre appli.
+   `supabase/migrations/AAAAMMJJHHMMSS_<appli>_<sujet>.sql` (même numéro que la version appliquée par Supabase). Ne jamais modifier les tables d'une autre appli.
 5. Optionnel : un workflow `.github/workflows/<appli>-ci.yml` sur le modèle de `parley-ci.yml`
    (avec `paths: ['apps/<appli>/**']` pour ne tourner que si l'appli change).
 6. Ouvrir la pull request.

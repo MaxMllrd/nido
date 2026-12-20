@@ -1,0 +1,41 @@
+name: Base de données (tests d'isolation)
+
+# Rejoue toutes les migrations sur un PostgreSQL 17 vide (socle Supabase simulé), puis vérifie
+# qu'un utilisateur ne voit ni ne modifie les données d'un autre, qu'un anonyme ne voit rien
+# et que seul l'admin administre. Voir supabase/tests/.
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/supabase-tests.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations et tests d'isolation
+        env:
+          TEST_DB_URL: postgresql://postgres:test@localhost:5432/postgres
+        run: supabase/tests/lancer.sh
+      - name: Restauration d'une sauvegarde (sur des données de test)
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:test@localhost:5432/postgres
+          VERIF_DB_URL: postgresql://postgres:test@localhost:5432/verif
+        run: |
+          psql "$SUPABASE_DB_URL" -X -q -c 'create database verif'
+          supabase/sauvegarde/sauvegarder.sh extraire "$RUNNER_TEMP/s"
+          supabase/sauvegarde/sauvegarder.sh verifier "$RUNNER_TEMP/s"

@@ -39,7 +39,7 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 | `storage/sync.ts` | Synchro Supabase (schéma `diay`) : envoi, récupération, temps réel |
 | `platform.ts` | Différences logiciel (Tauri) / navigateur : enregistrement de fichiers |
 | `src-tauri/` | Emballage en logiciel Windows (Tauri 2) |
-| `supabase/sql/diay.sql` (racine du dépôt) | Tables et règles d'accès côté serveur |
+| `supabase/migrations/20261220081446_diay_init_schema.sql` (racine du dépôt) | Tables et règles d'accès côté serveur |
 | `ui/` | Interface React (onglets Conception, Débit, Calepinage, Achats, Atelier) |
 
 ## Points d'extension prévus

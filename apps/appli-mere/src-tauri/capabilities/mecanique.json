@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mecanique",
+  "description": "Auto dIAg (« /mecanique/ ») : dialoguer avec le dongle OBD (port série ou Bluetooth) et joindre l'IA locale.",
+  "windows": ["main"],
+  "remote": { "urls": ["https://diay-ten.vercel.app/mecanique/*"] },
+  "permissions": [
+    "allow-obd-ports",
+    "allow-obd-ble-chercher",
+    "allow-obd-ouvrir",
+    "allow-obd-envoyer",
+    "allow-obd-brut",
+    "allow-obd-ligne",
+    "allow-obd-kline-reveil",
+    "allow-obd-fermer",
+    "allow-local-http",
+    "allow-local-http-lire",
+    "allow-local-http-fermer",
+    "opener:default"
+  ]
+}

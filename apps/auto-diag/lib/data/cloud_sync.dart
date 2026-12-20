@@ -10,7 +10,7 @@ import 'storage.dart';
 
 /// Projet Supabase de Max (le même que dIAy : un seul compte pour les deux
 /// ateliers). La clé « publishable » est faite pour être embarquée dans une
-/// appli : les données sont protégées par les règles de supabase/sql/auto-diag.sql.
+/// appli : les données sont protégées par les règles de supabase/migrations/20261220101740_autodiag_docs.sql.
 const supabaseUrl = 'https://xekskwmyyafnjuumunqc.supabase.co';
 const supabaseKey = 'sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq';
 

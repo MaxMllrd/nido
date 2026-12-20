@@ -8,13 +8,26 @@ identiques sur tous les appareils. Sur iPhone, on installe le site depuis Safari
 
 ## Ce que l'appli ajoute au site
 
+Chaque page n'a que les droits dont elle a besoin (`src-tauri/capabilities/`) :
+
+| Page | Droits |
+| --- | --- |
+| tout le site (`site.json`, Parley compris) | thème de la barre de titre |
+| accueil du portail, `/` (`portail.json`) | « Enregistrer sous », IA locale, logiciels complets, liens externes |
+| Auto dIAg, `/mecanique/` (`mecanique.json`) | dongle OBD, IA locale, liens externes |
+
+Attention : pour Tauri, une adresse `https://site/` seule veut dire « toutes les pages » ;
+l'accueil s'écrit donc `https://diay-ten.vercel.app/{index.html}?`.
+
 - Une vraie fenêtre, qui retient sa taille ; relancer l'appli remet la fenêtre au premier plan.
 - Les liens externes et `mailto:` (onglet Suggestion) s'ouvrent dans le navigateur ou la messagerie.
-- Enregistrer / ouvrir des fichiers avec les boîtes de dialogue du système (exports de dIAy).
+- Enregistrer des fichiers avec la boîte « Enregistrer sous » du système (exports de dIAy) :
+  seul le fichier choisi par l'utilisateur devient accessible, rien d'autre sur le disque.
 - La barre de titre suit le thème clair / sombre du portail (`localStorage['portail.theme']`).
 - **IA locale** (Ollama, LM Studio…) : tout `fetch()` de la page vers `localhost`,
-  `127.0.0.1` ou `[::1]` passe par l'appli (pas de blocage CORS), réponse en direct
-  morceau par morceau. Aucune autre adresse n'est relayée. Voir `src-tauri/src/local.rs`.
+  `127.0.0.1` ou `[::1]` sur les ports 11434, 1234, 8080 ou 1337 passe par l'appli (pas de
+  blocage CORS), réponse en direct morceau par morceau. Aucune autre adresse ni aucun autre
+  port n'est relayé. Voir `src-tauri/src/local.rs`.
 - **Logiciels complets** (dIAy, Auto dIAg…) : boutons Installer / Ouvrir / Mise à jour
   sur les cartes du portail (`src/hub/LogicielAppliMere.tsx`). L'utilisateur choisit une
   fois son dossier ; chaque logiciel va dans `<dossier>/<id>` avec un manifeste

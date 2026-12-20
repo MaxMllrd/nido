@@ -20,8 +20,11 @@
     : null;
 
   // --- Services de cet ordinateur : IA locale (voir local.rs) ---------------
-  // Tout fetch() vers localhost passe par l'appli : la page n'a rien à changer.
-  const estLocal = (u) => (u.protocol === 'http:' || u.protocol === 'https:') && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  // Tout fetch() vers une IA locale passe par l'appli : la page n'a rien à changer.
+  // Mêmes ports que PORTS_IA dans local.rs (les autres sont refusés par l'appli).
+  const PORTS_IA = ['11434', '1234', '8080', '1337'];
+  const estLocal = (u) =>
+    (u.protocol === 'http:' || u.protocol === 'https:') && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) && PORTS_IA.includes(u.port);
 
   async function fetchLocal(requete) {
     const entetes = [];

@@ -28,9 +28,9 @@ create policy "catalogue lisible" on public.portail_apps for select to authentic
 grant select on public.portail_apps to authenticated;
 
 insert into public.portail_apps (id, nom, atelier, description, note, adresse, icone, couleur, couleur_claire, miniature, logiciel, ordre) values
- ('mecanique','Auto dIAg','Atelier mécanique','Diagnostic auto, codes défaut expliqués, garage, entretien, pièces et assistant IA.','Le branchement sur la voiture (ELM327) se fait avec le logiciel PC.','/mecanique/','🔧','#1565c0','#e3edfb','/miniatures/mecanique.svg','autodiag',10),
- ('menuiserie','dIAy','Atelier menuiserie','Conception de meubles, plans cotés, débit, calepinage, liste d’achat et stock.',null,'/#menuiserie','🪚','#7a5230','#f3e8da','/miniatures/menuiserie.svg','diay',20),
- ('anglais','Parley','Atelier anglais','Apprendre l’anglais américain en jouant avec une IA : enquête, traducteur saboteur, mises en situation, lexique et révisions.',null,'/anglais/','🗣️','#5b4bff','#ece9ff','/miniatures/anglais.svg',null,30)
+ ('mecanique','Auto dIAg','Atelier mécanique','Diagnostic auto, codes défaut expliqués, garage, entretien, pièces et assistant IA.','Le branchement sur la voiture (ELM327) se fait avec le logiciel PC.','/mecanique/','🔧','#1565c0','#e3edfb','/miniatures/mecanique.jpg','autodiag',10),
+ ('menuiserie','dIAy','Atelier menuiserie','Conception de meubles, plans cotés, débit, calepinage, liste d’achat et stock.',null,'/#menuiserie','🪚','#7a5230','#f3e8da','/miniatures/menuiserie.jpg','diay',20),
+ ('anglais','Parley','Atelier anglais','Apprendre l’anglais américain en jouant avec une IA : enquête, traducteur saboteur, mises en situation, lexique et révisions.',null,'/anglais/','🗣️','#5b4bff','#ece9ff','/miniatures/anglais.jpg',null,30)
 on conflict (id) do nothing;
 
 -- 2. Profil + préférences : une ligne par utilisateur, synchronisée en direct.

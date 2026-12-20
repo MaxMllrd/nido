@@ -14,7 +14,7 @@ Quand une version est publiée avec un tag (`v0.2.0`…), l'installateur est aus
 Le même projet Supabase peut servir à plusieurs applis : dIAy range ses tables dans son propre schéma `diay`.
 
 1. Dans Supabase, ouvre ton projet, puis **SQL Editor** > **New query**.
-2. Colle le contenu de [`supabase/sql/diay.sql`](../../../supabase/sql/diay.sql) et clique sur **Run**.
+2. Colle le contenu de [`supabase/migrations/20261220081446_diay_init_schema.sql`](../../../supabase/migrations/20261220081446_diay_init_schema.sql) et clique sur **Run**.
 3. Va dans **Project Settings** > **Data API** > **Exposed schemas**, ajoute `diay` à la liste et clique sur **Save**.
 4. Toujours dans **Project Settings** > **API** (ou **Data API**), copie la **Project URL** et la clé **anon public**.
 5. Facultatif : dans **Authentication** > **Sign In / Providers** > **Email**, tu peux désactiver « Confirm email » pour ne pas avoir à cliquer sur un lien de confirmation.
