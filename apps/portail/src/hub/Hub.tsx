@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { App } from '../ui/App';
-import { authMessage, hubAuth, type Session } from './auth';
-import { DOWNLOAD_AUTODIAG, DOWNLOAD_DIAY, MECANIQUE_URL, RELEASES_AUTODIAG, RELEASES_DIAY } from './links';
+import { authMessage, hubAuth, latestDownload, type Download, type Session } from './auth';
+import { MECANIQUE_URL, type SoftwareFolder } from './links';
 import './hub.css';
 
 /**
@@ -88,8 +88,7 @@ function Choice() {
           title="Atelier mécanique"
           text="Diagnostic auto, codes défaut expliqués, garage, entretien, pièces et assistant IA."
           onOpen={() => location.assign(MECANIQUE_URL)}
-          download={DOWNLOAD_AUTODIAG}
-          releases={RELEASES_AUTODIAG}
+          folder="autodiag"
           note="Le branchement sur la voiture (ELM327) se fait avec le logiciel PC."
         />
         <AppCard
@@ -104,14 +103,10 @@ function Choice() {
           onOpen={() => {
             location.hash = MENUISERIE_HASH;
           }}
-          download={DOWNLOAD_DIAY}
-          releases={RELEASES_DIAY}
+          folder="diay"
         />
       </div>
-      <p className="hub-small">
-        Les logiciels PC sont mis à jour automatiquement à chaque nouvelle version. Les dépôts étant privés, le
-        téléchargement demande d’être connecté à GitHub.
-      </p>
+      <p className="hub-small">Les logiciels PC sont remplacés automatiquement à chaque nouvelle version.</p>
     </main>
   );
 }
@@ -123,9 +118,24 @@ function AppCard(props: {
   text: string;
   note?: string;
   onOpen: () => void;
-  download: string;
-  releases: string;
+  folder: SoftwareFolder;
 }) {
+  const [dl, setDl] = useState<Download | null | undefined>(undefined);
+  const [dlError, setDlError] = useState(false);
+  useEffect(() => {
+    latestDownload(props.folder).then(setDl, () => setDlError(true));
+  }, [props.folder]);
+
+  // Le lien signé expire : on en redemande un au moment du clic.
+  const download = async () => {
+    try {
+      const fresh = await latestDownload(props.folder);
+      if (fresh) location.assign(fresh.url);
+    } catch {
+      setDlError(true);
+    }
+  };
+
   return (
     <section className={`hub-card hub-${props.kind}`}>
       <div className="hub-card-top">
@@ -143,13 +153,19 @@ function AppCard(props: {
         <button className="hub-primary" onClick={props.onOpen}>
           Ouvrir
         </button>
-        <a className="hub-secondary" href={props.download}>
+        <button className="hub-secondary" onClick={() => void download()} disabled={!dl}>
           ⬇ Logiciel Windows
-        </a>
+        </button>
       </div>
-      <a className="hub-link small" href={props.releases} target="_blank" rel="noreferrer">
-        Notes de version
-      </a>
+      <p className="hub-small hub-dl">
+        {dlError
+          ? 'Téléchargement indisponible pour l’instant.'
+          : dl === undefined
+            ? 'Recherche de la dernière version…'
+            : dl === null
+              ? 'Pas encore de version PC publiée.'
+              : `Version du ${new Date(dl.date).toLocaleDateString('fr-FR')}${dl.sizeMb ? ` · ${String(dl.sizeMb).replace('.', ',')} Mo` : ''}`}
+      </p>
     </section>
   );
 }

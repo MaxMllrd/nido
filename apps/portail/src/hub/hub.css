@@ -187,6 +187,11 @@
   opacity: 0.6;
 }
 
+.hub-secondary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .hub-secondary {
   background: var(--cl, #f0ece6);
   color: var(--c, #2b2620);
@@ -330,4 +335,8 @@
   .hub-card {
     padding: 22px;
   }
+}
+
+.hub-dl {
+  margin: 0;
 }
