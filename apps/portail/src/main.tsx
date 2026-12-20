@@ -1,12 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+import { Hub } from './hub/Hub';
 import { isDesktop } from './platform';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* Le logiciel installé ouvre directement dIAy ; le site passe par « Mes ateliers ». */}
+    {isDesktop ? <App /> : <Hub />}
   </StrictMode>,
 );
 
