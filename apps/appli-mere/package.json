@@ -2,7 +2,7 @@
   "name": "appli-mere",
   "private": true,
   "version": "0.2.0",
-  "description": "Mes ateliers : l'appli mère (Windows, Mac, Linux, Android) qui ouvre le portail et toutes les sous-applis",
+  "description": "Nido : l'appli mère (Windows, Mac, Linux, Android) qui ouvre le portail et toutes les sous-applis",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

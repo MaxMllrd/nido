@@ -28,7 +28,7 @@ class AutoDiagApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Thème et couleur choisis dans « Mes ateliers » (suivis en direct).
+    // Thème et couleur choisis dans « Nido » (suivis en direct).
     return ValueListenableBuilder<PortalLook>(
       valueListenable: PortalLook.current,
       builder: (context, look, _) => MaterialApp(
@@ -148,9 +148,9 @@ class _HomePageState extends State<HomePage> {
         return Scaffold(
           appBar: AppBar(
             // Version en ligne : retour au choix des ateliers (sauf si la barre
-            // « Mes ateliers » du site est déjà affichée au-dessus).
+            // « Nido » du site est déjà affichée au-dessus).
             leading: AppState.online && !PortalLook.hasPortalBar ? const AppsMenu() : null,
-            // Le nom de l'appli est déjà dans la barre « Mes ateliers » du site.
+            // Le nom de l'appli est déjà dans la barre « Nido » du site.
             title: PortalLook.hasPortalBar ? null : Text(narrow ? 'dIAg' : 'Auto dIAg'),
             actions: [
               _VehicleSelector(state: s, compact: narrow, onAdded: () => _go(AppTab.garage)),

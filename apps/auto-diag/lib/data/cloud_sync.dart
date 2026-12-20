@@ -69,7 +69,7 @@ class CloudSync extends ChangeNotifier {
 
   String? get email => _client?.auth.currentUser?.email;
 
-  /// Clé API enregistrée dans « Mes ateliers › Réglages › Clés API » pour ce
+  /// Clé API enregistrée dans « Nido › Réglages › Clés API » pour ce
   /// fournisseur (gemini, anthropic, openai, mistral), ou null.
   Future<String?> portalApiKey(String fournisseur) async {
     if (!signedIn) return null;

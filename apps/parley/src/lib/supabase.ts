@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Projet Supabase partagé « Mes ateliers » (même compte que dIAy et Auto dIAg).
+// Projet Supabase partagé « Nido » (même compte que dIAy et Auto dIAg).
 // Même clé de stockage de session (« diay.auth ») : une seule connexion pour tout le site.
 // Clé publishable : sans danger côté navigateur, la sécurité est assurée par les RLS.
 export const SUPABASE_URL = 'https://xekskwmyyafnjuumunqc.supabase.co'

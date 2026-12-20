@@ -45,7 +45,7 @@ export default function App() {
     const load = async () => {
       let { data } = await supabase.from('parley_profiles').select('*').eq('id', auth.user.id).maybeSingle()
       if (!data) {
-        // Premier passage dans Parley avec le compte « Mes ateliers » : on crée le profil
+        // Premier passage dans Parley avec le compte « Nido » : on crée le profil
         const meta = auth.user.user_metadata ?? {}
         const name = meta.display_name ?? meta.name ?? auth.user.email?.split('@')[0] ?? 'Joueur'
         const res = await supabase.from('parley_profiles').upsert({ id: auth.user.id, display_name: name }).select().single()
@@ -56,7 +56,7 @@ export default function App() {
     load()
   }, [auth?.user.id])
 
-  // Prénom et avatar choisis dans les réglages de « Mes ateliers » : on les reprend
+  // Prénom et avatar choisis dans les réglages de « Nido » : on les reprend
   // (et on met à jour le nom du classement) à l'ouverture et à chaque changement.
   const profileId = profile?.id
   const displayName = profile?.display_name
@@ -88,7 +88,7 @@ export default function App() {
   if (!auth) {
     // Sur le site : une seule page de connexion, celle du portail, qui ramène ici ensuite.
     const k = kit()
-    if (k) { k.login(); return <div className="app"><Loading text="Connexion via Mes ateliers…" /></div> }
+    if (k) { k.login(); return <div className="app"><Loading text="Connexion via Nido…" /></div> }
     return <div className="app"><Auth /></div>
   }
   if (!profile) return <div className="app"><Loading text="Préparation de ton profil…" /></div>

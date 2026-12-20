@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { latestDownloads, type Download, type Platform } from './auth';
 
 /**
- * Dans l'appli mère « Mes ateliers » (apps/appli-mere/), les logiciels complets
+ * Dans l'appli mère « Nido » (apps/appli-mere/), les logiciels complets
  * s'installent, s'ouvrent et se mettent à jour depuis la carte de l'atelier,
  * dans le dossier choisi par l'utilisateur (voir apps/appli-mere/src-tauri/src/logiciels.rs).
  */

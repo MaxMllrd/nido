@@ -1,5 +1,5 @@
 /*
- * Présence « Mes ateliers » : signale toutes les minutes que l'utilisateur est
+ * Présence « Nido » : signale toutes les minutes que l'utilisateur est
  * là, et dans quelle appli. Sert à l'onglet Admin du portail (connexions en
  * cours / passées, temps passé par appli).
  *

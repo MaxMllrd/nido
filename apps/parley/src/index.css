@@ -1,5 +1,5 @@
 /*
- * Couleurs et formes : celles du kit commun « Mes ateliers » (/ateliers/kit.css),
+ * Couleurs et formes : celles du kit commun « Nido » (/ateliers/kit.css),
  * avec une valeur de secours quand Parley est ouvert hors du site.
  * Le thème (clair / sombre) et la couleur d'accent viennent des réglages du portail.
  */
@@ -38,7 +38,7 @@
 }
 :root[data-theme='sombre'] { --green: #4ade80; --red: #f87171; --orange: #fbbf24; --orange-ink: #fbbf24; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --green: #4ade80; --red: #f87171; --orange: #fbbf24; --orange-ink: #fbbf24; } }
-/* Barre « Mes ateliers » (ajoutée par le kit) : elle prend déjà la zone de l'encoche. */
+/* Barre « Nido » (ajoutée par le kit) : elle prend déjà la zone de l'encoche. */
 :root { --top-inset: env(safe-area-inset-top); --bar-h: 0px; }
 html.a-has-bar { --top-inset: 0px; --bar-h: var(--a-bar-h, 52px); }
 

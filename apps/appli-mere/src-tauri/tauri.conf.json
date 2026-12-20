@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Mes ateliers",
+  "productName": "Nido",
   "mainBinaryName": "mes-ateliers",
   "version": "0.2.0",
   "identifier": "fr.diay.ateliers",
@@ -23,7 +23,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "Mes ateliers",
+    "publisher": "Nido",
     "shortDescription": "Toutes tes applis au même endroit",
     "longDescription": "L'appli mère : connecte-toi une fois et retrouve toutes tes applis, tes réglages et ton thème, comme sur le site.",
     "category": "Productivity",

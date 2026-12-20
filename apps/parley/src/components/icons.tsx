@@ -1,4 +1,4 @@
-/** Icônes au trait, même style que le portail « Mes ateliers ». */
+/** Icônes au trait, même style que le portail « Nido ». */
 const PATHS = {
   home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" /></>,
   play: <><rect x="2" y="6" width="20" height="12" rx="4" /><path d="M6 12h4M8 10v4" /><path d="M15 11h.01M18 13h.01" /></>,

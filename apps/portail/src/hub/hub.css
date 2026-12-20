@@ -1,4 +1,4 @@
-/* Portail « Mes ateliers » : clair / sombre, accent choisi, menu adaptatif. */
+/* Portail « Nido » : clair / sombre, accent choisi, menu adaptatif. */
 :root {
   --accent-portail: #6d5efc;
 }
@@ -1061,30 +1061,14 @@
 
 /* Logo : 4 tuiles = les applis */
 .p-logo {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  width: 28px;
-  height: 28px;
+  display: block;
+  width: 30px;
+  height: 30px;
   flex: none;
 }
 .p-logo.big {
-  width: 52px;
-  height: 52px;
-  gap: 5px;
-}
-.p-logo i {
-  border-radius: 30%;
-  background: var(--p-accent);
-}
-.p-logo i:nth-child(2) {
-  background: color-mix(in srgb, var(--p-accent) 50%, #22d3ee);
-}
-.p-logo i:nth-child(3) {
-  background: color-mix(in srgb, var(--p-accent) 50%, #f59e0b);
-}
-.p-logo i:nth-child(4) {
-  background: color-mix(in srgb, var(--p-accent) 35%, transparent);
+  width: 56px;
+  height: 56px;
 }
 
 /* ---------- Suggestion ---------- */

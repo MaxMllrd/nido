@@ -17,7 +17,7 @@ class SettingsPage extends StatelessWidget {
   final int initialTab;
 
   /// Sous-onglet « Compte et synchro » (le premier dans la version en ligne
-  /// sans câble, c'est-à-dire hors de l'appli mère « Mes ateliers »).
+  /// sans câble, c'est-à-dire hors de l'appli mère « Nido »).
   static int get syncTab => AppState.hasCable ? 3 : 0;
 
   @override
@@ -209,9 +209,9 @@ class _AiSettingsViewState extends State<AiSettingsView> {
             decoration: InputDecoration(
               labelText: _ai.kind.needsKey ? 'Clé API' : 'Clé API (si nécessaire)',
               helperText: _ai.fromPortal
-                  ? 'Reprise de Mes ateliers › Réglages › Clés API, la même sur tous tes appareils.'
+                  ? 'Reprise de Nido › Réglages › Clés API, la même sur tous tes appareils.'
                   : AiSettings.portalProviders.contains(_ai.kind.name)
-                      ? 'Enregistrée sur cet appareil. Astuce : mets-la dans Mes ateliers › Réglages pour l\'avoir partout.'
+                      ? 'Enregistrée sur cet appareil. Astuce : mets-la dans Nido › Réglages pour l\'avoir partout.'
                       : 'Enregistrée uniquement sur cet appareil.',
               helperMaxLines: 2,
               border: const OutlineInputBorder(),

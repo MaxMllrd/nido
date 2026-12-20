@@ -1,4 +1,4 @@
-# Mes ateliers : l'appli mère
+# Nido : l'appli mère
 
 Logiciel Windows, Mac, Linux et Android qui ouvre le portail
 (https://diay-ten.vercel.app) et toutes les sous-applis, comme sur le site.
@@ -53,7 +53,7 @@ cd src-tauri && cargo test
 L'adresse du portail est dans `accueil/index.html` et `src-tauri/src/lib.rs`.
 Les installeurs sont construits par `.github/workflows/appli-mere.yml`, seulement
 à la demande (onglet Actions > « Run workflow ») ou en poussant un tag
-`mes-ateliers-vX.Y.Z`, pour économiser les minutes GitHub Actions. Ils arrivent
+`nido-vX.Y.Z`, pour économiser les minutes GitHub Actions. Ils arrivent
 dans Releases.
 
 Android (en pause : onglet Actions > « Run workflow » > cocher Android) : pour que les mises à jour s'installent par-dessus l'ancienne

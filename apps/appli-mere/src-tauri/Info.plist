@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSBluetoothAlwaysUsageDescription</key>
-  <string>Mes ateliers utilise le Bluetooth pour se connecter à ton interface de diagnostic auto (ELM327).</string>
+  <string>Nido utilise le Bluetooth pour se connecter à ton interface de diagnostic auto (ELM327).</string>
 </dict>
 </plist>

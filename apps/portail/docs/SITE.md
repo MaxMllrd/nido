@@ -2,7 +2,7 @@
 
 Adresse actuelle du site : <https://diay-ten.vercel.app>
 
-## Page d'accueil « Mes ateliers »
+## Page d'accueil « Nido »
 
 Le site s'ouvre sur la connexion (ou la création de compte). Une fois connecté, on choisit l'atelier :
 

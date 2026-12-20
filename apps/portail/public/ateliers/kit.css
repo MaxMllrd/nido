@@ -1,5 +1,5 @@
 /*
- * Kit « Mes ateliers » : jetons de design communs au portail et à toutes les
+ * Kit « Nido » : jetons de design communs au portail et à toutes les
  * sous-applis (dIAy menuiserie, Parley, Auto dIAg…). Servi à la même adresse
  * pour tout le site : /ateliers/kit.css. Le thème est posé sur <html> par
  * /ateliers/kit.js (data-theme="clair" | "sombre", --a-accent).
@@ -74,7 +74,7 @@
   --a-t-2xl: 1.75rem;
   --a-t-3xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
 
-  /* Barre « Mes ateliers » */
+  /* Barre « Nido » */
   --a-bar-h: 52px;
 }
 

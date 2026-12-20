@@ -1,5 +1,5 @@
 /*
- * Kit « Mes ateliers » : ce qui relie le portail et ses sous-applis.
+ * Kit « Nido » : ce qui relie le portail et ses sous-applis.
  * Servi à la même adresse pour tout le site : /ateliers/kit.js.
  *
  * À charger tôt dans le <head> (pas de defer, le fichier est petit) pour
@@ -10,7 +10,7 @@
  *
  *   data-app : id de l'appli dans portail_apps (anglais, mecanique, menuiserie…)
  *   data-passive : la page gère ses réglages elle-même (le portail)
- *   data-bar : affiche la barre « Mes ateliers » en haut de la page
+ *   data-bar : affiche la barre « Nido » en haut de la page
  *              (data-bar="#element" pour l'insérer dans un élément précis)
  *
  * Ce que le kit fait :
@@ -19,7 +19,7 @@
  *     et suivis en direct (autre onglet, retour sur la page, réglage système) ;
  *   - profil (prénom, surnom, avatar), liste des applis et applis masquées,
  *     relus dans Supabase avec la session commune « diay.auth » ;
- *   - la barre « Mes ateliers » : retour au portail, changer d'appli, profil ;
+ *   - la barre « Nido » : retour au portail, changer d'appli, profil ;
  *   - window.Ateliers pour les applis :
  *       Ateliers.displayName()   « Maxime » (surnom, sinon prénom, sinon e-mail)
  *       Ateliers.profil          { prenom, nom, surnom, avatar } | null
@@ -329,7 +329,7 @@
   };
   window.Ateliers = api;
 
-  /* ---------- Barre « Mes ateliers » ---------- */
+  /* ---------- Barre « Nido » ---------- */
 
   var ICONS = {
     grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
@@ -369,8 +369,7 @@
     'a:hover,button:hover{background:var(--a-fill,rgba(0,0,0,.05))}' +
     'a:focus-visible,button:focus-visible{outline:2px solid var(--a-accent,#6d5efc);outline-offset:1px}' +
     '.home{padding-left:6px;color:var(--a-muted,#6b6b7b);font-weight:550}' +
-    '.home .logo{display:grid;grid-template-columns:1fr 1fr;gap:2.5px;width:22px;height:22px}' +
-    '.home .logo i{border-radius:3.5px;background:var(--a-accent,#6d5efc)}.home .logo i:nth-child(2){opacity:.7}.home .logo i:nth-child(3){opacity:.45}.home .logo i:nth-child(4){opacity:.85}' +
+    '.home .logo{width:26px;height:26px;flex:none;display:block}' +
     '.sep{width:1px;height:22px;background:var(--a-line,rgba(0,0,0,.09));margin:0 2px}' +
     '.current{font-size:16px;font-weight:650;min-width:0}.current span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.tile{display:inline-grid;place-items:center;flex:none;border-radius:8px;color:#fff;background:var(--c)}' +
@@ -405,14 +404,14 @@
     var avatar = (state.profil && state.profil.avatar) || (name ? name.charAt(0).toUpperCase() : '?');
     shadow.innerHTML =
       '<style>' + BAR_CSS + '</style>' +
-      '<nav class="bar" aria-label="Mes ateliers">' +
-      '<a class="home" href="/" title="Revenir à Mes ateliers">' + icon('back', 18) + '<span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="t">Mes ateliers</span></a>' +
+      '<nav class="bar" aria-label="Nido">' +
+      '<a class="home" href="/" title="Accueil Nido">' + icon('back', 18) + '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="12" cy="12.6" rx="4.4" ry="5.6" fill="#f6c46a"/><ellipse cx="19.4" cy="11.8" rx="4.4" ry="5.8" fill="#ffe3ad"/><path d="M2.5 15.2H29.5Q29.5 27.5 16 27.5Q2.5 27.5 2.5 15.2Z" style="fill:var(--a-accent,#6d5efc)"/><g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"><path d="M4.6 18.6Q16 22.6 27.4 18.6"/><path d="M7 22.4Q16 25.6 25 22.4"/></g><g stroke-width="1.8" stroke-linecap="round" style="stroke:var(--a-accent,#6d5efc)"><path d="M3.2 15.4L.8 13.4"/><path d="M28.8 15.4L31.2 13.2"/></g></svg><span class="t">Nido</span></a>' +
       (app ? '<span class="sep" aria-hidden="true"></span><a class="current" href="' + esc(safeHref(app.adresse)) + '" aria-current="page">' + appTile(app, 26) + '<span class="n">' + esc(app.nom) + '</span></a>' : '') +
       '<span class="sp"></span>' +
       '<button class="switch" type="button" aria-haspopup="true" aria-expanded="' + (menuOpen ? 'true' : 'false') + '" title="Changer d\u2019appli" aria-label="Changer d\u2019appli">' + icon('grid', 20) + '</button>' +
       (session() ? '<a class="me" href="/#reglages" title="Mon profil et mes réglages"><span class="avatar">' + esc(avatar) + '</span><span class="n">' + esc(name) + '</span></a>' : '<a class="me" href="' + esc(api.loginUrl()) + '">Se connecter</a>') +
       '<div class="menu' + (menuOpen ? ' open' : '') + '" role="menu">' +
-      '<a role="menuitem" href="/">' + icon('grid', 22) + '<span>Mes ateliers<small>Toutes mes applis</small></span></a><hr>' +
+      '<a role="menuitem" href="/">' + icon('grid', 22) + '<span>Nido<small>Toutes mes applis</small></span></a><hr>' +
       others
         .map(function (a) {
           return '<a role="menuitem" href="' + esc(safeHref(a.adresse)) + '"' + (a.id === appId ? ' aria-current="page"' : '') + '>' + appTile(a, 32) + '<span>' + esc(a.nom) + '<small>' + esc(a.atelier || '') + '</small></span></a>';

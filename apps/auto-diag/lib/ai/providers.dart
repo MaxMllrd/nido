@@ -39,7 +39,7 @@ class AiSettings {
   String apiKey;
   String model;
 
-  /// Vrai quand la clé vient de « Mes ateliers › Réglages › Clés API »
+  /// Vrai quand la clé vient de « Nido › Réglages › Clés API »
   /// (coffre-fort Supabase, la même sur tous les appareils).
   bool fromPortal = false;
 

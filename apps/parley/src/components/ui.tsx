@@ -39,7 +39,7 @@ export function RichText({ text }: { text: string }) {
 
 /**
  * Pas de clé Gemini : chacun joue avec sa propre clé (gratuite), enregistrée
- * une fois dans « Mes ateliers › Réglages › Clés API ».
+ * une fois dans « Nido › Réglages › Clés API ».
  */
 export function KeyNotice({ userId }: { userId: string }) {
   const [has, setHas] = useState<boolean | null>(true)
@@ -55,7 +55,7 @@ export function KeyNotice({ userId }: { userId: string }) {
   return (
     <div className="card soft col">
       <h3>🔑 Ajoute ta clé Gemini</h3>
-      <p className="small">Les jeux utilisent l'IA Gemini avec ta propre clé, gratuite. Crée-la sur aistudio.google.com/apikey, puis colle-la dans les réglages de Mes ateliers. C'est à faire une seule fois, pour tous tes appareils.</p>
+      <p className="small">Les jeux utilisent l'IA Gemini avec ta propre clé, gratuite. Crée-la sur aistudio.google.com/apikey, puis colle-la dans les réglages de Nido. C'est à faire une seule fois, pour tous tes appareils.</p>
       <div className="row wrap">
         <a className="btn sm" href="/#reglages">Ouvrir les réglages</a>
         <a className="btn sm line" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Créer ma clé</a>

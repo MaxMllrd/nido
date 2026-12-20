@@ -1,7 +1,7 @@
 [package]
 name = "appli-mere"
 version = "0.2.0"
-description = "Mes ateliers : l'appli mère qui ouvre le portail et toutes les sous-applis"
+description = "Nido : l'appli mère qui ouvre le portail et toutes les sous-applis"
 authors = ["Max"]
 license = ""
 repository = ""

@@ -1,4 +1,4 @@
-# Portail « Mes ateliers » : données partagées
+# Portail « Nido » : données partagées
 
 Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / Mac, sous-applis) lisent les mêmes données dans le projet Supabase partagé `xekskwmyyafnjuumunqc`. Schéma complet : [supabase/sql/portail.sql](../../../supabase/sql/portail.sql).
 

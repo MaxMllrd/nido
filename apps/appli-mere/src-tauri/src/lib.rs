@@ -1,4 +1,4 @@
-//! Mes ateliers : l'appli mère.
+//! Nido : l'appli mère.
 //!
 //! Elle ouvre le portail web (le même que dans le navigateur) dans une fenêtre
 //! native. Toutes les sous-applis sont servies sous la même adresse, donc le
@@ -128,7 +128,7 @@ pub fn run() {
 
       #[cfg(desktop)]
       let fenetre = fenetre
-        .title("Mes ateliers")
+        .title("Nido")
         .inner_size(1280.0, 860.0)
         .min_inner_size(380.0, 600.0)
         .center();
@@ -137,7 +137,7 @@ pub fn run() {
       Ok(())
     })
     .run(tauri::generate_context!())
-    .expect("erreur au lancement de Mes ateliers");
+    .expect("erreur au lancement de Nido");
 }
 
 #[cfg(test)]
