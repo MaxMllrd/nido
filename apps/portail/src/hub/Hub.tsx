@@ -755,7 +755,7 @@ function Login() {
         <div className="p-floating" aria-hidden>
           <span>🔧</span>
           <span>🪚</span>
-          <span>🇬🇧</span>
+          <span>🗣️</span>
           <span>✨</span>
         </div>
       </section>
