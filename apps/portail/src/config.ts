@@ -6,3 +6,6 @@
  */
 export const DEFAULT_SUPABASE_URL = 'https://xekskwmyyafnjuumunqc.supabase.co';
 export const DEFAULT_SUPABASE_KEY = 'sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq';
+
+/** Adresse du site (iPhone et navigateur) : les liens des e-mails de connexion y renvoient depuis le logiciel. */
+export const SITE_URL = 'https://diay-ten.vercel.app';

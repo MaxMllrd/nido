@@ -1,5 +1,7 @@
 # Mettre dIAy en ligne (iPhone, partout)
 
+Adresse actuelle du site : <https://diay-ten.vercel.app>
+
 Le site est exactement la même appli que le logiciel Windows, avec le même compte Supabase : tes projets, tes prix et ton stock sont les mêmes partout.
 
 ## 1. Mettre le code sur la branche principale
@@ -16,7 +18,7 @@ Fusionne la pull request de dIAy sur GitHub (bouton **Merge pull request**). Ver
 
 ## 3. Prévenir Supabase de l'adresse du site
 
-Dans Supabase : **Authentication** > **URL Configuration** > **Site URL**, colle l'adresse Vercel et clique sur **Save**. Les liens des e-mails (confirmation de compte, mot de passe oublié) renverront ainsi vers le site.
+Dans Supabase : **Authentication** > **URL Configuration** > **Site URL**, colle l'adresse Vercel (`https://diay-ten.vercel.app`) et clique sur **Save**. Ajoute la même adresse dans **Redirect URLs**. Les liens des e-mails (confirmation de compte, mot de passe oublié) renverront ainsi vers le site.
 
 ## 4. L'installer sur l'iPhone
 

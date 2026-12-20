@@ -34,7 +34,7 @@ npm test               # tests du moteur de calcul et de la synchro
 
 ## Site (iPhone, partout)
 
-La même appli est publiée comme site sur Vercel (gratuit), avec le même compte et les mêmes projets : voir [docs/SITE.md](docs/SITE.md).
+La même appli est publiée sur <https://diay-ten.vercel.app> (Vercel, gratuit), avec le même compte et les mêmes projets : voir [docs/SITE.md](docs/SITE.md).
 
 ## Organisation du code
 

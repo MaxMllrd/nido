@@ -1,5 +1,6 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config';
+import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL, SITE_URL } from '../config';
+import { isDesktop } from '../platform';
 import { migrateProject } from '../core/project';
 import { planMerge, type RemoteProject } from './merge';
 import type { LocalRepository, Workshop } from './repository';
@@ -119,7 +120,8 @@ export class CloudSync {
   /** Crée le compte. Renvoie true si Supabase demande de confirmer l'adresse e-mail. */
   async signUp(email: string, password: string): Promise<boolean> {
     const c = this.need();
-    const { data, error } = await c.auth.signUp({ email, password });
+    const emailRedirectTo = isDesktop || location.protocol === 'file:' ? SITE_URL : location.origin;
+    const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo } });
     if (error) throw new Error(translateAuthError(error.message));
     return !data.session;
   }
