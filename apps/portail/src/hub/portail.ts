@@ -42,6 +42,8 @@ export type App = {
   couleurClaire: string;
   miniature?: string | null;
   logiciel?: string | null;
+  /** Catégorie d'affichage (Bricolage, Learning…), voir APP_CATEGORIES. */
+  categorie?: string | null;
   ordre: number;
 };
 
@@ -93,11 +95,35 @@ export function shareWithApps(p: { profile?: Profile | null; apps?: (App & { mas
   }
 }
 
+/* ---------- Catégories d'applis ---------- */
+
+/** Catégories connues, dans l'ordre d'affichage. Une catégorie vide n'est jamais montrée. */
+export const APP_CATEGORIES: { id: string; label: string; emoji: string }[] = [
+  { id: 'bricolage', label: 'Bricolage', emoji: '🛠️' },
+  { id: 'learning', label: 'Learning', emoji: '🎓' },
+  { id: 'maison', label: 'Maison', emoji: '🏠' },
+  { id: 'loisirs', label: 'Loisirs', emoji: '🎲' },
+  { id: 'autres', label: 'Autres applis', emoji: '✨' },
+];
+
+/** Catégorie par défaut des applis existantes, tant que la base n'a pas la colonne « categorie ». */
+const CATEGORIE_PAR_DEFAUT: Record<string, string> = { mecanique: 'bricolage', menuiserie: 'bricolage', anglais: 'learning' };
+
+export function categorieOf(a: Pick<App, 'id' | 'categorie'>): string {
+  const c = a.categorie || CATEGORIE_PAR_DEFAUT[a.id] || 'autres';
+  return APP_CATEGORIES.some((k) => k.id === c) ? c : 'autres';
+}
+
+/** Regroupe les applis par catégorie, en gardant leur ordre ; seules les catégories non vides sortent. */
+export function groupByCategorie<T extends Pick<App, 'id' | 'categorie'>>(apps: T[]): { categorie: (typeof APP_CATEGORIES)[number]; apps: T[] }[] {
+  return APP_CATEGORIES.map((categorie) => ({ categorie, apps: apps.filter((a) => categorieOf(a) === categorie.id) })).filter((g) => g.apps.length > 0);
+}
+
 /* ---------- Catalogue ---------- */
 
 type AppRow = {
   id: string; nom: string; atelier: string; description: string; note: string | null; adresse: string;
-  icone: string; couleur: string; couleur_claire: string; miniature: string | null; logiciel: string | null; ordre: number;
+  icone: string; couleur: string; couleur_claire: string; miniature: string | null; logiciel: string | null; categorie?: string | null; ordre: number;
 };
 
 const FALLBACK: App[] = fallback.map((a, i) => ({ ...a, ordre: i * 10 }));

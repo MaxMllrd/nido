@@ -15,6 +15,7 @@ import {
   shareWithApps,
   ACCENTS,
   CATEGORIES,
+  groupByCategorie,
   PROVIDERS,
   applyPrefs,
   IA_OUTILS,
@@ -372,9 +373,22 @@ function AppsPage({
           </button>
         </div>
       ) : (
-        <div className="p-grid">
-          {shown.map((a, i) => (
-            <AppCard key={a.id} app={a} index={i} onHide={() => onHide(a.id, true)} />
+        <div className="p-cats">
+          {groupByCategorie(shown).map((g, gi, all) => (
+            <section key={g.categorie.id} className="p-cat" aria-labelledby={all.length > 1 ? `cat-${g.categorie.id}` : undefined}>
+              {/* Une seule catégorie : le titre n'apporte rien, la grille suffit. */}
+              {all.length > 1 && (
+                <h2 className="p-cat-title" id={`cat-${g.categorie.id}`}>
+                  <span aria-hidden>{g.categorie.emoji}</span> {g.categorie.label}
+                  <small>{g.apps.length}</small>
+                </h2>
+              )}
+              <div className="p-grid">
+                {g.apps.map((a, i) => (
+                  <AppCard key={a.id} app={a} index={all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i} onHide={() => onHide(a.id, true)} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
