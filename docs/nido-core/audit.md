@@ -21,18 +21,18 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 | S3 | moyenne | Clés API rendues en clair au navigateur ; Auto dIAg les garde aussi en clair en local | à faire (relais serveur) |
 | S4 | moyenne | Inscription ouverte ; tables Parley lisibles par tout inscrit | progression Parley privée ; profils Parley restent visibles (classement duo) jusqu'aux groupes |
 | S5 | moyenne | Bannissement IP appliqué par le client seulement | documenté ; le blocage réel reste `banned_until` |
-| S6 | moyenne | Mot de passe 6 caractères, pas de protection fuites, pas de MFA | à faire (réglages Supabase par Max + MFA) |
+| S6 | moyenne | Mot de passe 6 caractères, pas de protection fuites, pas de MFA | double authentification TOTP disponible pour tous, exigée pour administrer ; 10 caractères demandés par le portail ; reste à Max : protection fuites et minimum 10 côté Supabase |
 | S7 | moyenne | Installeurs non signés | à faire |
 | S8 | faible | Triche Parley (XP modifiable) | à faire avant les trophées |
 | S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | à faire |
 | S10 | faible | Ancienne clé Gemini commune encore dans le Vault | à supprimer avec l'accord de Max (suppression de donnée) |
-| S11 | info | Fonctions de déclencheurs appelables par l'API | corrigé (`20261221000000_securite_etape1.sql`) |
+| S11 | info | Fonctions de déclencheurs appelables par l'API | corrigé (`20261220211159_securite_etape1.sql`) |
 
 ## Plan
 
 - [x] 0. Filet : migrations réelles dans `supabase/migrations/` (identiques à la production), sauvegarde chiffrée quotidienne
 - [x] 1. Sécurisation : S1, S4 (partiel), S11, en-têtes de sécurité du site
-- [ ] 1 bis. Auth : MFA (TOTP) obligatoire pour l'admin, mot de passe 10 caractères, protection fuites (réglage Supabase)
+- [x] 1 bis. Auth : double authentification (Réglages › Compte, écran de code à la connexion), administration réservée aux sessions aal2, mots de passe de 10 caractères
 - [x] 2. Tests d'isolation RLS en CI (`supabase/tests/`, workflow « Base de données ») : 59 vérifications, deux utilisateurs, anonyme, identifiant modifié, usurpation, admin, révocation, bannissement
 - [ ] 3. Nido Core : schémas `core` (groupes, partages, consentements, journal, corbeille) et `docs`, export et suppression de compte
 - [ ] 4. Raccordement : Parley, puis dIAy, puis Auto dIAg ; tables `portail_*` vers `admin` avec vues de compatibilité

@@ -213,9 +213,15 @@ export async function sendSuggestion(categorie: string, message: string): Promis
 
 /* ---------- Administration ---------- */
 
-export async function checkAdmin(): Promise<boolean> {
-  const { data, error } = await hub().rpc('portail_is_admin');
-  return !error && data === true;
+/**
+ * membre : le compte est administrateur ; ok : la session peut administrer
+ * (double authentification validée, exigée côté serveur).
+ */
+export async function checkAdmin(): Promise<{ membre: boolean; ok: boolean }> {
+  const { data, error } = await hub().rpc('portail_admin_statut');
+  if (error || !data) return { membre: false, ok: false };
+  const d = data as { membre?: boolean; ok?: boolean };
+  return { membre: !!d.membre, ok: !!d.ok };
 }
 
 export type Message = {

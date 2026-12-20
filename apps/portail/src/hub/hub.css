@@ -2135,3 +2135,9 @@
 .p-admin .p-annonce-form > .p-btn.big {
   align-self: stretch;
 }
+
+/* Double authentification (Réglages › Compte) */
+.p-mfa { display: grid; gap: 10px; margin: 6px 0 14px; }
+.p-mfa-inscription { display: grid; gap: 10px; justify-items: start; }
+.p-mfa-inscription img { background: #fff; border-radius: 12px; padding: 8px; }
+.p-mfa-inscription code { word-break: break-all; user-select: all; }

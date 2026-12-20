@@ -8,9 +8,12 @@ grant select on test.personnes to anon, authenticated;
 create function test.id(p_nom text) returns uuid language sql stable as $$ select id from test.personnes where nom = p_nom $$;
 
 -- Agit comme un utilisateur connecté (ou anonyme si p_nom est null), jusqu'à « reset role ».
-create function test.en_tant_que(p_nom text) returns void language plpgsql as $$
+-- p_aal : 'aal2' = session validée par la double authentification.
+create function test.en_tant_que(p_nom text, p_aal text default 'aal1') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', coalesce(test.id(p_nom)::text, ''), false);
+  perform set_config('request.jwt.claims', case when p_nom is null then '{"role":"anon"}'
+    else jsonb_build_object('sub', test.id(p_nom), 'role', 'authenticated', 'aal', p_aal)::text end, false);
   perform set_config('role', case when p_nom is null then 'anon' else 'authenticated' end, false);
 end $$;
 

@@ -60,7 +60,7 @@ export function authMessage(raw: string): string {
   if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.';
   if (m.includes('email not confirmed')) return 'Confirme d’abord ton adresse avec le lien reçu par e-mail.';
   if (m.includes('already registered')) return 'Ce compte existe déjà : connecte-toi.';
-  if (m.includes('password should be') || m.includes('at least')) return 'Mot de passe trop court (6 caractères minimum).';
+  if (m.includes('password should be') || m.includes('at least')) return 'Mot de passe trop court (10 caractères minimum).';
   if (m.includes('rate limit')) return 'Trop d’essais, réessaie dans quelques minutes.';
   if (m.includes('fetch') || m.includes('network')) return 'Pas de connexion internet.';
   return raw;
