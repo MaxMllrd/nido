@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
   "framework": null,
   "installCommand": "[ -x /tmp/flutter/bin/flutter ] || git clone --depth 1 -b 3.50.3 https://github.com/flutter/flutter.git /tmp/flutter; /tmp/flutter/bin/flutter config --no-analytics; /tmp/flutter/bin/flutter pub get",
   "buildCommand": "/tmp/flutter/bin/flutter build web --release --base-href /mecanique/ --no-web-resources-cdn",

@@ -24,9 +24,12 @@ create function vault.update_secret(i uuid, s text, n text default null, d text 
 revoke all on schema vault from public;
 
 create schema storage;
-create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid,
+  metadata jsonb, created_at timestamptz default now());
 alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 
 -- Droits par défaut de Supabase : l'API (anon, authenticated) a tous les droits sur les tables
 -- du schéma public, et c'est RLS qui protège. Les tests vérifient donc les policies, pas les GRANT.
@@ -35,4 +38,4 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 grant usage on schema auth, storage to anon, authenticated, service_role;
-grant select on storage.objects to authenticated;
+grant select, insert, delete on storage.objects to authenticated;

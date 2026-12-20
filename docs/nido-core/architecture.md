@@ -62,6 +62,33 @@ de ses partages et le bouton « Retirer » existent déjà dans Réglages › Co
 Un module qui lit les données d'un autre (Énergie qui lit Home) passera par une vue dédiée et un partage
 explicite de type `consentement` (à créer avec le premier module concerné), jamais par un accès direct aux tables.
 
+## Documents (migration `core_documents`)
+
+Un seul service de fichiers pour toutes les applis (notices de Nido Home, factures, photos dIAy, traces GPX…).
+
+| Élément | Rôle |
+| --- | --- |
+| bucket `documents` | privé, 20 Mo par fichier, types limités (PDF, images, texte, CSV, GPX, KML, Office, ODF, ZIP ; ni HTML, ni SVG, ni JS) |
+| `core_documents` | la fiche : titre, appli, dossier, étiquettes, notes, texte extrait, rattachement facultatif à une ressource, version courante, corbeille |
+| `core_document_versions` | un fichier par version (les anciennes sont gardées) |
+
+- Fichiers rangés par propriétaire (`<user_id>/<nom aléatoire>`). On ne dépose que dans son dossier, on ne
+  remplace jamais un fichier (nouvelle version = nouveau fichier).
+- **Un fichier n'est lisible que si sa fiche l'est** : propriétaire, ou partage `core_partager('document', id, groupe)`.
+  Un document à la corbeille n'est plus visible par ceux à qui il était partagé.
+- Taille et type lus côté serveur (dans Storage), jamais ceux annoncés par l'appli. Quota de 150 Mo par personne
+  (le stockage gratuit de Supabase est de 1 Go pour tout le projet).
+- Corbeille de 30 jours. Supabase interdit d'effacer un fichier en SQL : les fonctions de suppression
+  renvoient les chemins et l'appli les efface avec l'API Storage ; la policy n'autorise que des fichiers déjà détachés
+  de toute fiche. Les orphelins (dépôt interrompu) sont nettoyés à la visite suivante.
+- Recherche plein texte en français (`core_documents_chercher`), sur le titre, les étiquettes, le dossier, les notes et
+  le champ `texte` prévu pour l'OCR local (pas encore branché : Tesseract.js, gratuit, sur l'appareil).
+- Pas d'antivirus : aucun service gratuit fiable. Compensé par la liste de types autorisés, les liens signés de
+  60 secondes et le téléchargement forcé pour tout ce qui n'est pas PDF, image ou texte.
+- Fonctions : `core_document_ajouter`, `core_document_nouvelle_version`, `core_document_modifier`,
+  `core_document_corbeille`, `core_document_supprimer`, `core_documents_vider_corbeille`, `core_documents_orphelins`,
+  `core_documents_chercher`, `core_documents_tout_effacer`.
+
 ## Authentification
 
 - Supabase Auth (e-mail + mot de passe, hachage bcrypt côté Supabase, jetons JWT courts + jeton de renouvellement).
