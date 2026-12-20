@@ -313,12 +313,12 @@ begin
   if moi is null then raise exception 'non connecté'; end if;
   res := jsonb_build_object('exporte_le', now(), 'compte',
     (select jsonb_build_object('id', id, 'email', email, 'inscrit', created_at, 'derniere_connexion', last_sign_in_at) from auth.users where id = moi));
-  -- Toutes les tables des applis qui ont une colonne propriétaire (user_id, ou id pour parley_profiles).
+  -- Toutes les tables des applis qui ont une colonne propriétaire (user_id, proprietaire pour core_*, id pour parley_profiles).
   for t in
     select c.table_schema, c.table_name, c.column_name
     from information_schema.columns c join information_schema.tables tb using (table_schema, table_name)
     where c.table_schema in ('public', 'diay') and tb.table_type = 'BASE TABLE'
-      and ((c.column_name = 'user_id') or (c.table_name = 'parley_profiles' and c.column_name = 'id') or (c.table_name = 'core_partages' and c.column_name = 'proprietaire'))
+      and ((c.column_name = 'user_id') or (c.table_name = 'parley_profiles' and c.column_name = 'id') or (c.table_name like 'core\_%' and c.column_name = 'proprietaire'))
       and c.table_name not in ('portail_admins', 'portail_bans', 'portail_admin_journal', 'portail_app_blocks')
     order by 1, 2
   loop
