@@ -9,6 +9,7 @@ import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite, GroupesPage } from './Groupes';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
+import { IaInvite, IaPage, type IaOnglet } from './IaPage';
 import { BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
 import {
@@ -18,7 +19,6 @@ import {
   groupByCategorie,
   PROVIDERS,
   applyPrefs,
-  IA_OUTILS,
   arrange,
   cachedPrefs,
   checkAdmin,
@@ -28,7 +28,6 @@ import {
   loadMessages,
   markRead,
   setPresence,
-  testLocalAi,
   watchAdmin,
   type Message,
   loadApiKeys,
@@ -55,9 +54,11 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
-const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
-const pageFromHash = (): Page => PAGES.find((p) => location.hash === `#${p}`) ?? 'applis';
+type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin';
+const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin'];
+// #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
+const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}`) ?? 'applis');
+const iaOngletFromHash = (): IaOnglet => (location.hash === '#ia-cles' ? 'cles' : 'locale');
 
 /** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
 async function signOut() {
@@ -154,6 +155,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const [appPrefs, setAppPrefs] = useState<AppPref[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [keys, setKeys] = useState<ApiKey[]>([]);
+  const [keysLoaded, setKeysLoaded] = useState(false);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
   const [isAdmin, setIsAdmin] = useState(false);
   // Admin dont la session n'a pas la double authentification : onglets visibles, contenu verrouillé.
@@ -164,7 +166,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   const refreshProfile = useCallback(() => loadProfile().then((p) => (setProfile(p), applyPrefs(p.preferences))), []);
   const refreshAppPrefs = useCallback(() => loadAppPrefs().then(setAppPrefs), []);
-  const refreshKeys = useCallback(() => loadApiKeys().then(setKeys), []);
+  const refreshKeys = useCallback(() => loadApiKeys().then((k) => (setKeys(k), setKeysLoaded(true))), []);
 
   useEffect(() => {
     void loadApps().then(setApps);
@@ -195,7 +197,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : page === 'documents' ? 'Documents · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -257,12 +259,21 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         )}
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
         {page === 'suggestion' && <SuggestionPage />}
-        {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
+        {page === 'ia' && (
+          <IaPage
+            onglet={iaOngletFromHash()}
+            prefs={profile?.preferences ?? cachedPrefs()}
+            onPrefs={updatePrefs}
+            keys={keys}
+            cles={<ApiKeys keys={keys} onChanged={() => void refreshKeys()} />}
+          />
+        )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
         {page === 'groupes' && <GroupesPage userId={userId} email={session.user.email ?? ''} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
+      <IaInvite userId={userId} pret={!!profile && keysLoaded} configuree={!!profile?.preferences.ia_locale || keys.length > 0} surPageIa={page === 'ia'} />
     </div>
   );
 }
@@ -271,7 +282,7 @@ const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
   { id: 'documents', label: 'Documents', icon: <IconFile /> },
   { id: 'groupes', label: 'Groupes', icon: <IconUsers /> },
-  { id: 'tutoriel', label: 'Tutoriel', icon: <IconBook /> },
+  { id: 'ia', label: 'IA', icon: <IconIa /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
   { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
   { id: 'admin', label: 'Admin', icon: <IconChart />, admin: true },
@@ -942,183 +953,6 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
 }
 
 /* =========================================================================
-   Tutoriel : installer une IA locale
-   ========================================================================= */
-
-const MODELES = [
-  { ram: '8 Go de mémoire', nom: 'qwen3.5:4b', poids: '≈ 4 Go', note: 'Rapide, parle bien français. Le bon choix pour commencer.' },
-  { ram: '16 Go', nom: 'qwen3.5:9b', poids: '≈ 8 Go', note: 'Nettement plus malin, toujours fluide sur un PC récent.' },
-  { ram: '32 Go ou Mac M2+', nom: 'gemma4:26b', poids: '≈ 19 Go', note: 'Très bon niveau, pour les machines costaudes.' },
-];
-
-function Copy({ text }: { text: string }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <span className="p-code">
-      <code>{text}</code>
-      <button
-        type="button"
-        className="p-icon-btn"
-        aria-label="Copier"
-        onClick={() => void navigator.clipboard.writeText(text).then(() => (setOk(true), setTimeout(() => setOk(false), 1500)))}
-      >
-        {ok ? '✓' : '⧉'}
-      </button>
-    </span>
-  );
-}
-
-function TutorielPage({ prefs, onPrefs }: { prefs: Preferences; onPrefs: (p: Partial<Preferences>) => void }) {
-  const [outil, setOutil] = useState<keyof typeof IA_OUTILS>(prefs.ia_locale?.outil ?? 'ollama');
-  const [state, setState] = useState<{ k: 'idle' | 'test' | 'ok' | 'ko'; modeles?: string[] }>({ k: 'idle' });
-  const test = async () => {
-    setState({ k: 'test' });
-    try {
-      setState({ k: 'ok', modeles: await testLocalAi(outil) });
-    } catch {
-      setState({ k: 'ko' });
-    }
-  };
-  const choisir = (modele: string) => onPrefs({ ia_locale: { outil, url: IA_OUTILS[outil].url, modele } });
-  const appliMere = '__APPLI_MERE__' in window;
-
-  return (
-    <div className="p-page p-narrow p-tuto">
-      <header className="p-page-head">
-        <h1>Une IA chez toi</h1>
-      </header>
-      <p className="p-sub">
-        Une IA locale tourne directement sur ton ordinateur : gratuite, sans compte, et tes données ne partent nulle part. Compte 15 minutes, aucune
-        connaissance technique nécessaire.
-      </p>
-
-      <ol className="p-steps">
-        <li>
-          <h2>Vérifie ton ordinateur</h2>
-          <p>
-            Il faut un PC Windows, un Mac ou un Linux avec <b>au moins 8 Go de mémoire</b> (16 Go c’est mieux) et une dizaine de Go libres. Pour voir ta
-            mémoire : sur Windows, <i>Paramètres › Système › Informations système</i> ; sur Mac, <i>menu Pomme › À propos de ce Mac</i>. Un Mac avec puce
-            Apple (M1, M2, M3…) est idéal.
-          </p>
-        </li>
-        <li>
-          <h2>Installe Ollama</h2>
-          <p>
-            Ollama est le logiciel le plus simple pour faire tourner une IA. Va sur{' '}
-            <a href="https://ollama.com/download" target="_blank" rel="noreferrer">
-              ollama.com/download
-            </a>
-            , télécharge la version de ton système et installe-la comme n’importe quel logiciel. Une petite icône de lama apparaît près de l’horloge : il
-            tourne.
-          </p>
-        </li>
-        <li>
-          <h2>Télécharge un modèle</h2>
-          <p>
-            Ouvre le <b>Terminal</b> (Mac : touche ⌘ + espace, tape « Terminal ») ou <b>PowerShell</b> (Windows : touche Windows, tape « PowerShell »),
-            colle la commande qui correspond à ta mémoire puis appuie sur Entrée.
-          </p>
-          <div className="p-models">
-            {MODELES.map((m) => (
-              <div key={m.nom} className="p-model">
-                <div className="p-model-top">
-                  <strong>{m.ram}</strong>
-                  <small className="p-muted">{m.poids}</small>
-                </div>
-                <Copy text={`ollama run ${m.nom}`} />
-                <small className="p-muted">{m.note}</small>
-              </div>
-            ))}
-          </div>
-          <p className="p-muted small">
-            Le téléchargement prend quelques minutes. Quand tu vois « &gt;&gt;&gt; », tu peux déjà discuter avec elle dans la fenêtre ; tape /bye pour
-            quitter. Les noms de modèles évoluent vite : la liste à jour est sur{' '}
-            <a href="https://ollama.com/library" target="_blank" rel="noreferrer">
-              ollama.com/library
-            </a>
-            .
-          </p>
-        </li>
-        <li>
-          <h2>Branche-la à tes applis</h2>
-          <p>
-            {appliMere
-              ? 'Tu es dans l’appli Nido : elle se connecte toute seule à ton IA locale. Teste-la ci-dessous et choisis le modèle à utiliser.'
-              : 'Le plus simple : installe l’appli Nido sur ton ordinateur, elle se connecte toute seule à ton IA locale. Tu peux quand même tester ici.'}
-          </p>
-          <div className="p-ai-test">
-            <Segmented
-              value={outil}
-              onChange={(v) => (setOutil(v), setState({ k: 'idle' }))}
-              options={[
-                { v: 'ollama', l: 'Ollama' },
-                { v: 'lmstudio', l: 'LM Studio' },
-              ]}
-            />
-            <button className="p-btn" onClick={() => void test()} disabled={state.k === 'test'}>
-              {state.k === 'test' ? <span className="p-spin" /> : 'Tester mon IA locale'}
-            </button>
-          </div>
-          {state.k === 'ok' && (
-            <div className="p-ai-result ok">
-              <p>✓ {IA_OUTILS[outil].nom} répond. Choisis le modèle que tes applis utiliseront :</p>
-              {state.modeles?.length ? (
-                <div className="p-chips">
-                  {state.modeles.map((m) => (
-                    <button key={m} className={`p-chip ${prefs.ia_locale?.modele === m ? 'on' : ''}`} onClick={() => choisir(m)}>
-                      {prefs.ia_locale?.modele === m ? '★ ' : ''}
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="p-muted">Aucun modèle installé : refais l’étape 3.</p>
-              )}
-            </div>
-          )}
-          {state.k === 'ko' && (
-            <div className="p-ai-result ko">
-              <p>
-                Pas de réponse. Vérifie que {IA_OUTILS[outil].nom} est bien lancé.
-                {!appliMere && ' Depuis un simple navigateur, il faut aussi l’autoriser (voir « Pour aller plus loin »).'}
-              </p>
-            </div>
-          )}
-          {prefs.ia_locale && (
-            <p className="p-muted small">
-              Modèle retenu : <b>{prefs.ia_locale.modele}</b> ({IA_OUTILS[prefs.ia_locale.outil].nom}), enregistré sur tous tes appareils.
-            </p>
-          )}
-        </li>
-      </ol>
-
-      <details className="p-section p-details">
-        <summary>Pour aller plus loin</summary>
-        <h3>Préférer une interface graphique : LM Studio</h3>
-        <p>
-          <a href="https://lmstudio.ai" target="_blank" rel="noreferrer">
-            LM Studio
-          </a>{' '}
-          permet de chercher et télécharger des modèles à la souris. Dans l’onglet <i>Developer</i>, active <i>Start server</i> (adresse
-          http://127.0.0.1:1234), puis choisis LM Studio dans le test ci-dessus.
-        </p>
-        <h3>Utiliser l’IA locale depuis un navigateur</h3>
-        <p>Par sécurité, Ollama n’accepte pas les sites web par défaut. Pour autoriser ce portail, quitte Ollama puis relance-le ainsi :</p>
-        <p>Mac / Linux :</p>
-        <Copy text={`OLLAMA_ORIGINS=${location.origin} ollama serve`} />
-        <p>Windows (PowerShell) :</p>
-        <Copy text={`$env:OLLAMA_ORIGINS="${location.origin}"; ollama serve`} />
-        <h3>Questions fréquentes</h3>
-        <p>
-          <b>C’est lent ?</b> Prends un modèle plus petit, ferme les logiciels gourmands. <b>C’est aussi bon que ChatGPT ?</b> Un peu moins pour les
-          questions pointues, mais très bien pour le quotidien. <b>Ça marche sans internet ?</b> Oui, une fois le modèle téléchargé.
-        </p>
-      </details>
-    </div>
-  );
-}
-
-/* =========================================================================
    Connexion / création de compte
    ========================================================================= */
 
@@ -1358,11 +1192,12 @@ function IconEyeOff() {
     </svg>
   );
 }
-function IconBook() {
+function IconIa() {
   return (
     <svg {...svg}>
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
-      <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+      <rect x="6" y="6" width="12" height="12" rx="3" />
+      <path d="M9.5 14.5l1.5-5h2l1.5 5M10 13h4" />
+      <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
     </svg>
   );
 }

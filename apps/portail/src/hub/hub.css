@@ -2208,3 +2208,108 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* ---------- Onglet IA ---------- */
+.p-subtabs {
+  display: flex;
+  gap: 6px;
+  margin: 20px 0 16px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  width: fit-content;
+  max-width: 100%;
+}
+.p-subtabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.p-tuto .p-subtabs a {
+  color: inherit;
+}
+.p-subtabs a.on {
+  background: var(--p-card-solid);
+  box-shadow: var(--p-shadow);
+}
+.p-subtabs .p-dot {
+  width: 8px;
+  height: 8px;
+}
+.p-ia-machine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.p-ia-machine .p-seg {
+  flex-wrap: wrap;
+}
+.p-model-conseil {
+  border: 1px solid color-mix(in srgb, var(--p-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--p-accent) 8%, var(--p-fill));
+  margin-bottom: 10px;
+}
+.p-tuto .p-section h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.p-tuto .p-section p {
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+.p-ia-secu ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.55;
+}
+.p-fournisseurs {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 10px;
+}
+.p-fournisseurs .p-model-top {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.p-ia-invite {
+  text-align: left;
+}
+.p-ia-choix {
+  display: grid;
+  gap: 10px;
+}
+.p-ia-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--p-line);
+  background: var(--p-fill);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.p-ia-option:hover,
+.p-ia-option:focus-visible {
+  border-color: var(--p-accent);
+  transform: translateY(-1px);
+}
+.p-ia-option small {
+  color: var(--p-muted);
+}
