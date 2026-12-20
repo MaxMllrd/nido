@@ -1,4 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auto_diag/app_state.dart';
+import 'package:auto_diag/core/cable_type.dart';
+import 'package:auto_diag/core/elm327.dart';
+import 'package:auto_diag/core/simulator_transport.dart';
+import 'package:auto_diag/core/uds.dart';
+import 'package:auto_diag/data/storage.dart';
 
 import 'package:auto_diag/ai/assistant_context.dart';
 import 'package:auto_diag/data/dtc_database.dart';
@@ -51,5 +61,53 @@ void main() {
     expect(text, contains('Faite il y a 5 000 km, il y a 6 mois (à 150 000 km, le 01/06/2026)'));
     expect(text, contains('prochaine dans 15 000 km (à 170 000 km)'));
     expect(d.progress, closeTo(0.25, 0.01));
+  });
+
+  test('codage : fiche, détails des codes', () async {
+    final elm = Elm327(SimulatorTransport());
+    await elm.transport.open();
+    await elm.initialize();
+    final cluster = vagModules.firstWhere((m) => m.address == '17');
+    final id = (await elm.readIdentity(cluster))!;
+    expect(id.partNumber, '5G0920740A');
+    expect(id.codingHex, '001D040F00100000');
+    final abs = vagModules.firstWhere((m) => m.address == '03');
+    final scan = await elm.scanModule(abs);
+    final det = await elm.readDtcDetails(abs, scan.dtcs.first);
+    expect(det.occurrences, 5);
+    expect(det.mileageKm, 123456);
+  });
+
+  test('options : sauvegarde d\'origine, annulation, retour à l\'origine', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    AppStorage.override = await Directory.systemTemp.createTemp('autodiag_coding');
+    final s = AppState();
+    await s.load();
+    s.setCable(CableType.simulator);
+    final v = await s.addVehicle();
+    v.make = 'Seat';
+    await s.saveVehicle(v);
+    await s.connect();
+    await s.scanModules();
+    expect(s.hasCodableModules, isTrue);
+    ModuleIdentity cluster() => s.identities.firstWhere((i) => i.module.address == '17');
+    expect(s.codingRecord.hasBackup, isFalse);
+    expect(await s.setCodingBit(cluster(), 0, 0, true, 'Test'), isNull);
+    expect(s.codingRecord.hasBackup, isTrue);
+    expect(s.codingRecord.originalCoding('17'), '001D040F00100000');
+    expect(cluster().codingHex, '011D040F00100000');
+    expect(await s.setCodingBit(cluster(), 1, 7, true, 'Test 2'), isNull);
+    expect(cluster().codingHex, '019D040F00100000');
+    expect(await s.undoLastCoding(), isNull);
+    expect(cluster().codingHex, '011D040F00100000');
+    expect(s.codingRecord.changes.length, 1);
+    expect(await s.restoreOriginalCoding(), isNull);
+    expect(cluster().codingHex, '001D040F00100000');
+    expect(s.codingRecord.changes, isEmpty);
+    // La sauvegarde d'origine n'est jamais écrasée.
+    expect(s.codingRecord.originalCoding('17'), '001D040F00100000');
+    final backups = AppStorage.override!.listSync().where((f) => f.path.contains('sauvegarde_codage_'));
+    expect(backups, isNotEmpty);
   });
 }

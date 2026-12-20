@@ -19,6 +19,7 @@ class Vehicle {
     this.notes = '',
     this.bodyStyle = '',
     this.color,
+    this.showPhoto = false,
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   final String id;
@@ -47,6 +48,9 @@ class Vehicle {
 
   /// Couleur de carrosserie (ARGB), null = gris par défaut.
   int? color;
+
+  /// Afficher la photo du modèle plutôt que le dessin.
+  bool showPhoto;
 
   bool get isEmpty => make.isEmpty && model.isEmpty && vin.isEmpty && plate.isEmpty;
 
@@ -98,6 +102,7 @@ class Vehicle {
         'notes': notes,
         'bodyStyle': bodyStyle,
         'color': color,
+        'showPhoto': showPhoto,
       };
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
@@ -117,6 +122,7 @@ class Vehicle {
         notes: j['notes'] as String? ?? '',
         bodyStyle: j['bodyStyle'] as String? ?? '',
         color: (j['color'] as num?)?.toInt(),
+        showPhoto: j['showPhoto'] as bool? ?? false,
       );
 
   String encode() => jsonEncode(toJson());
@@ -161,6 +167,19 @@ const _wmi = {
   'KMH': 'Hyundai', 'KNA': 'Kia', 'KNE': 'Kia', 'U5Y': 'Kia (Slovaquie)', 'NLH': 'Hyundai (Turquie)',
   'TSM': 'Suzuki (Hongrie)', 'LRW': 'Tesla (Chine)', '5YJ': 'Tesla', 'XP7': 'Tesla (Allemagne)',
   'LSJ': 'MG (SAIC)', 'LGX': 'BYD',
+  // Compléments
+  'SFA': 'Ford (Royaume-Uni)', 'NM0': 'Ford (Turquie)', 'MAJ': 'Ford (Inde)', 'LVS': 'Ford (Chine)',
+  '1FA': 'Ford (États-Unis)', '1FM': 'Ford (États-Unis)', '1FT': 'Ford (États-Unis)', '2FM': 'Ford (Canada)', '3FA': 'Ford (Mexique)',
+  'SHS': 'Honda (Royaume-Uni)', 'JHL': 'Honda', 'JHG': 'Honda', '1HG': 'Honda (États-Unis)', '19X': 'Honda (États-Unis)',
+  'NLA': 'Honda (Turquie)', 'MRH': 'Honda (Thaïlande)', '8AD': 'Peugeot (Argentine)', 'VS7': 'Citroën (Espagne)',
+  'VSX': 'Opel (Espagne)', 'KNM': 'Renault (Corée)', 'X7L': 'Renault (Russie)', 'NM4': 'Fiat (Turquie)',
+  'MAL': 'Hyundai (Inde)', 'MA3': 'Suzuki (Inde)', 'LFV': 'Volkswagen (Chine)', 'LSV': 'Volkswagen (Chine)',
+  'LBV': 'BMW (Chine)', 'L6T': 'Geely', 'LVV': 'Chery', 'LDC': 'Dongfeng / PSA (Chine)', 'ZCF': 'Iveco',
+  'WMA': 'MAN', 'VF9': 'Bugatti', 'SCA': 'Rolls-Royce', 'SCB': 'Bentley', 'SAR': 'Rover', 'SDB': 'Peugeot (Royaume-Uni)',
+  'VLU': 'Scania', 'YS2': 'Scania', 'XLR': 'DAF', 'NMA': 'Mitsubishi (Pays-Bas)', 'VNV': 'Nissan (France)',
+  'MMB': 'Mitsubishi (Thaïlande)', 'MNT': 'Nissan (Thaïlande)', 'JMA': 'Mitsubishi', 'JN8': 'Nissan SUV',
+  'JTH': 'Lexus', 'JTN': 'Toyota', 'JTK': 'Toyota', 'KMF': 'Hyundai Utilitaires', 'KPT': 'SsangYong',
+  'UU3': 'Dacia', 'VG5': 'MBK / Yamaha', 'ZDM': 'Ducati', 'ZDC': 'Honda (Italie)',
 };
 
 /// Pays d'origine d'après le premier caractère.

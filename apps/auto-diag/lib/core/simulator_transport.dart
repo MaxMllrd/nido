@@ -55,6 +55,12 @@ class SimulatorTransport implements Transport {
     '714': '5G0920740A', '710': '5Q0907530AE', '70E': '5Q0937084CJ',
   };
 
+  final Map<String, List<int>> _codings = {
+    '714': [0x00, 0x1D, 0x04, 0x0F, 0x00, 0x10, 0x00, 0x00],
+    '70E': [0x2A, 0x00, 0x98, 0x00, 0x40, 0x81, 0x00, 0x00, 0x03, 0x00],
+    '710': [0x01, 0x07, 0x00, 0x43],
+  };
+
   String? _udsReply(String c) {
     if (_header == '7DF' || _header == '7E0') return null;
     final dtcs = _udsDtcs[_header];
@@ -62,6 +68,30 @@ class SimulatorTransport implements Transport {
     final rx = (int.parse(_header, radix: 16) + (_header.startsWith('7E') ? 8 : 0x6A)).toRadixString(16).toUpperCase();
     String send(List<int> p) => _canFrames(p, header: rx);
     if (c == '22F187') return send([0x62, 0xF1, 0x87, ..._udsParts[_header]!.codeUnits]);
+    if (c == '22F189') return send([0x62, 0xF1, 0x89, ...'0412'.codeUnits]);
+    if (c == '22F191') return send([0x62, 0xF1, 0x91, ...'H07'.codeUnits]);
+    if (c == '22F197') return send([0x62, 0xF1, 0x97, ...'SIMULATEUR'.codeUnits]);
+    if (c == '220600') {
+      final cod = _codings[_header];
+      return cod == null ? send([0x7F, 0x22, 0x31]) : send([0x62, 0x06, 0x00, ...cod]);
+    }
+    if (c.startsWith('2E0600')) {
+      final cod = _codings[_header];
+      final bytes = [for (var i = 6; i + 1 < c.length; i += 2) int.parse(c.substring(i, i + 2), radix: 16)];
+      if (cod == null) return send([0x7F, 0x2E, 0x31]);
+      if (bytes.length != cod.length) return send([0x7F, 0x2E, 0x13]);
+      _codings[_header] = bytes;
+      return send([0x6E, 0x06, 0x00]);
+    }
+    if (c.startsWith('1906') && c.length == 12) {
+      final d = [for (var i = 4; i < 10; i += 2) int.parse(c.substring(i, i + 2), radix: 16)];
+      return send([0x59, 0x06, ...d, 0x09, 0x01, 0x05, 0x02, 0x00]);
+    }
+    if (c.startsWith('1904') && c.length == 12) {
+      final d = [for (var i = 4; i < 10; i += 2) int.parse(c.substring(i, i + 2), radix: 16)];
+      return send([0x59, 0x04, ...d, 0x09, 0x01, 0x01, 0x20, 0x02, 0x01, 0xE2, 0x40]); // 123 456 km
+    }
+    if (c.startsWith('22')) return send([0x7F, 0x22, 0x31]);
     if (c == '1902FF') return send([0x59, 0x02, 0xFF, for (final d in dtcs) ...d]);
     if (c == '1003') return send([0x50, 0x03, 0x00, 0x32, 0x01, 0xF4]);
     if (c == '14FFFFFF') {

@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../data/car_look.dart';
+import '../data/car_photo.dart';
+import '../data/catalog.dart';
 import '../data/vehicle.dart';
 import 'car_picture.dart';
 
@@ -18,6 +22,9 @@ class VehicleForm extends StatefulWidget {
 class _VehicleFormState extends State<VehicleForm> {
   late final Map<String, TextEditingController> _c;
   bool _readingVin = false;
+  File? _photo;
+  bool _photoLoading = false;
+  String? _photoMsg;
   String? _message;
   late String _fuel;
   late String _gearbox;
@@ -44,12 +51,37 @@ class _VehicleFormState extends State<VehicleForm> {
     _fuel = _fuels.contains(v.fuel) ? v.fuel : '';
     _gearbox = _gearboxes.contains(v.gearbox) ? v.gearbox : '';
     _c['vin']!.addListener(() => setState(() {}));
+    CarPhotos().cached(v).then((f) {
+      if (mounted) setState(() => _photo = f);
+    });
+  }
+
+  Future<void> _loadPhoto() async {
+    final v = widget.vehicle;
+    setState(() {
+      _photoLoading = true;
+      _photoMsg = null;
+    });
+    final f = await CarPhotos().fetch(v);
+    if (!mounted) return;
+    setState(() {
+      _photoLoading = false;
+      _photo = f;
+      _photoMsg = f == null ? 'Pas de photo trouvée pour « ${v.make} ${v.model} » (ou pas d\'internet).' : null;
+    });
+    if (f != null && !v.showPhoto) {
+      v.showPhoto = true;
+      await widget.state.saveVehicle(v);
+    }
   }
 
   @override
   void dispose() {
     for (final c in _c.values) {
       c.dispose();
+    }
+    for (final f in _focus.values) {
+      f.dispose();
     }
     super.dispose();
   }
@@ -120,6 +152,40 @@ class _VehicleFormState extends State<VehicleForm> {
     if (ok == true) await widget.state.removeVehicle(widget.vehicle.id);
   }
 
+  final Map<String, FocusNode> _focus = {};
+
+  /// Champ avec suggestions (catalogue des marques et modèles), saisie libre.
+  Widget _autoField(String key, String label, String hint, Iterable<String> Function(String) options) {
+    final focus = _focus.putIfAbsent(key, FocusNode.new);
+    return RawAutocomplete<String>(
+      textEditingController: _c[key],
+      focusNode: focus,
+      optionsBuilder: (v) => options(v.text).take(40),
+      onSelected: (v) => setState(() {}),
+      fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.arrow_drop_down)),
+      ),
+      optionsViewBuilder: (context, onSelected, opts) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320, maxWidth: 420),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: [for (final o in opts) ListTile(dense: true, title: Text(o), onTap: () => onSelected(o))],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _field(String key, String label, {String? hint, String? helper, int maxLines = 1, TextInputType? keyboard}) =>
       TextField(
         controller: _c[key],
@@ -146,7 +212,41 @@ class _VehicleFormState extends State<VehicleForm> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(flex: 3, child: Center(child: CarPicture(style: style, color: color, height: 190))),
+          Expanded(
+            flex: 3,
+            child: Column(children: [
+              SizedBox(
+                height: 190,
+                child: Center(
+                  child: v.showPhoto && _photo != null
+                      ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(_photo!, fit: BoxFit.contain))
+                      : CarPicture(style: style, color: color, height: 190),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, icon: Icon(Icons.brush), label: Text('Dessin')),
+                    ButtonSegment(value: true, icon: Icon(Icons.photo), label: Text('Photo')),
+                  ],
+                  selected: {v.showPhoto && _photo != null},
+                  onSelectionChanged: (sel) async {
+                    if (sel.first && _photo == null) {
+                      await _loadPhoto();
+                      return;
+                    }
+                    v.showPhoto = sel.first;
+                    await save();
+                  },
+                ),
+                if (_photoLoading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              ]),
+              if (_photoMsg != null) Text(_photoMsg!, style: theme.textTheme.bodySmall),
+              if (v.showPhoto && _photo != null)
+                Text('Photo du modèle (Wikipédia, licence libre) : la couleur peut différer.', style: theme.textTheme.bodySmall),
+            ]),
+          ),
           const SizedBox(width: 24),
           Expanded(
             flex: 2,
@@ -263,9 +363,15 @@ class _VehicleFormState extends State<VehicleForm> {
         if (_message != null) ...[const SizedBox(height: 8), Text(_message!)],
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: _field('make', 'Marque', hint: 'Renault')),
+          Expanded(child: _autoField('make', 'Marque', 'Renault', matchMakes)),
           const SizedBox(width: 12),
-          Expanded(child: _field('model', 'Modèle', hint: 'Clio III')),
+          Expanded(
+            child: _autoField('model', 'Modèle', 'Clio III', (q) {
+              final models = modelsFor(_c['make']!.text);
+              final t = q.toLowerCase().trim();
+              return t.isEmpty ? models : models.where((m) => m.toLowerCase().contains(t));
+            }),
+          ),
         ]),
         const SizedBox(height: 12),
         Row(children: [

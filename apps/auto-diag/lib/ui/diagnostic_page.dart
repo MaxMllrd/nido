@@ -4,6 +4,7 @@ import '../app_state.dart';
 import 'codes_page.dart';
 import 'health_page.dart';
 import 'modules_page.dart';
+import 'options_page.dart';
 import 'live_page.dart';
 import 'performance_page.dart';
 
@@ -16,15 +17,20 @@ class DiagnosticPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // « Options et fonctions » n'apparaît que si un calculateur a donné son
+    // codage (lu pendant le scan de tous les calculateurs).
+    final showOptions = state.hasCodableModules;
     return DefaultTabController(
-      length: 5,
+      key: ValueKey(showOptions),
+      length: showOptions ? 6 : 5,
       child: Column(children: [
-        const TabBar(tabs: [
-          Tab(icon: Icon(Icons.warning_amber), text: 'Codes défaut'),
-          Tab(icon: Icon(Icons.monitor_heart), text: 'En direct'),
-          Tab(icon: Icon(Icons.favorite), text: 'Bilan santé'),
-          Tab(icon: Icon(Icons.hub), text: 'Tous les calculateurs'),
-          Tab(icon: Icon(Icons.timer), text: 'Performances'),
+        TabBar(tabs: [
+          const Tab(icon: Icon(Icons.warning_amber), text: 'Codes défaut'),
+          const Tab(icon: Icon(Icons.monitor_heart), text: 'En direct'),
+          const Tab(icon: Icon(Icons.favorite), text: 'Bilan santé'),
+          const Tab(icon: Icon(Icons.hub), text: 'Tous les calculateurs'),
+          const Tab(icon: Icon(Icons.timer), text: 'Performances'),
+          if (showOptions) const Tab(icon: Icon(Icons.toggle_on), text: 'Options et fonctions'),
         ]),
         Expanded(
           child: TabBarView(
@@ -35,6 +41,7 @@ class DiagnosticPage extends StatelessWidget {
               HealthPage(state: state, goToConnection: goToConnection),
               ModulesPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               PerformancePage(state: state, goToConnection: goToConnection),
+              if (showOptions) OptionsPage(state: state),
             ],
           ),
         ),

@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/pricing.dart';
 import 'data/autotest_store.dart';
+import 'data/coding_store.dart';
 import 'core/mode06.dart';
 import 'core/uds.dart';
 import 'data/identify.dart';
+import 'data/car_photo.dart';
 
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
@@ -77,6 +79,11 @@ class AppState extends ChangeNotifier {
 
   /// Autotests embarqués (service 06) et leur historique limité.
   final AutotestStore autotests = AutotestStore();
+  final CodingStore coding = CodingStore();
+
+  /// Fiches des calculateurs (références et codage), lues à la demande.
+  List<ModuleIdentity> identities = [];
+  bool expertMode = false;
   List<MonitorTest> monitorTests = [];
   DateTime? monitorTestsAt;
 
@@ -108,6 +115,7 @@ class AppState extends ChangeNotifier {
     ai = await AiSettings.load();
     await maintenance.load();
     await autotests.load();
+    await coding.load();
     await live.loadPrefs();
     await history.load();
     refreshPorts();
@@ -363,6 +371,20 @@ class AppState extends ChangeNotifier {
       ];
       identifyInfo = parts.isEmpty ? null : parts.join(' ');
       _log('— Fiche véhicule : ${identifyInfo ?? 'rien à mettre à jour'}');
+      // Photo du modèle, téléchargée une fois (Wikipédia) si internet est là.
+      if (v.make.isNotEmpty && v.model.isNotEmpty) {
+        unawaited(() async {
+          final photos = CarPhotos();
+          if (await photos.cached(v) != null) return;
+          final f = await photos.fetch(v);
+          if (f != null && !v.showPhoto) {
+            v.showPhoto = true;
+            await garage.update(v);
+            garageRevision++;
+            notifyListeners();
+          }
+        }());
+      }
     } finally {
       busy = false;
       notifyListeners();
@@ -391,6 +413,16 @@ class AppState extends ChangeNotifier {
         moduleScans = [...moduleScans, await e.scanModule(m)];
       }
       moduleScanAt = DateTime.now();
+      // Fiche de chaque calculateur présent (références et codage) : sert à
+      // savoir si des options sont disponibles.
+      final ids = <ModuleIdentity>[];
+      for (final x in moduleScans.where((x) => x.present)) {
+        moduleProgress = 'Lecture de la fiche : ${x.module.name}…';
+        notifyListeners();
+        final id = await e.readIdentity(x.module);
+        if (id != null) ids.add(id);
+      }
+      identities = ids;
     } catch (err) {
       error = '$err';
     } finally {
@@ -401,6 +433,127 @@ class AppState extends ChangeNotifier {
       busy = false;
       notifyListeners();
     }
+  }
+
+  String get codingKey => HistoryEntry.keyFor(vehicle);
+  CodingRecord get codingRecord => coding.recordFor(codingKey);
+
+  /// Exécute une opération sur les calculateurs (arrêt du direct, retour au
+  /// dialogue OBD ensuite).
+  Future<T?> _withModules<T>(Future<T> Function(Elm327 e) run) async {
+    final e = elm;
+    if (e == null) {
+      error = 'Non connecté.';
+      notifyListeners();
+      return null;
+    }
+    await live.stop();
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      return await run(e);
+    } catch (err) {
+      error = '$err';
+      return null;
+    } finally {
+      moduleProgress = null;
+      try {
+        await e.restoreObd();
+      } catch (_) {}
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Lit la fiche (références, codage) de chaque calculateur présent.
+  Future<void> readIdentities() async {
+    final modules = modulesForMake(vehicle.make);
+    if (modules == null) return;
+    final present = moduleScans.where((x) => x.present).map((x) => x.module).toList();
+    await _withModules((e) async {
+      final out = <ModuleIdentity>[];
+      for (final m in present.isEmpty ? modules : present) {
+        moduleProgress = 'Lecture de la fiche : ${m.name}…';
+        notifyListeners();
+        final id = await e.readIdentity(m);
+        if (id != null) out.add(id);
+      }
+      identities = out;
+    });
+  }
+
+  bool get hasCodableModules => identities.any((i) => i.coding != null && i.coding!.isNotEmpty);
+
+  /// Écrit un nouveau codage. Avant la toute première modification, une
+  /// sauvegarde complète de tous les calculateurs est faite.
+  Future<String?> writeModuleCoding(ModuleIdentity id, List<int> newCoding, String label, {bool logChange = true}) async {
+    final before = id.coding;
+    if (before == null) return 'Ce calculateur ne donne pas de codage.';
+    if (!codingRecord.hasBackup) {
+      await coding.saveOriginal(codingKey, [for (final i in identities) i.toJson()]);
+    }
+    final res = await _withModules((e) => e.writeCoding(id.module, newCoding));
+    if (res == null) return error ?? 'Échec.';
+    if (!res.ok) return res.error;
+    if (logChange) {
+      await coding.addChange(codingKey, CodingChange(id.module.address, hexOf(before), hexOf(res.coding!), label, DateTime.now()));
+    }
+    identities = [
+      for (final i in identities)
+        i.module.address == id.module.address
+            ? ModuleIdentity(i.module, partNumber: i.partNumber, software: i.software, hardware: i.hardware, name: i.name, coding: res.coding)
+            : i,
+    ];
+    notifyListeners();
+    return null;
+  }
+
+  /// Change un bit du codage (interrupteur d'une option).
+  Future<String?> setCodingBit(ModuleIdentity id, int byte, int bit, bool on, String label) {
+    final c = List<int>.of(id.coding!);
+    c[byte] = on ? c[byte] | (1 << bit) : c[byte] & ~(1 << bit);
+    return writeModuleCoding(id, c, '$label : ${on ? 'activé' : 'désactivé'}');
+  }
+
+  /// Annule la dernière modification de codage.
+  Future<String?> undoLastCoding() async {
+    final last = codingRecord.changes.isEmpty ? null : codingRecord.changes.last;
+    if (last == null) return 'Aucune modification à annuler.';
+    final id = identities.where((i) => i.module.address == last.address).firstOrNull;
+    if (id == null) return 'Lis d\'abord les calculateurs (bouton « Lire les calculateurs »).';
+    final err = await writeModuleCoding(id, bytesOf(last.before), 'Annulation', logChange: false);
+    if (err == null) await coding.popChange(codingKey);
+    notifyListeners();
+    return err;
+  }
+
+  /// Remet tous les calculateurs modifiés dans leur codage d'origine.
+  Future<String?> restoreOriginalCoding() async {
+    final r = codingRecord;
+    if (!r.hasBackup) return 'Aucune sauvegarde : rien n\'a encore été modifié.';
+    final errors = <String>[];
+    for (final id in identities) {
+      final orig = r.originalCoding(id.module.address);
+      if (orig == null || orig.isEmpty || orig == id.codingHex) continue;
+      final err = await writeModuleCoding(id, bytesOf(orig), 'Retour à l\'origine', logChange: false);
+      if (err != null) errors.add('${id.module.name} : $err');
+    }
+    if (errors.isEmpty) {
+      r.changes.clear();
+      await coding.save();
+    }
+    notifyListeners();
+    return errors.isEmpty ? null : errors.join('\n');
+  }
+
+  Future<DtcDetails?> dtcDetails(UdsModule m, UdsDtc d) => _withModules((e) => e.readDtcDetails(m, d));
+
+  Future<({List<int>? data, String? error})?> readModuleDid(UdsModule m, String did) => _withModules((e) => e.readDid(m, did));
+
+  void setExpertMode(bool v) {
+    expertMode = v;
+    notifyListeners();
   }
 
   /// Efface les codes d'un calculateur puis le relit.
@@ -527,6 +680,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> selectVehicle(String id) async {
+    identities = [];
     await garage.select(id);
     shop.clear();
     notifyListeners();

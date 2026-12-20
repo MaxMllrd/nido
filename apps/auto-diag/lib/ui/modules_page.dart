@@ -93,8 +93,8 @@ class ModulesPage extends StatelessWidget {
             child: Text(
               v.make.isEmpty
                   ? 'Renseigne la marque du véhicule dans Mon garage.'
-                  : 'Le diagnostic constructeur est pour l\'instant disponible pour Seat, Cupra, Volkswagen, Skoda et Audi. '
-                      '« ${v.make} » viendra plus tard.',
+                  : 'Le diagnostic de tous les calculateurs est pour l\'instant disponible pour $supportedMakesText. '
+                      'Pour « ${v.make} », les codes moteur restent lisibles dans « Codes défaut » ; les autres calculateurs viendront marque par marque.',
             ),
           ),
         ),
@@ -106,7 +106,7 @@ class ModulesPage extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
         ),
-      for (final x in present) _ModuleCard(scan: x, onClear: () => _clear(context, x), askAssistant: askAssistant, busy: s.busy),
+      for (final x in present) _ModuleCard(scan: x, onClear: () => _clear(context, x), onDetails: (d) => showDtcDetails(context, s, x.module, d), askAssistant: askAssistant, busy: s.busy),
       if (absent.isNotEmpty)
         Text('Sans réponse (absents ou non joignables) : ${absent.map((x) => '${x.module.address} ${x.module.name}').join(', ')}.',
             style: theme.textTheme.bodySmall),
@@ -120,8 +120,9 @@ class ModulesPage extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Compatible : Seat, Cupra, VW, Skoda, Audi récentes (environ 2012 et après, plateformes MQB et suivantes). '
-          'Les modèles plus anciens utilisent un protocole qu\'un ELM327 ne sait pas parler.',
+          'Compatible : $supportedMakesText. '
+          'Les VAG plus anciens utilisent un protocole qu\'un ELM327 ne sait pas parler. Sur Ford, le tableau de bord et '
+          'l\'habitacle sont souvent sur le réseau lent, joignable seulement avec un câble à commutateur.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
@@ -147,9 +148,10 @@ class ModulesPage extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.scan, required this.onClear, required this.askAssistant, required this.busy});
+  const _ModuleCard({required this.scan, required this.onClear, required this.onDetails, required this.askAssistant, required this.busy});
   final ModuleScan scan;
   final VoidCallback onClear;
+  final void Function(UdsDtc) onDetails;
   final void Function(String) askAssistant;
   final bool busy;
 
@@ -192,6 +194,11 @@ class _ModuleCard extends StatelessWidget {
                     label: Text(d.statusLabel),
                   ),
                   if (d.warningLamp) const Chip(visualDensity: VisualDensity.compact, label: Text('Témoin allumé')),
+                  TextButton.icon(
+                    onPressed: busy ? null : () => onDetails(d),
+                    icon: const Icon(Icons.info_outline, size: 18),
+                    label: const Text('Détails (apparitions, km)'),
+                  ),
                 ]),
                 const SizedBox(height: 4),
                 Text('${ModulesPage.describe(d)} : ${d.faultType}.', style: theme.textTheme.bodyLarge),
@@ -219,4 +226,43 @@ class _ModuleCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Détails d'un code constructeur : nombre d'apparitions et kilométrage.
+Future<void> showDtcDetails(BuildContext context, AppState s, UdsModule m, UdsDtc d) async {
+  final r = await s.dtcDetails(m, d);
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Détails du code ${d.code}'),
+      content: SizedBox(
+        width: 520,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${m.address} – ${m.name} · ${d.statusLabel} · ${d.faultType}'),
+          const SizedBox(height: 12),
+          if (r == null || r.error != null)
+            Text(r?.error ?? s.error ?? 'Lecture impossible.')
+          else ...[
+            Text('Nombre d\'apparitions : ${r.occurrences ?? 'non fourni'}'),
+            Text('Kilométrage au moment du défaut : ${r.mileageKm != null ? '${r.mileageKm} km' : 'non fourni'}'),
+            const SizedBox(height: 12),
+            Text(
+              'Données brutes (pour affiner l\'interprétation) :\n'
+              '${r.extendedRaw.isEmpty ? '' : 'Étendues : ${r.extendedRaw}\n'}'
+              '${r.snapshotRaw.isEmpty ? '' : 'Figées : ${r.snapshotRaw}'}',
+              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'L\'interprétation des apparitions et du kilométrage suit le format VAG le plus courant : à confirmer sur ta voiture.',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+          ],
+        ]),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+    ),
+  );
 }

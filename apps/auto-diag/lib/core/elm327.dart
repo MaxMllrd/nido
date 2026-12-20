@@ -347,6 +347,85 @@ class Elm327 {
     }
   }
 
+  /// Fiche du calculateur : références et codage.
+  Future<ModuleIdentity?> readIdentity(UdsModule m) async {
+    try {
+      await _target(m);
+      Future<String?> text(String did) async {
+        final r = await _uds(m, '22$did');
+        if (r == null || r[0] != 0x62 || r.length <= 3) return null;
+        final t = _ascii(r.sublist(3));
+        return t.isEmpty ? null : t;
+      }
+
+      final part = await text('F187');
+      if (part == null) return null;
+      final coding = await _uds(m, '220600');
+      return ModuleIdentity(
+        m,
+        partNumber: part,
+        software: await text('F189'),
+        hardware: await text('F191'),
+        name: await text('F197'),
+        coding: coding != null && coding[0] == 0x62 && coding.length > 3 ? coding.sublist(3) : null,
+      );
+    } on ObdException catch (e) {
+      if (e.noData) return null;
+      rethrow;
+    }
+  }
+
+  /// Écrit le codage long d'un calculateur puis le relit pour vérifier.
+  Future<CodingResult> writeCoding(UdsModule m, List<int> coding) async {
+    await _target(m);
+    final s = await _uds(m, '1003');
+    if (s == null) return CodingResult.fail('Le calculateur ne répond pas.');
+    final r = await _uds(m, '2E0600${hexOf(coding)}');
+    if (r == null) return CodingResult.fail('Le calculateur n\'a pas répondu à l\'écriture.');
+    if (r[0] == 0x7F) return CodingResult.fail('Écriture refusée : ${nrcText(r.length > 2 ? r[2] : 0)}.');
+    if (r[0] != 0x6E) return CodingResult.fail('Réponse inattendue : ${hexOf(r)}.');
+    final back = await _uds(m, '220600');
+    final now = back != null && back[0] == 0x62 && back.length > 3 ? back.sublist(3) : null;
+    if (now == null || hexOf(now) != hexOf(coding)) {
+      return CodingResult.fail('Le calculateur a accepté l\'écriture mais relit ${now == null ? 'rien' : hexOf(now)} : vérifie le codage.');
+    }
+    return CodingResult.ok(now);
+  }
+
+  /// Nombre d'apparitions et kilométrage d'un code constructeur.
+  Future<DtcDetails> readDtcDetails(UdsModule m, UdsDtc d) async {
+    try {
+      await _target(m);
+      final dtc = hexOf([d.b1, d.b2, d.ftb]);
+      final ext = await _uds(m, '1906${dtc}FF');
+      final snap = await _uds(m, '1904${dtc}FF');
+      if ((ext == null || ext[0] == 0x7F) && (snap == null || snap[0] == 0x7F)) {
+        return DtcDetails(error: 'Ce calculateur ne donne pas de détails pour ce code.');
+      }
+      return DtcDetails(
+        occurrences: ext == null ? null : parseOccurrences(ext),
+        mileageKm: snap == null ? null : parseSnapshotMileage(snap),
+        extendedRaw: ext == null || ext[0] == 0x7F ? '' : hexOf(ext),
+        snapshotRaw: snap == null || snap[0] == 0x7F ? '' : hexOf(snap),
+      );
+    } on ObdException catch (e) {
+      return DtcDetails(error: e.message);
+    }
+  }
+
+  /// Lit une valeur brute d'un calculateur (identifiant de donnée sur 4 caractères).
+  Future<({List<int>? data, String? error})> readDid(UdsModule m, String did) async {
+    try {
+      await _target(m);
+      final r = await _uds(m, '22$did');
+      if (r == null) return (data: null, error: 'Pas de réponse.');
+      if (r[0] == 0x7F) return (data: null, error: nrcText(r.length > 2 ? r[2] : 0));
+      return (data: r.length > 3 ? r.sublist(3) : <int>[], error: null);
+    } on ObdException catch (e) {
+      return (data: null, error: e.message);
+    }
+  }
+
   /// Efface les codes d'un calculateur. Renvoie un message d'erreur, ou null.
   Future<String?> clearModule(UdsModule m) async {
     await _target(m);
