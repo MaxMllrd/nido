@@ -52,7 +52,11 @@ const MODELES: Record<Memoire, { principal: Modele; leger: Modele }> = {
 export function conseil(memoire: Memoire, machine: Machine): { modele: Modele; autre: Modele; pourquoi: string } {
   const t = MODELES[memoire];
   if (machine === 'pc' && memoire !== '8')
-    return { modele: t.leger, autre: t.principal, pourquoi: 'Sans carte graphique, ton processeur fait tout le travail : un modèle plus petit reste agréable.' };
+    return {
+      modele: { ...t.leger, note: 'Le plus fluide pour ta machine, et déjà très utile au quotidien.' },
+      autre: { ...t.principal, note: 'Plus malin, mais plus lent sans carte graphique.' },
+      pourquoi: 'Sans carte graphique, ton processeur fait tout le travail : un modèle plus petit reste agréable.',
+    };
   return {
     modele: t.principal,
     autre: t.leger,
