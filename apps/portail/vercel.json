@@ -4,44 +4,16 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    {
-      "source": "/mecanique",
-      "destination": "/mecanique/",
-      "permanent": false
-    },
-    {
-      "source": "/anglais",
-      "destination": "/anglais/",
-      "permanent": false
-    }
+    { "source": "/mecanique", "destination": "/mecanique/", "permanent": false },
+    { "source": "/anglais", "destination": "/anglais/", "permanent": false }
   ],
   "rewrites": [
-    {
-      "source": "/mecanique/",
-      "destination": "https://autodiag-atelier-meca.vercel.app/mecanique/"
-    },
-    {
-      "source": "/mecanique/:path*",
-      "destination": "https://autodiag-atelier-meca.vercel.app/mecanique/:path*"
-    },
-    {
-      "source": "/anglais/",
-      "destination": "https://parley-anglais.vercel.app/anglais/"
-    },
-    {
-      "source": "/anglais/:path*",
-      "destination": "https://parley-anglais.vercel.app/anglais/:path*"
-    }
+    { "source": "/mecanique/", "destination": "https://auto-diag-x798.vercel.app/" },
+    { "source": "/mecanique/:path*", "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*" },
+    { "source": "/anglais/", "destination": "https://parley-anglais.vercel.app/anglais/" },
+    { "source": "/anglais/:path*", "destination": "https://parley-anglais.vercel.app/anglais/:path*" }
   ],
   "headers": [
-    {
-      "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    }
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }

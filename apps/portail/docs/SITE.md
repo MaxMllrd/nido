@@ -6,7 +6,7 @@ Adresse actuelle du site : <https://diay-ten.vercel.app>
 
 Le site s'ouvre sur la connexion (ou la création de compte). Une fois connecté, on choisit l'atelier :
 
-- **Atelier mécanique** (Auto dIAg) : version en ligne servie sous `/mecanique/`. Elle vient d'un second projet Vercel, `autodiag-atelier-meca`, construit depuis le dépôt Auto-dIAg ; `vercel.json` renvoie `/mecanique/…` vers lui, ce qui garde une seule adresse et une seule connexion.
+- **Atelier mécanique** (Auto dIAg) : version en ligne servie sous `/mecanique/`. Elle vient d'un second projet Vercel, `auto-diag-x798` (adresse publique auto-diag-x798.vercel.app), construit depuis le dépôt Auto-dIAg ; `vercel.json` renvoie `/mecanique/…` vers lui, ce qui garde une seule adresse et une seule connexion.
 - **Atelier menuiserie** (dIAy) : l'appli de ce dépôt (`/#menuiserie`).
 - **Atelier anglais** (Parley) : servi sous `/anglais/`. Il vient du projet Vercel `parley-anglais`, construit depuis le dépôt `You_can_do_what_..._you_want_to_do...` ; `vercel.json` renvoie `/anglais/…` vers lui. Même compte Supabase (tables `parley_*`).
 
