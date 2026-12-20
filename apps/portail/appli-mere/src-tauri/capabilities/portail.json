@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "portail",
-  "description": "Le portail en ligne peut enregistrer et ouvrir des fichiers (exports de dIAy…) et dialoguer avec le dongle OBD (Auto dIAg).",
+  "description": "Le portail en ligne peut : enregistrer et ouvrir des fichiers (exports de dIAy…), dialoguer avec le dongle OBD (Auto dIAg), joindre l'IA locale de l'ordinateur, installer et mettre à jour les logiciels complets, et accorder la barre de titre à son thème.",
   "windows": [
     "main"
   ],
@@ -20,6 +20,16 @@
     "allow-obd-ligne",
     "allow-obd-kline-reveil",
     "allow-obd-fermer",
+    "allow-local-http",
+    "allow-local-http-lire",
+    "allow-local-http-fermer",
+    "allow-logiciels-dossier",
+    "allow-logiciels-choisir-dossier",
+    "allow-logiciel-etat",
+    "allow-logiciel-installer",
+    "allow-logiciel-ouvrir",
+    "allow-logiciel-desinstaller",
+    "core:window:allow-set-theme",
     "opener:default",
     "dialog:allow-save",
     "dialog:allow-open",

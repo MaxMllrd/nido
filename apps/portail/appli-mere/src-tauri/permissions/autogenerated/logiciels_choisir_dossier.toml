@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-logiciels-choisir-dossier"
+description = "Enables the logiciels_choisir_dossier command without any pre-configured scope."
+commands.allow = ["logiciels_choisir_dossier"]
+
+[[permission]]
+identifier = "deny-logiciels-choisir-dossier"
+description = "Denies the logiciels_choisir_dossier command without any pre-configured scope."
+commands.deny = ["logiciels_choisir_dossier"]

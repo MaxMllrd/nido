@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { App as Menuiserie } from '../ui/App';
+import { LogicielAppliMere, logicielsAppliMere } from './LogicielAppliMere';
 import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import {
@@ -419,7 +420,10 @@ function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () =
           </span>
         </div>
         <p>{app.description}</p>
-        {offered.length > 0 && (
+        {folder && mine && logicielsAppliMere() ? (
+          // Appli mère : installer / ouvrir / mettre à jour dans le dossier choisi.
+          <LogicielAppliMere dossierStockage={folder} plateforme={mine} dernier={dls?.[mine]} />
+        ) : offered.length > 0 && (
           <div className="p-card-dl">
             {offered.map((p) => (
               <button key={p} className="p-pill" onClick={() => void download(p)}>

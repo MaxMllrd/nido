@@ -1,22 +1,25 @@
 name: Appli mère « Mes ateliers »
 
-# Construit l'appli mère (dossier appli-mere/) pour Windows, Mac et Linux (Android : à la demande).
-# - À chaque push qui touche appli-mere/ : installeurs dans les artefacts du workflow.
-# - Sur main : publiés dans l'onglet Releases, version bêta « mes-ateliers-v<version> ».
-# - Sur un tag mes-ateliers-v* (ex. mes-ateliers-v0.2.0) : version définitive.
+# Construit l'appli mère (dossier appli-mere/) pour Windows, Mac et Linux (Android en option).
+# Pour économiser les minutes GitHub Actions (les minutes Mac comptent 10 fois) :
+# - pull request qui touche appli-mere/ : seulement les tests Rust, sur Linux ;
+# - installeurs : à la demande (onglet Actions > « Run workflow ») ou sur un tag
+#   mes-ateliers-v* (ex. mes-ateliers-v0.2.0), qui publie la version dans Releases.
 on:
-  push:
-    branches: ['**']
-    tags: ['mes-ateliers-v*']
-    paths: ['appli-mere/**', '.github/workflows/appli-mere.yml']
   pull_request:
     paths: ['appli-mere/**', '.github/workflows/appli-mere.yml']
+  push:
+    tags: ['mes-ateliers-v*']
   workflow_dispatch:
     inputs:
       android:
         description: Construire aussi l'APK Android
         type: boolean
         default: false
+      publier:
+        description: Publier dans Releases (version bêta)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -26,8 +29,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Publication seulement depuis main ou un tag (pas depuis les branches de travail).
-  PUBLIER: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/mes-ateliers-v')) }}
+  # Publication : tag, ou lancement manuel avec « Publier » coché.
+  PUBLIER: ${{ startsWith(github.ref, 'refs/tags/mes-ateliers-v') || (github.event_name == 'workflow_dispatch' && inputs.publier) }}
   DEFINITIVE: ${{ startsWith(github.ref, 'refs/tags/mes-ateliers-v') }}
 
 jobs:
@@ -48,6 +51,7 @@ jobs:
 
   ordinateurs:
     needs: tests
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:

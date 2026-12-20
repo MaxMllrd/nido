@@ -11,6 +11,15 @@ fn main() {
       "obd_ligne",
       "obd_kline_reveil",
       "obd_fermer",
+      "local_http",
+      "local_http_lire",
+      "local_http_fermer",
+      "logiciels_dossier",
+      "logiciels_choisir_dossier",
+      "logiciel_etat",
+      "logiciel_installer",
+      "logiciel_ouvrir",
+      "logiciel_desinstaller",
     ]),
   ))
   .expect("échec de la préparation Tauri");

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-logiciel-etat"
+description = "Enables the logiciel_etat command without any pre-configured scope."
+commands.allow = ["logiciel_etat"]
+
+[[permission]]
+identifier = "deny-logiciel-etat"
+description = "Denies the logiciel_etat command without any pre-configured scope."
+commands.deny = ["logiciel_etat"]

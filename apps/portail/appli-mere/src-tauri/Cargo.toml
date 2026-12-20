@@ -1,6 +1,6 @@
 [package]
 name = "appli-mere"
-version = "0.1.0"
+version = "0.2.0"
 description = "Mes ateliers : l'appli mère qui ouvre le portail et toutes les sous-applis"
 authors = ["Max"]
 license = ""
@@ -21,6 +21,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 url = "2"
+serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
@@ -31,3 +32,5 @@ btleplug = "0.13"
 tokio = { version = "1", features = ["sync", "time"] }
 futures-util = "0.3"
 uuid = "1"
+ureq = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }

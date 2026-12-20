@@ -11,6 +11,16 @@ identiques sur tous les appareils. Sur iPhone, on installe le site depuis Safari
 - Une vraie fenêtre, qui retient sa taille ; relancer l'appli remet la fenêtre au premier plan.
 - Les liens externes et `mailto:` (onglet Suggestion) s'ouvrent dans le navigateur ou la messagerie.
 - Enregistrer / ouvrir des fichiers avec les boîtes de dialogue du système (exports de dIAy).
+- La barre de titre suit le thème clair / sombre du portail (`localStorage['portail.theme']`).
+- **IA locale** (Ollama, LM Studio…) : tout `fetch()` de la page vers `localhost`,
+  `127.0.0.1` ou `[::1]` passe par l'appli (pas de blocage CORS), réponse en direct
+  morceau par morceau. Aucune autre adresse n'est relayée. Voir `src-tauri/src/local.rs`.
+- **Logiciels complets** (dIAy, Auto dIAg…) : boutons Installer / Ouvrir / Mise à jour
+  sur les cartes du portail (`src/hub/LogicielAppliMere.tsx`). L'utilisateur choisit une
+  fois son dossier ; chaque logiciel va dans `<dossier>/<id>` avec un manifeste
+  `.mes-ateliers.json` des fichiers posés. Une mise à jour ou une désinstallation ne
+  supprime que ces fichiers, et seulement dans ce dossier. Téléchargements acceptés
+  uniquement depuis le stockage Supabase « logiciels ». Voir `src-tauri/src/logiciels.rs`.
 - Sur ordinateur, l'accès aux interfaces de diagnostic auto, pour Auto dIAg :
   `window.__APPLI_MERE__.obd` (voir `src-tauri/src/obd.rs`).
 
@@ -41,10 +51,12 @@ cd src-tauri && cargo test
 ```
 
 L'adresse du portail est dans `accueil/index.html` et `src-tauri/src/lib.rs`.
-Les installeurs sont construits par `.github/workflows/appli-mere.yml`
-(onglet Actions, puis Releases une fois sur `main`).
+Les installeurs sont construits par `.github/workflows/appli-mere.yml`, seulement
+à la demande (onglet Actions > « Run workflow ») ou en poussant un tag
+`mes-ateliers-vX.Y.Z`, pour économiser les minutes GitHub Actions. Ils arrivent
+dans Releases.
 
-Android : pour que les mises à jour s'installent par-dessus l'ancienne
+Android (en pause : onglet Actions > « Run workflow » > cocher Android) : pour que les mises à jour s'installent par-dessus l'ancienne
 version, ajouter les secrets `ANDROID_KEYSTORE` (fichier .jks en base64) et
 `ANDROID_KEYSTORE_PASSWORD` au dépôt. Sans eux, l'APK est signé avec une clé
 jetable.

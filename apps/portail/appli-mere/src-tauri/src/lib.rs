@@ -8,6 +8,10 @@
 #[cfg(desktop)]
 mod kkl;
 #[cfg(desktop)]
+mod local;
+#[cfg(desktop)]
+mod logiciels;
+#[cfg(desktop)]
 mod obd;
 
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -37,39 +41,15 @@ fn ouvrir_a_l_exterieur(url: &Url) {
   let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
 }
 
-/// Signale au portail qu'il tourne dans l'appli mère (et sur quel système),
-/// pour qu'il affiche le portail plutôt qu'une seule appli et adapte l'interface.
-/// Sur ordinateur, `obd` donne accès aux interfaces de diagnostic (voir obd.rs) :
-///   const liste = [...await __APPLI_MERE__.obd.ports(), ...await __APPLI_MERE__.obd.chercherBle()];
-///   const c = await __APPLI_MERE__.obd.ouvrir(liste[0].adresse);  // { identite: 'ELM327 v1.5', … }
-///   const rep = await __APPLI_MERE__.obd.envoyer('010C');
+/// Script injecté dans chaque page : `window.__APPLI_MERE__` (version,
+/// système, pont OBD, relais vers l'IA locale, logiciels complets, thème de la
+/// barre de titre). Le portail s'en sert pour savoir qu'il est dans l'appli
+/// mère. Voir src/init.js.
 fn script_d_init() -> String {
-  let obd = if cfg!(desktop) {
-    "obd: Object.freeze({
-      ports: () => appel('obd_ports'),
-      chercherBle: (secondes) => appel('obd_ble_chercher', { secondes }),
-      ouvrir: (adresse, options = {}) => appel('obd_ouvrir', { adresse, vitesse: options.vitesse, mode: options.mode }),
-      envoyer: (commande, delaiMs) => appel('obd_envoyer', { commande, delaiMs }),
-      brut: (octets = [], attenteMs) => appel('obd_brut', { octets: Array.from(octets), attenteMs }).then((r) => new Uint8Array(r)),
-      ligne: (reglages = {}) => appel('obd_ligne', reglages),
-      reveilLigneK: (mode, adresse, vitesse) => appel('obd_kline_reveil', { mode, adresse, vitesse }).then((r) => new Uint8Array(r)),
-      fermer: () => appel('obd_fermer'),
-    }),"
-  } else {
-    "obd: null,"
-  };
-  format!(
-    "(() => {{
-      const appel = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
-      Object.defineProperty(window, '__APPLI_MERE__', {{ value: Object.freeze({{
-        version: '{}',
-        systeme: '{}',
-        {obd}
-      }}) }});
-    }})();",
-    env!("CARGO_PKG_VERSION"),
-    std::env::consts::OS,
-  )
+  include_str!("init.js")
+    .replace("__BUREAU__", if cfg!(desktop) { "true" } else { "false" })
+    .replace("__VERSION__", env!("CARGO_PKG_VERSION"))
+    .replace("__SYSTEME__", std::env::consts::OS)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -91,6 +71,7 @@ pub fn run() {
       // Retient la taille et la position de la fenêtre d'une fois sur l'autre.
       .plugin(tauri_plugin_window_state::Builder::default().build())
       .manage(obd::Etat::default())
+      .manage(local::Etat::default())
       .invoke_handler(tauri::generate_handler![
         obd::obd_ports,
         obd::obd_ble_chercher,
@@ -100,6 +81,15 @@ pub fn run() {
         obd::obd_ligne,
         obd::obd_kline_reveil,
         obd::obd_fermer,
+        local::local_http,
+        local::local_http_lire,
+        local::local_http_fermer,
+        logiciels::logiciels_dossier,
+        logiciels::logiciels_choisir_dossier,
+        logiciels::logiciel_etat,
+        logiciels::logiciel_installer,
+        logiciels::logiciel_ouvrir,
+        logiciels::logiciel_desinstaller,
       ]);
   }
 

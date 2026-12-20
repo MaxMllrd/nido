@@ -453,6 +453,25 @@
 .p-pill:hover {
   border-color: var(--c);
 }
+/* Logiciels dans l'appli mère (LogicielAppliMere.tsx). */
+.p-pill-maj {
+  border-color: var(--c);
+  color: var(--c);
+  font-weight: 600;
+}
+.p-pill-discret {
+  background: transparent;
+  border-color: transparent;
+  color: var(--p-muted);
+}
+.p-card-dl {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.p-card-err {
+  flex-basis: 100%;
+  color: #d93025;
+}
 .p-card-more {
   position: absolute;
   top: 10px;
