@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-fermer"
+description = "Enables the obd_fermer command without any pre-configured scope."
+commands.allow = ["obd_fermer"]
+
+[[permission]]
+identifier = "deny-obd-fermer"
+description = "Denies the obd_fermer command without any pre-configured scope."
+commands.deny = ["obd_fermer"]

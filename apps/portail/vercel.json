@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/mecanique", "destination": "/mecanique/", "permanent": false },
+    { "source": "/anglais", "destination": "/anglais/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/mecanique/", "destination": "https://auto-diag-x798.vercel.app/" },
+    { "source": "/mecanique/:path*", "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*" },
+    { "source": "/anglais/", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/" },
+    { "source": "/anglais/:path*", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/:path*" }
+  ],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

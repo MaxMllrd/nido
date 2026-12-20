@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-logiciel-installer"
+description = "Enables the logiciel_installer command without any pre-configured scope."
+commands.allow = ["logiciel_installer"]
+
+[[permission]]
+identifier = "deny-logiciel-installer"
+description = "Denies the logiciel_installer command without any pre-configured scope."
+commands.deny = ["logiciel_installer"]

@@ -1,0 +1,23 @@
+name: Garder Supabase actif
+
+# Les projets Supabase gratuits se mettent en pause après 7 jours sans activité.
+# Ce petit appel quotidien (fonction diay.ping, sans accès aux données) l'en empêche.
+# Rappel : GitHub suspend les tâches planifiées d'un dépôt sans aucun commit depuis 60 jours.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler Supabase
+        env:
+          SUPABASE_URL: https://xekskwmyyafnjuumunqc.supabase.co
+          SUPABASE_KEY: sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq
+        run: |
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -H "Content-Profile: diay" -d '{}')
+          echo "HTTP $code : $(cat /tmp/r.txt)"
+          test "$code" = "200"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-kline-reveil"
+description = "Enables the obd_kline_reveil command without any pre-configured scope."
+commands.allow = ["obd_kline_reveil"]
+
+[[permission]]
+identifier = "deny-obd-kline-reveil"
+description = "Denies the obd_kline_reveil command without any pre-configured scope."
+commands.deny = ["obd_kline_reveil"]

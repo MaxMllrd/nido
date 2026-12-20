@@ -1,0 +1,38 @@
+[
+  {
+    "id": "mecanique",
+    "nom": "Auto dIAg",
+    "atelier": "Atelier mécanique",
+    "description": "Diagnostic auto, codes défaut expliqués, garage, entretien, pièces et assistant IA.",
+    "note": "Le branchement sur la voiture (ELM327) se fait avec le logiciel PC.",
+    "adresse": "/mecanique/",
+    "icone": "🔧",
+    "couleur": "#1565c0",
+    "couleurClaire": "#e3edfb",
+    "logiciel": "autodiag",
+    "miniature": "/miniatures/mecanique.jpg"
+  },
+  {
+    "id": "menuiserie",
+    "nom": "dIAy",
+    "atelier": "Atelier menuiserie",
+    "description": "Conception de meubles, plans cotés, débit, calepinage, liste d’achat et stock.",
+    "adresse": "/#menuiserie",
+    "icone": "🪚",
+    "couleur": "#7a5230",
+    "couleurClaire": "#f3e8da",
+    "logiciel": "diay",
+    "miniature": "/miniatures/menuiserie.jpg"
+  },
+  {
+    "id": "anglais",
+    "nom": "Parley",
+    "atelier": "Atelier anglais",
+    "description": "Apprendre l’anglais américain en jouant avec une IA : enquête, traducteur saboteur, mises en situation, lexique et révisions.",
+    "adresse": "/anglais/",
+    "icone": "🗣️",
+    "couleur": "#5b4bff",
+    "couleurClaire": "#ece9ff",
+    "miniature": "/miniatures/anglais.jpg"
+  }
+]

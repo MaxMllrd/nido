@@ -1,0 +1,107 @@
+import type { Project, ProjectResult } from '../core/project';
+import { Drawing, Template, type Dim } from './Drawing';
+import { Viewer3DLazy } from './Viewer3DLazy';
+import { Section } from './fields';
+
+export function PlanTab({ project, result }: { project: Project; result: ProjectResult }) {
+  const { design, guide } = result;
+  const L = design.layout;
+  const { width: W, height: H, depth: D } = design.outer;
+  if (!L || !design.parts.length) return <p className="muted">Pas de plan : complète la conception.</p>;
+
+  const s = Math.max(W, H);
+  const off = s * 0.06;
+
+  // Vue de face : cotes hors tout, vides des colonnes, vides entre étagères.
+  const front: Dim[] = [
+    { dir: 'h', from: 0, to: W, at: H + off },
+    { dir: 'v', from: 0, to: H, at: -off * 1.6 },
+  ];
+  const colStarts = [L.t, ...L.dividerX.map((x) => x + L.t)];
+  colStarts.forEach((x) => front.push({ dir: 'h', from: x, to: x + L.columnWidth, at: -off * 0.8 }));
+  if (L.shelfY.length) {
+    let prev = L.y0;
+    for (const y of L.shelfY) {
+      front.push({ dir: 'v', from: prev, to: L.y0 + y, at: -off * 0.6 });
+      prev = L.y0 + y + L.shelfThickness;
+    }
+    front.push({ dir: 'v', from: prev, to: L.y0 + L.innerHeight, at: -off * 0.6 });
+  }
+  if (L.plinth > 0) front.push({ dir: 'v', from: 0, to: L.plinth, at: W + off * 0.6 });
+
+  // Coupe de côté : profondeur, profondeur des étagères, hauteur.
+  const side: Dim[] = [
+    { dir: 'h', from: 0, to: D, at: H + off },
+    { dir: 'v', from: 0, to: H, at: D + off },
+  ];
+  const firstShelf = design.section.find((r) => r.role === 'shelf');
+  if (firstShelf) side.push({ dir: 'h', from: firstShelf.x, to: firstShelf.x + firstShelf.w, at: firstShelf.y + firstShelf.h + off * 0.5 });
+  const shaped = design.parts.filter((x) => x.outline);
+
+  return (
+    <div className="stack">
+      <Section title="Plan du meuble" aside={<button className="no-print" onClick={() => window.print()}>Imprimer / PDF</button>}>
+        <div className="plans">
+          <figure>
+            <Drawing title="Vue de face" rects={design.elevation} width={W} height={H} dims={front} />
+            <figcaption>Vue de face (vides intérieurs cotés)</figcaption>
+          </figure>
+          <figure>
+            <Drawing title="Coupe de côté" rects={design.section} width={D} height={H} dims={side} background="side" />
+            <figcaption>Coupe de côté (façade à gauche, fond à droite)</figcaption>
+          </figure>
+        </div>
+        <p className="muted small">Cotes en mm. Meuble hors tout : {W} × {H} × {D} (L × H × P), panneaux de {L.t} mm, étagères de {L.shelfThickness} mm.</p>
+      </Section>
+
+      <Section title="Aperçu 3D" className="no-print">
+        <Viewer3DLazy design={design} name={project.name} autoOpen={false} />
+      </Section>
+
+      {shaped.length > 0 && (
+        <Section title="Gabarits des pièces découpées">
+          <p className="muted small">Chaque contour est dessiné dans le rectangle à débiter (pointillés). Cotes en mm, vue côté parement.</p>
+          <div className="templates">
+            {shaped.map((x) => (
+              <figure key={x.id}>
+                <Template outline={x.outline!} length={x.length} width={x.width} title={x.name} />
+                <figcaption>
+                  {x.id} · {x.name} ×{x.quantity}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Fabrication et assemblage">
+        <ol className="guide">
+          {guide.steps.map((st, i) => (
+            <li key={i}>
+              <h3>{st.title}</h3>
+              <ul>
+                {st.items.map((it, j) => (
+                  <li key={j}>{it}</li>
+                ))}
+              </ul>
+              {(st.tools.length > 0 || st.parts?.length) && (
+                <p className="small muted">
+                  {st.parts?.length ? <>Pièces : {st.parts.join(', ')}. </> : null}
+                  {st.tools.length ? <>Outils : {st.tools.join(', ')}.</> : null}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section title="Outillage nécessaire">
+        <ul className="plain">
+          {guide.tools.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </Section>
+    </div>
+  );
+}
