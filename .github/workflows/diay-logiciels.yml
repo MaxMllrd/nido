@@ -1,15 +1,21 @@
-name: Logiciels Windows et Mac
+name: dIAy – logiciels Windows et Mac
 
-# Construit l'installateur Windows de dIAy.
-# - À chaque push (hors pull request) : l'installateur est publié dans l'onglet Releases,
-#   dans une version bêta « dIAy-v<version> » mise à jour à chaque fois.
-# - Sur un tag v* (ex. v0.2.0) : publication d'une version définitive.
+# Construit le logiciel dIAy (menuiserie) pour Windows et Mac, à partir de apps/portail.
+# - Push sur main qui touche apps/portail : version bêta « dIAy-v<version> » dans Releases
+#   et version PC à jour déposée dans Supabase (boutons Installer de l'appli mère).
+# - Tag diay-v* (ex. diay-v0.2.0) : version définitive.
+# - Aussi à la demande (onglet Actions > « Run workflow »).
+# Pas de build Windows/Mac sur les pull requests : « Portail – tests » suffit.
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
-  pull_request:
+    branches: [main]
+    paths: ['apps/portail/**', '.github/workflows/diay-logiciels.yml']
+    tags: ['diay-v*']
   workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/portail
 
 permissions:
   contents: write
@@ -29,23 +35,25 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: apps/portail/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: apps/portail/src-tauri
       - run: npm ci
       - run: npm test
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          projectPath: apps/portail
           # Pas de publication depuis une pull request (le push de la même branche s'en charge).
           # Attention : '' est « faux » dans les expressions GitHub, d'où cet ordre.
-          tagName: ${{ github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dIAy-v__VERSION__') || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('dIAy {0}', github.ref_name) || 'dIAy __VERSION__ (bêta)' }}
+          tagName: ${{ github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/diay-v') && github.ref_name || 'dIAy-v__VERSION__') || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/diay-v') && format('dIAy {0}', github.ref_name) || 'dIAy __VERSION__ (bêta)' }}
           releaseBody: Télécharge le fichier « dIAy_..._x64-setup.exe » ci-dessous (dans « Assets ») et lance-le pour installer dIAy.
           releaseDraft: false
-          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/diay-v') }}
           releaseCommitish: ${{ github.sha }}
       # Version PC à jour pour la page d'accueil des ateliers : déposée dans le
       # stockage privé Supabase (téléchargeable une fois connecté au site),
@@ -69,8 +77,8 @@ jobs:
         with:
           name: dIAy-installateur-windows
           path: |
-            src-tauri/target/release/bundle/msi/*.msi
-            src-tauri/target/release/bundle/nsis/*.exe
+            apps/portail/src-tauri/target/release/bundle/msi/*.msi
+            apps/portail/src-tauri/target/release/bundle/nsis/*.exe
 
   # Version Mac universelle (Intel et Apple Silicon). App non signée : la première fois, clic droit > Ouvrir.
   mac:
@@ -81,19 +89,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: apps/portail/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: apps/portail/src-tauri
       - run: npm ci
       - name: Compilation Mac
         run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
       - uses: actions/upload-artifact@v4
         with:
           name: dIAy-mac
-          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: apps/portail/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
       - name: Publication de la version Mac à jour
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

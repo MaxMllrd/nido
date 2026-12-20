@@ -1,0 +1,57 @@
+name: Sauvegarde
+
+# Chaque nuit : la branche « sauvegarde » reprend main, seulement si tous les contrôles
+# du dernier commit de main sont verts. C'est toujours « la dernière version qui marchait ».
+# Chaque dimanche : une étiquette sauvegarde-AAAA-MM-JJ fige l'état de la semaine ;
+# on garde les 8 dernières.
+# Ne jamais pousser sur « sauvegarde » à la main.
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  checks: read
+  statuses: read
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Contrôles du dernier commit de main
+        id: etat
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          # Contrôles GitHub Actions et Vercel ; on ignore ce workflow lui-même.
+          ECHECS=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name != "sauvegarde") | select(.status != "completed" or (.conclusion | IN("success","skipped","neutral") | not))] | length')
+          STATUTS=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" --jq '[.statuses[] | select(.state != "success")] | length')
+          echo "Contrôles non verts : $ECHECS, statuts non verts : $STATUTS"
+          if [ "$ECHECS" = "0" ] && [ "$STATUTS" = "0" ]; then echo "vert=oui" >> "$GITHUB_OUTPUT"; else echo "vert=non" >> "$GITHUB_OUTPUT"; fi
+      - name: Mettre à jour la branche sauvegarde
+        if: steps.etat.outputs.vert == 'oui'
+        run: git push --force origin "${{ steps.etat.outputs.sha }}:refs/heads/sauvegarde"
+      - name: Pas de mise à jour
+        if: steps.etat.outputs.vert != 'oui'
+        run: |
+          echo "::warning::main n'est pas entièrement vert, la sauvegarde garde la version précédente."
+      - name: Étiquette de la semaine (dimanche)
+        if: steps.etat.outputs.vert == 'oui'
+        run: |
+          set -euo pipefail
+          [ "$(date -u +%u)" = "7" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ] || exit 0
+          TAG="sauvegarde-$(date -u +%Y-%m-%d)"
+          git tag -f "$TAG" "${{ steps.etat.outputs.sha }}"
+          git push -f origin "refs/tags/$TAG"
+          # On garde les 8 étiquettes les plus récentes.
+          git fetch -q --tags --force
+          git tag -l 'sauvegarde-*' | sort -r | tail -n +9 | while read -r vieux; do git push -q origin ":refs/tags/$vieux"; done

@@ -1,0 +1,26 @@
+name: Parley – compilation
+
+# Vérifie que Parley compile, seulement si apps/parley change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/parley/**', '.github/workflows/parley-ci.yml']
+  pull_request:
+    paths: ['apps/parley/**', '.github/workflows/parley-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/parley
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/parley/package-lock.json
+      - run: npm ci
+      - run: npm run build

@@ -1,9 +1,16 @@
-name: CI
+name: Portail – tests
 
+# Tests et compilation du portail (et de la menuiserie dIAy), seulement si apps/portail change.
 on:
   push:
     branches: [main]
+    paths: ['apps/portail/**', '.github/workflows/portail-ci.yml']
   pull_request:
+    paths: ['apps/portail/**', '.github/workflows/portail-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/portail
 
 jobs:
   test:
@@ -14,6 +21,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: apps/portail/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
