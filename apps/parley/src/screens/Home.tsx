@@ -93,6 +93,11 @@ export default function Home() {
           ))}
         </div>
       )}
+      {duo.length === 1 && (
+        <p className="small muted">
+          🏆 Pour comparer vos progrès, créez un groupe ensemble dans <a href="/#groupes">Nido › Groupes</a> : seuls les membres de tes groupes voient ton profil.
+        </p>
+      )}
     </div>
   )
 }
