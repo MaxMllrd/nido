@@ -1,6 +1,7 @@
 import { defaultCatalog, defaultMaterials, type CatalogItem } from '../core/catalog';
 import { migrateProject, type Project } from '../core/project';
 import type { Material } from '../core/types';
+import type { Stock } from '../core/stock';
 
 /**
  * Stockage des projets et de l'atelier (matières, catalogue de prix).
@@ -12,6 +13,8 @@ import type { Material } from '../core/types';
 export interface Workshop {
   materials: Material[];
   catalog: CatalogItem[];
+  /** Stock de l'atelier (synchronisé avec le reste de l'atelier). */
+  stock?: Stock;
   /** Date de dernière modification (ISO), pour la synchronisation. */
   updatedAt?: string;
 }
@@ -80,7 +83,7 @@ export class LocalRepository implements Repository {
     const catalog = [...w.catalog, ...defaultCatalog.filter((d) => !w.catalog.some((c) => c.id === d.id))];
     // Ancien format (une matière par épaisseur) : on repart des matériaux par défaut.
     const materials = w.materials?.length && w.materials.every((m) => Array.isArray(m.thicknesses)) ? w.materials : structuredClone(defaultMaterials);
-    return { materials, catalog: catalog.filter((c) => c.category !== 'sheet'), updatedAt: w.updatedAt };
+    return { materials, catalog: catalog.filter((c) => c.category !== 'sheet'), stock: w.stock, updatedAt: w.updatedAt };
   }
 
   saveWorkshop(w: Workshop): void {

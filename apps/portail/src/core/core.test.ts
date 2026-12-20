@@ -6,6 +6,7 @@ import { defaultCabinetParams, generateCabinet, type CabinetParams } from './mod
 import { fitNiche } from './niche';
 import { nestParts } from './nesting';
 import { computeProject, createProject, exportProjectFile, migrateProject, parseProjectFile } from './project';
+import { consumeStock } from './stock';
 import type { Part } from './types';
 
 const mats = defaultMaterials;
@@ -222,5 +223,37 @@ describe('matériau et épaisseur séparés', () => {
     const legacy = { ...old, schemaVersion: 1, model: { type: 'cabinet' as const, params: { ...old.model.params, carcassMaterialId: 'melamine-blanc-19', backMaterialId: 'hdf-3' } } };
     const m = migrateProject(legacy);
     expect(m.model.params).toMatchObject({ carcassMaterialId: 'melamine-blanc', carcassThickness: 19, backMaterialId: 'hdf', backThickness: 3, shelfMaterialId: 'same' });
+  });
+});
+
+describe('stock', () => {
+  it('utilise d\'abord les panneaux du stock et réduit les achats', () => {
+    const project = createProject('Stock');
+    const without = computeProject(project, mats, defaultCatalog);
+    const stock = { sheets: [{ id: 's1', materialId: 'ctp-peuplier', thickness: 18, length: 2500, width: 1220, quantity: 1, kind: 'sheet' as const }], items: [] };
+    const withStock = computeProject(project, mats, defaultCatalog, stock);
+    const q = (r: typeof without) => r.shopping.lines.find((l) => l.key === 'sheet-ctp-peuplier@18')!.purchaseQty;
+    expect(q(withStock)).toBe(q(without) - 1);
+    const nest = withStock.nesting.get('ctp-peuplier@18')!;
+    expect(nest.sheets[0].stockId).toBe('stock:s1');
+  });
+
+  it('déduit la quincaillerie en stock', () => {
+    const project = createProject('Stock');
+    const stock = { sheets: [], items: [{ catalogItemId: 'hw-confirmat-7x50', quantity: 500 }] };
+    const r = computeProject(project, mats, defaultCatalog, stock);
+    expect(r.shopping.lines.find((l) => l.key === 'hw-hw-confirmat-7x50')!.purchaseQty).toBe(0);
+  });
+
+  it('retire du stock ce qui a été utilisé', () => {
+    const project = createProject('Stock');
+    const stock = {
+      sheets: [{ id: 's1', materialId: 'ctp-peuplier', thickness: 18, length: 2500, width: 1220, quantity: 2, kind: 'sheet' as const }],
+      items: [{ catalogItemId: 'hw-shelf-pin-5', quantity: 40 }],
+    };
+    const r = computeProject(project, mats, defaultCatalog, stock);
+    const after = consumeStock(stock, r.nesting, r.design.hardware, r.shopping.edgeUsage);
+    expect(after.sheets.reduce((a, s) => a + s.quantity, 0)).toBeLessThan(2);
+    expect(after.items[0].quantity).toBe(40 - 32);
   });
 });

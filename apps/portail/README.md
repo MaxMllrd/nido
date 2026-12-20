@@ -19,6 +19,7 @@ Installation et synchro : voir [docs/SYNCHRO.md](docs/SYNCHRO.md).
 - **Liste d'achat avec taux de perte** : nombre de panneaux, rouleaux de chant, boîtes de vis, taquets…, avec le coût estimé. Liste copiable pour le téléphone.
 - **Atelier** : matériaux, épaisseurs, formats et prix modifiables (pré-remplis avec des prix indicatifs), avec un bouton 🔎 qui ouvre la recherche du produit sur Leroy Merlin.
 - **Projets** : plusieurs projets, variantes, sauvegarde automatique, export et import d'un fichier `.diay.json`.
+- **Stock** : panneaux entiers, chutes, quincaillerie et consommables. Le calepinage utilise d'abord le stock (chutes en premier), la liste d'achat déduit ce que tu as déjà, et deux boutons mettent le stock à jour après les courses et après la fabrication.
 - **Synchronisation** : compte Supabase (schéma `diay`), envoi après chaque modification, mises à jour en direct, fonctionne aussi sans réseau puis rattrape.
 
 ## Lancer en local
@@ -31,9 +32,9 @@ npm run dev            # version navigateur, http://localhost:5173
 npm test               # tests du moteur de calcul et de la synchro
 ```
 
-## Version navigateur (iPhone)
+## Site (iPhone, partout)
 
-Le dossier `dist/` (`npm run build`) est un site statique. Hébergé sur Netlify, Vercel ou Cloudflare Pages (gratuits même avec un dépôt privé), il donne accès à dIAy depuis l'iPhone, avec le même compte et les mêmes projets.
+La même appli est publiée comme site sur Vercel (gratuit), avec le même compte et les mêmes projets : voir [docs/SITE.md](docs/SITE.md).
 
 ## Organisation du code
 

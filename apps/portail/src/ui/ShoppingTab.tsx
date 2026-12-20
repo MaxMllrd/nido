@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Project, ProjectResult } from '../core/project';
 import { shoppingListToText } from '../core/shopping';
+import { consumeStock, emptyStock, type Stock } from '../core/stock';
+import type { Workshop } from '../storage/repository';
 import { fmtEur, Section } from './fields';
 
 const CATEGORY: Record<string, string> = {
@@ -11,10 +13,51 @@ const CATEGORY: Record<string, string> = {
   finish: 'Finition',
 };
 
-export function ShoppingTab({ project, result, update }: { project: Project; result: ProjectResult; update: (fn: (p: Project) => Project) => void }) {
+export function ShoppingTab({
+  project,
+  result,
+  update,
+  workshop,
+  setWorkshop,
+}: {
+  project: Project;
+  result: ProjectResult;
+  update: (fn: (p: Project) => Project) => void;
+  workshop: Workshop;
+  setWorkshop: (w: Workshop) => void;
+}) {
   const { shopping } = result;
   const [copied, setCopied] = useState(false);
   const pct = Math.round(project.wasteRate * 100);
+  const [stockMsg, setStockMsg] = useState<string | null>(null);
+  const stock = workshop.stock ?? emptyStock();
+
+  /** Après les courses : les panneaux et articles achetés entrent dans le stock. */
+  const addPurchasesToStock = () => {
+    const next: Stock = { sheets: [...stock.sheets], items: [...stock.items] };
+    for (const l of shopping.lines) {
+      if (l.purchaseQty <= 0) continue;
+      if (l.category === 'sheet') {
+        const sm = result.design.stocks.find((m) => `sheet-${m.id}` === l.key);
+        if (!sm?.materialId) continue;
+        next.sheets.push({ id: `st-${Date.now().toString(36)}-${next.sheets.length}`, materialId: sm.materialId, thickness: sm.thickness, length: sm.sheetLength, width: sm.sheetWidth, quantity: l.purchaseQty, kind: 'sheet' });
+      } else if (l.catalogItemId) {
+        const ci = workshop.catalog.find((c) => c.id === l.catalogItemId);
+        const add = l.purchaseQty * (ci?.packSize ?? 1);
+        const cur = next.items.find((i) => i.catalogItemId === l.catalogItemId);
+        if (cur) cur.quantity += add;
+        else next.items.push({ catalogItemId: l.catalogItemId, quantity: add });
+      }
+    }
+    setWorkshop({ ...workshop, stock: next });
+    setStockMsg('Achats ajoutés au stock : la liste ne montre plus que ce qui manque.');
+  };
+
+  const consume = () => {
+    if (!confirm('Retirer du stock les panneaux et la quincaillerie utilisés par ce meuble ?')) return;
+    setWorkshop({ ...workshop, stock: consumeStock(stock, result.nesting, result.design.hardware, shopping.edgeUsage) });
+    setStockMsg('Stock mis à jour avec ce que ce meuble a utilisé.');
+  };
 
   return (
     <div className="stack">
@@ -97,7 +140,14 @@ export function ShoppingTab({ project, result, update }: { project: Project; res
             </tfoot>
           </table>
         </div>
-        {shopping.missingPrices > 0 && <p className="warn warn-warning">{shopping.missingPrices} article(s) sans prix : ajoute-les dans l'onglet Atelier.</p>}
+        <div className="actions no-print stock-actions">
+          <button onClick={addPurchasesToStock} disabled={!shopping.lines.some((l) => l.purchaseQty > 0)}>
+            J'ai fait les courses : ajouter au stock
+          </button>
+          <button onClick={consume}>J'ai fabriqué ce meuble : retirer du stock</button>
+        </div>
+        {stockMsg && <p className="warn warn-info">{stockMsg}</p>}
+        {shopping.missingPrices > 0 && <p className="warn warn-warning">{shopping.missingPrices} article(s) sans prix : ajoute-les dans l'onglet Atelier et compte.</p>}
         <p className="muted small">Prix indicatifs du catalogue personnel (onglet Atelier) : vérifie-les en magasin ou sur le site avant d'acheter.</p>
       </Section>
     </div>

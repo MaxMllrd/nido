@@ -7,6 +7,7 @@ import { buildAssemblyGuide, type AssemblyGuide } from './assembly';
 import { buildShoppingList, type ShoppingList } from './shopping';
 import type { Material, Warning } from './types';
 import { splitLegacyId } from './materials';
+import { stockSheetNestingId, stockSheetsFor, type Stock } from './stock';
 
 export const PROJECT_SCHEMA_VERSION = 2;
 
@@ -72,7 +73,7 @@ export function createProject(name = 'Nouveau meuble'): Project {
   };
 }
 
-export function computeProject(project: Project, materials: Material[], catalog: CatalogItem[]): ProjectResult {
+export function computeProject(project: Project, materials: Material[], catalog: CatalogItem[], stock?: Stock): ProjectResult {
   const warnings: Warning[] = [];
   let fit: NicheFit | null = null;
   let params = project.model.params;
@@ -98,14 +99,24 @@ export function computeProject(project: Project, materials: Material[], catalog:
     const mat = stocks.find((x) => x.id === m.materialId);
     if (!mat) continue;
     const parts = design.parts.filter((p) => p.materialId === mat.id);
-    const res = nestParts(parts, [{ id: mat.id, label: `${mat.sheetLength}×${mat.sheetWidth}`, length: mat.sheetLength, width: mat.sheetWidth, available: Infinity }], project.nesting);
+    // Le stock passe en premier (chutes avant panneaux entiers), puis les panneaux à acheter.
+    const fromStock = mat.materialId ? stockSheetsFor(stock, mat.materialId, mat.thickness) : [];
+    const ordered = [...fromStock].sort((a, b) => (a.kind === 'offcut' ? 0 : 1) - (b.kind === 'offcut' ? 0 : 1) || a.length * a.width - b.length * b.width);
+    const res = nestParts(
+      parts,
+      [
+        ...ordered.map((s) => ({ id: stockSheetNestingId(s), label: `${s.kind === 'offcut' ? 'Chute du stock' : 'Panneau du stock'} ${s.length}×${s.width}`, length: s.length, width: s.width, available: s.quantity })),
+        { id: mat.id, label: `${mat.sheetLength}×${mat.sheetWidth}`, length: mat.sheetLength, width: mat.sheetWidth, available: Infinity },
+      ],
+      project.nesting,
+    );
     nesting.set(mat.id, res);
     for (const u of res.unplaced) {
       warnings.push({ level: 'error', message: `La pièce « ${u.name} » (${u.length}×${u.width}) ne rentre pas dans un panneau ${mat.sheetLength}×${mat.sheetWidth} de ${mat.name}.` });
     }
   }
 
-  const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials: stocks, catalog, wasteRate: project.wasteRate });
+  const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials: stocks, catalog, wasteRate: project.wasteRate, stock });
   const guide = buildAssemblyGuide(params, design, { nesting, outOfSquare: fit ? Math.max(fit.outOfSquareWidth, fit.outOfSquareHeight) : 0 });
   return { fit, design, guide, cutList, nesting, shopping, warnings };
 }

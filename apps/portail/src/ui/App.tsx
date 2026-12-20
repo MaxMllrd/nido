@@ -9,15 +9,17 @@ import { download } from './fields';
 import { NestingTab } from './NestingTab';
 import { PlanTab } from './PlanTab';
 import { ShoppingTab } from './ShoppingTab';
+import { StockTab } from './StockTab';
 import { WorkshopTab } from './WorkshopTab';
 
-type Tab = 'design' | 'plan' | 'cutlist' | 'nesting' | 'shopping' | 'workshop';
+type Tab = 'design' | 'plan' | 'cutlist' | 'nesting' | 'shopping' | 'stock' | 'workshop';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'design', label: 'Conception' },
   { id: 'plan', label: 'Plan et montage' },
   { id: 'cutlist', label: 'Débit' },
   { id: 'nesting', label: 'Calepinage' },
   { id: 'shopping', label: 'Achats' },
+  { id: 'stock', label: 'Stock' },
   { id: 'workshop', label: 'Atelier et compte' },
 ];
 
@@ -51,7 +53,7 @@ export function App() {
   };
 
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
-  const result = useMemo(() => computeProject(project, workshop.materials, workshop.catalog), [project, workshop]);
+  const result = useMemo(() => computeProject(project, workshop.materials, workshop.catalog, workshop.stock), [project, workshop]);
 
   useEffect(() => {
     document.title = `${project.name} · dIAy`;
@@ -181,7 +183,8 @@ export function App() {
         {tab === 'plan' && <PlanTab project={project} result={result} />}
         {tab === 'cutlist' && <CutListTab project={project} result={result} />}
         {tab === 'nesting' && <NestingTab project={project} result={result} materials={result.design.stocks} update={update} />}
-        {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} />}
+        {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} workshop={workshop} setWorkshop={setWorkshop} />}
+        {tab === 'stock' && <StockTab workshop={workshop} setWorkshop={setWorkshop} />}
         {tab === 'workshop' && <WorkshopTab workshop={workshop} setWorkshop={setWorkshop} sync={sync} />}
       </main>
     </div>
