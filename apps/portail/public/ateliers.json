@@ -23,5 +23,16 @@
     "couleurClaire": "#f3e8da",
     "logiciel": "diay",
     "miniature": "/miniatures/menuiserie.jpg"
+  },
+  {
+    "id": "anglais",
+    "nom": "Parley",
+    "atelier": "Atelier anglais",
+    "description": "Apprendre l’anglais américain en jouant avec une IA : enquête, traducteur saboteur, mises en situation, lexique et révisions.",
+    "adresse": "/anglais/",
+    "icone": "🗣️",
+    "couleur": "#5b4bff",
+    "couleurClaire": "#ece9ff",
+    "miniature": "/miniatures/anglais.jpg"
   }
 ]
