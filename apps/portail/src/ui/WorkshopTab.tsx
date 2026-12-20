@@ -17,7 +17,7 @@ export function priceSearchUrl(query: string) {
   return `https://www.google.com/search?q=${encodeURIComponent(`site:leroymerlin.fr ${query}`)}`;
 }
 
-export function WorkshopTab({ workshop, setWorkshop, sync }: { workshop: Workshop; setWorkshop: (w: Workshop) => void; sync: CloudSync }) {
+export function WorkshopTab({ workshop, setWorkshop, sync, hideSync }: { workshop: Workshop; setWorkshop: (w: Workshop) => void; sync: CloudSync; hideSync?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const setMat = (id: string, patch: Partial<Material>) => setWorkshop({ ...workshop, materials: workshop.materials.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
   const setTh = (m: Material, i: number, patch: Partial<MaterialThickness>) =>
@@ -27,7 +27,7 @@ export function WorkshopTab({ workshop, setWorkshop, sync }: { workshop: Worksho
 
   return (
     <div className="stack">
-      <SyncPanel sync={sync} />
+      {!hideSync && <SyncPanel sync={sync} />}
 
       <Section
         title="Matériaux"
