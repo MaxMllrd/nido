@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { ai } from '../lib/ai'
 import { Adaptive, TOTAL_QUESTIONS, WRITING_PROMPTS, type Question } from '../lib/placement'
 import { LEVELS, type Level, type ErrorItem } from '../lib/types'
-import { Loading, Meter, TopBar } from '../components/ui'
+import { KeyNotice, Loading, Meter, TopBar } from '../components/ui'
 import { LEVEL_DESC } from './Onboarding'
 
 export default function Placement() {
@@ -77,6 +77,7 @@ export default function Placement() {
 
   if (phase === 'writing') return (
     <div className="page full">
+      <KeyNotice userId={profile.id} />
       <TopBar title="Dernière étape ✍️" onBack={back} />
       <div className="card col">
         <p className="muted small">Écris en anglais, sans traducteur, même si c'est imparfait :</p>

@@ -1,5 +1,5 @@
 // Edge Function "parley-ai" : unique point d'entrée vers le LLM (Gemini free tier).
-// La clé GEMINI_API_KEY reste côté serveur. Repli automatique sur d'autres modèles si quota atteint.
+// Chaque joueur utilise SA clé Gemini (Mes ateliers › Réglages). Repli automatique sur d'autres modèles si quota atteint.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import * as P from "./prompts.ts";
 
@@ -35,65 +35,48 @@ function extractJson(text: string): any {
   throw new Error("Réponse IA illisible");
 }
 
-// Clés Gemini, dans l'ordre :
-//  1. celle de l'utilisateur, enregistrée dans « Mes ateliers › Réglages › Clés API »
-//     (coffre-fort Supabase, fonction portail_get_api_key_for) : chacun son quota ;
-//  2. la clé commune : secret Edge Function GEMINI_API_KEY, sinon vault "parley_gemini_api_key".
-let sharedKey: string | null = null;
-// Utilisateur de la requête en cours (une requête à la fois par instance de fonction).
-let currentUser: string | null = null;
+// Clé Gemini : uniquement celle de l'utilisateur, enregistrée dans
+// « Mes ateliers › Réglages › Clés API » (coffre-fort Supabase, fonction
+// portail_get_api_key_for). Pas de clé commune : chacun utilise son propre quota.
 const userKeys = new Map<string, { key: string | null; at: number }>();
-
-async function rpc(name: string, body: unknown): Promise<any> {
-  const url = Deno.env.get("SUPABASE_URL");
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: { apikey: service!, authorization: `Bearer ${service}`, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return res.ok ? await res.json() : null;
-}
-
-async function getSharedKey(): Promise<string | null> {
-  if (sharedKey) return sharedKey;
-  const env = Deno.env.get("GEMINI_API_KEY");
-  if (env) return (sharedKey = env);
-  return (sharedKey = (await rpc("parley_get_gemini_key", {})) || null);
-}
+export const NO_KEY = "Ajoute ta clé Gemini (gratuite) dans Mes ateliers › Réglages › Clés API pour jouer avec l'IA.";
 
 async function getUserKey(userId: string | null): Promise<string | null> {
   if (!userId) return null;
   const hit = userKeys.get(userId);
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.key;
+  if (hit && hit.key && Date.now() - hit.at < 5 * 60_000) return hit.key;
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   let key: string | null = null;
-  try { key = (await rpc("portail_get_api_key_for", { p_user: userId, p_fournisseur: "gemini" })) || null; } catch { key = null; }
-  userKeys.set(userId, { key, at: Date.now() });
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/portail_get_api_key_for`, {
+      method: "POST",
+      headers: { apikey: service!, authorization: `Bearer ${service}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_user: userId, p_fournisseur: "gemini" }),
+    });
+    key = res.ok ? ((await res.json()) || null) : null;
+  } catch { key = null; }
+  // Une clé absente n'est pas gardée en cache : elle marche dès qu'elle est ajoutée.
+  if (key) userKeys.set(userId, { key, at: Date.now() });
   return key;
-}
-
-async function getKeys(userId: string | null): Promise<string[]> {
-  const keys = [await getUserKey(userId), await getSharedKey()].filter((k): k is string => !!k);
-  const unique = [...new Set(keys)];
-  if (!unique.length) throw new Error("Clé Gemini introuvable (Mes ateliers, secret GEMINI_API_KEY ou vault)");
-  return unique;
 }
 
 class KeyRefused extends Error {}
 
-async function callLLM(system: string, messages: Msg[], temperature = 0.8): Promise<any> {
-  const keys = await getKeys(currentUser);
-  for (let i = 0; i < keys.length; i++) {
-    try {
-      return await callWithKey(keys[i], system, messages, temperature);
-    } catch (e) {
-      // Clé personnelle refusée (expirée, mal copiée) : on passe à la clé commune.
-      if (e instanceof KeyRefused && i < keys.length - 1) continue;
-      if (e instanceof KeyRefused) throw new Error("Clé Gemini refusée : vérifie ta clé dans Mes ateliers › Réglages");
-      throw e;
+// userId : l'utilisateur de CETTE requête (passé en paramètre, car une même instance
+// de la fonction traite plusieurs requêtes en même temps).
+async function callLLM(userId: string | null, system: string, messages: Msg[], temperature = 0.8): Promise<any> {
+  const key = await getUserKey(userId);
+  if (!key) throw new Error(NO_KEY);
+  try {
+    return await callWithKey(key, system, messages, temperature);
+  } catch (e) {
+    if (e instanceof KeyRefused) {
+      if (userId) userKeys.delete(userId);
+      throw new Error("Ta clé Gemini est refusée (expirée ou mal copiée) : vérifie-la dans Mes ateliers › Réglages › Clés API.");
     }
+    throw e;
   }
-  throw new Error("L'IA est indisponible pour le moment");
 }
 
 async function callWithKey(key: string, system: string, messages: Msg[], temperature: number): Promise<any> {
@@ -145,7 +128,8 @@ async function callWithKey(key: string, system: string, messages: Msg[], tempera
 const transcript = (history: { role: string; text: string; who?: string }[]) =>
   history.map((h) => `${h.role === "user" ? "PLAYER" : (h.who ?? "CHARACTER")}: ${h.text}`).join("\n");
 
-async function handle(action: string, p: any) {
+async function handle(action: string, p: any, userId: string | null) {
+  const llm = (system: string, messages: Msg[], temperature?: number) => callLLM(userId, system, messages, temperature);
   switch (action) {
     case "interrogation_turn": {
       const suspect = p.scenario.suspects.find((s: any) => s.id === p.suspectId);
@@ -154,7 +138,7 @@ async function handle(action: string, p: any) {
         { role: "user", text: p.message },
       ];
       if (msgs[0].role !== "user") msgs.unshift({ role: "user", text: "(The player enters the interrogation room.)" });
-      return callLLM(P.interrogationTurn(p.level, p.scenario, suspect), msgs, 0.85);
+      return llm(P.interrogationTurn(p.level, p.scenario, suspect), msgs, 0.85);
     }
     case "survival_turn": {
       const msgs: Msg[] = [
@@ -163,10 +147,10 @@ async function handle(action: string, p: any) {
       ];
       const last = msgs[msgs.length - 1];
       last.text = `${last.text}\n[seconds_left: ${p.secondsLeft}]`;
-      return callLLM(P.survivalTurn(p.level, p.scenario), msgs, 0.8);
+      return llm(P.survivalTurn(p.level, p.scenario), msgs, 0.8);
     }
     case "saboteur_rounds":
-      return callLLM(P.saboteurRounds(p.level, p.domains ?? [], p.count ?? 5),
+      return llm(P.saboteurRounds(p.level, p.domains ?? [], p.count ?? 5),
         [{ role: "user", text: `Generate the rounds now. Random seed: ${crypto.randomUUID()}` }], 1.0);
     case "review": {
       const extra = p.gameType === "interrogation"
@@ -175,14 +159,14 @@ async function handle(action: string, p: any) {
         ? `\nGOAL: ${p.scenario.goal_en}\nOUTCOME: ${p.outcome}`
         : "";
       const detected = JSON.stringify(p.errors ?? []).slice(0, 6000);
-      return callLLM(P.reviewPrompt(p.gameType, p.level),
+      return llm(P.reviewPrompt(p.gameType, p.level),
         [{ role: "user", text: `TRANSCRIPT:\n${transcript(p.history).slice(0, 12000)}\n\nMISTAKES DETECTED DURING THE GAME:\n${detected}${extra}` }], 0.4);
     }
     case "generate_scenario":
-      return callLLM(P.scenarioPrompt(p.gameType, p.level, p.domain, p.idea),
+      return llm(P.scenarioPrompt(p.gameType, p.level, p.domain, p.idea),
         [{ role: "user", text: `Create it now. Random seed: ${crypto.randomUUID()}` }], 1.0);
     case "placement_writing":
-      return callLLM(P.placementWritingPrompt(),
+      return llm(P.placementWritingPrompt(),
         [{ role: "user", text: `Task given: ${p.prompt}\nMultiple-choice estimate: ${p.mcqLevel}\nText written by the learner:\n"""${String(p.text).slice(0, 3000)}"""` }], 0.2);
     default:
       throw new Error(`Action inconnue : ${action}`);
@@ -202,9 +186,9 @@ Deno.serve(async (req) => {
         status: 401, headers: { ...CORS, "content-type": "application/json" },
       });
     }
-    currentUser = ((await who.json()) as { id?: string }).id ?? null;
+    const userId = ((await who.json()) as { id?: string }).id ?? null;
     const { action, payload } = await req.json();
-    const result = await handle(action, payload ?? {});
+    const result = await handle(action, payload ?? {}, userId);
     return new Response(JSON.stringify(result), { headers: { ...CORS, "content-type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ error: String((e as Error).message ?? e) }), {

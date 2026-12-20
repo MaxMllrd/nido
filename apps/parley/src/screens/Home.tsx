@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { levelSuggestion } from '../lib/progress'
 import type { Profile, Level, GameType } from '../lib/types'
 import { GAMES } from './Play'
+import { KeyNotice } from '../components/ui'
 
 export default function Home() {
   const { profile, setProfile, go, flash, avatar } = useStore()
@@ -43,6 +44,8 @@ export default function Home() {
         </div>
         <span className="pill" style={{ fontSize: 15, padding: '6px 12px' }}>{profile.cefr_level}</span>
       </div>
+
+      <KeyNotice userId={profile.id} />
 
       <div className="card hero col" style={{ gap: 14 }}>
         <div className="stats">

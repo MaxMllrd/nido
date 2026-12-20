@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
+import { KeyNotice } from '../components/ui'
 import { GROUPS } from '../lib/domains'
 import type { GameType } from '../lib/types'
 
@@ -30,6 +31,7 @@ export default function Play() {
   return (
     <div className="page">
       <h1>Nouvelle partie</h1>
+      <KeyNotice userId={profile.id} />
       <div className="card col" style={{ gap: 14 }}>
         <h3>Je veux travailler sur :</h3>
         {GROUPS.map((g) => {

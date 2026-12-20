@@ -36,3 +36,10 @@ export function onPortalChange(fn: () => void): () => void {
   const k = kit()
   return k ? k.onChange(() => fn()) : () => {}
 }
+
+/** Vrai si l'utilisateur a enregistré une clé Gemini dans « Mes ateliers › Réglages ». */
+export async function hasGeminiKey(userId: string): Promise<boolean | null> {
+  const { data, error } = await supabase.from('portail_api_keys').select('fournisseur').eq('user_id', userId).eq('fournisseur', 'gemini').maybeSingle()
+  if (error) return null
+  return !!data
+}
