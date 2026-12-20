@@ -9,10 +9,17 @@ const ISSUER = 'https://token.actions.githubusercontent.com';
 const AUDIENCE = 'supabase-logiciels';
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks`));
 
-/** Dépôt autorisé -> dossier du bucket. */
+/** Anciens dépôts (avant le dépôt mère) -> dossier du bucket. À retirer une fois archivés. */
 const APPS: Record<string, string> = {
   'MaxMllrd/Auto-dIAg': 'autodiag',
   'MaxMllrd/dIAy': 'diay',
+};
+
+/** Dépôt mère Nido : le dossier dépend du workflow qui publie. */
+const DEPOT_MERE = 'MaxMllrd/nido';
+const WORKFLOWS: Record<string, string> = {
+  '.github/workflows/diay-logiciels.yml': 'diay',
+  '.github/workflows/auto-diag-logiciels.yml': 'autodiag',
 };
 
 const json = (status: number, body: unknown) =>
@@ -22,14 +29,21 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'POST attendu' });
   const token = req.headers.get('x-github-oidc') ?? '';
   let repo: string;
+  let workflowRef = '';
   try {
     const { payload } = await jwtVerify(token, JWKS, { issuer: ISSUER, audience: AUDIENCE });
     repo = String(payload.repository ?? '');
+    workflowRef = String(payload.workflow_ref ?? '');
     if (payload.ref !== 'refs/heads/main') return json(403, { error: 'seule la branche main publie' });
   } catch (e) {
     return json(401, { error: `jeton GitHub refusé : ${(e as Error).message}` });
   }
-  const folder = Object.entries(APPS).find(([r]) => r.toLowerCase() === repo.toLowerCase())?.[1];
+  let folder = Object.entries(APPS).find(([r]) => r.toLowerCase() === repo.toLowerCase())?.[1];
+  if (repo.toLowerCase() === DEPOT_MERE.toLowerCase()) {
+    // workflow_ref = « MaxMllrd/nido/.github/workflows/xxx.yml@refs/heads/main »
+    const fichier = workflowRef.slice(repo.length + 1).split('@')[0];
+    folder = WORKFLOWS[fichier];
+  }
   if (!folder) return json(403, { error: `dépôt non autorisé : ${repo}` });
 
   const name = new URL(req.url).searchParams.get('name') ?? '';
