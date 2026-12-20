@@ -1,4 +1,5 @@
-import type { Design, ElevationRect, HardwareLine, Mm, Part, SheetMaterial, Warning } from '../types';
+import type { Design, ElevationRect, HardwareLine, Material, Mm, Part, SheetMaterial, Warning } from '../types';
+import { resolveStock } from '../materials';
 import { round1 } from '../niche';
 
 /**
@@ -9,8 +10,15 @@ export interface CabinetParams {
   width: Mm;
   height: Mm;
   depth: Mm;
+  /** Matériau principal (côtés, dessus, dessous, montants) et son épaisseur. */
   carcassMaterialId: string;
+  carcassThickness: Mm;
+  /** Matériau des étagères : « same » = comme le meuble. */
+  shelfMaterialId: string;
+  /** Épaisseur des étagères : 0 = comme le meuble. */
+  shelfThickness: Mm;
   backMaterialId: string;
+  backThickness: Mm;
   /** "sides-full" : les côtés englobent dessus et dessous. "top-over-sides" : dessus et dessous couvrent les côtés. */
   construction: 'sides-full' | 'top-over-sides';
   /** Montage du fond. */
@@ -46,6 +54,8 @@ export interface CabinetParams {
 /** Cotes dérivées, utiles au plan et au guide de montage. */
 export interface CabinetLayout {
   t: Mm;
+  /** Épaisseur des étagères. */
+  shelfThickness: Mm;
   backThickness: Mm;
   plinth: Mm;
   /** Hauteur du dessus du panneau bas (fond de l'espace intérieur). */
@@ -68,12 +78,18 @@ export interface CabinetDesign extends Design {
   layout?: CabinetLayout;
 }
 
-export const defaultCabinetParams = (carcassMaterialId: string, backMaterialId: string): CabinetParams => ({
+export const SAME = 'same';
+
+export const defaultCabinetParams = (carcassMaterialId = 'ctp-peuplier', carcassThickness = 18, backMaterialId = 'ctp-peuplier', backThickness = 5): CabinetParams => ({
   width: 800,
   height: 1800,
   depth: 320,
   carcassMaterialId,
+  carcassThickness,
+  shelfMaterialId: SAME,
+  shelfThickness: 0,
   backMaterialId,
+  backThickness,
   construction: 'sides-full',
   back: 'rabbet',
   backEngagement: 8,
@@ -92,10 +108,19 @@ export const defaultCabinetParams = (carcassMaterialId: string, backMaterialId: 
   edgeBandFront: true,
 });
 
-export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): CabinetDesign {
+/** Panneaux concrets du meuble : caisson, étagères (même matériau par défaut) et fond. */
+export function cabinetStocks(p: CabinetParams, materials: Material[]) {
+  const carcass = resolveStock(materials, p.carcassMaterialId, p.carcassThickness);
+  const shelfMatId = p.shelfMaterialId === SAME || !p.shelfMaterialId ? p.carcassMaterialId : p.shelfMaterialId;
+  const shelfT = p.shelfThickness > 0 ? p.shelfThickness : p.carcassThickness;
+  const shelf = resolveStock(materials, shelfMatId, shelfT) ?? carcass;
+  const back = p.back === 'none' ? null : resolveStock(materials, p.backMaterialId, p.backThickness);
+  return { carcass, shelf, back };
+}
+
+export function generateCabinet(p: CabinetParams, materials: Material[]): CabinetDesign {
   const warnings: Warning[] = [];
-  const carcass = materials.find((m) => m.id === p.carcassMaterialId);
-  const backMat = materials.find((m) => m.id === p.backMaterialId);
+  const { carcass, shelf: shelfMat, back: backMat } = cabinetStocks(p, materials);
   if (!carcass) {
     return emptyDesign(p, [{ level: 'error', message: 'Choisis une matière pour le caisson.' }]);
   }
@@ -104,6 +129,7 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
   }
 
   const t = carcass.thickness;
+  const ts = shelfMat!.thickness;
   const bt = p.back === 'none' || !backMat ? 0 : backMat.thickness;
   const W = p.width;
   const H = p.height;
@@ -205,7 +231,7 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
 
   // Étagères
   const s = Math.max(0, Math.floor(p.shelvesPerColumn));
-  const gap = (Hi - s * t) / (s + 1);
+  const gap = (Hi - s * ts) / (s + 1);
   if (s > 0 && gap <= 0) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Trop d\'étagères pour cette hauteur.' }]);
   }
@@ -221,19 +247,19 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
     shelfNote = 'Étagère fixe vissée bout à bout';
   }
   const shelfDepth = interiorDepth - p.shelfSetback;
-  add('Étagère', shelfLen, shelfDepth, s * (n + 1), carcass, front, shelfNote);
+  add('Étagère', shelfLen, shelfDepth, s * (n + 1), shelfMat!, front, shelfNote);
   for (let c = 0; c <= n; c++) {
     const x = t + c * (colW + t);
     for (let j = 0; j < s; j++) {
-      elevation.push({ x, y: y0 + (j + 1) * gap + j * t, w: colW, h: t, role: 'shelf' });
+      elevation.push({ x, y: y0 + (j + 1) * gap + j * ts, w: colW, h: ts, role: 'shelf' });
     }
   }
 
   // Contrôles
-  if (s > 0 && carcass.maxShelfSpan && colW > carcass.maxShelfSpan) {
+  if (s > 0 && shelfMat!.maxShelfSpan && colW > shelfMat!.maxShelfSpan) {
     warnings.push({
       level: 'warning',
-      message: `Étagères de ${round1(colW)} mm de portée : au-delà de ${carcass.maxShelfSpan} mm en ${carcass.name}, elles risquent de fléchir. Ajoute un montant ou un renfort.`,
+      message: `Étagères de ${round1(colW)} mm de portée : au-delà de ${shelfMat!.maxShelfSpan} mm en ${shelfMat!.name}, elles risquent de fléchir. Ajoute un montant, épaissis les étagères ou ajoute un renfort.`,
     });
   }
   if (s > 0 && gap < 150) {
@@ -256,10 +282,11 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
       section.push({ x: bx, y: y0 - p.backEngagement, w: bt, h: Hi + 2 * p.backEngagement, role: 'back' });
     }
   }
-  for (let j = 0; j < s; j++) section.push({ x: p.shelfSetback, y: y0 + (j + 1) * gap + j * t, w: shelfDepth, h: t, role: 'shelf' });
+  for (let j = 0; j < s; j++) section.push({ x: p.shelfSetback, y: y0 + (j + 1) * gap + j * ts, w: shelfDepth, h: ts, role: 'shelf' });
 
   const layout: CabinetLayout = {
     t,
+    shelfThickness: ts,
     backThickness: bt,
     plinth,
     y0,
@@ -272,7 +299,7 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
     shelfDepth,
     shelfLength: round1(shelfLen),
     dividerX: Array.from({ length: n }, (_, i) => round1(t + (i + 1) * colW + i * t)),
-    shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * t)),
+    shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * ts)),
   };
 
   const hardware = cabinetHardware(p, { n, s, H, D, plinth, backW: W, backH: H - plinth });
@@ -285,6 +312,7 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): C
     elevation,
     section,
     layout,
+    stocks: uniqStocks([carcass, shelfMat!, ...(backMat ? [backMat] : [])]),
   };
 }
 
@@ -333,5 +361,9 @@ function cabinetHardware(
 }
 
 function emptyDesign(p: CabinetParams, warnings: Warning[]): Design {
-  return { outer: { width: p.width, height: p.height, depth: p.depth }, parts: [], hardware: [], warnings, elevation: [], section: [] };
+  return { outer: { width: p.width, height: p.height, depth: p.depth }, parts: [], hardware: [], warnings, elevation: [], section: [], stocks: [] };
+}
+
+function uniqStocks(list: SheetMaterial[]): SheetMaterial[] {
+  return list.filter((m, i) => list.findIndex((x) => x.id === m.id) === i);
 }

@@ -23,7 +23,7 @@ export function PlanTab({ project, result }: { project: Project; result: Project
     let prev = L.y0;
     for (const y of L.shelfY) {
       front.push({ dir: 'v', from: prev, to: L.y0 + y, at: -off * 0.6 });
-      prev = L.y0 + y + L.t;
+      prev = L.y0 + y + L.shelfThickness;
     }
     front.push({ dir: 'v', from: prev, to: L.y0 + L.innerHeight, at: -off * 0.6 });
   }
@@ -34,7 +34,7 @@ export function PlanTab({ project, result }: { project: Project; result: Project
     { dir: 'h', from: 0, to: D, at: H + off },
     { dir: 'v', from: 0, to: H, at: D + off },
   ];
-  if (L.shelfY.length) side.push({ dir: 'h', from: p.shelfSetback, to: p.shelfSetback + L.shelfDepth, at: L.y0 + L.shelfY[0] + L.t + off * 0.5 });
+  if (L.shelfY.length) side.push({ dir: 'h', from: p.shelfSetback, to: p.shelfSetback + L.shelfDepth, at: L.y0 + L.shelfY[0] + L.shelfThickness + off * 0.5 });
 
   return (
     <div className="stack">
@@ -49,7 +49,7 @@ export function PlanTab({ project, result }: { project: Project; result: Project
             <figcaption>Coupe de côté (façade à gauche, fond à droite)</figcaption>
           </figure>
         </div>
-        <p className="muted small">Cotes en mm. Meuble hors tout : {W} × {H} × {D} (L × H × P), panneaux de {L.t} mm.</p>
+        <p className="muted small">Cotes en mm. Meuble hors tout : {W} × {H} × {D} (L × H × P), panneaux de {L.t} mm, étagères de {L.shelfThickness} mm.</p>
       </Section>
 
       <Section title="Fabrication et assemblage">

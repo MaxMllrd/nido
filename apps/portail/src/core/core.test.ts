@@ -5,12 +5,12 @@ import { buildCutList, cutListToCsv } from './cutlist';
 import { defaultCabinetParams, generateCabinet, type CabinetParams } from './models/cabinet';
 import { fitNiche } from './niche';
 import { nestParts } from './nesting';
-import { computeProject, createProject, exportProjectFile, parseProjectFile } from './project';
+import { computeProject, createProject, exportProjectFile, migrateProject, parseProjectFile } from './project';
 import type { Part } from './types';
 
 const mats = defaultMaterials;
 const base = (over: Partial<CabinetParams> = {}): CabinetParams => ({
-  ...defaultCabinetParams('ctp-peuplier-18', 'ctp-peuplier-5'),
+  ...defaultCabinetParams('ctp-peuplier', 18, 'ctp-peuplier', 5),
   width: 800,
   height: 1800,
   depth: 300,
@@ -86,7 +86,7 @@ describe('calepinage', () => {
 
   it('ne superpose jamais deux pièces et respecte le trait de scie', () => {
     const d = generateCabinet(base({ dividers: 2, shelvesPerColumn: 5 }), mats);
-    const parts = d.parts.filter((p) => p.materialId === 'ctp-peuplier-18');
+    const parts = d.parts.filter((p) => p.materialId === 'ctp-peuplier@18');
     const r = nestParts(parts, stock, opts);
     expect(r.unplaced).toHaveLength(0);
     for (const s of r.sheets) {
@@ -126,7 +126,7 @@ describe('calepinage', () => {
 
 describe('projet complet', () => {
   it('calcule débit, calepinage et liste d\'achat avec taux de perte', () => {
-    const project = createProject('Test', mats);
+    const project = createProject('Test');
     const r = computeProject(project, mats, defaultCatalog);
     expect(r.design.outer.width).toBe(1000);
     const niche = computeProject({ ...project, useNiche: true }, mats, defaultCatalog);
@@ -141,7 +141,7 @@ describe('projet complet', () => {
   });
 
   it('le taux de perte augmente l\'achat de panneaux quand le calepinage est serré', () => {
-    const project = createProject('Test', mats);
+    const project = createProject('Test');
     const low = computeProject({ ...project, wasteRate: 0 }, mats, defaultCatalog);
     const high = computeProject({ ...project, wasteRate: 1 }, mats, defaultCatalog);
     const q = (r: typeof low) => r.shopping.lines.filter((l) => l.category === 'sheet').reduce((a, l) => a + l.purchaseQty, 0);
@@ -149,17 +149,17 @@ describe('projet complet', () => {
   });
 
   it('exporte et réimporte un fichier de projet', () => {
-    const project = createProject('Bibliothèque salon', mats);
+    const project = createProject('Bibliothèque salon');
     const file = exportProjectFile(project, mats, defaultCatalog);
     const back = parseProjectFile(JSON.stringify(file));
     expect(back.project).toEqual(project);
-    expect(back.materials.map((m) => m.id).sort()).toEqual(['ctp-peuplier-18', 'ctp-peuplier-5']);
+    expect(back.materials.map((m) => m.id)).toEqual(['ctp-peuplier']);
     expect(() => parseProjectFile('{"a":1}')).toThrow();
   });
 
   it('CSV de débit', () => {
     const d = generateCabinet(base(), mats);
-    const csv = cutListToCsv(buildCutList(d.parts, mats));
+    const csv = cutListToCsv(buildCutList(d.parts, d.stocks));
     expect(csv.split('\n')[0]).toContain('Pièce;Quantité');
     expect(csv).toContain('Côté;2;1800;300;18');
   });
@@ -177,7 +177,7 @@ describe('plan et guide de montage', () => {
 
   it('guide : rainure du fond insérée avant de fermer le caisson, perçage des taquets', () => {
     const d = generateCabinet(base({ back: 'groove' }), mats);
-    const g = buildAssemblyGuide(base({ back: 'groove' }), d, mats, { nesting: new Map(), outOfSquare: 0 });
+    const g = buildAssemblyGuide(base({ back: 'groove' }), d, { nesting: new Map(), outOfSquare: 0 });
     const titles = g.steps.map((s) => s.title);
     expect(titles).toContain('Assembler le caisson');
     expect(titles).not.toContain('Fixer le fond');
@@ -186,5 +186,41 @@ describe('plan et guide de montage', () => {
     expect(g.steps.find((s) => s.title === 'Usiner les pièces')!.items.join(' ')).toContain('taquets');
     // diagonale de 800 × 1800
     expect(carcass.items.join(' ')).toContain('1970 mm');
+  });
+});
+
+describe('matériau et épaisseur séparés', () => {
+  it('les étagères suivent le matériau du meuble par défaut', () => {
+    const d = generateCabinet(base({ carcassMaterialId: 'mdf', carcassThickness: 19 }), mats);
+    expect(part(d.parts, 'Étagère')).toMatchObject({ materialId: 'mdf@19', thickness: 19 });
+    expect(part(d.parts, 'Côté')).toMatchObject({ materialId: 'mdf@19', thickness: 19 });
+  });
+
+  it('étagères dans un autre matériau et une autre épaisseur', () => {
+    const d = generateCabinet(base({ shelfMaterialId: 'lc-chene', shelfThickness: 26 }), mats);
+    expect(part(d.parts, 'Étagère')).toMatchObject({ materialId: 'lc-chene@26', thickness: 26 });
+    expect(d.stocks.map((s) => s.id)).toEqual(['ctp-peuplier@18', 'lc-chene@26', 'ctp-peuplier@5']);
+    // 3 étagères de 26 mm dans 1764 mm : vide (1764 − 78) / 4 = 421.5
+    expect(d.layout?.shelfGap).toBe(421.5);
+  });
+
+  it('épaisseur hors catalogue : format le plus proche, sans prix', () => {
+    const d = generateCabinet(base({ carcassMaterialId: 'mdf', carcassThickness: 25 }), mats);
+    const stock = d.stocks[0];
+    expect(stock).toMatchObject({ thickness: 25, sheetLength: 2440, price: undefined });
+  });
+
+  it('la portée admissible augmente avec l\'épaisseur', () => {
+    const thin = generateCabinet(base({ width: 900, carcassThickness: 15 }), mats);
+    const thick = generateCabinet(base({ width: 900, carcassThickness: 22 }), mats);
+    expect(thin.warnings.some((w) => w.message.includes('fléchir'))).toBe(true);
+    expect(thick.warnings.some((w) => w.message.includes('fléchir'))).toBe(false);
+  });
+
+  it('migre un ancien projet (« ctp-peuplier-18 »)', () => {
+    const old = createProject('Ancien');
+    const legacy = { ...old, schemaVersion: 1, model: { type: 'cabinet' as const, params: { ...old.model.params, carcassMaterialId: 'melamine-blanc-19', backMaterialId: 'hdf-3' } } };
+    const m = migrateProject(legacy);
+    expect(m.model.params).toMatchObject({ carcassMaterialId: 'melamine-blanc', carcassThickness: 19, backMaterialId: 'hdf', backThickness: 3, shelfMaterialId: 'same' });
   });
 });

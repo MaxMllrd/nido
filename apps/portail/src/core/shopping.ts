@@ -55,7 +55,7 @@ export function buildShoppingList(input: ShoppingInput): ShoppingList {
     const sheetM2 = (mat.sheetLength * mat.sheetWidth) / 1e6;
     const fromArea = Math.ceil((m.areaM2 * (1 + wasteRate)) / sheetM2 - 1e-9);
     const qty = Math.max(fromNesting, fromArea);
-    const ci = item(mat.catalogItemId);
+    const ci = item(mat.catalogItemId) ?? (mat.price !== undefined ? ({ id: mat.id, name: `${mat.name} ${mat.sheetLength / 10}×${mat.sheetWidth / 10}`, category: 'sheet', packLabel: 'panneau', packSize: 1, price: mat.price, store: 'Leroy Merlin', url: mat.url } as CatalogItem) : undefined);
     const notes: string[] = [`Calepinage : ${fromNesting} panneau${fromNesting > 1 ? 'x' : ''}`];
     if (nest) notes.push(`chute ${nest.wastePercent} %`);
     if (fromArea > fromNesting) notes.push(`+${fromArea - fromNesting} pour couvrir ${Math.round(wasteRate * 100)} % de perte`);

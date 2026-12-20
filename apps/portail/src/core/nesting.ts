@@ -104,6 +104,29 @@ export function nestParts(parts: Part[], stocks: StockSheet[], opts: NestingOpti
       }
     }
   }
+  // Recherche complémentaire : ordres de placement perturbés (graine fixe, résultat reproductible),
+  // tant qu'on n'a pas atteint le minimum théorique de panneaux et dans un budget de temps court.
+  const stock = stocks.find((x) => x.available === Infinity) ?? stocks[0];
+  const usable = stock ? (stock.length - 2 * opts.trim) * (stock.width - 2 * opts.trim) : 0;
+  const lowerBound = usable > 0 ? Math.ceil(partsArea / usable) : 0;
+  const rand = mulberry32(pieces.length * 7919 + Math.round(partsArea) % 100000);
+  const deadline = now() + 60;
+  const base = sortPieces(pieces, 'area');
+  for (let it = 0; it < 400 && best && (best.unplaced.length > 0 || best.sheets.length > lowerBound || it < 60) && now() < deadline; it++) {
+    const order = [...base];
+    const swaps = 1 + Math.floor(rand() * Math.max(1, order.length / 3));
+    for (let k = 0; k < swaps; k++) {
+      const i = Math.floor(rand() * order.length);
+      const j = Math.min(order.length - 1, i + 1 + Math.floor(rand() * 4));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const r = pack(order, stocks, opts, splits[Math.floor(rand() * splits.length)], fits[Math.floor(rand() * fits.length)]);
+    const score = scoreResult(r.sheets, r.unplaced);
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
   const res = best ?? { sheets: [], unplaced: pieces };
 
   const sheets: NestedSheet[] = res.sheets.map((s) => ({
@@ -243,3 +266,16 @@ function place(sheet: OpenSheet, idx: number, p: Piece, rot: boolean, kerf: Mm, 
   }
   sheet.free.splice(idx, 1, ...next);
 }
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

@@ -31,7 +31,8 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 | `core/nesting.ts` | Calepinage guillotine avec trait de scie, délignage, fil, stock de chutes |
 | `core/cutlist.ts` | Liste de débit, chants, export CSV |
 | `core/shopping.ts` | Liste d'achat avec taux de perte et coût |
-| `core/catalog.ts` | Catalogue de prix, matières par défaut, interface `PriceProvider` |
+| `core/catalog.ts` | Matériaux par défaut (avec leurs épaisseurs), catalogue de quincaillerie, interface `PriceProvider` |
+| `core/materials.ts` | Matériau + épaisseur → panneau concret (format, prix, portée d'étagère selon l'épaisseur) |
 | `core/project.ts` | Projet, calcul complet, fichier `.diay.json`, migrations |
 | `storage/repository.ts` | Stockage local (projets, atelier, traces de suppression) |
 | `storage/merge.ts` | Fusion de synchro « le plus récent gagne », testée |
@@ -46,7 +47,7 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 - **Nouveaux modèles** (établi, tiroirs, table, banc, dressing, placard sous escalier) : ajouter un cas à `ModelSpec`, une fonction `generate` qui renvoie un `Design`, et son formulaire. Débit, calepinage et achats fonctionnent sans changement.
 - **Portes et tiroirs** : sous-modules qui ajoutent des pièces (façades, caissons de tiroir) et de la quincaillerie (charnières, coulisses) au `Design`.
 - **Vue 3D** : `Design` contient déjà les dimensions de chaque pièce ; il faudra ajouter leur position 3D (la vue de face `elevation` en est la première étape) et l'afficher avec three.js.
-- **Prix Leroy Merlin** : pas d'API officielle. Un `PriceProvider` côté serveur pourra rafraîchir le catalogue (prix, lien produit, disponibilité). Le catalogue personnel reste la source de secours, et d'autres enseignes s'ajoutent de la même façon.
+- **Prix Leroy Merlin** : pas d'API officielle (vérifié en décembre 2026). Des services tiers payants (Apify, Bright Data) récupèrent les prix depuis le site ; ils pourraient alimenter un `PriceProvider` côté serveur, avec un jeton personnel. Un `PriceProvider` côté serveur pourra rafraîchir le catalogue (prix, lien produit, disponibilité). Le catalogue personnel reste la source de secours, et d'autres enseignes s'ajoutent de la même façon.
 - **Synchronisation entre appareils** : faite (Supabase). Local d'abord : l'appli lit et écrit sur l'appareil, `CloudSync` envoie et récupère en arrière-plan.
 - **Photo d'un meuble vers feuille de route** : un service serveur appelle un modèle d'IA multimodal avec la photo et les cotes, qui renvoie un `ModelSpec` à valider, puis une feuille de route (achats, débit, usinages, montage, finition) générée à partir du `Design`.
 - **Stock de chutes** : `nestParts` accepte déjà plusieurs formats avec une quantité disponible, les chutes passant en premier ; il reste l'écran pour les saisir.

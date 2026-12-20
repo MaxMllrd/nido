@@ -1,15 +1,16 @@
-import type { CabinetParams } from '../core/models/cabinet';
+import { closestThickness } from '../core/materials';
+import { SAME, type CabinetParams } from '../core/models/cabinet';
 import type { Niche } from '../core/niche';
 import type { Project, ProjectResult } from '../core/project';
-import type { SheetMaterial } from '../core/types';
+import type { Material } from '../core/types';
 import { Drawing } from './Drawing';
-import { NumberField, Section, SelectField, Toggle } from './fields';
+import { fmtEur, NumberField, Section, Segmented, SelectField, ThicknessField, Toggle } from './fields';
 import { Warnings } from './Warnings';
 
 export function DesignTab(props: {
   project: Project;
   result: ProjectResult;
-  materials: SheetMaterial[];
+  materials: Material[];
   update: (fn: (p: Project) => Project) => void;
 }) {
   const { project, result, materials, update } = props;
@@ -18,49 +19,47 @@ export function DesignTab(props: {
   const setP = (patch: Partial<CabinetParams>) => update((pr) => ({ ...pr, model: { ...pr.model, params: { ...pr.model.params, ...patch } } }));
   const setN = (patch: Partial<Niche>) => update((pr) => ({ ...pr, niche: { ...pr.niche, ...patch } }));
   const out = result.design.outer;
+  const byId = (id: string) => materials.find((m) => m.id === id);
 
-  const carcassOptions = materials.filter((m) => m.thickness >= 10).map((m) => ({ value: m.id, label: m.name.includes(`${m.thickness} mm`) ? m.name : `${m.name} (${m.thickness} mm)` }));
-  const backOptions = materials.map((m) => ({ value: m.id, label: m.name }));
+  const carcassMat = byId(p.carcassMaterialId);
+  const shelfMatId = p.shelfMaterialId === SAME ? p.carcassMaterialId : p.shelfMaterialId;
+  const shelfMat = byId(shelfMatId);
+  const backMat = byId(p.backMaterialId);
+  const matOptions = materials.map((m) => ({ value: m.id, label: m.name }));
+  const backOptions = materials.filter((m) => m.thicknesses.some((t) => t.thickness <= 10)).map((m) => ({ value: m.id, label: m.name }));
+
+  const sheets = [...result.nesting.values()].reduce((a, r) => a + r.sheets.length, 0);
+  const pieces = result.design.parts.reduce((a, x) => a + x.quantity, 0);
 
   return (
-    <div className="grid-2">
-      <div className="stack">
-        <Section title="Dimensions du meuble">
-          <div className="fields">
-            <SelectField
-              label="Je pars de…"
-              value={project.useNiche ? 'niche' : 'size'}
-              onChange={(v) => update((pr) => ({ ...pr, useNiche: v === 'niche' }))}
-              options={[
-                { value: 'size', label: 'Les cotes du meuble que je veux' },
-                { value: 'niche', label: 'Un espace à remplir (niche entre deux murs)' },
-              ]}
-            />
-          </div>
+    <div className="design">
+      <div className="design-form">
+        <Section title="Dimensions">
+          <Segmented
+            value={project.useNiche ? 'niche' : 'size'}
+            onChange={(v) => update((pr) => ({ ...pr, useNiche: v === 'niche' }))}
+            options={[
+              { value: 'size', label: 'Cotes du meuble' },
+              { value: 'niche', label: 'Remplir une niche' },
+            ]}
+          />
           {project.useNiche ? (
             <>
-              <p className="muted">Mesure la largeur en haut, au milieu et en bas, et la hauteur à gauche et à droite : les murs sont rarement d'équerre. Le meuble prend la plus petite cote moins le jeu.</p>
+              <p className="muted small">Mesure en haut, au milieu et en bas : les murs sont rarement d'équerre. Le meuble prend la plus petite cote moins le jeu.</p>
               <div className="fields">
                 <NumberField label="Largeur en haut" value={n.widthTop} onChange={(v) => setN({ widthTop: v })} />
                 <NumberField label="Largeur au milieu" value={n.widthMiddle} onChange={(v) => setN({ widthMiddle: v })} />
                 <NumberField label="Largeur en bas" value={n.widthBottom} onChange={(v) => setN({ widthBottom: v })} />
                 <NumberField label="Hauteur à gauche" value={n.heightLeft} onChange={(v) => setN({ heightLeft: v })} />
                 <NumberField label="Hauteur à droite" value={n.heightRight} onChange={(v) => setN({ heightRight: v })} />
-                <NumberField label="Profondeur de la niche" value={n.depth} onChange={(v) => setN({ depth: v })} />
-                <NumberField label="Jeu de chaque côté" value={n.sideClearance} onChange={(v) => setN({ sideClearance: v })} />
+                <NumberField label="Profondeur niche" value={n.depth} onChange={(v) => setN({ depth: v })} />
+                <NumberField label="Jeu sur les côtés" value={n.sideClearance} onChange={(v) => setN({ sideClearance: v })} />
                 <NumberField label="Jeu en haut" value={n.topClearance} onChange={(v) => setN({ topClearance: v })} />
-              </div>
-              {result.fit && result.fit.width > 0 && (
-                <p className="result-line">
-                  Meuble : <strong>{result.fit.width} × {result.fit.height} mm</strong> (L × H)
-                </p>
-              )}
-              <div className="fields">
-                <NumberField label="Profondeur du meuble" value={p.depth} onChange={(v) => setP({ depth: v })} />
+                <NumberField label="Profondeur meuble" value={p.depth} onChange={(v) => setP({ depth: v })} />
               </div>
             </>
           ) : (
-            <div className="fields">
+            <div className="fields fields-3">
               <NumberField label="Largeur" value={p.width} onChange={(v) => setP({ width: v })} />
               <NumberField label="Hauteur" value={p.height} onChange={(v) => setP({ height: v })} />
               <NumberField label="Profondeur" value={p.depth} onChange={(v) => setP({ depth: v })} />
@@ -69,38 +68,92 @@ export function DesignTab(props: {
         </Section>
 
         <Section title="Planches">
-          <div className="fields">
-            <SelectField label="Planches du meuble" value={p.carcassMaterialId} onChange={(v) => setP({ carcassMaterialId: v })} options={carcassOptions} hint="Autre épaisseur ou autre bois : ajoute-le dans l'onglet Atelier." />
+          <div className="mat-grid">
+            <span className="mat-label">Meuble</span>
             <SelectField
-              label="Montage du fond"
+              label="Matériau"
+              value={p.carcassMaterialId}
+              onChange={(v) => setP({ carcassMaterialId: v, carcassThickness: closestThickness(byId(v), p.carcassThickness) })}
+              options={matOptions}
+            />
+            <ThicknessField label="Épaisseur" material={carcassMat} value={p.carcassThickness} onChange={(v) => setP({ carcassThickness: v })} />
+
+            <span className="mat-label">Étagères</span>
+            <SelectField
+              label="Matériau"
+              value={p.shelfMaterialId}
+              onChange={(v) => setP({ shelfMaterialId: v, shelfThickness: v !== SAME && p.shelfThickness && byId(v)?.thicknesses.some((t) => t.thickness === p.shelfThickness) ? p.shelfThickness : 0 })}
+              options={[{ value: SAME, label: `Comme le meuble (${carcassMat?.name ?? '?'})` }, ...matOptions]}
+            />
+            <ThicknessField
+              label="Épaisseur"
+              material={shelfMat}
+              value={p.shelfThickness}
+              sameLabel={`Comme le meuble (${p.carcassThickness} mm)`}
+              onChange={(v) => setP({ shelfThickness: v })}
+            />
+
+            <span className="mat-label">Fond</span>
+            <SelectField
+              label="Montage"
               value={p.back}
               onChange={(v) => setP({ back: v })}
               options={[
                 { value: 'rabbet', label: 'En feuillure' },
                 { value: 'groove', label: 'En rainure' },
-                { value: 'surface', label: 'Vissé en applique' },
+                { value: 'surface', label: 'Vissé derrière' },
                 { value: 'none', label: 'Sans fond' },
               ]}
             />
-            {p.back !== 'none' && <SelectField label="Panneau du fond" value={p.backMaterialId} onChange={(v) => setP({ backMaterialId: v })} options={backOptions} />}
-            {(p.back === 'rabbet' || p.back === 'groove') && (
-              <NumberField label={p.back === 'rabbet' ? 'Profondeur de feuillure' : 'Profondeur de rainure'} value={p.backEngagement} onChange={(v) => setP({ backEngagement: v })} />
+            {p.back !== 'none' ? (
+              <div className="pair">
+                <SelectField label="Matériau" value={p.backMaterialId} onChange={(v) => setP({ backMaterialId: v, backThickness: closestThickness(byId(v), p.backThickness) })} options={backOptions} />
+                <ThicknessField label="Ép." material={backMat} value={p.backThickness} onChange={(v) => setP({ backThickness: v })} />
+              </div>
+            ) : (
+              <span />
             )}
-            {p.back === 'groove' && <NumberField label="Rainure à … de l'arrière" value={p.grooveOffset} onChange={(v) => setP({ grooveOffset: v })} />}
-            {(p.back === 'rabbet' || p.back === 'groove') && <NumberField label="Jeu total du fond" value={p.backClearance} onChange={(v) => setP({ backClearance: v })} />}
-            <Toggle label="Chant sur les bords en façade" checked={p.edgeBandFront} onChange={(v) => setP({ edgeBandFront: v })} />
+          </div>
+          <Toggle label="Chant sur les bords visibles en façade" checked={p.edgeBandFront} onChange={(v) => setP({ edgeBandFront: v })} />
+        </Section>
+
+        <Section title="Intérieur">
+          <div className="fields">
+            <NumberField label="Montants verticaux" unit="" value={p.dividers} onChange={(v) => setP({ dividers: Math.max(0, Math.round(v)) })} />
+            <NumberField label="Étagères / colonne" unit="" value={p.shelvesPerColumn} onChange={(v) => setP({ shelvesPerColumn: Math.max(0, Math.round(v)) })} />
+            <SelectField
+              label="Étagères"
+              value={p.shelfType}
+              onChange={(v) => setP({ shelfType: v })}
+              options={[
+                { value: 'adjustable', label: 'Mobiles (taquets)' },
+                { value: 'fixed', label: 'Fixes' },
+              ]}
+            />
+            {p.shelfType === 'fixed' && (
+              <SelectField
+                label="Fixation"
+                value={p.fixedShelfJoint}
+                onChange={(v) => setP({ fixedShelfJoint: v })}
+                options={[
+                  { value: 'butt', label: 'Vissées bout à bout' },
+                  { value: 'dado', label: 'En rainure' },
+                ]}
+              />
+            )}
           </div>
         </Section>
 
-        <Section title="Assemblage">
+        <details className="card advanced">
+          <summary>Assemblage et réglages fins</summary>
           <div className="fields">
             <SelectField
               label="Construction"
               value={p.construction}
               onChange={(v) => setP({ construction: v })}
               options={[
-                { value: 'sides-full', label: 'Les côtés englobent dessus et dessous' },
-                { value: 'top-over-sides', label: 'Dessus et dessous couvrent les côtés' },
+                { value: 'sides-full', label: 'Côtés qui englobent' },
+                { value: 'top-over-sides', label: 'Dessus qui couvre' },
               ]}
             />
             <SelectField
@@ -111,48 +164,45 @@ export function DesignTab(props: {
                 { value: 'confirmat', label: 'Vis de confirmat' },
                 { value: 'screws', label: 'Vis bois' },
                 { value: 'dowels', label: 'Tourillons + colle' },
-                { value: 'domino', label: 'Lamelles / dominos + colle' },
+                { value: 'domino', label: 'Lamelles + colle' },
               ]}
             />
             {p.construction === 'sides-full' && <NumberField label="Hauteur du socle" value={p.plinthHeight} onChange={(v) => setP({ plinthHeight: v })} hint="0 = pas de socle" />}
-            {p.construction === 'sides-full' && p.plinthHeight > 0 && <NumberField label="Retrait de la plinthe" value={p.plinthSetback} onChange={(v) => setP({ plinthSetback: v })} />}
-          </div>
-        </Section>
-
-        <Section title="Intérieur">
-          <div className="fields">
-            <NumberField label="Montants verticaux" unit="" value={p.dividers} onChange={(v) => setP({ dividers: Math.max(0, Math.round(v)) })} />
-            <NumberField label="Étagères par colonne" unit="" value={p.shelvesPerColumn} onChange={(v) => setP({ shelvesPerColumn: Math.max(0, Math.round(v)) })} />
-            <SelectField
-              label="Type d'étagère"
-              value={p.shelfType}
-              onChange={(v) => setP({ shelfType: v })}
-              options={[
-                { value: 'adjustable', label: 'Mobile sur taquets' },
-                { value: 'fixed', label: 'Fixe' },
-              ]}
-            />
-            {p.shelfType === 'fixed' ? (
-              <SelectField
-                label="Assemblage des étagères"
-                value={p.fixedShelfJoint}
-                onChange={(v) => setP({ fixedShelfJoint: v })}
-                options={[
-                  { value: 'butt', label: 'Bout à bout, vissé' },
-                  { value: 'dado', label: 'En rainure' },
-                ]}
-              />
-            ) : (
-              <NumberField label="Jeu de chaque côté" value={p.adjustableShelfClearance} step={0.5} onChange={(v) => setP({ adjustableShelfClearance: v })} />
+            {p.construction === 'sides-full' && p.plinthHeight > 0 && <NumberField label="Retrait plinthe" value={p.plinthSetback} onChange={(v) => setP({ plinthSetback: v })} />}
+            {(p.back === 'rabbet' || p.back === 'groove') && (
+              <NumberField label={p.back === 'rabbet' ? 'Prof. feuillure' : 'Prof. rainure'} value={p.backEngagement} onChange={(v) => setP({ backEngagement: v })} />
             )}
-            {p.shelfType === 'fixed' && p.fixedShelfJoint === 'dado' && <NumberField label="Profondeur de rainure" value={p.dadoDepth} onChange={(v) => setP({ dadoDepth: v })} />}
-            <NumberField label="Retrait des étagères" value={p.shelfSetback} onChange={(v) => setP({ shelfSetback: v })} />
+            {p.back === 'groove' && <NumberField label="Rainure / arrière" value={p.grooveOffset} onChange={(v) => setP({ grooveOffset: v })} />}
+            {(p.back === 'rabbet' || p.back === 'groove') && <NumberField label="Jeu du fond" value={p.backClearance} onChange={(v) => setP({ backClearance: v })} />}
+            {p.shelfType === 'adjustable' && <NumberField label="Jeu étagère / côté" value={p.adjustableShelfClearance} step={0.5} onChange={(v) => setP({ adjustableShelfClearance: v })} />}
+            {p.shelfType === 'fixed' && p.fixedShelfJoint === 'dado' && <NumberField label="Prof. rainure étagère" value={p.dadoDepth} onChange={(v) => setP({ dadoDepth: v })} />}
+            <NumberField label="Retrait étagères" value={p.shelfSetback} onChange={(v) => setP({ shelfSetback: v })} />
           </div>
-        </Section>
+        </details>
       </div>
 
-      <div className="stack sticky">
-        <Section title="Vue de face">
+      <aside className="design-preview">
+        <div className="card">
+          <div className="summary">
+            <div>
+              <strong>
+                {out.width} × {out.height} × {out.depth}
+              </strong>
+              <span>mm (L × H × P)</span>
+            </div>
+            <div>
+              <strong>{pieces}</strong>
+              <span>pièces</span>
+            </div>
+            <div>
+              <strong>{sheets}</strong>
+              <span>panneau{sheets > 1 ? 'x' : ''}</span>
+            </div>
+            <div>
+              <strong>{fmtEur(result.shopping.total)}</strong>
+              <span>estimé</span>
+            </div>
+          </div>
           <Drawing
             title="Vue de face"
             rects={result.design.elevation}
@@ -163,12 +213,9 @@ export function DesignTab(props: {
               { dir: 'v', from: 0, to: out.height, at: -Math.max(out.width, out.height) * 0.05 },
             ]}
           />
-          <p className="result-line center">
-            {out.width} × {out.height} × {out.depth} mm
-          </p>
-        </Section>
+        </div>
         <Warnings warnings={result.warnings} />
-      </div>
+      </aside>
     </div>
   );
 }

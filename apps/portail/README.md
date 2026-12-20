@@ -9,7 +9,7 @@ Installation et synchro : voir [docs/SYNCHRO.md](docs/SYNCHRO.md).
 ## Ce que fait la version actuelle (MVP)
 
 - **Deux façons de partir** : les cotes du meuble que tu veux (largeur, hauteur, profondeur), ou un espace à remplir entre deux murs (3 largeurs, 2 hauteurs, jeu de pose, alerte si les murs ne sont pas d'équerre).
-- **Planches au choix** : épaisseur et matière (contreplaqué, MDF, mélaminé, lamellé-collé…), et tu peux ajouter les tiennes.
+- **Matériau et épaisseur séparés** : tu choisis le matériau (MDF, contreplaqué, okoumé, chêne…) puis l'épaisseur parmi celles vendues, ou une épaisseur libre. Les étagères suivent le matériau du meuble par défaut, et peuvent avoir leur propre matériau et épaisseur.
 - **Caisson / bibliothèque paramétrique** : épaisseur des panneaux, fond en feuillure, en rainure, vissé ou sans fond, côtés qui englobent ou dessus qui couvre, socle, montants verticaux, étagères fixes (bout à bout ou en rainure) ou mobiles sur taquets, chants en façade. Chaque choix modifie les cotes des pièces.
 - **Contrôles** : flèche des étagères trop longues, pièce plus grande que le panneau, meuble plus profond que la niche, fixation murale conseillée.
 - **Plan 2D coté** : vue de face avec les vides intérieurs, coupe de côté avec le fond et les étagères. Imprimable.
@@ -17,7 +17,7 @@ Installation et synchro : voir [docs/SYNCHRO.md](docs/SYNCHRO.md).
 - **Liste de débit** : repère, cotes finies, quantité, matière, sens du fil, chants, notes d'usinage. Export CSV et impression / PDF.
 - **Calepinage** : placement en coupes guillotine sur les formats de panneaux, avec trait de scie, délignage et respect du fil. Pourcentage de chute par panneau.
 - **Liste d'achat avec taux de perte** : nombre de panneaux, rouleaux de chant, boîtes de vis, taquets…, avec le coût estimé. Liste copiable pour le téléphone.
-- **Atelier** : formats et prix modifiables (catalogue personnel, pré-rempli avec des prix indicatifs).
+- **Atelier** : matériaux, épaisseurs, formats et prix modifiables (pré-remplis avec des prix indicatifs), avec un bouton 🔎 qui ouvre la recherche du produit sur Leroy Merlin.
 - **Projets** : plusieurs projets, variantes, sauvegarde automatique, export et import d'un fichier `.diay.json`.
 - **Synchronisation** : compte Supabase (schéma `diay`), envoi après chaque modification, mises à jour en direct, fonctionne aussi sans réseau puis rattrape.
 

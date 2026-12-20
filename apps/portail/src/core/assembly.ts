@@ -1,7 +1,7 @@
 import type { CabinetDesign, CabinetParams } from './models/cabinet';
 import type { NestingResult } from './nesting';
 import { round1 } from './niche';
-import type { Mm, SheetMaterial } from './types';
+import type { Mm } from './types';
 
 /**
  * Guide de fabrication : la feuille de route de l'atelier, de l'achat à la pose,
@@ -26,13 +26,12 @@ const SHELF_PIN_PITCH: Mm = 32;
 export function buildAssemblyGuide(
   p: CabinetParams,
   d: CabinetDesign,
-  materials: SheetMaterial[],
   ctx: { nesting: Map<string, NestingResult>; outOfSquare: Mm },
 ): AssemblyGuide {
   const L = d.layout;
   if (!L || !d.parts.length) return { steps: [], tools: [] };
-  const mat = materials.find((m) => m.id === p.carcassMaterialId);
-  const backMat = materials.find((m) => m.id === p.backMaterialId);
+  const mat = d.stocks[0];
+  const backMat = p.back === 'none' ? undefined : d.stocks.find((m) => m.materialId === p.backMaterialId && m.thickness === p.backThickness);
   const ref = (name: string) => d.parts.filter((x) => x.name === name).map((x) => x.id);
   const W = d.outer.width;
   const H = d.outer.height;
@@ -80,7 +79,7 @@ export function buildAssemblyGuide(
   }
   if (fixedShelves && p.fixedShelfJoint === 'dado') {
     mach.push(
-      `Rainures pour étagères fixes : ${L.t} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${L.shelfY.map(fmt).join(', ')} mm.`,
+      `Rainures pour étagères fixes : ${L.shelfThickness} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${L.shelfY.map(fmt).join(', ')} mm.`,
     );
     machTools.add('Défonceuse avec fraise droite et règle de guidage');
   }

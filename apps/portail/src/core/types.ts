@@ -6,7 +6,34 @@
 
 export type Mm = number;
 
-/** Matière en panneau (contreplaqué, MDF, mélaminé, aggloméré, lamellé-collé…). */
+/** Une épaisseur disponible pour un matériau, avec son format de panneau et son prix. */
+export interface MaterialThickness {
+  thickness: Mm;
+  sheetLength: Mm;
+  sheetWidth: Mm;
+  /** Prix d'un panneau (€ TTC), indicatif et modifiable. */
+  price?: number;
+  url?: string;
+  updatedAt?: string;
+}
+
+/** Matériau (MDF, contreplaqué peuplier, chêne…), indépendant de l'épaisseur. */
+export interface Material {
+  id: string;
+  name: string;
+  kind: SheetMaterial['kind'];
+  hasGrain: boolean;
+  /** Portée maximale conseillée d'une étagère chargée, pour 18 mm d'épaisseur. */
+  maxShelfSpan18?: Mm;
+  /** Article du catalogue pour le chant assorti. */
+  edgeBandItemId?: string;
+  thicknesses: MaterialThickness[];
+}
+
+/**
+ * Panneau concret utilisé par le moteur : un matériau dans une épaisseur donnée.
+ * Construit par `resolveStock` à partir d'un `Material`.
+ */
 export interface SheetMaterial {
   id: string;
   name: string;
@@ -23,6 +50,11 @@ export interface SheetMaterial {
   catalogItemId?: string;
   /** Article du catalogue pour le chant assorti. */
   edgeBandItemId?: string;
+  /** Matériau d'origine. */
+  materialId?: string;
+  /** Prix d'un panneau, si connu. */
+  price?: number;
+  url?: string;
 }
 
 export type Edge = 'front' | 'back' | 'left' | 'right';
@@ -76,4 +108,6 @@ export interface Design {
   elevation: ElevationRect[];
   /** Coupe de côté (x = profondeur depuis la façade, y = hauteur depuis le sol). */
   section: ElevationRect[];
+  /** Panneaux (matériau + épaisseur) utilisés par les pièces. */
+  stocks: SheetMaterial[];
 }

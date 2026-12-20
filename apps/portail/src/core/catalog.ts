@@ -1,4 +1,4 @@
-import type { SheetMaterial } from './types';
+import type { Material, MaterialThickness } from './types';
 
 /**
  * Catalogue de prix modifiable par l'utilisateur.
@@ -45,18 +45,13 @@ const D = '2026-12-20';
  * Valeurs de départ indicatives, à vérifier et ajuster en magasin ou sur le site.
  */
 export const defaultCatalog: CatalogItem[] = [
-  { id: 'sheet-ctp-peuplier-18', name: 'Contreplaqué peuplier 18 mm 250×122', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 59, store: LM, updatedAt: D },
-  { id: 'sheet-ctp-bouleau-18', name: 'Contreplaqué bouleau 18 mm 250×125', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 115, store: LM, updatedAt: D },
-  { id: 'sheet-mdf-18', name: 'MDF 18 mm 244×122', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 42, store: LM, updatedAt: D },
-  { id: 'sheet-melamine-blanc-19', name: 'Mélaminé blanc 19 mm 280×207', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 69, store: LM, updatedAt: D },
-  { id: 'sheet-lc-epicea-18', name: 'Panneau lamellé-collé épicéa 18 mm 250×60', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 49, store: LM, updatedAt: D },
-  { id: 'sheet-ctp-peuplier-5', name: 'Contreplaqué peuplier 5 mm 250×122', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 22, store: LM, updatedAt: D },
-  { id: 'sheet-hdf-3', name: 'Panneau de fibres dur (HDF) 3 mm 244×122', category: 'sheet', packLabel: 'panneau', packSize: 1, price: 13, store: LM, updatedAt: D },
 
   { id: 'edge-peuplier-22', name: 'Chant thermocollant peuplier 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 9, store: LM, updatedAt: D },
   { id: 'edge-bouleau-22', name: 'Chant thermocollant bouleau 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 11, store: LM, updatedAt: D },
   { id: 'edge-blanc-22', name: 'Chant thermocollant blanc 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 7, store: LM, updatedAt: D },
   { id: 'edge-epicea-22', name: 'Chant thermocollant épicéa 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 9, store: LM, updatedAt: D },
+  { id: 'edge-okoume-22', name: 'Chant thermocollant okoumé 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 10, store: LM, updatedAt: D },
+  { id: 'edge-chene-22', name: 'Chant thermocollant chêne 22 mm', category: 'edge-band', packLabel: 'rouleau 5 m', packSize: 5000, price: 12, store: LM, updatedAt: D },
 
   { id: 'hw-confirmat-7x50', name: 'Vis de confirmat 7×50', category: 'hardware', packLabel: 'boîte de 50', packSize: 50, price: 9, store: LM, updatedAt: D },
   { id: 'hw-screw-4x50', name: 'Vis bois agglo 4×50', category: 'hardware', packLabel: 'boîte de 100', packSize: 100, price: 8, store: LM, updatedAt: D },
@@ -68,12 +63,55 @@ export const defaultCatalog: CatalogItem[] = [
   { id: 'cons-wood-glue', name: 'Colle à bois vinylique 750 g', category: 'consumable', packLabel: 'flacon', packSize: 1, price: 10, store: LM, updatedAt: D },
 ];
 
-export const defaultMaterials: SheetMaterial[] = [
-  { id: 'ctp-peuplier-18', name: 'Contreplaqué peuplier 18 mm', kind: 'plywood', thickness: 18, sheetLength: 2500, sheetWidth: 1220, hasGrain: true, maxShelfSpan: 800, catalogItemId: 'sheet-ctp-peuplier-18', edgeBandItemId: 'edge-peuplier-22' },
-  { id: 'ctp-bouleau-18', name: 'Contreplaqué bouleau 18 mm', kind: 'plywood', thickness: 18, sheetLength: 2500, sheetWidth: 1250, hasGrain: true, maxShelfSpan: 900, catalogItemId: 'sheet-ctp-bouleau-18', edgeBandItemId: 'edge-bouleau-22' },
-  { id: 'mdf-18', name: 'MDF 18 mm', kind: 'mdf', thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, maxShelfSpan: 650, catalogItemId: 'sheet-mdf-18' },
-  { id: 'melamine-blanc-19', name: 'Mélaminé blanc 19 mm', kind: 'melamine', thickness: 19, sheetLength: 2800, sheetWidth: 2070, hasGrain: false, maxShelfSpan: 700, catalogItemId: 'sheet-melamine-blanc-19', edgeBandItemId: 'edge-blanc-22' },
-  { id: 'lc-epicea-18', name: 'Lamellé-collé épicéa 18 mm', kind: 'solid-panel', thickness: 18, sheetLength: 2500, sheetWidth: 600, hasGrain: true, maxShelfSpan: 800, catalogItemId: 'sheet-lc-epicea-18', edgeBandItemId: 'edge-epicea-22' },
-  { id: 'ctp-peuplier-5', name: 'Contreplaqué peuplier 5 mm (fond)', kind: 'plywood', thickness: 5, sheetLength: 2500, sheetWidth: 1220, hasGrain: true, catalogItemId: 'sheet-ctp-peuplier-5' },
-  { id: 'hdf-3', name: 'HDF 3 mm (fond)', kind: 'hardboard', thickness: 3, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, catalogItemId: 'sheet-hdf-3' },
+const th = (thickness: number, sheetLength: number, sheetWidth: number, price?: number): MaterialThickness => ({ thickness, sheetLength, sheetWidth, price, updatedAt: D });
+
+/**
+ * Matériaux de départ, avec les épaisseurs courantes en magasin.
+ * Formats et prix indicatifs, à vérifier et ajuster dans l'onglet Atelier.
+ */
+export const defaultMaterials: Material[] = [
+  {
+    id: 'ctp-peuplier', name: 'Contreplaqué peuplier', kind: 'plywood', hasGrain: true, maxShelfSpan18: 800, edgeBandItemId: 'edge-peuplier-22',
+    thicknesses: [th(5, 2500, 1220, 22), th(10, 2500, 1220, 35), th(15, 2500, 1220, 48), th(18, 2500, 1220, 59), th(22, 2500, 1220, 72)],
+  },
+  {
+    id: 'ctp-bouleau', name: 'Contreplaqué bouleau', kind: 'plywood', hasGrain: true, maxShelfSpan18: 900, edgeBandItemId: 'edge-bouleau-22',
+    thicknesses: [th(9, 2500, 1250, 62), th(12, 2500, 1250, 85), th(15, 2500, 1250, 98), th(18, 2500, 1250, 115), th(24, 2500, 1250, 150)],
+  },
+  {
+    id: 'ctp-okoume', name: 'Contreplaqué okoumé (acajou)', kind: 'plywood', hasGrain: true, maxShelfSpan18: 800, edgeBandItemId: 'edge-okoume-22',
+    thicknesses: [th(5, 2500, 1220, 32), th(10, 2500, 1220, 52), th(15, 2500, 1220, 72), th(18, 2500, 1220, 85)],
+  },
+  {
+    id: 'mdf', name: 'MDF', kind: 'mdf', hasGrain: false, maxShelfSpan18: 650,
+    thicknesses: [th(3, 2440, 1220, 10), th(6, 2440, 1220, 18), th(10, 2440, 1220, 26), th(16, 2440, 1220, 36), th(19, 2440, 1220, 44), th(22, 2440, 1220, 52)],
+  },
+  {
+    id: 'melamine-blanc', name: 'Mélaminé blanc', kind: 'melamine', hasGrain: false, maxShelfSpan18: 700, edgeBandItemId: 'edge-blanc-22',
+    thicknesses: [th(16, 2800, 2070, 55), th(19, 2800, 2070, 69)],
+  },
+  {
+    id: 'agglo', name: 'Aggloméré brut', kind: 'chipboard', hasGrain: false, maxShelfSpan18: 600,
+    thicknesses: [th(16, 2500, 1250, 28), th(19, 2500, 1250, 32), th(22, 2500, 1250, 38)],
+  },
+  {
+    id: 'lc-epicea', name: 'Lamellé-collé épicéa', kind: 'solid-panel', hasGrain: true, maxShelfSpan18: 800, edgeBandItemId: 'edge-epicea-22',
+    thicknesses: [th(18, 2500, 600, 49), th(28, 2500, 600, 75)],
+  },
+  {
+    id: 'lc-pin', name: 'Lamellé-collé pin', kind: 'solid-panel', hasGrain: true, maxShelfSpan18: 800, edgeBandItemId: 'edge-epicea-22',
+    thicknesses: [th(18, 2500, 600, 45), th(28, 2500, 600, 69)],
+  },
+  {
+    id: 'lc-chene', name: 'Lamellé-collé chêne', kind: 'solid-panel', hasGrain: true, maxShelfSpan18: 900, edgeBandItemId: 'edge-chene-22',
+    thicknesses: [th(18, 2400, 600, 139), th(26, 2400, 600, 189)],
+  },
+  {
+    id: 'osb', name: 'OSB 3', kind: 'osb', hasGrain: false, maxShelfSpan18: 600,
+    thicknesses: [th(9, 2500, 1250, 22), th(12, 2500, 1250, 26), th(18, 2500, 1250, 38)],
+  },
+  {
+    id: 'hdf', name: 'Panneau de fibres dur (HDF)', kind: 'hardboard', hasGrain: false,
+    thicknesses: [th(3, 2440, 1220, 13)],
+  },
 ];

@@ -30,7 +30,7 @@ export function App() {
   const [projects, setProjects] = useState<Project[]>(() => {
     const list = repo.listProjects();
     if (list.length) return list;
-    const first = createProject('Ma bibliothèque', repo.loadWorkshop().materials);
+    const first = createProject('Ma bibliothèque');
     repo.saveProject(first);
     return [first];
   });
@@ -42,7 +42,7 @@ export function App() {
   reloadFromRepo = () => {
     let list = repo.listProjects();
     if (!list.length) {
-      const p = createProject('Nouveau meuble', repo.loadWorkshop().materials);
+      const p = createProject('Nouveau meuble');
       repo.saveProject(p);
       list = [p];
     }
@@ -115,7 +115,7 @@ export function App() {
           <details className="menu">
             <summary aria-label="Actions du projet">⋯</summary>
             <div className="menu-items" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute('open')}>
-              <button onClick={() => addProject(createProject('Nouveau meuble', workshop.materials))}>Nouveau projet</button>
+              <button onClick={() => addProject(createProject('Nouveau meuble'))}>Nouveau projet</button>
               <button
                 onClick={() => {
                   const now = new Date().toISOString();
@@ -164,23 +164,23 @@ export function App() {
             }}
           />
         </div>
+          <nav className="tabs no-print">
+          {TABS.map((t) => (
+            <button key={t.id} className={t.id === tab ? 'active' : ''} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
         <SyncBadge sync={sync} onClick={() => setTab('workshop')} />
       </header>
 
-      <nav className="tabs no-print">
-        {TABS.map((t) => (
-          <button key={t.id} className={t.id === tab ? 'active' : ''} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
 
       <main>
         <h1 className="print-only">{project.name}</h1>
         {tab === 'design' && <DesignTab project={project} result={result} materials={workshop.materials} update={update} />}
         {tab === 'plan' && <PlanTab project={project} result={result} />}
         {tab === 'cutlist' && <CutListTab project={project} result={result} />}
-        {tab === 'nesting' && <NestingTab project={project} result={result} materials={workshop.materials} update={update} />}
+        {tab === 'nesting' && <NestingTab project={project} result={result} materials={result.design.stocks} update={update} />}
         {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} />}
         {tab === 'workshop' && <WorkshopTab workshop={workshop} setWorkshop={setWorkshop} sync={sync} />}
       </main>
