@@ -122,6 +122,10 @@ void main() {
 
     await tab('Travaux');
     await shot('4_travaux');
+    await tester.tap(find.text('Remise à zéro de l\'entretien'));
+    await shot('4b_remise_a_zero_entretien');
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Nouvelle intervention'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -184,7 +188,7 @@ void main() {
     await tab('Diagnostic');
     await tab('Tous les calculateurs');
     await shot('15_tous_les_calculateurs');
-    await tab('Options et fonctions');
+    await tab('Options');
     await shot('16_options_et_fonctions');
 
     // Aide à la réparation (P0299 sur la Clio diesel)

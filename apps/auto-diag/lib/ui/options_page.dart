@@ -255,15 +255,114 @@ class _OptionsPageState extends State<OptionsPage> {
     );
   }
 
+  /// Mode simple : une liste d'options en clair, un interrupteur chacune.
+  Widget _simple(ThemeData theme) {
+    final rows = <(CodingOption, ModuleIdentity)>[
+      for (final o in codingOptions.where((o) => o.verified))
+        for (final id in s.identities)
+          if (o.appliesTo(id.module.address, id.partNumber) && id.coding != null && o.byte < id.coding!.length) (o, id),
+    ];
+    final cats = <String>[for (final (o, _) in rows) o.category].toSet().toList();
+    final r = s.codingRecord;
+    final last = r.changes.isEmpty ? null : r.changes.last;
+    return PageFrame(
+      title: 'Options',
+      subtitle: 'Active ou désactive les options cachées de ta voiture.',
+      error: s.error,
+      actions: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Mode expert'),
+        Switch(value: s.expertMode, onChanged: s.busy ? null : _expert),
+      ]),
+      left: [
+        if (s.moduleProgress != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.moduleProgress!)),
+        if (rows.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(s.identities.isEmpty
+                  ? 'Lance « Scanner tous les calculateurs » dans l\'onglet Tous les calculateurs pour voir les options de ta voiture.'
+                  : 'Aucune option connue pour les calculateurs de cette voiture pour l\'instant.'),
+            ),
+          ),
+        for (final cat in cats)
+          Section(title: cat, children: [
+            Card(
+              child: Column(children: [
+                for (final (o, id) in rows.where((e) => e.$1.category == cat))
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    title: Text(o.name, style: theme.textTheme.titleMedium),
+                    subtitle: Text(o.description),
+                    value: id.coding![o.byte] & (1 << o.bit) != 0,
+                    onChanged: s.busy ? null : (v) => _toggle(id, o.byte, o.bit, v, o.name),
+                  ),
+              ]),
+            ),
+          ]),
+      ],
+      right: [
+        Section(title: 'Retour en arrière', children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(r.hasBackup
+                    ? 'Réglages d\'origine sauvegardés le ${_date(r.originalAt!)}.'
+                    : 'Tes réglages d\'origine seront sauvegardés automatiquement avant la première modification.'),
+                if (last != null) ...[
+                  const SizedBox(height: 6),
+                  Text('Dernière modification : ${last.label}', style: theme.textTheme.bodySmall),
+                ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: s.busy || last == null
+                      ? null
+                      : () async {
+                          if (!await _confirm('Annuler la dernière modification', 'Remettre « ${last.label} » comme avant ?', 'Annuler la modification')) return;
+                          _snack(await s.undoLastCoding(), 'Dernière modification annulée.');
+                        },
+                  icon: const Icon(Icons.undo),
+                  label: const Text('Annuler la dernière modification'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: s.busy || !r.hasBackup
+                      ? null
+                      : () async {
+                          if (!await _confirm('Revenir à l\'origine', 'Toutes les options vont retrouver leur réglage d\'origine.', 'Tout remettre')) return;
+                          _snack(await s.restoreOriginalCoding(), 'Réglages d\'origine remis.');
+                        },
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Revenir à l\'origine'),
+                ),
+              ]),
+            ),
+          ),
+        ]),
+        Section(
+          title: 'Pas encore possible',
+          subtitle: 'Ces réglages dépendent de la version exacte de chaque calculateur et ne peuvent pas être écrits de façon sûre avec un ELM327.',
+          children: [
+            for (final n in adaptationOnlyOptions)
+              Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• $n', style: theme.textTheme.bodyMedium)),
+          ],
+        ),
+        Text('Options relevées dans les listes de la communauté VAG. Si une option n\'a aucun effet sur ta voiture, remets-la comme avant.',
+            style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (!s.expertMode) return _simple(theme);
     final codable = s.identities.where((i) => i.coding != null && i.coding!.isNotEmpty).toList();
     final others = s.identities.where((i) => i.coding == null || i.coding!.isEmpty).toList();
     final functions = specialFunctions.where((f) => f.verified || s.expertMode).toList();
     return PageFrame(
-      title: 'Options et fonctions',
-      subtitle: 'Codage des calculateurs, avec sauvegarde d\'origine, annulation et retour en arrière.',
+      title: 'Options – mode expert',
+      subtitle: 'Codage brut des calculateurs, avec sauvegarde d\'origine, annulation et retour en arrière.',
       error: s.error,
       actions: Row(mainAxisSize: MainAxisSize.min, children: [
         const Text('Mode expert'),

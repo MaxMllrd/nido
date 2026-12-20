@@ -30,7 +30,7 @@ class DiagnosticPage extends StatelessWidget {
           const Tab(icon: Icon(Icons.favorite), text: 'Bilan santé'),
           const Tab(icon: Icon(Icons.hub), text: 'Tous les calculateurs'),
           const Tab(icon: Icon(Icons.timer), text: 'Performances'),
-          if (showOptions) const Tab(icon: Icon(Icons.toggle_on), text: 'Options et fonctions'),
+          if (showOptions) const Tab(icon: Icon(Icons.toggle_on), text: 'Options'),
         ]),
         Expanded(
           child: TabBarView(

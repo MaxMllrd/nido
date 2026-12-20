@@ -98,7 +98,8 @@ void main() {
     final scans = [for (final m in vagModules) await elm.scanModule(m)];
     final present = scans.where((x) => x.present).map((x) => x.module.address).toSet();
     expect(present, containsAll(['02', '03', '15', '17', '19', '09']));
-    expect(present, isNot(contains('08')));
+    expect(present, contains('08'));
+    expect(present, isNot(contains('44')));
     final abs = scans.firstWhere((x) => x.module.address == '03');
     expect(abs.dtcs.single.code, 'C003531');
     expect(abs.partNumber, '5Q0907379AF');

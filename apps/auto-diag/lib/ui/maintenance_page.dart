@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../data/dtc_database.dart';
 import '../data/history.dart';
 import '../data/maintenance.dart';
+import '../data/service_reset.dart';
 import 'job_dialog.dart';
 import 'job_wizard.dart';
 
@@ -82,6 +83,12 @@ class MaintenancePage extends StatelessWidget {
       children: [
         Row(children: [
           Expanded(child: Text('Travaux – ${v.label}', style: theme.textTheme.headlineSmall)),
+          OutlinedButton.icon(
+            onPressed: () => showServiceReset(context, v.make),
+            icon: const Icon(Icons.restart_alt),
+            label: const Text('Remise à zéro de l\'entretien'),
+          ),
+          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: () => _wizard(context, [for (final t in tracks) t.code]),
             icon: const Icon(Icons.add),
@@ -354,4 +361,32 @@ class _JobTile extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Explique comment remettre à zéro l'indicateur d'entretien du tableau de bord.
+Future<void> showServiceReset(BuildContext context, String make) {
+  final steps = serviceResetSteps(make);
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Remise à zéro de l\'indicateur d\'entretien'),
+      content: SizedBox(
+        width: 560,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(make.isEmpty ? 'Méthode générale :' : 'Méthode pour ${make[0].toUpperCase()}${make.substring(1)} :'),
+          const SizedBox(height: 8),
+          for (final (i, st) in steps.indexed)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${i + 1}. $st')),
+          const SizedBox(height: 4),
+          Text(
+            'La remise à zéro directement depuis le logiciel n\'est pas encore disponible : elle dépend du tableau de bord et doit d\'abord être vérifiée sur une vraie voiture. '
+            'Pense aussi à cliquer sur « Fait » à côté de la vidange dans la liste, pour que le suivi reparte de zéro.',
+            style: Theme.of(ctx).textTheme.bodySmall,
+          ),
+        ]),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+    ),
+  );
 }

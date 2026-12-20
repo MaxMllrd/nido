@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:auto_diag/data/vag_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,7 +71,7 @@ void main() {
     final cluster = vagModules.firstWhere((m) => m.address == '17');
     final id = (await elm.readIdentity(cluster))!;
     expect(id.partNumber, '5G0920740A');
-    expect(id.codingHex, '001D040F00100000');
+    expect(id.codingHex, '001C040F001000000000000020000000');
     final abs = vagModules.firstWhere((m) => m.address == '03');
     final scan = await elm.scanModule(abs);
     final det = await elm.readDtcDetails(abs, scan.dtcs.first);
@@ -95,18 +96,25 @@ void main() {
     expect(s.codingRecord.hasBackup, isFalse);
     expect(await s.setCodingBit(cluster(), 0, 0, true, 'Test'), isNull);
     expect(s.codingRecord.hasBackup, isTrue);
-    expect(s.codingRecord.originalCoding('17'), '001D040F00100000');
-    expect(cluster().codingHex, '011D040F00100000');
+    expect(s.codingRecord.originalCoding('17'), '001C040F001000000000000020000000');
+    expect(cluster().codingHex, '011C040F001000000000000020000000');
     expect(await s.setCodingBit(cluster(), 1, 7, true, 'Test 2'), isNull);
-    expect(cluster().codingHex, '019D040F00100000');
+    expect(cluster().codingHex, '019C040F001000000000000020000000');
     expect(await s.undoLastCoding(), isNull);
-    expect(cluster().codingHex, '011D040F00100000');
+    expect(cluster().codingHex, '011C040F001000000000000020000000');
     expect(s.codingRecord.changes.length, 1);
     expect(await s.restoreOriginalCoding(), isNull);
-    expect(cluster().codingHex, '001D040F00100000');
+    expect(cluster().codingHex, '001C040F001000000000000020000000');
     expect(s.codingRecord.changes, isEmpty);
     // La sauvegarde d'origine n'est jamais écrasée.
-    expect(s.codingRecord.originalCoding('17'), '001D040F00100000');
+    expect(s.codingRecord.originalCoding('17'), '001C040F001000000000000020000000');
+    // Mode simple : options proposées pour le tableau de bord et la clim.
+    final shown = [
+      for (final o in codingOptions)
+        for (final id in s.identities)
+          if (o.appliesTo(id.module.address, id.partNumber) && id.coding != null && o.byte < id.coding!.length) o.name,
+    ];
+    expect(shown, containsAll(['Balayage des aiguilles au démarrage', 'Vitesse de ventilation affichée en mode Auto']));
     final backups = AppStorage.override!.listSync().where((f) => f.path.contains('sauvegarde_codage_'));
     expect(backups, isNotEmpty);
   });
