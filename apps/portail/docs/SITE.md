@@ -2,6 +2,17 @@
 
 Adresse actuelle du site : <https://diay-ten.vercel.app>
 
+## Page d'accueil « Mes ateliers »
+
+Le site s'ouvre sur la connexion (ou la création de compte). Une fois connecté, on choisit l'atelier :
+
+- **Atelier mécanique** (Auto dIAg) : version en ligne servie sous `/mecanique/`. Elle vient d'un second projet Vercel, `autodiag-atelier-meca`, construit depuis le dépôt Auto-dIAg ; `vercel.json` renvoie `/mecanique/…` vers lui, ce qui garde une seule adresse et une seule connexion.
+- **Atelier menuiserie** (dIAy) : l'appli de ce dépôt (`/#menuiserie`).
+
+Chaque carte propose aussi le logiciel Windows à jour (release GitHub `pc-latest`, mise à jour à chaque push sur `main`). Les dépôts étant privés, il faut être connecté à GitHub pour télécharger.
+
+Le logiciel Windows de dIAy ouvre directement l'atelier menuiserie, sans cette page.
+
 Le site est exactement la même appli que le logiciel Windows, avec le même compte Supabase : tes projets, tes prix et ton stock sont les mêmes partout.
 
 ## 1. Mettre le code sur la branche principale

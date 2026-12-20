@@ -1,0 +1,333 @@
+/* Page d'accueil « Mes ateliers » : connexion, puis choix de l'atelier. */
+.hub {
+  --meca: #1565c0;
+  --meca-light: #e3edfb;
+  --bois: #7a5230;
+  --bois-light: #f3e8da;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(1200px 600px at 10% -10%, #e9eef7 0%, transparent 60%),
+    radial-gradient(1000px 600px at 110% 110%, #f4ebdf 0%, transparent 60%), #f7f6f3;
+  color: #1f1b16;
+  padding: max(env(safe-area-inset-top), 0px) 0 env(safe-area-inset-bottom);
+}
+
+.hub-loading {
+  background: #f7f6f3;
+}
+
+.hub-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px clamp(18px, 5vw, 56px);
+}
+
+.hub-head h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.hub-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--meca) 0 50%, var(--bois) 50% 100%);
+  color: #fff;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  font-size: 15px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.hub-user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #6b625a;
+  font-size: 0.92rem;
+  min-width: 0;
+}
+
+.hub-user span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(12px, 4vh, 48px) clamp(16px, 5vw, 48px) 32px;
+}
+
+.hub-lead {
+  font-size: clamp(1.4rem, 3.2vw, 2rem);
+  font-weight: 600;
+  margin: 0 0 28px;
+  letter-spacing: -0.015em;
+}
+
+.hub-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.hub-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 26px;
+  border: 1px solid #ebe6df;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(40, 30, 20, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hub-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: var(--c);
+}
+
+.hub-meca {
+  --c: var(--meca);
+  --cl: var(--meca-light);
+}
+
+.hub-bois {
+  --c: var(--bois);
+  --cl: var(--bois-light);
+}
+
+.hub-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hub-card-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--cl);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  flex: none;
+}
+
+.hub-card-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--c);
+  letter-spacing: -0.01em;
+}
+
+.hub-card-name b {
+  font-weight: 800;
+}
+
+.hub-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #6b625a;
+}
+
+.hub-card p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.hub-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.hub-primary,
+.hub-secondary {
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+}
+
+.hub-primary {
+  background: var(--c, #2b2620);
+  color: #fff;
+  border: 0;
+  flex: 1;
+}
+
+.hub-primary:disabled {
+  opacity: 0.6;
+}
+
+.hub-secondary {
+  background: var(--cl, #f0ece6);
+  color: var(--c, #2b2620);
+  border: 0;
+}
+
+.hub-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #6b625a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  align-self: flex-start;
+}
+
+.hub-link.small {
+  font-size: 0.85rem;
+}
+
+.hub-small {
+  color: #7a7068;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.hub-main > .hub-small {
+  margin-top: 26px;
+  text-align: center;
+}
+
+.hub-login {
+  max-width: 420px;
+  margin: 2vh auto 0;
+  background: #fff;
+  border-radius: 20px;
+  padding: 28px;
+  border: 1px solid #ebe6df;
+  box-shadow: 0 8px 28px rgba(40, 30, 20, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hub-login h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.hub-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f2efea;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.hub-tabs button {
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 10px;
+  font-weight: 600;
+  color: #6b625a;
+  cursor: pointer;
+}
+
+.hub-tabs button.on {
+  background: #fff;
+  color: #1f1b16;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.hub-login label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.92rem;
+  color: #4d453e;
+  font-weight: 500;
+}
+
+.hub-login input {
+  border: 1px solid #ddd5cb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 1rem;
+  background: #fcfbf9;
+}
+
+.hub-login input:focus {
+  outline: 2px solid #2b2620;
+  outline-offset: 1px;
+}
+
+.hub-login .hub-primary {
+  background: #2b2620;
+}
+
+.hub-ok {
+  color: #2f7d4a;
+  margin: 0;
+}
+
+.hub-error {
+  color: #b3261e;
+  margin: 0;
+}
+
+.hub-foot {
+  text-align: center;
+  color: #9a9087;
+  font-size: 0.82rem;
+  padding: 20px;
+}
+
+/* Petite barre au-dessus de dIAy pour revenir au choix des ateliers. */
+.hub-backbar {
+  background: #2b2620;
+  padding: calc(env(safe-area-inset-top) + 6px) 14px 6px;
+}
+
+.hub-backbar a {
+  color: #f3e8da;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+@media (max-width: 520px) {
+  .hub-head {
+    flex-wrap: wrap;
+  }
+  .hub-user {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .hub-card {
+    padding: 22px;
+  }
+}

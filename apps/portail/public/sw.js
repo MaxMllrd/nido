@@ -1,5 +1,5 @@
 // Service worker minimal : met en cache l'appli pour un usage hors connexion.
-const CACHE = 'diay-v1';
+const CACHE = 'diay-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
@@ -15,7 +15,10 @@ self.addEventListener('activate', (event) => {
 // Réseau d'abord, cache en secours : on a toujours la dernière version quand il y a du réseau.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // L'atelier mécanique (Auto dIAg) a son propre fonctionnement hors connexion.
+  if (url.pathname.startsWith('/mecanique')) return;
   event.respondWith(
     fetch(req)
       .then((res) => {
