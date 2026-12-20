@@ -33,7 +33,7 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 - [x] 0. Filet : migrations réelles dans `supabase/migrations/` (identiques à la production), sauvegarde chiffrée quotidienne
 - [x] 1. Sécurisation : S1, S4 (partiel), S11, en-têtes de sécurité du site
 - [ ] 1 bis. Auth : MFA (TOTP) obligatoire pour l'admin, mot de passe 10 caractères, protection fuites (réglage Supabase)
-- [ ] 2. Tests d'isolation RLS en CI (deux utilisateurs, identifiant modifié, admin, révocation)
+- [x] 2. Tests d'isolation RLS en CI (`supabase/tests/`, workflow « Base de données ») : 59 vérifications, deux utilisateurs, anonyme, identifiant modifié, usurpation, admin, révocation, bannissement
 - [ ] 3. Nido Core : schémas `core` (groupes, partages, consentements, journal, corbeille) et `docs`, export et suppression de compte
 - [ ] 4. Raccordement : Parley, puis dIAy, puis Auto dIAg ; tables `portail_*` vers `admin` avec vues de compatibilité
 - [ ] 5. Nouveaux modules, un à la fois : Nido Home, Resto/Loisirs (+ Moto), Sorties, Énergie, Finance
