@@ -24,7 +24,14 @@ Site : https://diay-ten.vercel.app
 
 ## Comment c'est mis en ligne
 
-Chaque appli web a son projet Vercel, dont le « Root Directory » pointe sur son dossier.
+Chaque appli web a son projet Vercel, dont le « Root Directory » pointe sur son dossier :
+
+| Projet Vercel | Root Directory |
+| --- | --- |
+| `diay` (site principal, diay-ten.vercel.app) | `apps/portail` |
+| `auto-diag-x798` | `apps/auto-diag` |
+| `you-can-do-what-you-want-to-do` | `apps/parley` |
+
 Le portail sert les autres sous son adresse (voir `apps/portail/vercel.json`).
 Une pull request reçoit un aperçu en ligne ; une fusion dans `main` met en ligne.
 
