@@ -15,6 +15,8 @@ export type Preferences = {
   menu: MenuStyle;
   densite: 'confort' | 'compact';
   animations: boolean;
+  /** IA locale choisie dans l'onglet Tutoriel (lue par les sous-applis qui savent s'en servir). */
+  ia_locale?: { outil: 'ollama' | 'lmstudio'; url: string; modele: string } | null;
 };
 export const DEFAULT_PREFS: Preferences = { theme: 'systeme', accent: '#6d5efc', menu: 'auto', densite: 'confort', animations: true };
 export const ACCENTS = ['#6d5efc', '#2f7cf6', '#0ea5a4', '#16a34a', '#f59e0b', '#ef4444', '#ec4899', '#7a5230'];
@@ -162,9 +164,8 @@ export async function deleteApiKey(fournisseur: string): Promise<void> {
   if (error) throw error;
 }
 
-/* ---------- Suggestions ---------- */
+/* ---------- Suggestions = messages internes à l'administrateur ---------- */
 
-export const SUGGESTION_EMAIL = '327900960+MaxMllrd@users.noreply.github.com';
 export const CATEGORIES = [
   { id: 'evolution', label: 'Une évolution', emoji: '🚀' },
   { id: 'appli', label: 'Une nouvelle appli', emoji: '✨' },
@@ -172,13 +173,147 @@ export const CATEGORIES = [
   { id: 'autre', label: 'Autre chose', emoji: '💬' },
 ];
 
-/** Garde la suggestion en base, puis ouvre l'e-mail pré-rempli. */
-export async function sendSuggestion(categorie: string, message: string, from: string): Promise<string> {
-  await hub().from('portail_suggestions').insert({ categorie, message });
-  const cat = CATEGORIES.find((c) => c.id === categorie)?.label ?? categorie;
-  const subject = `[Mes ateliers] ${cat}`;
-  const body = `${message}\n\n—\nEnvoyé depuis Mes ateliers par ${from}`;
-  return `mailto:${SUGGESTION_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+/** Contexte joint au message : l'heure, le jour et l'appareil de l'expéditeur. */
+function contexte() {
+  const now = new Date();
+  return {
+    envoye_le: now.toISOString(),
+    heure_locale: now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }),
+    fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    appareil: navigator.userAgent,
+    ecran: `${screen.width}×${screen.height}`,
+    langue: navigator.language,
+  };
+}
+
+/** Envoie la suggestion à l'administrateur (nom et e-mail ajoutés côté serveur). */
+export async function sendSuggestion(categorie: string, message: string): Promise<void> {
+  const { error } = await hub().from('portail_suggestions').insert({ categorie, message, contexte: contexte() });
+  if (error) throw error;
+}
+
+/* ---------- Administration ---------- */
+
+export async function checkAdmin(): Promise<boolean> {
+  const { data, error } = await hub().rpc('portail_is_admin');
+  return !error && data === true;
+}
+
+export type Message = {
+  id: number;
+  user_id: string;
+  categorie: string;
+  message: string;
+  created_at: string;
+  auteur_nom: string | null;
+  auteur_email: string | null;
+  contexte: { heure_locale?: string; fuseau?: string; appareil?: string; ecran?: string } | null;
+  lu_at: string | null;
+};
+
+export async function loadMessages(): Promise<Message[]> {
+  const { data, error } = await hub().from('portail_suggestions').select('*').order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  return (data ?? []) as Message[];
+}
+
+export async function markRead(id: number, lu: boolean): Promise<void> {
+  const { error } = await hub().from('portail_suggestions').update({ lu_at: lu ? new Date().toISOString() : null }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteMessage(id: number): Promise<void> {
+  const { error } = await hub().from('portail_suggestions').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export type AdminSession = {
+  id: string;
+  user_id: string;
+  nom: string;
+  email: string;
+  avatar: string | null;
+  debut: string;
+  dernier: string;
+  fin: string | null;
+  en_ligne: boolean;
+  secondes: number;
+  plateforme: string | null;
+  appareil: string | null;
+  app_courante: string | null;
+  applis: { app_id: string; secondes: number }[];
+};
+export type AdminOverview = {
+  utilisateurs: { id: string; email: string; nom: string; avatar: string | null; inscrit: string; derniere_connexion: string | null }[];
+  sessions: AdminSession[];
+  applis: { app_id: string; secondes: number; ouvertures: number; utilisateurs: number }[];
+};
+
+export async function loadOverview(jours: number): Promise<AdminOverview> {
+  const { data, error } = await hub().rpc('portail_admin_overview', { p_jours: jours });
+  if (error) throw error;
+  return data as AdminOverview;
+}
+
+/** Prévient l'admin d'un nouveau message ou d'une connexion qui bouge. */
+let adminChannels = 0;
+export function watchAdmin(onChange: (what: 'messages' | 'sessions') => void): () => void {
+  // Un canal par abonné : Supabase refuse d'ajouter des écouteurs à un canal déjà ouvert.
+  const ch = hub()
+    .channel(`portail-admin-${++adminChannels}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'portail_suggestions' }, () => onChange('messages'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'portail_sessions' }, () => onChange('sessions'))
+    .subscribe();
+  return () => void hub().removeChannel(ch);
+}
+
+/* ---------- Présence (script partagé public/portail-presence.js) ---------- */
+
+type Presence = { start: (app?: string | null) => void; end: () => void };
+declare global {
+  interface Window {
+    portailPresence?: Presence;
+  }
+}
+let presenceLoading: Promise<Presence | undefined> | null = null;
+
+function presence(): Promise<Presence | undefined> {
+  presenceLoading ??= new Promise((resolve) => {
+    if (window.portailPresence) return resolve(window.portailPresence);
+    const s = document.createElement('script');
+    s.src = '/portail-presence.js';
+    s.onload = () => resolve(window.portailPresence);
+    s.onerror = () => resolve(undefined);
+    document.head.appendChild(s);
+  });
+  return presenceLoading;
+}
+
+/** Signale l'appli ouverte (null = accueil du portail). */
+export function setPresence(app: string | null) {
+  void presence().then((p) => p?.start(app));
+}
+
+export async function endPresence() {
+  (await presence())?.end();
+}
+
+/* ---------- IA locale ---------- */
+
+export const IA_OUTILS = {
+  ollama: { nom: 'Ollama', url: 'http://127.0.0.1:11434', test: '/api/tags' },
+  lmstudio: { nom: 'LM Studio', url: 'http://127.0.0.1:1234/v1', test: '/models' },
+} as const;
+
+/** Liste les modèles installés, ou lève une erreur si l'IA locale ne répond pas. */
+export async function testLocalAi(outil: keyof typeof IA_OUTILS, url?: string): Promise<string[]> {
+  const base = (url || IA_OUTILS[outil].url).replace(/\/$/, '');
+  const res = await fetch(base + IA_OUTILS[outil].test, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return outil === 'ollama'
+    ? ((json.models ?? []) as { name: string }[]).map((m) => m.name)
+    : ((json.data ?? []) as { id: string }[]).map((m) => m.id);
 }
 
 /* ---------- Direct ---------- */
@@ -187,7 +322,7 @@ export async function sendSuggestion(categorie: string, message: string, from: s
 export function watch(userId: string, onChange: (table: 'profil' | 'applis' | 'cles') => void): () => void {
   const filter = `user_id=eq.${userId}`;
   const ch: RealtimeChannel = hub()
-    .channel(`portail-${userId}`)
+    .channel(`portail-${userId}-${++adminChannels}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'portail_profiles', filter }, () => onChange('profil'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'portail_app_prefs', filter }, () => onChange('applis'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'portail_api_keys', filter }, () => onChange('cles'))

@@ -7,9 +7,22 @@ import {
   CATEGORIES,
   PROVIDERS,
   applyPrefs,
+  IA_OUTILS,
   arrange,
   cachedPrefs,
+  checkAdmin,
   deleteApiKey,
+  deleteMessage,
+  endPresence,
+  loadMessages,
+  loadOverview,
+  markRead,
+  setPresence,
+  testLocalAi,
+  watchAdmin,
+  type AdminOverview,
+  type AdminSession,
+  type Message,
   loadApiKeys,
   loadAppPrefs,
   loadApps,
@@ -34,8 +47,21 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'reglages' | 'suggestion';
-const pageFromHash = (): Page => (location.hash === '#reglages' ? 'reglages' : location.hash === '#suggestion' ? 'suggestion' : 'applis');
+type Page = 'applis' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
+const PAGES: Page[] = ['reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
+const pageFromHash = (): Page => PAGES.find((p) => location.hash === `#${p}`) ?? 'applis';
+
+/** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
+async function signOut() {
+  await endPresence().catch(() => {});
+  await hubAuth().signOut();
+}
+
+/** Ouvre une appli et la note comme « en cours d'utilisation ». */
+function openApp(a: App) {
+  setPresence(a.id);
+  openAtelier(a);
+}
 
 applyPrefs(cachedPrefs());
 
@@ -63,6 +89,11 @@ export function Hub() {
       mq.removeEventListener('change', onScheme);
     };
   }, []);
+
+  // Présence : l'appli ouverte (menuiserie) ou l'accueil du portail.
+  useEffect(() => {
+    if (session) setPresence(hash === MENUISERIE_HASH ? 'menuiserie' : null);
+  }, [session, hash]);
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (!session) return <Login />;
@@ -95,6 +126,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [unread, setUnread] = useState(0);
   const lastLocalWrite = useRef(0);
   const saveTimer = useRef<number | undefined>(undefined);
 
@@ -115,6 +148,19 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       if (t === 'cles') void refreshKeys();
     });
   }, [userId, refreshProfile, refreshAppPrefs, refreshKeys]);
+
+  // Administrateur : onglets Messages et Admin, avec le nombre de messages non lus.
+  useEffect(() => {
+    let stop = () => {};
+    void checkAdmin().then((ok) => {
+      setIsAdmin(ok);
+      if (!ok) return;
+      const count = () => loadMessages().then((m) => setUnread(m.filter((x) => !x.lu_at).length), () => {});
+      void count();
+      stop = watchAdmin((w) => w === 'messages' && void count());
+    });
+    return () => stop();
+  }, [userId]);
 
   useEffect(() => {
     document.title = page === 'reglages' ? 'Réglages · Mes ateliers' : page === 'suggestion' ? 'Suggestion · Mes ateliers' : 'Mes ateliers';
@@ -156,7 +202,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} />
+      <Nav page={page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin} unread={unread} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -173,19 +219,25 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
-        {page === 'suggestion' && <SuggestionPage from={[profile?.prenom, profile?.nom].filter(Boolean).join(' ') || session.user.email || ''} />}
+        {page === 'suggestion' && <SuggestionPage />}
+        {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
+        {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed />)}
+        {page === 'admin' && (isAdmin ? <AdminPage apps={apps} /> : <NotAllowed />)}
       </main>
     </div>
   );
 }
 
-const NAV: { id: Page; label: string; icon: ReactNode }[] = [
+const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
-  { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
+  { id: 'tutoriel', label: 'Tutoriel', icon: <IconBook /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
+  { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
+  { id: 'admin', label: 'Admin', icon: <IconChart />, admin: true },
+  { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
 ];
 
-function Nav({ page, name, avatar, email }: { page: Page; name: string; avatar: string; email: string }) {
+function Nav({ page, name, avatar, email, isAdmin, unread }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number }) {
   return (
     <nav className="p-nav" aria-label="Menu principal">
       <a className="p-brand" href="#">
@@ -193,10 +245,13 @@ function Nav({ page, name, avatar, email }: { page: Page; name: string; avatar: 
         <span>Mes ateliers</span>
       </a>
       <ul>
-        {NAV.map((n) => (
-          <li key={n.id}>
+        {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
+          <li key={n.id} className={n.admin ? 'p-nav-admin' : undefined}>
             <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined}>
-              {n.icon}
+              <span className="p-nav-icon">
+                {n.icon}
+                {n.id === 'messages' && unread > 0 && <span className="p-badge">{unread > 99 ? '99+' : unread}</span>}
+              </span>
               <span>{n.label}</span>
             </a>
           </li>
@@ -208,7 +263,7 @@ function Nav({ page, name, avatar, email }: { page: Page; name: string; avatar: 
           <strong>{name}</strong>
           <small>{email}</small>
         </div>
-        <button className="p-icon-btn" onClick={() => void hubAuth().signOut()} title="Se déconnecter" aria-label="Se déconnecter">
+        <button className="p-icon-btn" onClick={() => void signOut()} title="Se déconnecter" aria-label="Se déconnecter">
           <IconLogout />
         </button>
       </div>
@@ -344,7 +399,7 @@ function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () =
 
   return (
     <article className="p-card" style={{ '--c': app.couleur, '--cl': app.couleurClaire, '--i': index } as CSSProperties}>
-      <button className="p-card-hit" onClick={() => openAtelier(app)} aria-label={`Ouvrir ${app.nom}`} />
+      <button className="p-card-hit" onClick={() => openApp(app)} aria-label={`Ouvrir ${app.nom}`} />
       <div className="p-card-media">
         {app.miniature ? <img src={app.miniature} alt="" loading="lazy" /> : <span className="p-card-big-icon">{app.icone}</span>}
       </div>
@@ -491,7 +546,7 @@ function SettingsPage(props: {
           <span className="p-muted">{props.email}</span>
         </Row>
         <ChangePassword />
-        <button className="p-btn ghost danger" onClick={() => void hubAuth().signOut()}>
+        <button className="p-btn ghost danger" onClick={() => void signOut()}>
           <IconLogout /> Se déconnecter
         </button>
       </Section>
@@ -636,20 +691,23 @@ function ChangePassword() {
    Suggestion
    ========================================================================= */
 
-function SuggestionPage({ from }: { from: string }) {
+function SuggestionPage() {
   const [cat, setCat] = useState('evolution');
   const [msg, setMsg] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErr(null);
     try {
-      const mailto = await sendSuggestion(cat, msg.trim(), from);
-      location.href = mailto;
+      await sendSuggestion(cat, msg.trim());
       setSent(true);
       setMsg('');
+    } catch {
+      setErr('Le message n’est pas parti. Vérifie ta connexion et réessaie.');
     } finally {
       setBusy(false);
     }
@@ -660,12 +718,12 @@ function SuggestionPage({ from }: { from: string }) {
       <header className="p-page-head">
         <h1>Une idée ?</h1>
       </header>
-      <p className="p-sub">Une évolution, une nouvelle appli, un souci… Max lit tout.</p>
+      <p className="p-sub">Une évolution, une nouvelle appli, un souci… Ton message arrive directement chez l’administrateur.</p>
       {sent ? (
         <div className="p-card p-done">
           <span className="p-done-icon">💌</span>
-          <h2>Merci !</h2>
-          <p>Ton application e-mail s’est ouverte avec le message prêt : il ne reste qu’à appuyer sur Envoyer.</p>
+          <h2>Message envoyé !</h2>
+          <p>Merci, l’administrateur l’a reçu avec ton nom, le jour et l’heure.</p>
           <button className="p-btn" onClick={() => setSent(false)}>
             Envoyer une autre idée
           </button>
@@ -685,10 +743,482 @@ function SuggestionPage({ from }: { from: string }) {
             <textarea rows={7} required minLength={3} maxLength={5000} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Ce serait top si…" />
           </label>
           <button className="p-btn big" disabled={busy || msg.trim().length < 3}>
-            {busy ? '…' : 'Envoyer la suggestion'}
+            {busy ? <span className="p-spin" /> : 'Envoyer à l’administrateur'}
           </button>
+          {err && <p className="p-error">{err}</p>}
         </form>
       )}
+    </div>
+  );
+}
+
+/* =========================================================================
+   Messages (administrateur)
+   ========================================================================= */
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function NotAllowed() {
+  return (
+    <div className="p-page p-narrow">
+      <div className="p-empty">Cet onglet est réservé à l’administrateur.</div>
+    </div>
+  );
+}
+
+function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
+  const [list, setList] = useState<Message[] | null>(null);
+  const [filter, setFilter] = useState<'tous' | 'non-lus'>('tous');
+  const [open, setOpen] = useState<number | null>(null);
+
+  const refresh = useCallback(
+    () =>
+      loadMessages().then((m) => {
+        setList(m);
+        onUnread(m.filter((x) => !x.lu_at).length);
+      }),
+    [onUnread],
+  );
+  useEffect(() => {
+    void refresh().catch(() => setList([]));
+    return watchAdmin((w) => w === 'messages' && void refresh());
+  }, [refresh]);
+
+  const toggleRead = async (m: Message, lu: boolean) => {
+    setList((l) => l?.map((x) => (x.id === m.id ? { ...x, lu_at: lu ? new Date().toISOString() : null } : x)) ?? null);
+    await markRead(m.id, lu).catch(() => {});
+    void refresh();
+  };
+  const expand = (m: Message) => {
+    setOpen(open === m.id ? null : m.id);
+    if (!m.lu_at) void toggleRead(m, true);
+  };
+  const remove = async (m: Message) => {
+    setList((l) => l?.filter((x) => x.id !== m.id) ?? null);
+    await deleteMessage(m.id).catch(() => {});
+    void refresh();
+  };
+
+  const shown = (list ?? []).filter((m) => filter === 'tous' || !m.lu_at);
+  const unread = (list ?? []).filter((m) => !m.lu_at).length;
+
+  return (
+    <div className="p-page p-settings">
+      <header className="p-page-head">
+        <h1>Messages</h1>
+        <span className="p-muted">{unread ? `${unread} non lu${unread > 1 ? 's' : ''}` : 'Tout est lu'}</span>
+      </header>
+      <Segmented
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { v: 'tous', l: 'Tous' },
+          { v: 'non-lus', l: 'Non lus' },
+        ]}
+      />
+      <ul className="p-inbox">
+        {list === null && <li className="p-card-skeleton p-inbox-skel" />}
+        {list !== null && shown.length === 0 && <li className="p-empty">Aucun message pour l’instant.</li>}
+        {shown.map((m) => {
+          const cat = CATEGORIES.find((c) => c.id === m.categorie);
+          return (
+            <li key={m.id} className={`p-msg ${m.lu_at ? '' : 'unread'} ${open === m.id ? 'open' : ''}`}>
+              <button className="p-msg-head" onClick={() => expand(m)} aria-expanded={open === m.id}>
+                <span className="p-avatar">{cat?.emoji ?? '💬'}</span>
+                <span className="p-msg-meta">
+                  <span className="p-msg-top">
+                    <strong>{m.auteur_nom || m.auteur_email || 'Utilisateur'}</strong>
+                    <small>{fmtDate(m.created_at)}</small>
+                  </span>
+                  <span className="p-msg-cat">{cat?.label ?? m.categorie}</span>
+                  <span className="p-msg-preview">{m.message}</span>
+                </span>
+              </button>
+              {open === m.id && (
+                <div className="p-msg-body">
+                  <p className="p-msg-text">{m.message}</p>
+                  <dl className="p-msg-info">
+                    <dt>De</dt>
+                    <dd>
+                      {m.auteur_nom} {m.auteur_email && <span className="p-muted">· {m.auteur_email}</span>}
+                    </dd>
+                    <dt>Envoyé</dt>
+                    <dd>{m.contexte?.heure_locale ?? fmtDate(m.created_at)}{m.contexte?.fuseau ? ` (${m.contexte.fuseau})` : ''}</dd>
+                    {m.contexte?.appareil && (
+                      <>
+                        <dt>Appareil</dt>
+                        <dd className="p-muted">{m.contexte.appareil}</dd>
+                      </>
+                    )}
+                  </dl>
+                  <div className="p-msg-actions">
+                    {m.auteur_email && (
+                      <a className="p-btn small" href={`mailto:${m.auteur_email}?subject=${encodeURIComponent('Re : ta suggestion sur Mes ateliers')}`}>
+                        Répondre par e-mail
+                      </a>
+                    )}
+                    <button className="p-btn small ghost" onClick={() => void toggleRead(m, !m.lu_at)}>
+                      {m.lu_at ? 'Marquer non lu' : 'Marquer lu'}
+                    </button>
+                    <button className="p-btn small ghost danger" onClick={() => void remove(m)}>
+                      Supprimer
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Admin : connexions et usage des applis
+   ========================================================================= */
+
+function duree(sec: number) {
+  if (sec < 60) return 'moins d’1 min';
+  const m = Math.round(sec / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return `${h} h ${String(m % 60).padStart(2, '0')}`;
+}
+function depuis(iso: string) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 90) return 'à l’instant';
+  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
+  return fmtDate(iso);
+}
+const PLATEFORMES: Record<string, string> = { web: 'Navigateur', 'appli-mere': 'Appli Mes ateliers', 'appli-ecran-accueil': 'Écran d’accueil' };
+
+function AdminPage({ apps }: { apps: App[] }) {
+  const [jours, setJours] = useState<'1' | '7' | '30'>('7');
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [err, setErr] = useState(false);
+  const [userFilter, setUserFilter] = useState<string>('');
+
+  const refresh = useCallback(() => loadOverview(Number(jours)).then((d) => (setData(d), setErr(false)), () => setErr(true)), [jours]);
+  useEffect(() => {
+    void refresh();
+    const t = window.setInterval(() => void refresh(), 30000);
+    const stop = watchAdmin((w) => w === 'sessions' && void refresh());
+    return () => (window.clearInterval(t), stop());
+  }, [refresh]);
+
+  const appName = (id: string | null) => (id ? (apps.find((a) => a.id === id)?.nom ?? id) : 'Accueil du portail');
+  const appIcon = (id: string | null) => (id ? (apps.find((a) => a.id === id)?.icone ?? '▫️') : '🏠');
+  const sessions = (data?.sessions ?? []).filter((s) => !userFilter || s.user_id === userFilter);
+  const live = sessions.filter((s) => s.en_ligne);
+  const past = sessions.filter((s) => !s.en_ligne);
+  const totalSec = sessions.reduce((t, s) => t + s.secondes, 0);
+  const maxApp = Math.max(1, ...(data?.applis ?? []).map((a) => a.secondes));
+
+  return (
+    <div className="p-page">
+      <header className="p-page-head">
+        <h1>Admin</h1>
+        <Segmented
+          value={jours}
+          onChange={setJours}
+          options={[
+            { v: '1', l: '24 h' },
+            { v: '7', l: '7 jours' },
+            { v: '30', l: '30 jours' },
+          ]}
+        />
+        {data && data.utilisateurs.length > 1 && (
+          <select className="p-select" value={userFilter} onChange={(e) => setUserFilter(e.target.value)} aria-label="Filtrer par utilisateur">
+            <option value="">Tous les utilisateurs</option>
+            {data.utilisateurs.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.nom}
+              </option>
+            ))}
+          </select>
+        )}
+      </header>
+      {err && <p className="p-error">Impossible de charger les statistiques.</p>}
+
+      <div className="p-stats">
+        <Stat label="En ligne maintenant" value={String(live.length)} live={live.length > 0} />
+        <Stat label="Connexions" value={String(sessions.length)} />
+        <Stat label="Temps total" value={duree(totalSec)} />
+        <Stat label="Utilisateurs" value={String(data?.utilisateurs.length ?? '–')} />
+      </div>
+
+      <div className="p-admin-grid">
+        <section className="p-section">
+          <div className="p-section-head">
+            <h2>Connexions en cours</h2>
+            <p>Mis à jour en direct.</p>
+          </div>
+          <ul className="p-sessions">
+            {live.length === 0 && <li className="p-muted">Personne pour l’instant.</li>}
+            {live.map((s) => (
+              <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} />
+            ))}
+          </ul>
+        </section>
+
+        <section className="p-section">
+          <div className="p-section-head">
+            <h2>Applis les plus utilisées</h2>
+            <p>Temps passé et nombre d’ouvertures.</p>
+          </div>
+          <ul className="p-bars">
+            {(data?.applis ?? []).length === 0 && <li className="p-muted">Pas encore de données.</li>}
+            {(data?.applis ?? []).map((a) => (
+              <li key={a.app_id}>
+                <span className="p-bar-label">
+                  <span aria-hidden>{appIcon(a.app_id)}</span> {appName(a.app_id)}
+                </span>
+                <span className="p-bar">
+                  <span style={{ width: `${(a.secondes / maxApp) * 100}%` }} />
+                </span>
+                <span className="p-bar-val">
+                  {duree(a.secondes)} · {a.ouvertures}×
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="p-section">
+        <div className="p-section-head">
+          <h2>Connexions passées</h2>
+        </div>
+        <ul className="p-sessions">
+          {data && past.length === 0 && <li className="p-muted">Aucune connexion sur la période.</li>}
+          {past.map((s) => (
+            <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} />
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Stat({ label, value, live }: { label: string; value: string; live?: boolean }) {
+  return (
+    <div className="p-stat">
+      <small>
+        {live && <span className="p-dot on" aria-hidden />} {label}
+      </small>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function SessionRow({ s, appName, appIcon }: { s: AdminSession; appName: (id: string | null) => string; appIcon: (id: string | null) => string }) {
+  return (
+    <li className="p-session">
+      <Avatar emoji={s.avatar ?? ''} name={s.nom} />
+      <div className="p-session-main">
+        <div className="p-session-top">
+          <strong>{s.nom}</strong>
+          {s.en_ligne ? (
+            <span className="p-live">
+              <span className="p-dot on" aria-hidden /> {appIcon(s.app_courante)} {appName(s.app_courante)}
+            </span>
+          ) : (
+            <small className="p-muted">{depuis(s.dernier)}</small>
+          )}
+        </div>
+        <small className="p-muted">
+          {fmtDate(s.debut)} · {duree(s.secondes)} · {PLATEFORMES[s.plateforme ?? ''] ?? s.plateforme ?? 'Navigateur'}
+          {s.appareil ? ` · ${s.appareil}` : ''}
+        </small>
+        {s.applis.length > 0 && (
+          <div className="p-session-apps">
+            {s.applis.map((a) => (
+              <span key={a.app_id} className="p-tag">
+                {appIcon(a.app_id)} {appName(a.app_id)} · {duree(a.secondes)}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/* =========================================================================
+   Tutoriel : installer une IA locale
+   ========================================================================= */
+
+const MODELES = [
+  { ram: '8 Go de mémoire', nom: 'qwen3.5:4b', poids: '≈ 4 Go', note: 'Rapide, parle bien français. Le bon choix pour commencer.' },
+  { ram: '16 Go', nom: 'qwen3.5:9b', poids: '≈ 8 Go', note: 'Nettement plus malin, toujours fluide sur un PC récent.' },
+  { ram: '32 Go ou Mac M2+', nom: 'gemma4:26b', poids: '≈ 19 Go', note: 'Très bon niveau, pour les machines costaudes.' },
+];
+
+function Copy({ text }: { text: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <span className="p-code">
+      <code>{text}</code>
+      <button
+        type="button"
+        className="p-icon-btn"
+        aria-label="Copier"
+        onClick={() => void navigator.clipboard.writeText(text).then(() => (setOk(true), setTimeout(() => setOk(false), 1500)))}
+      >
+        {ok ? '✓' : '⧉'}
+      </button>
+    </span>
+  );
+}
+
+function TutorielPage({ prefs, onPrefs }: { prefs: Preferences; onPrefs: (p: Partial<Preferences>) => void }) {
+  const [outil, setOutil] = useState<keyof typeof IA_OUTILS>(prefs.ia_locale?.outil ?? 'ollama');
+  const [state, setState] = useState<{ k: 'idle' | 'test' | 'ok' | 'ko'; modeles?: string[] }>({ k: 'idle' });
+  const test = async () => {
+    setState({ k: 'test' });
+    try {
+      setState({ k: 'ok', modeles: await testLocalAi(outil) });
+    } catch {
+      setState({ k: 'ko' });
+    }
+  };
+  const choisir = (modele: string) => onPrefs({ ia_locale: { outil, url: IA_OUTILS[outil].url, modele } });
+  const appliMere = '__APPLI_MERE__' in window;
+
+  return (
+    <div className="p-page p-narrow p-tuto">
+      <header className="p-page-head">
+        <h1>Une IA chez toi</h1>
+      </header>
+      <p className="p-sub">
+        Une IA locale tourne directement sur ton ordinateur : gratuite, sans compte, et tes données ne partent nulle part. Compte 15 minutes, aucune
+        connaissance technique nécessaire.
+      </p>
+
+      <ol className="p-steps">
+        <li>
+          <h2>Vérifie ton ordinateur</h2>
+          <p>
+            Il faut un PC Windows, un Mac ou un Linux avec <b>au moins 8 Go de mémoire</b> (16 Go c’est mieux) et une dizaine de Go libres. Pour voir ta
+            mémoire : sur Windows, <i>Paramètres › Système › Informations système</i> ; sur Mac, <i>menu Pomme › À propos de ce Mac</i>. Un Mac avec puce
+            Apple (M1, M2, M3…) est idéal.
+          </p>
+        </li>
+        <li>
+          <h2>Installe Ollama</h2>
+          <p>
+            Ollama est le logiciel le plus simple pour faire tourner une IA. Va sur{' '}
+            <a href="https://ollama.com/download" target="_blank" rel="noreferrer">
+              ollama.com/download
+            </a>
+            , télécharge la version de ton système et installe-la comme n’importe quel logiciel. Une petite icône de lama apparaît près de l’horloge : il
+            tourne.
+          </p>
+        </li>
+        <li>
+          <h2>Télécharge un modèle</h2>
+          <p>
+            Ouvre le <b>Terminal</b> (Mac : touche ⌘ + espace, tape « Terminal ») ou <b>PowerShell</b> (Windows : touche Windows, tape « PowerShell »),
+            colle la commande qui correspond à ta mémoire puis appuie sur Entrée.
+          </p>
+          <div className="p-models">
+            {MODELES.map((m) => (
+              <div key={m.nom} className="p-model">
+                <div className="p-model-top">
+                  <strong>{m.ram}</strong>
+                  <small className="p-muted">{m.poids}</small>
+                </div>
+                <Copy text={`ollama run ${m.nom}`} />
+                <small className="p-muted">{m.note}</small>
+              </div>
+            ))}
+          </div>
+          <p className="p-muted small">
+            Le téléchargement prend quelques minutes. Quand tu vois « &gt;&gt;&gt; », tu peux déjà discuter avec elle dans la fenêtre ; tape /bye pour
+            quitter. Les noms de modèles évoluent vite : la liste à jour est sur{' '}
+            <a href="https://ollama.com/library" target="_blank" rel="noreferrer">
+              ollama.com/library
+            </a>
+            .
+          </p>
+        </li>
+        <li>
+          <h2>Branche-la à tes applis</h2>
+          <p>
+            {appliMere
+              ? 'Tu es dans l’appli Mes ateliers : elle se connecte toute seule à ton IA locale. Teste-la ci-dessous et choisis le modèle à utiliser.'
+              : 'Le plus simple : installe l’appli Mes ateliers sur ton ordinateur, elle se connecte toute seule à ton IA locale. Tu peux quand même tester ici.'}
+          </p>
+          <div className="p-ai-test">
+            <Segmented
+              value={outil}
+              onChange={(v) => (setOutil(v), setState({ k: 'idle' }))}
+              options={[
+                { v: 'ollama', l: 'Ollama' },
+                { v: 'lmstudio', l: 'LM Studio' },
+              ]}
+            />
+            <button className="p-btn" onClick={() => void test()} disabled={state.k === 'test'}>
+              {state.k === 'test' ? <span className="p-spin" /> : 'Tester mon IA locale'}
+            </button>
+          </div>
+          {state.k === 'ok' && (
+            <div className="p-ai-result ok">
+              <p>✓ {IA_OUTILS[outil].nom} répond. Choisis le modèle que tes applis utiliseront :</p>
+              {state.modeles?.length ? (
+                <div className="p-chips">
+                  {state.modeles.map((m) => (
+                    <button key={m} className={`p-chip ${prefs.ia_locale?.modele === m ? 'on' : ''}`} onClick={() => choisir(m)}>
+                      {prefs.ia_locale?.modele === m ? '★ ' : ''}
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="p-muted">Aucun modèle installé : refais l’étape 3.</p>
+              )}
+            </div>
+          )}
+          {state.k === 'ko' && (
+            <div className="p-ai-result ko">
+              <p>
+                Pas de réponse. Vérifie que {IA_OUTILS[outil].nom} est bien lancé.
+                {!appliMere && ' Depuis un simple navigateur, il faut aussi l’autoriser (voir « Pour aller plus loin »).'}
+              </p>
+            </div>
+          )}
+          {prefs.ia_locale && (
+            <p className="p-muted small">
+              Modèle retenu : <b>{prefs.ia_locale.modele}</b> ({IA_OUTILS[prefs.ia_locale.outil].nom}), enregistré sur tous tes appareils.
+            </p>
+          )}
+        </li>
+      </ol>
+
+      <details className="p-section p-details">
+        <summary>Pour aller plus loin</summary>
+        <h3>Préférer une interface graphique : LM Studio</h3>
+        <p>
+          <a href="https://lmstudio.ai" target="_blank" rel="noreferrer">
+            LM Studio
+          </a>{' '}
+          permet de chercher et télécharger des modèles à la souris. Dans l’onglet <i>Developer</i>, active <i>Start server</i> (adresse
+          http://127.0.0.1:1234), puis choisis LM Studio dans le test ci-dessus.
+        </p>
+        <h3>Utiliser l’IA locale depuis un navigateur</h3>
+        <p>Par sécurité, Ollama n’accepte pas les sites web par défaut. Pour autoriser ce portail, quitte Ollama puis relance-le ainsi :</p>
+        <p>Mac / Linux :</p>
+        <Copy text={`OLLAMA_ORIGINS=${location.origin} ollama serve`} />
+        <p>Windows (PowerShell) :</p>
+        <Copy text={`$env:OLLAMA_ORIGINS="${location.origin}"; ollama serve`} />
+        <h3>Questions fréquentes</h3>
+        <p>
+          <b>C’est lent ?</b> Prends un modèle plus petit, ferme les logiciels gourmands. <b>C’est aussi bon que ChatGPT ?</b> Un peu moins pour les
+          questions pointues, mais très bien pour le quotidien. <b>Ça marche sans internet ?</b> Oui, une fois le modèle téléchargé.
+        </p>
+      </details>
     </div>
   );
 }
@@ -938,6 +1468,30 @@ function IconEyeOff() {
       <path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-10-8-10-8a18 18 0 0 1 4.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2" />
       <path d="M14.1 14.1a3 3 0 1 1-4.2-4.2" />
       <path d="M2 2l20 20" />
+    </svg>
+  );
+}
+function IconBook() {
+  return (
+    <svg {...svg}>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
+      <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+    </svg>
+  );
+}
+function IconInbox() {
+  return (
+    <svg {...svg}>
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+      <path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z" />
+    </svg>
+  );
+}
+function IconChart() {
+  return (
+    <svg {...svg}>
+      <path d="M3 3v18h18" />
+      <path d="M7 15l4-4 3 3 5-6" />
     </svg>
   );
 }

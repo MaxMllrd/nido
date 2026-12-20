@@ -22,7 +22,10 @@ Une fois connecté, le menu (sur le côté sur ordinateur, en bas sur téléphon
 
 - **Mes applis** : les cartes des applis, dans l'ordre choisi. Le bouton ⋯ d'une carte la masque ; les applis masquées se réaffichent en bas de la page ou dans les réglages.
 - **Réglages** : prénom, nom, surnom, avatar, thème clair / sombre / auto, couleur, style du menu, densité, animations, ordre et visibilité des applis, clés API (Gemini, Claude, OpenAI, Mistral). Tout est enregistré dans Supabase et se retrouve sur tous les appareils, en direct.
-- **Suggestion** : une idée d'évolution ou de nouvelle appli ; elle est gardée en base et ouvre un e-mail pré-rempli pour Max.
+- **Tutoriel** : installer une IA locale (Ollama ou LM Studio) pas à pas, la tester et choisir le modèle utilisé par les applis.
+- **Suggestion** : une idée d'évolution ou de nouvelle appli, envoyée en message interne à l'administrateur (avec le nom, le jour et l'heure).
+- **Messages** (administrateur) : la boîte de réception des suggestions, avec les non lus.
+- **Admin** (administrateur) : connexions en cours et passées, applis utilisées et temps passé.
 
 Détail des données et des fonctions pour les autres applis : [PORTAIL.md](PORTAIL.md). La liste des applis est maintenant dans la table `portail_apps` ; `public/ateliers.json` reste la liste de secours hors ligne.
 

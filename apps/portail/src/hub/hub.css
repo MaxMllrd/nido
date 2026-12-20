@@ -1250,3 +1250,428 @@
     display: none !important;
   }
 }
+
+/* ---------- Menu : badge, onglets admin ---------- */
+.p-nav-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.p-badge {
+  position: absolute;
+  top: -7px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--p-bg);
+}
+.p-shell[data-menu='bas'] .p-nav ul a {
+  padding: 7px 8px;
+  min-width: 0;
+}
+@media (max-width: 860px) {
+  .p-shell[data-menu='auto'] .p-nav ul a {
+    padding: 7px 8px;
+    min-width: 0;
+  }
+}
+@media (max-width: 420px) {
+  .p-shell[data-menu='bas'] .p-nav ul a,
+  .p-shell[data-menu='auto'] .p-nav ul a {
+    font-size: 0.64rem;
+    padding: 6px 4px;
+  }
+}
+
+.p-select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.small {
+  font-size: 0.85rem;
+}
+
+/* ---------- Messages ---------- */
+.p-inbox {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.p-inbox-skel {
+  min-height: 120px;
+  border-radius: var(--p-r);
+}
+.p-msg {
+  border-radius: var(--p-r);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow);
+  overflow: hidden;
+  animation: p-in 0.25s ease both;
+}
+.p-msg.unread {
+  border-color: color-mix(in srgb, var(--p-accent) 45%, var(--p-line));
+}
+.p-msg-head {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.p-msg-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.p-msg-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.p-msg.unread .p-msg-top strong::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--p-accent);
+  vertical-align: middle;
+}
+.p-msg-top small,
+.p-msg-cat {
+  color: var(--p-muted);
+  font-size: 0.8rem;
+}
+.p-msg-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-muted);
+}
+.p-msg.unread .p-msg-preview {
+  color: var(--p-ink);
+}
+.p-msg.open .p-msg-preview {
+  display: none;
+}
+.p-msg-body {
+  padding: 0 16px 16px 64px;
+}
+.p-msg-text {
+  margin: 0 0 14px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.p-msg-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+}
+.p-msg-info dt {
+  color: var(--p-muted);
+}
+.p-msg-info dd {
+  margin: 0;
+  word-break: break-word;
+}
+.p-msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.p-msg-actions a {
+  text-decoration: none;
+}
+@media (max-width: 560px) {
+  .p-msg-body {
+    padding-left: 16px;
+  }
+}
+
+/* ---------- Admin ---------- */
+.p-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--p-gap);
+  margin-bottom: var(--p-gap);
+}
+.p-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: var(--p-r);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow);
+}
+.p-stat small {
+  color: var(--p-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.p-stat strong {
+  font-size: 1.8rem;
+  letter-spacing: -0.03em;
+}
+.p-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--p-gap);
+}
+.p-admin-grid .p-section {
+  margin-bottom: var(--p-gap);
+}
+.p-sessions,
+.p-bars {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-session {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+}
+.p-session-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.p-session-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.p-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #16a34a;
+}
+.p-session-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.p-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--p-card-solid);
+  border: 1px solid var(--p-line);
+  font-size: 0.78rem;
+}
+.p-bars li {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 2fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.p-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--p-fill);
+  overflow: hidden;
+}
+.p-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 45%, #22d3ee));
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.p-bar-val {
+  color: var(--p-muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .p-bars li {
+    grid-template-columns: 1fr auto;
+  }
+  .p-bar {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* ---------- Tutoriel ---------- */
+.p-tuto {
+  max-width: 760px;
+}
+.p-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 28px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-gap);
+}
+.p-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding: 22px 22px 22px 76px;
+  border-radius: var(--p-r);
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow);
+}
+.p-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 22px;
+  top: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 45%, #22d3ee));
+}
+.p-steps h2 {
+  margin: 4px 0 8px;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.p-steps p {
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+.p-tuto a {
+  color: var(--p-accent);
+}
+.p-models {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.p-model {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+}
+.p-model-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.p-code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  background: #111118;
+  color: #e5e7eb;
+  max-width: 100%;
+}
+.p-code code {
+  flex: 1;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+.p-code .p-icon-btn {
+  color: #9ca3af;
+}
+.p-code .p-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.p-ai-test {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0 12px;
+}
+.p-ai-result {
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.p-ai-result p {
+  margin: 0 0 8px;
+}
+.p-ai-result.ok {
+  background: rgba(34, 197, 94, 0.1);
+}
+.p-ai-result.ko {
+  background: rgba(239, 68, 68, 0.1);
+}
+.p-chip.on {
+  border-style: solid;
+  border-color: var(--p-accent);
+  background: var(--p-accent-soft);
+}
+.p-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.p-details h3 {
+  margin: 18px 0 6px;
+  font-size: 1rem;
+}
+.p-details p {
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+@media (max-width: 560px) {
+  .p-steps > li {
+    padding: 66px 18px 18px;
+  }
+  .p-steps > li::before {
+    left: 18px;
+    top: 18px;
+  }
+}
