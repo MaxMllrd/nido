@@ -10,7 +10,7 @@
     "couleur": "#1565c0",
     "couleurClaire": "#e3edfb",
     "logiciel": "autodiag",
-    "miniature": "/miniatures/mecanique.jpg"
+    "miniature": "/miniatures/mecanique.svg"
   },
   {
     "id": "menuiserie",
@@ -22,7 +22,7 @@
     "couleur": "#7a5230",
     "couleurClaire": "#f3e8da",
     "logiciel": "diay",
-    "miniature": "/miniatures/menuiserie.jpg"
+    "miniature": "/miniatures/menuiserie.svg"
   },
   {
     "id": "anglais",
@@ -33,6 +33,6 @@
     "icone": "🗣️",
     "couleur": "#5b4bff",
     "couleurClaire": "#ece9ff",
-    "miniature": "/miniatures/anglais.jpg"
+    "miniature": "/miniatures/anglais.svg"
   }
 ]
