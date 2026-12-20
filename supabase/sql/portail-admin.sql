@@ -1,5 +1,5 @@
 -- Portail : administration (connexions, usage des applis) et messages internes.
--- À appliquer après supabase/portail.sql (migration « portail_admin »).
+-- À appliquer après supabase/sql/portail.sql (migration « portail_admin »).
 
 -- 1. Administrateurs.
 create table if not exists public.portail_admins (
@@ -9,9 +9,9 @@ create table if not exists public.portail_admins (
 alter table public.portail_admins enable row level security;
 -- Aucune policy : la table n'est lue qu'au travers de portail_is_admin().
 
--- Max est l'administrateur.
+-- L'administrateur : remplace l'adresse ci-dessous par celle du compte admin avant d'exécuter ce script.
 insert into public.portail_admins (user_id)
-select id from auth.users where email = '327900960+MaxMllrd@users.noreply.github.com'
+select id from auth.users where email = 'ADRESSE_EMAIL_DE_L_ADMIN'
 on conflict do nothing;
 
 create or replace function public.portail_is_admin() returns boolean

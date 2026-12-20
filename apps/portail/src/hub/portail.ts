@@ -4,7 +4,7 @@ import { hub } from './auth';
 
 /**
  * Données du portail, stockées dans Supabase (tables public.portail_*, voir
- * supabase/portail.sql) : les mêmes sur le site, le mobile, Windows et Mac.
+ * supabase/sql/portail.sql) : les mêmes sur le site, le mobile, Windows et Mac.
  */
 
 export type Theme = 'systeme' | 'clair' | 'sombre';

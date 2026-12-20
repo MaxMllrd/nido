@@ -11,8 +11,8 @@ Plus : test de positionnement adaptatif (CECRL), bilan de fin de partie, lexique
 
 ## Structure
 - `src/` : l'appli (écrans dans `screens/`, jeux dans `games/`, logique dans `lib/`)
-- `supabase/functions/parley-ai/` : Edge Function qui appelle Gemini (prompts système dans `prompts.ts`)
-- `supabase/migrations/` : schéma de la base
+- `supabase/functions/parley-ai/` (racine du dépôt) : Edge Function qui appelle Gemini (prompts système dans `prompts.ts`)
+- `supabase/migrations/` (racine du dépôt) : schéma de la base
 
 ## Dév local
 ```bash

@@ -44,7 +44,7 @@ await obd.ouvrir('COM4', { mode: 'kkl' });          // câble KKL, ensuite même
 ## Développer
 
 ```sh
-cd appli-mere
+cd apps/appli-mere
 npm install
 npm run dev        # lance l'appli
 cd src-tauri && cargo test

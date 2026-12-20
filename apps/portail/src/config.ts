@@ -1,7 +1,7 @@
 /**
  * Projet Supabase par défaut (projet partagé de Max, schéma « diay »).
  * La clé « publishable » est faite pour être embarquée dans une appli :
- * l'accès aux données est protégé par les règles RLS de supabase/schema.sql.
+ * l'accès aux données est protégé par les règles RLS de supabase/sql/diay.sql.
  * Peut être remplacé par VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY ou depuis l'appli.
  */
 export const DEFAULT_SUPABASE_URL = 'https://xekskwmyyafnjuumunqc.supabase.co';
