@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('parcours complet avec le simulateur', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'adapterGuideSeen': true});
     AppStorage.override = await tester.runAsync(() => Directory.systemTemp.createTemp('autodiag_ui'));
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;

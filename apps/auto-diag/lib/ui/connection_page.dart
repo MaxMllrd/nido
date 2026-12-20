@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../core/cable_type.dart';
+import 'adapter_guide.dart';
 
 class ConnectionPage extends StatelessWidget {
   const ConnectionPage({super.key, required this.state});
@@ -16,7 +17,14 @@ class ConnectionPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('1. Type de câble', style: theme.textTheme.titleMedium),
+        Row(children: [
+          Expanded(child: Text('1. Type de câble', style: theme.textTheme.titleMedium)),
+          TextButton.icon(
+            onPressed: () => showAdapterGuide(context),
+            icon: const Icon(Icons.help_outline),
+            label: const Text('Quel adaptateur choisir ?'),
+          ),
+        ]),
         const SizedBox(height: 8),
         DropdownButtonFormField<CableType>(
           initialValue: s.cable,

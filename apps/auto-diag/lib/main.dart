@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_state.dart';
 import 'data/cloud_sync.dart' show hubUrl;
+import 'ui/adapter_guide.dart';
 import 'ui/assistant_page.dart';
 import 'ui/diagnostic_page.dart';
 import 'ui/garage_page.dart';
@@ -77,6 +78,12 @@ class _HomePageState extends State<HomePage> {
 
   void _goToConnection() => _go(AppTab.settings, settingsTab: AppState.online ? SettingsPage.syncTab : 0);
   void _goToSync() => _go(AppTab.settings, settingsTab: SettingsPage.syncTab);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
+  }
 
   Widget _page(AppState s) => switch (_tab) {
     AppTab.garage => GaragePage(state: s),
