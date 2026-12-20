@@ -485,3 +485,66 @@ ul.plain {
     break-inside: avoid;
   }
 }
+
+.sync-badge {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.sync-badge.sync-synced {
+  background: rgba(120, 200, 140, 0.3);
+}
+
+.sync-badge.sync-error,
+.sync-badge.sync-offline {
+  background: rgba(255, 170, 60, 0.35);
+}
+
+@media (max-width: 700px) {
+  .sync-label {
+    display: none;
+  }
+}
+
+.badge.sync-synced {
+  background: #e3f4e6;
+  color: #22663a;
+}
+
+.badge.sync-error {
+  background: #fdecea;
+  color: var(--error);
+}
+
+input.text {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1rem;
+  width: 100%;
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0.25rem 0;
+  color: var(--wood);
+  text-decoration: underline;
+  font-size: 0.85rem;
+}
+
+.fields > .actions,
+.fields > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.actions button {
+  white-space: nowrap;
+}

@@ -12,6 +12,14 @@ import type { SheetMaterial } from '../core/types';
 export interface Workshop {
   materials: SheetMaterial[];
   catalog: CatalogItem[];
+  /** Date de dernière modification (ISO), pour la synchronisation. */
+  updatedAt?: string;
+}
+
+/** Trace d'un projet supprimé, pour propager la suppression aux autres appareils. */
+export interface Tombstone {
+  id: string;
+  deletedAt: string;
 }
 
 export interface Repository {
@@ -24,6 +32,7 @@ export interface Repository {
 
 const KEY_PROJECTS = 'diay.projects.v1';
 const KEY_WORKSHOP = 'diay.workshop.v1';
+const KEY_DELETED = 'diay.deleted.v1';
 
 export class LocalRepository implements Repository {
   constructor(private store: Storage = window.localStorage) {}
@@ -40,7 +49,28 @@ export class LocalRepository implements Repository {
   }
 
   deleteProject(id: string): void {
+    this.removeLocal(id);
+    const t = this.listDeleted().filter((x) => x.id !== id);
+    t.push({ id, deletedAt: new Date().toISOString() });
+    this.write(KEY_DELETED, t);
+  }
+
+  /** Retire un projet de cet appareil sans laisser de trace (suppression venue d'un autre appareil). */
+  removeLocal(id: string): void {
     this.write(KEY_PROJECTS, (this.read<Project[]>(KEY_PROJECTS) ?? []).filter((x) => x.id !== id));
+  }
+
+  listDeleted(): Tombstone[] {
+    return this.read<Tombstone[]>(KEY_DELETED) ?? [];
+  }
+
+  clearDeleted(ids: string[]): void {
+    this.write(KEY_DELETED, this.listDeleted().filter((t) => !ids.includes(t.id)));
+  }
+
+  /** Atelier tel qu'enregistré, ou null s'il n'a jamais été modifié sur cet appareil. */
+  storedWorkshop(): Workshop | null {
+    return this.read<Workshop>(KEY_WORKSHOP);
   }
 
   loadWorkshop(): Workshop {
@@ -48,7 +78,7 @@ export class LocalRepository implements Repository {
     if (!w) return { materials: structuredClone(defaultMaterials), catalog: structuredClone(defaultCatalog) };
     // Ajoute les nouveautés du catalogue par défaut sans écraser les prix de l'utilisateur.
     const catalog = [...w.catalog, ...defaultCatalog.filter((d) => !w.catalog.some((c) => c.id === d.id))];
-    return { materials: w.materials, catalog };
+    return { materials: w.materials, catalog, updatedAt: w.updatedAt };
   }
 
   saveWorkshop(w: Workshop): void {

@@ -1,9 +1,11 @@
 import { defaultCatalog, defaultMaterials, type CatalogItem } from '../core/catalog';
 import type { SheetMaterial } from '../core/types';
 import type { Workshop } from '../storage/repository';
+import type { CloudSync } from '../storage/sync';
 import { Section } from './fields';
+import { SyncPanel } from './SyncPanel';
 
-export function WorkshopTab({ workshop, setWorkshop }: { workshop: Workshop; setWorkshop: (w: Workshop) => void }) {
+export function WorkshopTab({ workshop, setWorkshop, sync }: { workshop: Workshop; setWorkshop: (w: Workshop) => void; sync: CloudSync }) {
   const setMat = (id: string, patch: Partial<SheetMaterial>) =>
     setWorkshop({ ...workshop, materials: workshop.materials.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
   const setItem = (id: string, patch: Partial<CatalogItem>) =>
@@ -18,6 +20,7 @@ export function WorkshopTab({ workshop, setWorkshop }: { workshop: Workshop; set
 
   return (
     <div className="stack">
+      <SyncPanel sync={sync} />
       <Section title="Panneaux">
         <p className="muted">Formats et épaisseurs des panneaux que tu achètes. Le sens du fil empêche les pièces de pivoter au calepinage.</p>
         <div className="table-wrap">

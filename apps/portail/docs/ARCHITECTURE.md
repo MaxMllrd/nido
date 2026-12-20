@@ -33,7 +33,12 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 | `core/shopping.ts` | Liste d'achat avec taux de perte et coût |
 | `core/catalog.ts` | Catalogue de prix, matières par défaut, interface `PriceProvider` |
 | `core/project.ts` | Projet, calcul complet, fichier `.diay.json`, migrations |
-| `storage/repository.ts` | Interface `Repository` et stockage local du navigateur |
+| `storage/repository.ts` | Stockage local (projets, atelier, traces de suppression) |
+| `storage/merge.ts` | Fusion de synchro « le plus récent gagne », testée |
+| `storage/sync.ts` | Synchro Supabase (schéma `diay`) : envoi, récupération, temps réel |
+| `platform.ts` | Différences logiciel (Tauri) / navigateur : enregistrement de fichiers |
+| `src-tauri/` | Emballage en logiciel Windows (Tauri 2) |
+| `supabase/schema.sql` | Tables et règles d'accès côté serveur |
 | `ui/` | Interface React (onglets Conception, Débit, Calepinage, Achats, Atelier) |
 
 ## Points d'extension prévus
@@ -42,17 +47,17 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 - **Portes et tiroirs** : sous-modules qui ajoutent des pièces (façades, caissons de tiroir) et de la quincaillerie (charnières, coulisses) au `Design`.
 - **Vue 3D** : `Design` contient déjà les dimensions de chaque pièce ; il faudra ajouter leur position 3D (la vue de face `elevation` en est la première étape) et l'afficher avec three.js.
 - **Prix Leroy Merlin** : pas d'API officielle. Un `PriceProvider` côté serveur pourra rafraîchir le catalogue (prix, lien produit, disponibilité). Le catalogue personnel reste la source de secours, et d'autres enseignes s'ajoutent de la même façon.
-- **Synchronisation entre appareils** : une implémentation `CloudRepository` de l'interface `Repository` (compte en ligne). En attendant, l'export / import de fichier fait le lien.
+- **Synchronisation entre appareils** : faite (Supabase). Local d'abord : l'appli lit et écrit sur l'appareil, `CloudSync` envoie et récupère en arrière-plan.
 - **Photo d'un meuble vers feuille de route** : un service serveur appelle un modèle d'IA multimodal avec la photo et les cotes, qui renvoie un `ModelSpec` à valider, puis une feuille de route (achats, débit, usinages, montage, finition) générée à partir du `Design`.
 - **Stock de chutes** : `nestParts` accepte déjà plusieurs formats avec une quantité disponible, les chutes passant en premier ; il reste l'écran pour les saisir.
 - **Exports** : PDF dédié (aujourd'hui via l'impression du navigateur), DXF / SVG des pièces pour CNC ou découpe laser.
 
 ## Feuille de route
 
-1. **MVP (fait)** : niche, caisson paramétrique, débit, calepinage, liste d'achat avec taux de perte, catalogue modifiable, projets et fichiers, PWA hors connexion.
+1. **MVP (fait)** : niche, caisson paramétrique, débit, calepinage, liste d'achat avec taux de perte, catalogue modifiable, projets et fichiers, logiciel Windows, synchro Supabase.
 2. Vue 3D et vue éclatée, plans cotés par pièce, perçages système 32.
 3. Portes, tiroirs, quincaillerie associée.
 4. Stock de chutes, profil des machines, bois massif.
-5. Mise en ligne, compte et synchronisation, prix Leroy Merlin automatiques.
+5. Version iPhone en ligne, prix Leroy Merlin automatiques.
 6. Photo vers modèle et feuille de route par IA, création par conversation.
 7. Exports DXF / SVG pour CNC.

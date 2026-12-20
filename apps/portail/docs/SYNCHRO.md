@@ -1,0 +1,36 @@
+# Installer dIAy et activer la synchronisation
+
+## 1. Installer le logiciel sur Windows
+
+1. Sur GitHub, ouvre l'onglet **Actions** du dépôt, puis le dernier passage réussi de **Logiciel Windows**.
+2. En bas de la page, télécharge **dIAy-installateur-windows** (un fichier .zip).
+3. Dézippe-le et lance `dIAy_x.y.z_x64-setup.exe` (ou le `.msi`).
+4. Windows peut afficher « Windows a protégé votre ordinateur » parce que le logiciel n'est pas signé : clique sur **Informations complémentaires** puis **Exécuter quand même**.
+
+Quand une version est publiée avec un tag (`v0.2.0`…), l'installateur est aussi disponible dans l'onglet **Releases**.
+
+## 2. Préparer Supabase (une seule fois)
+
+Le même projet Supabase peut servir à plusieurs applis : dIAy range ses tables dans son propre schéma `diay`.
+
+1. Dans Supabase, ouvre ton projet, puis **SQL Editor** > **New query**.
+2. Colle le contenu de [`supabase/schema.sql`](../supabase/schema.sql) et clique sur **Run**.
+3. Va dans **Project Settings** > **Data API** > **Exposed schemas**, ajoute `diay` à la liste et clique sur **Save**.
+4. Toujours dans **Project Settings** > **API** (ou **Data API**), copie la **Project URL** et la clé **anon public**.
+5. Facultatif : dans **Authentication** > **Sign In / Providers** > **Email**, tu peux désactiver « Confirm email » pour ne pas avoir à cliquer sur un lien de confirmation.
+
+La clé « anon public » est faite pour être utilisée dans une appli : chaque utilisateur ne voit que ses propres données grâce aux règles du script. Ne colle jamais la clé « service_role » dans dIAy.
+
+## 3. Se connecter dans dIAy
+
+1. Onglet **Atelier et compte** > **Compte et synchronisation**.
+2. Colle la Project URL et la clé anon public, puis **Enregistrer**.
+3. La première fois, saisis ton e-mail et un mot de passe et clique sur **Créer le compte**. Sur les autres appareils, clique sur **Se connecter** avec les mêmes identifiants.
+
+Le badge en haut à droite indique l'état : **Synchronisé**, **Synchronisation…**, ou **Hors ligne**. Sans réseau, tu continues à travailler normalement, et tout est envoyé dès que la connexion revient.
+
+## Comment ça marche
+
+- Chaque modification est enregistrée tout de suite sur l'appareil, puis envoyée au serveur une à deux secondes après.
+- Les autres appareils connectés la reçoivent en direct ; sinon ils la récupèrent à l'ouverture, au retour du réseau ou toutes les minutes.
+- Si un même projet a été modifié sur deux appareils, la modification la plus récente l'emporte. Pour garder les deux versions, utilise **Dupliquer (variante)**.

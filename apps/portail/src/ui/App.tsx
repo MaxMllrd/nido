@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeProject, createProject, exportProjectFile, newId, parseProjectFile, type Project } from '../core/project';
 import { LocalRepository, type Workshop } from '../storage/repository';
+import { CloudSync } from '../storage/sync';
+import { SyncBadge } from './SyncPanel';
 import { CutListTab, slug } from './CutListTab';
 import { DesignTab } from './DesignTab';
 import { download } from './fields';
@@ -14,10 +16,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'cutlist', label: 'Débit' },
   { id: 'nesting', label: 'Calepinage' },
   { id: 'shopping', label: 'Achats' },
-  { id: 'workshop', label: 'Atelier' },
+  { id: 'workshop', label: 'Atelier et compte' },
 ];
 
 const repo = new LocalRepository();
+let reloadFromRepo: () => void = () => {};
+const sync = new CloudSync(repo, () => reloadFromRepo());
 
 export function App() {
   const [workshop, setWorkshopState] = useState<Workshop>(() => repo.loadWorkshop());
@@ -32,6 +36,18 @@ export function App() {
   const [tab, setTab] = useState<Tab>('design');
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // Données arrivées d'un autre appareil : on relit le stockage local.
+  reloadFromRepo = () => {
+    let list = repo.listProjects();
+    if (!list.length) {
+      const p = createProject('Nouveau meuble', repo.loadWorkshop().materials);
+      repo.saveProject(p);
+      list = [p];
+    }
+    setProjects(list);
+    setWorkshopState(repo.loadWorkshop());
+  };
+
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
   const result = useMemo(() => computeProject(project, workshop.materials, workshop.catalog), [project, workshop]);
 
@@ -40,8 +56,10 @@ export function App() {
   }, [project.name]);
 
   const setWorkshop = (w: Workshop) => {
-    setWorkshopState(w);
-    repo.saveWorkshop(w);
+    const next = { ...w, updatedAt: new Date().toISOString() };
+    setWorkshopState(next);
+    repo.saveWorkshop(next);
+    sync.schedule();
   };
 
   const update = (fn: (p: Project) => Project) => {
@@ -50,6 +68,7 @@ export function App() {
         if (p.id !== project.id) return p;
         const next = { ...fn(p), updatedAt: new Date().toISOString() };
         repo.saveProject(next);
+        sync.schedule();
         return next;
       }),
     );
@@ -57,6 +76,7 @@ export function App() {
 
   const addProject = (p: Project) => {
     repo.saveProject(p);
+    sync.schedule();
     setProjects((list) => [p, ...list]);
     setCurrentId(p.id);
     setTab('design');
@@ -120,6 +140,7 @@ export function App() {
                 onClick={() => {
                   if (!confirm(`Supprimer « ${project.name} » ?`)) return;
                   repo.deleteProject(project.id);
+                  sync.schedule();
                   const rest = projects.filter((p) => p.id !== project.id);
                   setProjects(rest);
                   setCurrentId(rest[0].id);
@@ -141,6 +162,7 @@ export function App() {
             }}
           />
         </div>
+        <SyncBadge sync={sync} onClick={() => setTab('workshop')} />
       </header>
 
       <nav className="tabs no-print">
@@ -157,7 +179,7 @@ export function App() {
         {tab === 'cutlist' && <CutListTab project={project} result={result} />}
         {tab === 'nesting' && <NestingTab project={project} result={result} materials={workshop.materials} update={update} />}
         {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} />}
-        {tab === 'workshop' && <WorkshopTab workshop={workshop} setWorkshop={setWorkshop} />}
+        {tab === 'workshop' && <WorkshopTab workshop={workshop} setWorkshop={setWorkshop} sync={sync} />}
       </main>
     </div>
   );

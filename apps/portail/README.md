@@ -2,7 +2,9 @@
 
 Application web pour concevoir des meubles d'atelier le plus simplement possible : tu donnes l'espace disponible et la matière, dIAy calcule les pièces à couper, les place sur les panneaux et prépare la liste d'achat.
 
-Elle s'utilise dans le navigateur sur PC comme sur iPhone, s'installe comme une appli (« Ajouter à l'écran d'accueil ») et fonctionne hors connexion à l'atelier.
+dIAy est un **logiciel Windows** (installateur .msi / .exe généré automatiquement par GitHub). Tes projets et tes prix se **synchronisent automatiquement** entre tes appareils grâce à un compte Supabase. Le même code tourne aussi dans un navigateur, ce qui permettra de l'ouvrir sur iPhone.
+
+Installation et synchro : voir [docs/SYNCHRO.md](docs/SYNCHRO.md).
 
 ## Ce que fait la version actuelle (MVP)
 
@@ -13,20 +15,22 @@ Elle s'utilise dans le navigateur sur PC comme sur iPhone, s'installe comme une 
 - **Calepinage** : placement en coupes guillotine sur les formats de panneaux, avec trait de scie, délignage et respect du fil. Pourcentage de chute par panneau.
 - **Liste d'achat avec taux de perte** : nombre de panneaux, rouleaux de chant, boîtes de vis, taquets…, avec le coût estimé. Liste copiable pour le téléphone.
 - **Atelier** : formats et prix modifiables (catalogue personnel, pré-rempli avec des prix indicatifs).
-- **Projets** : plusieurs projets, variantes, sauvegarde automatique sur l'appareil, export et import d'un fichier `.diay.json` pour passer d'un appareil à l'autre.
+- **Projets** : plusieurs projets, variantes, sauvegarde automatique, export et import d'un fichier `.diay.json`.
+- **Synchronisation** : compte Supabase (schéma `diay`), envoi après chaque modification, mises à jour en direct, fonctionne aussi sans réseau puis rattrape.
 
 ## Lancer en local
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm test         # tests du moteur de calcul
-npm run build    # version de production dans dist/
+npm run desktop        # logiciel en mode développement (Rust requis)
+npm run desktop:build  # installateur dans src-tauri/target/release/bundle/
+npm run dev            # version navigateur, http://localhost:5173
+npm test               # tests du moteur de calcul et de la synchro
 ```
 
-## Mettre en ligne
+## Version navigateur (iPhone)
 
-Le dossier `dist/` est un site statique : il peut être hébergé gratuitement sur Netlify, Vercel ou Cloudflare Pages (même avec un dépôt privé), en pointant la commande de build sur `npm run build` et le dossier de sortie sur `dist`.
+Le dossier `dist/` (`npm run build`) est un site statique. Hébergé sur Netlify, Vercel ou Cloudflare Pages (gratuits même avec un dépôt privé), il donne accès à dIAy depuis l'iPhone, avec le même compte et les mêmes projets.
 
 ## Organisation du code
 
