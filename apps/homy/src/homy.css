@@ -1,0 +1,87 @@
+/* Homy : fond crème, grands chiffres fins, une couleur pastel par catégorie. Thème posé par le kit Nido (data-theme). */
+:root {
+  --h-bg: #faf8f5; --h-surface: #ffffff; --h-ink: #1a1a1a; --h-muted: #8a857e; --h-line: rgba(0, 0, 0, 0.08);
+  --h-noir: #1a1a1a; --h-sur-noir: #ffffff; --h-danger: #b42318;
+  --peche: #fbe3c8; --peche-ink: #633806; --menthe: #d7ede4; --menthe-ink: #085041;
+  --glacier: #dcebf4; --glacier-ink: #0c447c; --lilas: #e6e1fa; --lilas-ink: #3c3489;
+  --rose: #f8dde6; --rose-ink: #72243e; --sable: #efe9df; --sable-ink: #5a4a35;
+  --citron: #f4efc2; --citron-ink: #5a5210; --sauge: #e2ead8; --sauge-ink: #27500a;
+  color-scheme: light;
+}
+:root[data-theme='sombre'] {
+  --h-bg: #121110; --h-surface: #1d1c1a; --h-ink: #f3f0ec; --h-muted: #9b958d; --h-line: rgba(255, 255, 255, 0.09);
+  --h-noir: #f3f0ec; --h-sur-noir: #121110; --h-danger: #f97066;
+  --peche: #3d2a16; --peche-ink: #fbd9b3; --menthe: #12352a; --menthe-ink: #bfe8d6;
+  --glacier: #142c40; --glacier-ink: #c4dff2; --lilas: #27234a; --lilas-ink: #d8d1fb;
+  --rose: #3d1a27; --rose-ink: #f6cad9; --sable: #2e2922; --sable-ink: #e8dfcf;
+  --citron: #33300f; --citron-ink: #efe7a8; --sauge: #1f2b17; --sauge-ink: #d2e4bd;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--h-bg); color: var(--h-ink); font-family: 'Inter Tight', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--h-noir); outline-offset: 2px; }
+
+.page { max-width: 560px; margin: 0 auto; padding: 20px 20px 120px; display: flex; flex-direction: column; gap: 14px; }
+.muted { color: var(--h-muted); font-size: 14px; }
+.titre { font-size: clamp(40px, 11vw, 56px); font-weight: 300; letter-spacing: -0.03em; line-height: 1; margin: 0; }
+.gros { font-size: clamp(38px, 10vw, 52px); font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
+.h2 { font-size: 15px; font-weight: 500; margin: 10px 0 0; }
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { border: 1px solid var(--h-line); background: var(--h-surface); border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+.pill[aria-pressed='true'] { background: var(--h-noir); color: var(--h-sur-noir); border-color: transparent; }
+
+.barre { height: 5px; border-radius: 5px; background: var(--h-line); overflow: hidden; }
+.barre > i { display: block; height: 100%; border-radius: 5px; background: currentColor; transition: width 0.4s; }
+.barre.depasse > i { background: var(--h-danger); }
+
+.cartes { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 2px 20px 6px; scrollbar-width: none; }
+.carte { flex: 0 0 168px; scroll-snap-align: start; border: 0; text-align: left; border-radius: 26px; padding: 14px;
+  display: flex; flex-direction: column; gap: 8px; min-height: 176px; background: var(--c); color: var(--ci); }
+.carte .nom { font-size: 18px; line-height: 1.1; }
+.carte .montant { font-size: 24px; letter-spacing: -0.03em; margin-top: auto; }
+.carte small { font-size: 13px; opacity: 0.8; }
+.rond { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: var(--h-noir); color: var(--h-sur-noir); }
+
+.liste { display: flex; flex-direction: column; }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--h-line);
+  background: none; text-align: left; width: 100%; font-size: 15px; }
+.item .droite { margin-left: auto; text-align: right; }
+.av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; flex: none;
+  background: var(--c); color: var(--ci); }
+
+.nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: var(--h-surface);
+  border: 1px solid var(--h-line); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.25); z-index: 10; }
+.nav button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; color: var(--h-muted); }
+.nav button[aria-current='page'] { color: var(--h-ink); background: var(--h-line); }
+.nav .plus { background: var(--h-noir); color: var(--h-sur-noir); width: 54px; height: 54px; }
+
+.plein { background: var(--c); color: var(--ci); min-height: 100vh; }
+.plein .muted { color: var(--ci); opacity: 0.75; }
+.feuille { background: var(--h-bg); color: var(--h-ink); border-radius: 26px; padding: 6px 16px; }
+.retour { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--h-surface); color: var(--h-ink); display: grid; place-items: center; }
+
+.champ { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--h-muted); }
+.champ input, .champ select { font-size: 16px; color: var(--h-ink); background: var(--h-surface); border: 1px solid var(--h-line);
+  border-radius: 14px; padding: 11px 14px; width: 100%; }
+.saisie-montant { font-size: clamp(52px, 16vw, 72px); font-weight: 300; letter-spacing: -0.04em; text-align: center; border: 0;
+  background: none; width: 100%; padding: 16px 0 4px; }
+.saisie-montant::placeholder { color: var(--h-line); }
+.bouton { border: 0; border-radius: 999px; padding: 15px; font-size: 16px; background: var(--h-noir); color: var(--h-sur-noir); width: 100%; }
+.bouton.discret { background: none; color: var(--h-danger); }
+.bouton:disabled { opacity: 0.5; }
+.erreur { color: var(--h-danger); font-size: 14px; margin: 0; }
+.vide { background: var(--h-surface); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+
+.c-peche { --c: var(--peche); --ci: var(--peche-ink); } .c-menthe { --c: var(--menthe); --ci: var(--menthe-ink); }
+.c-glacier { --c: var(--glacier); --ci: var(--glacier-ink); } .c-lilas { --c: var(--lilas); --ci: var(--lilas-ink); }
+.c-rose { --c: var(--rose); --ci: var(--rose-ink); } .c-sable { --c: var(--sable); --ci: var(--sable-ink); }
+.c-citron { --c: var(--citron); --ci: var(--citron-ink); } .c-sauge { --c: var(--sauge); --ci: var(--sauge-ink); }
+
+@media (prefers-reduced-motion: reduce) { .barre > i { transition: none; } }
