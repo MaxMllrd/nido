@@ -7,12 +7,24 @@ il doit pouvoir le suivre tel quel.
 
 1. **`main` = ce qui est en ligne.** On ne pousse jamais directement sur `main`, ni sur `sauvegarde`.
 2. **Une branche par tâche**, nommée `<appli>/<sujet>` : `parley/mission-permanente`, `portail/onglet-admin`, `cuisine/premiere-version`.
-3. **Une pull request pour fusionner.** Elle explique ce qui change et comment le tester. La CI doit être verte,
-   et l'aperçu Vercel doit marcher. L'autre personne relit avant la fusion.
+3. **Une pull request pour fusionner.** Elle explique ce qui change et comment le tester. La CI doit être verte.
+   L'autre personne relit avant la fusion.
 4. **Fusion en « Squash and merge »**, puis on supprime la branche.
 5. **Messages de commit** avec l'appli en préfixe : `parley: affiche la mission en permanence`.
 6. **On ne touche qu'au dossier de son appli.** Si un changement concerne plusieurs applis ou le kit commun
    (`apps/portail/public/ateliers/`), on le dit clairement dans la PR.
+
+## Mise en production (Vercel)
+
+Vercel gratuit = **100 mises en ligne par jour pour tout le compte**, et chaque fusion peut en coûter jusqu'à 3.
+On les garde pour ce qui est fini.
+
+1. **On développe et on vérifie en local** (`npm run dev`, tests, build : voir « Lancer une appli sur son ordi »).
+2. **On pousse sur sa branche GitHub** autant qu'on veut : ça sauvegarde le travail et lance la CI,
+   mais **ne déploie rien** (les `vercel.json` n'autorisent le déploiement que depuis `main`, pas d'aperçu Vercel).
+3. **On fusionne dans `main` = on met en prod**, et seulement quand le sujet est fini et testé,
+   ou quand Max ou Léa le demandent expressément. On regroupe plusieurs petites corrections dans une même fusion.
+4. Une fusion qui ne touche que la doc, la base ou les workflows ne redéploie aucun site (`ignoreCommand`).
 
 ## Sécurité
 
