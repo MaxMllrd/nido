@@ -13,7 +13,7 @@ create function test.en_tant_que(p_nom text, p_aal text default 'aal1') returns 
 begin
   perform set_config('request.jwt.claim.sub', coalesce(test.id(p_nom)::text, ''), false);
   perform set_config('request.jwt.claims', case when p_nom is null then '{"role":"anon"}'
-    else jsonb_build_object('sub', test.id(p_nom), 'role', 'authenticated', 'aal', p_aal)::text end, false);
+    else jsonb_build_object('sub', test.id(p_nom), 'role', 'authenticated', 'aal', p_aal, 'email', p_nom || '@exemple.test')::text end, false);
   perform set_config('role', case when p_nom is null then 'anon' else 'authenticated' end, false);
 end $$;
 

@@ -35,11 +35,11 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SAUVEGARDE_CLE_PUBLIQUE: ${{ secrets.SAUVEGARDE_CLE_PUBLIQUE }}
       VERIF_DB_URL: postgresql://postgres:verif@localhost:5432/postgres
-      TRAVAIL: ${{ runner.temp }}/sauvegarde
     steps:
       - uses: actions/checkout@v4
       - name: Secrets présents
         run: |
+          echo "TRAVAIL=$RUNNER_TEMP/sauvegarde" >> "$GITHUB_ENV"
           if [ -z "$SUPABASE_DB_URL" ] || [ -z "$SAUVEGARDE_CLE_PUBLIQUE" ]; then
             echo "::error::Crée les secrets SUPABASE_DB_URL et SAUVEGARDE_CLE_PUBLIQUE (voir supabase/sauvegarde/restaurer.md)."
             exit 1
