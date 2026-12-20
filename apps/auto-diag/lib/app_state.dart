@@ -7,6 +7,7 @@ import 'data/pricing.dart';
 import 'data/autotest_store.dart';
 import 'core/mode06.dart';
 import 'core/uds.dart';
+import 'data/identify.dart';
 
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
@@ -213,7 +214,11 @@ class AppState extends ChangeNotifier {
           _log('— Adaptateur trouvé à $rate bauds');
         }
         notifyListeners();
-        unawaited(live.attach(candidate));
+        // Les lectures se suivent : d'abord les PIDs disponibles, puis la fiche véhicule.
+        unawaited(() async {
+          await live.attach(candidate);
+          await identifyVehicle();
+        }());
         return;
       } catch (e) {
         lastError = e;
@@ -280,6 +285,87 @@ class AppState extends ChangeNotifier {
       return v;
     } catch (_) {
       return healthValues;
+    }
+  }
+
+  /// Ce que la dernière connexion a rempli dans la fiche (affiché dans Mon garage).
+  String? identifyInfo;
+
+  void dismissIdentifyInfo() {
+    identifyInfo = null;
+    notifyListeners();
+  }
+
+  /// Change à chaque remplissage automatique, pour rafraîchir le formulaire.
+  int garageRevision = 0;
+
+  /// Lit VIN, compteur, carburant, moteur et boîte, choisit le bon véhicule
+  /// du garage et complète sa fiche.
+  Future<void> identifyVehicle() async {
+    final e = elm;
+    if (e == null || busy) return;
+    busy = true;
+    notifyListeners();
+    try {
+      String? vin;
+      int? odo;
+      int? fuel;
+      String? engineName, gearboxName;
+      try {
+        vin = await e.readVin();
+      } catch (_) {}
+      try {
+        odo = (await e.readPids(const [0xA6]))[0xA6]?.round();
+      } catch (_) {}
+      fuel = await e.readFuelType();
+
+      // Quel véhicule ? Celui du garage qui a ce VIN, sinon un nouveau si le
+      // véhicule choisi a déjà un autre VIN.
+      final v17 = vin?.trim().toUpperCase();
+      String? switched;
+      if (v17 != null && v17.length == 17) {
+        final match = garage.vehicles.where((x) => x.vin.toUpperCase() == v17).toList();
+        if (match.isNotEmpty) {
+          if (garage.selected?.id != match.first.id) {
+            await garage.select(match.first.id);
+            shop.clear();
+            switched = 'Véhicule reconnu par son VIN : ${match.first.label}.';
+          }
+        } else if (garage.selected == null || garage.selected!.vin.isNotEmpty) {
+          await garage.add(Vehicle());
+          switched = 'Nouveau véhicule détecté : ajouté à Mon garage.';
+        }
+      }
+      final v = garage.selected;
+      if (v == null) return;
+
+      final make = v.make.isNotEmpty ? v.make : (decodeVin(v17 ?? '').make ?? '');
+      final modules = modulesForMake(make);
+      if (modules != null && e.canUds) {
+        engineName = await e.readUdsText(modules.firstWhere((m) => m.address == '01'), 'F197');
+        gearboxName = await e.readUdsText(modules.firstWhere((m) => m.address == '02'), 'F197');
+        try {
+          await e.restoreObd();
+        } catch (_) {}
+      }
+      final changes = applyIdentity(
+        v,
+        CarIdentity(vin: v17, odometerKm: odo, fuelCode: fuel, engineName: engineName, gearboxName: gearboxName),
+      );
+      if (changes.isNotEmpty) {
+        await garage.update(v);
+        garageRevision++;
+      }
+      final parts = [
+        ?switched,
+        if (changes.isNotEmpty) 'Mis à jour depuis la voiture : ${changes.join(', ')}.',
+        if (odo == null) 'Cette voiture ne transmet pas son kilométrage par la prise OBD : saisis-le à la main.',
+      ];
+      identifyInfo = parts.isEmpty ? null : parts.join(' ');
+      _log('— Fiche véhicule : ${identifyInfo ?? 'rien à mettre à jour'}');
+    } finally {
+      busy = false;
+      notifyListeners();
     }
   }
 

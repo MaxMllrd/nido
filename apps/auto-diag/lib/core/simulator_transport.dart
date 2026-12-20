@@ -253,6 +253,10 @@ class SimulatorTransport implements Transport {
     for (var i = 0; i + 1 < pidsHex.length; i += 2) {
       final pid = int.tryParse(pidsHex.substring(i, i + 2), radix: 16);
       if (pid == null) continue;
+      if (pid == 0x51) {
+        payload.addAll([0x51, 0x04]); // diesel
+        continue;
+      }
       if (pid == 0x01) {
         final n = stored.length;
         payload.addAll([0x01, (n > 0 ? 0x80 : 0) | n, 0x07, 0xE5, _cleared ? 0xA1 : 0x00]);

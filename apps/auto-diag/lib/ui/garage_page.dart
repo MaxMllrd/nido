@@ -68,7 +68,26 @@ class GaragePage extends StatelessWidget {
                     label: const Text('Ajouter mon premier véhicule'),
                   ),
                 )
-              : VehicleForm(key: ValueKey(selected.id), state: state, vehicle: selected),
+              : Column(children: [
+                  if (state.identifyInfo != null)
+                    MaterialBanner(
+                      leading: const Icon(Icons.sync),
+                      content: Text(state.identifyInfo!),
+                      actions: [
+                        TextButton(
+                          onPressed: state.dismissIdentifyInfo,
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  Expanded(
+                    child: VehicleForm(
+                      key: ValueKey('${selected.id}-${state.garageRevision}'),
+                      state: state,
+                      vehicle: selected,
+                    ),
+                  ),
+                ]),
         ),
       ],
     );

@@ -7,6 +7,7 @@ import 'package:auto_diag/core/uds.dart';
 import 'package:auto_diag/data/autotest_store.dart';
 import 'package:auto_diag/data/battery_test.dart';
 import 'package:auto_diag/data/health.dart';
+import 'package:auto_diag/data/identify.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/data/vehicle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,5 +109,26 @@ void main() {
     await elm.clearModule(absModule);
     expect((await elm.scanModule(absModule)).dtcs, isNotEmpty); // défaut toujours actif
     await elm.restoreObd();
+  });
+
+  test('fiche remplie depuis la voiture, sans écraser la saisie', () {
+    final v = Vehicle(id: 'n')..engine = '1.4 TSI 125 ch';
+    final changes = applyIdentity(
+      v,
+      CarIdentity(vin: 'VSSZZZ5FZGR123456', odometerKm: 98000, fuelCode: 1, engineName: 'R4 1,4l TSI', gearboxName: 'DQ200-7F'),
+      now: DateTime(2026, 12, 20),
+    );
+    expect(v.make, 'Seat');
+    expect(v.model, 'Leon III');
+    expect(v.year, '2016');
+    expect(v.fuel, 'Essence');
+    expect(v.engine, '1.4 TSI 125 ch'); // saisie gardée
+    expect(v.gearbox, 'Robotisée');
+    expect(v.mileage, 98000);
+    expect(changes, containsAll(['VIN', 'kilométrage', 'modèle']));
+    applyIdentity(v, CarIdentity(odometerKm: 90000));
+    expect(v.mileage, 98000); // jamais à la baisse
+    expect(engineFromName('R4 1,4l TSI'), '1.4 TSI');
+    expect(cylindersFromName('R4 1,4l TSI'), 4);
   });
 }

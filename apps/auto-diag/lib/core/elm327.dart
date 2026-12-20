@@ -211,6 +211,33 @@ class Elm327 {
     return msgs == null ? null : extractVin(msgs, family);
   }
 
+  /// Type de carburant (PID 01 51), ou null si non fourni.
+  Future<int?> readFuelType() async {
+    try {
+      final msgs = await _request('0151');
+      if (msgs == null) return null;
+      for (final m in _engineMessages(msgs)) {
+        if (m.length >= 3 && m[0] == 0x41 && m[1] == 0x51) return m[2];
+      }
+    } on ObdException {
+      return null;
+    }
+    return null;
+  }
+
+  /// Lit un identifiant UDS (service 22) d'un calculateur en texte, ou null.
+  Future<String?> readUdsText(UdsModule m, String did) async {
+    try {
+      await _target(m);
+      final r = await _uds(m, '22$did');
+      if (r == null || r[0] != 0x62 || r.length <= 3) return null;
+      final t = _ascii(r.sublist(3));
+      return t.isEmpty ? null : t;
+    } on ObdException {
+      return null;
+    }
+  }
+
   /// Liste des paramètres en direct que le moteur sait fournir.
   Future<Set<int>> supportedPids() async {
     final bitmaps = <int, List<int>>{};
