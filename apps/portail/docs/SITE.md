@@ -9,7 +9,7 @@ Le site s'ouvre sur la connexion (ou la création de compte). Une fois connecté
 - **Atelier mécanique** (Auto dIAg) : version en ligne servie sous `/mecanique/`. Elle vient d'un second projet Vercel, `autodiag-atelier-meca`, construit depuis le dépôt Auto-dIAg ; `vercel.json` renvoie `/mecanique/…` vers lui, ce qui garde une seule adresse et une seule connexion.
 - **Atelier menuiserie** (dIAy) : l'appli de ce dépôt (`/#menuiserie`).
 
-Chaque carte propose aussi le logiciel Windows à jour. À chaque push sur `main`, GitHub le dépose dans le stockage privé Supabase (bucket `logiciels`, dossiers `autodiag/` et `diay/`) via la fonction `publier-logiciel` (code dans le dépôt Auto-dIAg, appel prouvé par le jeton OIDC de GitHub, aucune clé à configurer) et l'ancienne version est supprimée. Seuls les utilisateurs connectés au site peuvent le télécharger (lien signé de 10 minutes). Les dépôts restent privés.
+Chaque carte a une miniature cliquable et un bouton de téléchargement qui propose la version Windows sur un PC Windows et la version Mac sur un Mac (les deux sur téléphone). La liste des applis est dans `public/ateliers.json` : ajouter une appli = une entrée de plus (elle sert aussi au menu « changer d'appli » d'Auto dIAg). Les logiciels PC à jour : À chaque push sur `main`, GitHub le dépose dans le stockage privé Supabase (bucket `logiciels`, dossiers `autodiag/` et `diay/`) via la fonction `publier-logiciel` (code dans le dépôt Auto-dIAg, appel prouvé par le jeton OIDC de GitHub, aucune clé à configurer) et l'ancienne version est supprimée. Seuls les utilisateurs connectés au site peuvent le télécharger (lien signé de 10 minutes). Les dépôts restent privés.
 
 Le logiciel Windows de dIAy ouvre directement l'atelier menuiserie, sans cette page.
 

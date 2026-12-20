@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { App } from '../ui/App';
-import { authMessage, hubAuth, latestDownload, type Download, type Session } from './auth';
-import { MECANIQUE_URL, type SoftwareFolder } from './links';
+import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
+import { ATELIERS, openAtelier, type Atelier } from './apps';
 import './hub.css';
 
 /**
@@ -10,6 +10,7 @@ import './hub.css';
  * atelier a aussi son logiciel Windows à télécharger.
  */
 const MENUISERIE_HASH = '#menuiserie';
+
 
 export function Hub() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -40,11 +41,18 @@ export function Hub() {
   if (inMenuiserie && session) {
     return (
       <>
-        <div className="hub-backbar no-print">
+        <nav className="hub-backbar no-print" aria-label="Changer d'appli">
           <a href="#" onClick={() => setInMenuiserie(false)}>
             <span aria-hidden>←</span> Mes ateliers
           </a>
-        </div>
+          <span className="hub-switch">
+            {ATELIERS.filter((a) => a.id !== 'menuiserie').map((a) => (
+              <a key={a.id} href={a.adresse} onClick={(e) => (e.preventDefault(), openAtelier(a))}>
+                <span aria-hidden>{a.icone}</span> {a.nom}
+              </a>
+            ))}
+          </span>
+        </nav>
         <App />
       </>
     );
@@ -68,7 +76,7 @@ export function Hub() {
         )}
       </header>
       {session && recovering ? <NewPassword onDone={() => setRecovering(false)} /> : session ? <Choice /> : <Login />}
-      <footer className="hub-foot">Auto dIAg · dIAy — un seul compte pour les deux ateliers</footer>
+      <footer className="hub-foot">Un seul compte pour tous tes ateliers</footer>
     </div>
   );
 }
@@ -78,94 +86,105 @@ function Choice() {
     <main className="hub-main">
       <p className="hub-lead">Quel atelier veux-tu ouvrir ?</p>
       <div className="hub-cards">
-        <AppCard
-          kind="meca"
-          name={
-            <>
-              Auto d<b>IA</b>g
-            </>
-          }
-          title="Atelier mécanique"
-          text="Diagnostic auto, codes défaut expliqués, garage, entretien, pièces et assistant IA."
-          onOpen={() => location.assign(MECANIQUE_URL)}
-          folder="autodiag"
-          note="Le branchement sur la voiture (ELM327) se fait avec le logiciel PC."
-        />
-        <AppCard
-          kind="bois"
-          name={
-            <>
-              d<b>IA</b>y
-            </>
-          }
-          title="Atelier menuiserie"
-          text="Conception de meubles, plans cotés, débit, calepinage, liste d’achat et stock."
-          onOpen={() => {
-            location.hash = MENUISERIE_HASH;
-          }}
-          folder="diay"
-        />
+        {ATELIERS.map((a) => (
+          <AppCard key={a.id} app={a} />
+        ))}
       </div>
       <p className="hub-small">Les logiciels PC sont remplacés automatiquement à chaque nouvelle version.</p>
     </main>
   );
 }
 
-function AppCard(props: {
-  kind: 'meca' | 'bois';
-  name: ReactNode;
-  title: string;
-  text: string;
-  note?: string;
-  onOpen: () => void;
-  folder: SoftwareFolder;
-}) {
-  const [dl, setDl] = useState<Download | null | undefined>(undefined);
+/** « dIAy » -> d<b>IA</b>y : le « IA » des noms est mis en valeur. */
+function AppName({ name }: { name: string }) {
+  const i = name.indexOf('IA');
+  if (i < 0) return <>{name}</>;
+  return (
+    <>
+      {name.slice(0, i)}
+      <b>IA</b>
+      {name.slice(i + 2)}
+    </>
+  );
+}
+
+const PLATFORM_LABEL: Record<Platform, string> = { windows: 'Windows', mac: 'Mac' };
+
+function AppCard({ app }: { app: Atelier }) {
+  const folder = app.logiciel;
+  const mine = visitorPlatform();
+  const [dls, setDls] = useState<Partial<Record<Platform, Download>> | undefined>(undefined);
   const [dlError, setDlError] = useState(false);
   useEffect(() => {
-    latestDownload(props.folder).then(setDl, () => setDlError(true));
-  }, [props.folder]);
+    if (folder) latestDownloads(folder).then(setDls, () => setDlError(true));
+  }, [folder]);
 
   // Le lien signé expire : on en redemande un au moment du clic.
-  const download = async () => {
+  const download = async (platform: Platform) => {
     try {
-      const fresh = await latestDownload(props.folder);
+      const fresh = folder ? (await latestDownloads(folder))[platform] : undefined;
       if (fresh) location.assign(fresh.url);
     } catch {
       setDlError(true);
     }
   };
 
+  // Sur un ordinateur : le bouton propose la version de son système. Ailleurs : les deux.
+  const offered: Platform[] = mine ? [mine] : ['windows', 'mac'];
+  const others = (['windows', 'mac'] as Platform[]).filter((p) => !offered.includes(p) && dls?.[p]);
+  const main = mine ? dls?.[mine] : undefined;
+
   return (
-    <section className={`hub-card hub-${props.kind}`}>
+    <section className="hub-card" style={{ '--c': app.couleur, '--cl': app.couleurClaire } as CSSProperties}>
+      {app.miniature && (
+        <button className="hub-thumb" onClick={() => openAtelier(app)} aria-label={`Ouvrir ${app.nom}`}>
+          <img src={app.miniature} alt="" loading="lazy" />
+          <span className="hub-thumb-open">Ouvrir ›</span>
+        </button>
+      )}
       <div className="hub-card-top">
         <div className="hub-card-icon" aria-hidden>
-          {props.kind === 'meca' ? '🔧' : '🪚'}
+          {app.icone}
         </div>
         <div>
-          <div className="hub-card-name">{props.name}</div>
-          <h2>{props.title}</h2>
+          <div className="hub-card-name">
+            <AppName name={app.nom} />
+          </div>
+          <h2>{app.atelier}</h2>
         </div>
       </div>
-      <p>{props.text}</p>
-      {props.note && <p className="hub-small">{props.note}</p>}
+      <p>{app.description}</p>
+      {app.note && <p className="hub-small">{app.note}</p>}
       <div className="hub-card-actions">
-        <button className="hub-primary" onClick={props.onOpen}>
+        <button className="hub-primary" onClick={() => openAtelier(app)}>
           Ouvrir
         </button>
-        <button className="hub-secondary" onClick={() => void download()} disabled={!dl}>
-          ⬇ Logiciel Windows
-        </button>
+        {folder &&
+          offered.map((p) => (
+            <button key={p} className="hub-secondary" onClick={() => void download(p)} disabled={!dls?.[p]}>
+              ⬇ {mine ? 'Télécharger' : PLATFORM_LABEL[p]}
+              {mine && <span className="hub-os">pour {PLATFORM_LABEL[p]}</span>}
+            </button>
+          ))}
       </div>
-      <p className="hub-small hub-dl">
-        {dlError
-          ? 'Téléchargement indisponible pour l’instant.'
-          : dl === undefined
-            ? 'Recherche de la dernière version…'
-            : dl === null
-              ? 'Pas encore de version PC publiée.'
-              : `Version du ${new Date(dl.date).toLocaleDateString('fr-FR')}${dl.sizeMb ? ` · ${String(dl.sizeMb).replace('.', ',')} Mo` : ''}`}
-      </p>
+      {folder && (
+        <p className="hub-small hub-dl">
+          {dlError
+            ? 'Téléchargement indisponible pour l’instant.'
+            : dls === undefined
+              ? 'Recherche de la dernière version…'
+              : mine && !main
+                ? `Pas encore de version ${PLATFORM_LABEL[mine]} publiée.`
+                : main
+                  ? `Version du ${new Date(main.date).toLocaleDateString('fr-FR')}${main.sizeMb ? ` · ${String(main.sizeMb).replace('.', ',')} Mo` : ''}`
+                  : 'Logiciel pour ordinateur.'}
+          {others.map((p) => (
+            <button key={p} className="hub-link small hub-other" onClick={() => void download(p)}>
+              Version {PLATFORM_LABEL[p]}
+            </button>
+          ))}
+        </p>
+      )}
     </section>
   );
 }
