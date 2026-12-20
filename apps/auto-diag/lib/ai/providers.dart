@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'net.dart';
 
 import 'ollama_client.dart';
 
@@ -89,18 +91,11 @@ class OllamaAdapter implements AiClient {
   Stream<String> chat(String model, List<ChatMessage> messages) => inner.chat(model, messages);
 }
 
-final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
-
-Future<(int, String)> _get(Uri url, Map<String, String> headers) async {
-  final req = await _http.getUrl(url);
-  headers.forEach(req.headers.set);
-  final res = await req.close().timeout(const Duration(seconds: 15));
-  return (res.statusCode, await res.transform(utf8.decoder).join());
-}
+Future<(int, String)> _get(Uri url, Map<String, String> headers) => httpGet(url, headers);
 
 /// Lit un flux SSE (« data: … ») ligne par ligne.
-Stream<String> _sseData(HttpClientResponse res) async* {
-  await for (final line in res.transform(utf8.decoder).transform(const LineSplitter())) {
+Stream<String> _sseData(LineResponse res) async* {
+  await for (final line in res.lines) {
     if (line.startsWith('data:')) yield line.substring(5).trim();
   }
 }
@@ -133,7 +128,7 @@ class OpenAiCompatibleClient implements AiClient {
       final list = [for (final m in (data['data'] as List? ?? const [])) '${(m as Map)['id']}'];
       list.sort();
       return list;
-    } on SocketException {
+    } on ClientException {
       throw OllamaException('$name ne répond pas à l\'adresse $baseUrl.');
     } on TimeoutException {
       throw OllamaException('$name ne répond pas.');
@@ -142,22 +137,18 @@ class OpenAiCompatibleClient implements AiClient {
 
   @override
   Stream<String> chat(String model, List<ChatMessage> messages) async* {
-    final HttpClientResponse res;
+    final LineResponse res;
     try {
-      final req = await _http.postUrl(Uri.parse('$baseUrl/chat/completions'));
-      req.headers.contentType = ContentType.json;
-      _headers.forEach(req.headers.set);
-      req.add(utf8.encode(jsonEncode({
+      res = await httpPostStream(Uri.parse('$baseUrl/chat/completions'), _headers, {
         'model': model,
         'stream': true,
         'messages': [for (final m in messages) m.toJson()],
-      })));
-      res = await req.close();
-    } on SocketException {
+      });
+    } on ClientException {
       throw OllamaException('$name ne répond pas à l\'adresse $baseUrl.');
     }
     if (res.statusCode != 200) {
-      throw OllamaException(_errorText(res.statusCode, await res.transform(utf8.decoder).join()));
+      throw OllamaException(_errorText(res.statusCode, await res.body()));
     }
     await for (final data in _sseData(res)) {
       if (data == '[DONE]') break;
@@ -181,7 +172,12 @@ class AnthropicClient implements AiClient {
   /// Modèles qui acceptent le repli automatique côté serveur en cas de refus.
   static const _fallbackModels = {'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'};
 
-  Map<String, String> get _headers => {'x-api-key': apiKey, 'anthropic-version': apiVersion};
+  Map<String, String> get _headers => {
+        'x-api-key': apiKey,
+        'anthropic-version': apiVersion,
+        // Version en ligne : la clé reste dans le navigateur de l'utilisateur.
+        if (kIsWeb) 'anthropic-dangerous-direct-browser-access': 'true',
+      };
 
   @override
   Future<List<String>> listModels() async {
@@ -191,7 +187,7 @@ class AnthropicClient implements AiClient {
       if (status != 200) throw OllamaException(_errorText(status, body));
       final data = jsonDecode(body) as Map<String, dynamic>;
       return [for (final m in (data['data'] as List? ?? const [])) '${(m as Map)['id']}'];
-    } on SocketException {
+    } on ClientException {
       throw OllamaException('Impossible de joindre l\'API Anthropic.');
     }
   }
@@ -201,26 +197,24 @@ class AnthropicClient implements AiClient {
     final system = messages.where((m) => m.role == 'system').map((m) => m.content).join('\n\n');
     final convo = messages.where((m) => m.role != 'system').toList();
     final useFallback = _fallbackModels.contains(model);
-    final HttpClientResponse res;
+    final LineResponse res;
     try {
-      final req = await _http.postUrl(Uri.parse('$baseUrl/messages'));
-      req.headers.contentType = ContentType.json;
-      _headers.forEach(req.headers.set);
-      if (useFallback) req.headers.set('anthropic-beta', 'server-side-fallback-2026-07-01');
-      req.add(utf8.encode(jsonEncode({
+      res = await httpPostStream(Uri.parse('$baseUrl/messages'), {
+        ..._headers,
+        if (useFallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
+      }, {
         'model': model,
         'max_tokens': 16000,
         'stream': true,
         if (system.isNotEmpty) 'system': system,
         'messages': [for (final m in convo) m.toJson()],
         if (useFallback) 'fallbacks': 'default',
-      })));
-      res = await req.close();
-    } on SocketException {
+      });
+    } on ClientException {
       throw OllamaException('Impossible de joindre l\'API Anthropic.');
     }
     if (res.statusCode != 200) {
-      throw OllamaException(_errorText(res.statusCode, await res.transform(utf8.decoder).join()));
+      throw OllamaException(_errorText(res.statusCode, await res.body()));
     }
     await for (final data in _sseData(res)) {
       final j = jsonDecode(data) as Map<String, dynamic>;

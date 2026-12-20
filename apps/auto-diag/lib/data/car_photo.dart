@@ -4,12 +4,18 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'storage.dart';
 import 'vehicle.dart';
 
 class CarPhotos {
-  CarPhotos({HttpClient? http}) : _http = http ?? HttpClient();
-  final HttpClient _http;
+  CarPhotos({HttpClient? http}) : _custom = http;
+  final HttpClient? _custom;
+  HttpClient? _default;
+
+  /// Créé seulement au besoin : HttpClient n'existe pas dans le navigateur.
+  HttpClient get _http => _custom ?? (_default ??= HttpClient());
 
   static const _ua = 'AutoDiag/1.0 (logiciel de diagnostic automobile personnel)';
 
@@ -34,6 +40,7 @@ class CarPhotos {
 
   /// Photo déjà téléchargée, ou null.
   Future<File?> cached(Vehicle v) async {
+    if (kIsWeb) return null; // version en ligne : pas de fichiers
     if (v.make.isEmpty || v.model.isEmpty) return null;
     final f = await AppStorage.file(cacheName(v));
     return await f.exists() && await f.length() > 1000 ? f : null;
@@ -70,6 +77,7 @@ class CarPhotos {
   /// Télécharge la photo du modèle (si pas déjà en cache). Renvoie le
   /// fichier, ou null si aucune photo n'a été trouvée ou sans internet.
   Future<File?> fetch(Vehicle v) async {
+    if (kIsWeb) return null;
     final have = await cached(v);
     if (have != null) return have;
     try {

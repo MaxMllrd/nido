@@ -82,11 +82,13 @@ class CodesPage extends StatelessWidget {
         label: const Text('Rapport PDF'),
       ),
       if (!connected)
-        TextButton.icon(onPressed: goToConnection, icon: const Icon(Icons.cable), label: const Text('Se connecter')),
+        if (!AppState.online)
+          TextButton.icon(onPressed: goToConnection, icon: const Icon(Icons.cable), label: const Text('Se connecter')),
     ]);
 
     final left = <Widget>[
-      if (scan == null)
+      if (scan == null && AppState.online) ..._fromPc(context, s)
+      else if (scan == null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 32),
           child: Text(
@@ -446,4 +448,34 @@ class PenibilityGauge extends StatelessWidget {
       Text(penibilityLabels[level], style: theme.textTheme.bodySmall?.copyWith(color: color)),
     ]);
   }
+}
+
+/// Version en ligne : codes encore présents d'après les diagnostics faits sur le PC.
+List<Widget> _fromPc(BuildContext context, AppState s) {
+  final theme = Theme.of(context);
+  final v = s.garage.selected;
+  final db = DtcDatabase.instance;
+  final tracks = v == null
+      ? const <CodeTrack>[]
+      : s.history.tracks
+          .where((t) => t.vehicleKey == HistoryEntry.keyFor(v))
+          .where((t) => t.state == TrackState.active || t.state == TrackState.returned)
+          .toList();
+  return [
+    const SizedBox(height: 8),
+    Text('Codes lus sur le PC', style: theme.textTheme.titleLarge),
+    const SizedBox(height: 8),
+    if (tracks.isEmpty)
+      Text('Aucun code défaut en cours pour ce véhicule. Les diagnostics faits avec le logiciel du PC apparaissent ici.',
+          style: theme.textTheme.bodyLarge)
+    else
+      for (final t in tracks)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.warning_amber, color: Colors.orange),
+            title: Text('${t.code} – ${db.lookup(t.code).phrase}'),
+            subtitle: Text(db.lookup(t.code).title),
+          ),
+        ),
+  ];
 }

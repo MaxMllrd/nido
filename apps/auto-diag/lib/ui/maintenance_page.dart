@@ -81,14 +81,14 @@ class MaintenancePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(children: [
-          Expanded(child: Text('Travaux – ${v.label}', style: theme.textTheme.headlineSmall)),
+        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Travaux – ${v.label}', style: theme.textTheme.headlineSmall),
+          const SizedBox(width: 16),
           OutlinedButton.icon(
             onPressed: () => showServiceReset(context, v.make),
             icon: const Icon(Icons.restart_alt),
             label: const Text('Remise à zéro de l\'entretien'),
           ),
-          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: () => _wizard(context, [for (final t in tracks) t.code]),
             icon: const Icon(Icons.add),

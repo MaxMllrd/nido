@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/elm327.dart';
 import '../core/pids.dart';
 import 'dtc_database.dart';
+import 'storage.dart';
 import 'vehicle.dart';
 
 /// Un diagnostic enregistré (lecture des codes ou effacement).
@@ -289,6 +291,11 @@ class HistoryStore {
   Future<File> _file(String name) async => File('${(await folder()).path}${Platform.pathSeparator}$name');
 
   Future<void> load() async {
+    if (kIsWeb) {
+      final data = await AppStorage.readJson(jsonName);
+      entries = data is List ? [for (final e in data) HistoryEntry.fromJson(e as Map<String, dynamic>)] : [];
+      return;
+    }
     try {
       final f = await _file(jsonName);
       if (await f.exists()) {
@@ -325,6 +332,10 @@ class HistoryStore {
 
   Future<void> _save() async {
     lastSaveError = null;
+    if (kIsWeb) {
+      await AppStorage.writeJson(jsonName, [for (final e in entries) e.toJson()]);
+      return;
+    }
     final json = const JsonEncoder.withIndent('  ').convert([for (final e in entries) e.toJson()]);
     try {
       // Écriture dans un fichier temporaire puis renommage : pas de fichier
@@ -346,6 +357,7 @@ class HistoryStore {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefsKey, jsonEncode([for (final e in entries) e.toJson()]));
     } catch (_) {}
+    AppStorage.onWrite?.call(jsonName);
   }
 
   List<CodeTrack> get tracks => buildCodeTracks(entries);

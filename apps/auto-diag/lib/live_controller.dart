@@ -138,6 +138,11 @@ class LiveController extends ChangeNotifier {
   }
 
   Future<void> startRecording(String vehicleLabel) async {
+    if (kIsWeb) {
+      error = 'L\'enregistrement en fichier se fait sur le PC.';
+      notifyListeners();
+      return;
+    }
     final dir = await getApplicationDocumentsDirectory();
     final folder = Directory('${dir.path}${Platform.pathSeparator}AutoDiag');
     await folder.create(recursive: true);

@@ -214,7 +214,7 @@ Future<void> sendJobEmail(AppState state, Job job, String to, {bool pdf = true})
       history: state.history.entries, plan: state.maintenance.planFor(state.vehicle.id));
   if (pdf) {
     final path = await savePdf(await buildJobPdf(mail), 'intervention');
-    await launchUrl(Uri.file(File(path).parent.path));
+    if (path.isNotEmpty) await launchUrl(Uri.file(File(path).parent.path));
   }
   await launchUrl(mail.mailto(to.trim()));
 }

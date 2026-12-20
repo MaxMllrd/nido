@@ -65,8 +65,9 @@ class PageFrame extends StatelessWidget {
               Expanded(flex: rightFlex, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...left, const SizedBox(height: 16), ...right]);
+      final pad = c.maxWidth < 600 ? 16.0 : 32.0;
       return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 32),
+        padding: EdgeInsets.fromLTRB(pad, pad * 0.75, pad, pad),
         child: Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(

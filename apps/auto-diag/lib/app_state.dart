@@ -10,13 +10,14 @@ import 'core/mode06.dart';
 import 'core/uds.dart';
 import 'data/identify.dart';
 import 'data/car_photo.dart';
+import 'data/cloud_sync.dart';
+import 'data/storage.dart';
 
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
 import 'core/elm327.dart';
-import 'core/kkl_transport.dart';
 import 'core/obd_parser.dart';
-import 'core/serial_transport.dart';
+import 'core/ports_native.dart' if (dart.library.js_interop) 'core/ports_web.dart';
 import 'core/simulator_transport.dart';
 import 'core/transport.dart';
 import 'data/history.dart';
@@ -104,10 +105,25 @@ class AppState extends ChangeNotifier {
   bool busy = false;
   DateTime? lastScan;
 
+  /// Synchronisation avec la version en ligne (même compte que dIAy).
+  late final CloudSync sync = CloudSync(onRemoteChange: reloadSyncedData);
+
+  /// Version en ligne (navigateur, téléphone) : compagnon du logiciel du PC.
+  static const online = kIsWeb;
+
+  /// Données arrivées d'un autre appareil : on relit les fichiers.
+  Future<void> reloadSyncedData() async {
+    await garage.load();
+    await maintenance.load();
+    await history.load();
+    notifyListeners();
+  }
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final c = prefs.getString('cable');
     cable = CableType.values.firstWhere((e) => e.name == c, orElse: () => CableType.elm327Bluetooth);
+    if (online) cable = CableType.simulator;
     portName = prefs.getString('port');
     baud = prefs.getInt('baud') ?? 0;
     garageHourlyRate = prefs.getDouble('hourlyRate') ?? garageHourlyRate;
@@ -119,6 +135,8 @@ class AppState extends ChangeNotifier {
     await live.loadPrefs();
     await history.load();
     refreshPorts();
+    AppStorage.onWrite = sync.markDirty;
+    await sync.init();
   }
 
   Future<void> setHourlyRate(double r) async {
@@ -225,7 +243,8 @@ class AppState extends ChangeNotifier {
         // Les lectures se suivent : d'abord les PIDs disponibles, puis la fiche véhicule.
         unawaited(() async {
           await live.attach(candidate);
-          await identifyVehicle();
+          // Démo en ligne : la fausse voiture ne doit pas modifier le vrai garage.
+          if (!online) await identifyVehicle();
         }());
         return;
       } catch (e) {
@@ -648,9 +667,9 @@ class AppState extends ChangeNotifier {
     try {
       scan = await e.scan();
       lastScan = DateTime.now();
-      await history.add(HistoryEntry.fromScan(vehicle, scan!));
+      if (!online) await history.add(HistoryEntry.fromScan(vehicle, scan!));
       final odo = scan!.odometer;
-      if (odo != null && garage.selected != null && (vehicle.mileage == null || odo >= vehicle.mileage!)) {
+      if (!online && odo != null && garage.selected != null && (vehicle.mileage == null || odo >= vehicle.mileage!)) {
         vehicle
           ..mileage = odo
           ..mileageDate = DateTime.now();
@@ -675,7 +694,7 @@ class AppState extends ChangeNotifier {
     try {
       final before = scan;
       await e.clearDtcs();
-      if (before != null) {
+      if (before != null && !online) {
         await history.add(HistoryEntry.fromScan(vehicle, before, cleared: true));
       }
       scan = await e.scan();
