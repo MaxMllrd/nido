@@ -6,6 +6,9 @@ import type { Material } from '../core/types';
 import { Drawing } from './Drawing';
 import { fmtEur, NumberField, Section, Segmented, SelectField, ThicknessField, Toggle } from './fields';
 import { Warnings } from './Warnings';
+import { ShapeSection } from './ShapeSection';
+import { Viewer3DLazy } from './Viewer3DLazy';
+import { useState } from 'react';
 
 export function DesignTab(props: {
   project: Project;
@@ -28,6 +31,7 @@ export function DesignTab(props: {
   const matOptions = materials.map((m) => ({ value: m.id, label: m.name }));
   const backOptions = materials.filter((m) => m.thicknesses.some((t) => t.thickness <= 10)).map((m) => ({ value: m.id, label: m.name }));
 
+  const [preview, setPreview] = useState<'front' | 'side' | '3d'>('front');
   const sheets = [...result.nesting.values()].reduce((a, r) => a + r.sheets.length, 0);
   const pieces = result.design.parts.reduce((a, x) => a + x.quantity, 0);
 
@@ -144,6 +148,8 @@ export function DesignTab(props: {
           </div>
         </Section>
 
+        <ShapeSection params={p} setP={setP} />
+
         <details className="card advanced">
           <summary>Assemblage et réglages fins</summary>
           <div className="fields">
@@ -167,8 +173,6 @@ export function DesignTab(props: {
                 { value: 'domino', label: 'Lamelles + colle' },
               ]}
             />
-            {p.construction === 'sides-full' && <NumberField label="Hauteur du socle" value={p.plinthHeight} onChange={(v) => setP({ plinthHeight: v })} hint="0 = pas de socle" />}
-            {p.construction === 'sides-full' && p.plinthHeight > 0 && <NumberField label="Retrait plinthe" value={p.plinthSetback} onChange={(v) => setP({ plinthSetback: v })} />}
             {(p.back === 'rabbet' || p.back === 'groove') && (
               <NumberField label={p.back === 'rabbet' ? 'Prof. feuillure' : 'Prof. rainure'} value={p.backEngagement} onChange={(v) => setP({ backEngagement: v })} />
             )}
@@ -203,16 +207,43 @@ export function DesignTab(props: {
               <span>estimé</span>
             </div>
           </div>
-          <Drawing
-            title="Vue de face"
-            rects={result.design.elevation}
-            width={out.width}
-            height={out.height}
-            dims={[
-              { dir: 'h', from: 0, to: out.width, at: out.height + Math.max(out.width, out.height) * 0.05 },
-              { dir: 'v', from: 0, to: out.height, at: -Math.max(out.width, out.height) * 0.05 },
-            ]}
-          />
+          <div className="preview-switch">
+            <Segmented
+              value={preview}
+              onChange={setPreview}
+              options={[
+                { value: 'front', label: 'Face' },
+                { value: 'side', label: 'Profil' },
+                { value: '3d', label: '3D' },
+              ]}
+            />
+          </div>
+          {preview === 'front' && (
+            <Drawing
+              title="Vue de face"
+              rects={result.design.elevation}
+              width={out.width}
+              height={out.height}
+              dims={[
+                { dir: 'h', from: 0, to: out.width, at: out.height + Math.max(out.width, out.height) * 0.05 },
+                { dir: 'v', from: 0, to: out.height, at: -Math.max(out.width, out.height) * 0.05 },
+              ]}
+            />
+          )}
+          {preview === 'side' && (
+            <Drawing
+              title="Profil"
+              rects={result.design.section}
+              width={out.depth}
+              height={out.height}
+              background="side"
+              dims={[
+                { dir: 'h', from: 0, to: out.depth, at: out.height + Math.max(out.depth, out.height) * 0.05 },
+                { dir: 'v', from: 0, to: out.height, at: out.depth + Math.max(out.depth, out.height) * 0.05 },
+              ]}
+            />
+          )}
+          {preview === '3d' && <Viewer3DLazy design={result.design} name={project.name} />}
         </div>
         <Warnings warnings={result.warnings} />
       </aside>

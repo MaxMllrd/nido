@@ -1,4 +1,5 @@
-import type { Design, ElevationRect, HardwareLine, Material, Mm, Part, SheetMaterial, Warning } from '../types';
+import type { Design, ElevationRect, HardwareLine, Material, Mm, Part, SheetMaterial, Solid, Warning } from '../types';
+import { area, bounds, bowFront, clean, defaultShape, roundedFrontRect, type CabinetShape, type Pt } from '../shapes';
 import { resolveStock } from '../materials';
 import { round1 } from '../niche';
 
@@ -49,6 +50,8 @@ export interface CabinetParams {
   joinery: 'confirmat' | 'screws' | 'dowels' | 'domino';
   /** Plaquer un chant sur les bords visibles en façade. */
   edgeBandFront: boolean;
+  /** Formes (arrondis, inclinaisons, pieds découpés). Absent = meuble droit. */
+  shape?: CabinetShape;
 }
 
 /** Cotes dérivées, utiles au plan et au guide de montage. */
@@ -120,6 +123,7 @@ export function cabinetStocks(p: CabinetParams, materials: Material[]) {
 
 export function generateCabinet(p: CabinetParams, materials: Material[]): CabinetDesign {
   const warnings: Warning[] = [];
+  const sh: CabinetShape = { ...defaultShape(), ...p.shape };
   const { carcass, shelf: shelfMat, back: backMat } = cabinetStocks(p, materials);
   if (!carcass) {
     return emptyDesign(p, [{ level: 'error', message: 'Choisis une matière pour le caisson.' }]);
@@ -159,11 +163,23 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const front = p.edgeBandFront ? (['front'] as const) : ([] as const);
   const parts: Part[] = [];
   const elevation: ElevationRect[] = [];
+  const section: ElevationRect[] = [];
+  const solids: Solid[] = [];
   let partNo = 0;
-  const add = (name: string, length: Mm, width: Mm, quantity: number, mat: SheetMaterial, edges: readonly Part['edgeBanding'][number][], notes?: string) => {
-    if (quantity <= 0) return;
+  const add = (
+    name: string,
+    length: Mm,
+    width: Mm,
+    quantity: number,
+    mat: SheetMaterial,
+    edges: readonly Part['edgeBanding'][number][],
+    notes?: string,
+    outline?: Pt[],
+  ): string | undefined => {
+    if (quantity <= 0) return undefined;
+    const id = `P${++partNo}`;
     parts.push({
-      id: `P${++partNo}`,
+      id,
       name,
       length: round1(length),
       width: round1(width),
@@ -172,15 +188,117 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       quantity,
       edgeBanding: [...edges],
       grainLocked: mat.hasGrain,
-      notes,
+      notes: joinNotes(notes, edges.length && sh.edgeRound > 0 ? `arêtes avant arrondies R${sh.edgeRound}` : undefined),
+      outline,
     });
+    return id;
   };
 
-  // Caisson
+  // ---------- Formes ----------
+  // fz(y) : position (depuis la façade) du bord avant des côtés à la hauteur y.
+  const topDepth = Math.min(carcassDepth, Math.max(60, sh.topDepth));
+  const slope = sh.sideProfile === 'slanted' ? (carcassDepth - topDepth) / H : 0;
+  const R = sh.sideProfile === 'rounded' ? Math.max(0, Math.min(sh.sideRadius, carcassDepth * 0.9, H / 2)) : 0;
+  if (sh.sideProfile === 'rounded' && R < sh.sideRadius) {
+    warnings.push({ level: 'info', message: `Arrondi des côtés limité à ${round1(R)} mm par la profondeur du meuble.` });
+  }
+  const fz = (y: Mm): Mm => {
+    if (slope) return slope * y;
+    if (R && y > H - R) {
+      const dy = y - (H - R);
+      return R - Math.sqrt(Math.max(0, R * R - dy * dy));
+    }
+    return 0;
+  };
+  /** Bord avant d'un côté (ou montant) entre yb et yt, du haut vers le bas, en (z, y). */
+  const frontEdge = (yb: Mm, yt: Mm): Pt[] => {
+    if (!slope && !R) return [
+      [0, yt],
+      [0, yb],
+    ];
+    if (slope) return [
+      [fz(yt), yt],
+      [fz(yb), yb],
+    ];
+    const pts: Pt[] = [];
+    const steps = 14;
+    const ya = Math.max(yb, H - R);
+    for (let i = 0; i <= steps; i++) {
+      const y = yt - ((yt - ya) * i) / steps;
+      pts.push([fz(y), y]);
+    }
+    if (ya > yb) pts.push([0, yb]);
+    return pts;
+  };
+  const shaped = plinth > 0 && p.construction === 'sides-full' && sh.base !== 'plinth';
+  const footW = Math.max(20, Math.min(sh.footWidth, carcassDepth / 3, Wi / 3));
+  const cutH = Math.max(0, plinth - 15);
+  /** Découpe du bas (pieds) le long d'un bord, de a à b, en partant de y = 0 : arc elliptique ou encoche. */
+  const baseCut = (a: Mm, b: Mm): Pt[] => {
+    if (sh.base === 'feet') return [
+      [a, 0],
+      [a, cutH],
+      [b, cutH],
+      [b, 0],
+    ];
+    const pts: Pt[] = [];
+    const c = (a + b) / 2;
+    const half = (b - a) / 2;
+    const steps = 20;
+    for (let i = 0; i <= steps; i++) {
+      const u = -1 + (2 * i) / steps;
+      pts.push([c + u * half, cutH * Math.sqrt(Math.max(0, 1 - u * u))]);
+    }
+    return pts;
+  };
+  /** Contour complet d'un côté en (z, y). */
+  const sideOutline = (yb: Mm, yt: Mm, withCut: boolean): Pt[] => {
+    const bottom: Pt[] = withCut && cutH > 5 ? [[fz(yb), yb], ...baseCut(fz(yb) + footW, carcassDepth - footW), [carcassDepth, yb]] : [[fz(yb), yb], [carcassDepth, yb]];
+    return clean([...bottom, [carcassDepth, yt], ...frontEdge(yb, yt)]);
+  };
+  /** Passe un contour global (z, y) dans le repère de la pièce (x = hauteur, y = profondeur). */
+  const toPart = (pts: Pt[], yb: Mm): { outline: Pt[]; length: Mm; width: Mm } => {
+    const b = bounds(pts);
+    return { outline: pts.map(([z, y]) => [round1(y - yb), round1(z - b.minX)] as Pt), length: b.h, width: b.w };
+  };
+  const isRect = (pts: Pt[]) => pts.length === 4 && area(pts) >= bounds(pts).w * bounds(pts).h - 0.5;
+  const shapeNote = 'Contour découpé à la scie sauteuse (ou défonceuse et gabarit), voir les gabarits dans Plan et montage';
+  const bevel = slope ? Math.round((Math.atan(slope) * 180) / Math.PI) : 0;
+  const bevelNote = bevel ? `chant avant chanfreiné à ${bevel}° pour suivre l'inclinaison` : undefined;
+
+  const pushPlan = (role: ElevationRect['role'], partId: string | undefined, pts: Pt[], y: Mm, th: Mm) => solids.push({ role, partId, plane: 'plan', pts, offset: y, thickness: th });
+  const planRect = (x0: Mm, x1: Mm, z0: Mm, z1: Mm): Pt[] => [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+
+  // ---------- Caisson ----------
+  const sideYb = p.construction === 'sides-full' ? 0 : t;
+  const sideYt = p.construction === 'sides-full' ? H : H - t;
+  const sidePts = sideOutline(sideYb, sideYt, shaped);
+  const sideP = toPart(sidePts, sideYb);
+  const sideShaped = !isRect(sidePts);
+  const sideId = add('Côté', sideP.length, sideP.width, 2, carcass, front, joinNotes(backNote(p), sideShaped ? shapeNote : undefined), sideShaped ? sideP.outline : undefined);
+  solids.push({ role: 'side', partId: sideId, plane: 'side', pts: sidePts, offset: 0, thickness: t });
+  solids.push({ role: 'side', partId: sideId, plane: 'side', pts: sidePts, offset: W - t, thickness: t });
+  section.push({ x: 0, y: 0, w: carcassDepth, h: H, role: 'side', poly: sidePts });
+
+  const topY = H - t;
+  const topZ = fz(H);
+  const botZ = fz(bottomY + t);
+  const topX0 = p.construction === 'sides-full' ? t : 0;
+  const topX1 = p.construction === 'sides-full' ? W - t : W;
+  const topEdges = p.construction === 'sides-full' ? front : p.edgeBandFront ? (['front', 'left', 'right'] as const) : ([] as const);
+  const topId = add('Dessus', topX1 - topX0, carcassDepth - topZ, 1, carcass, topEdges, joinNotes(backNote(p), bevelNote));
+  const botId = add('Dessous', topX1 - topX0, carcassDepth - botZ, 1, carcass, front, joinNotes(backNote(p), bevelNote));
+  pushPlan('top', topId, planRect(topX0, topX1, topZ, carcassDepth), topY, t);
+  pushPlan('bottom', botId, planRect(topX0, topX1, botZ, carcassDepth), bottomY, t);
+  section.push({ x: topZ, y: topY, w: carcassDepth - topZ, h: t, role: 'top' });
+  section.push({ x: botZ, y: bottomY, w: carcassDepth - botZ, h: t, role: 'bottom' });
+
   if (p.construction === 'sides-full') {
-    add('Côté', H, carcassDepth, 2, carcass, front, backNote(p));
-    add('Dessus', Wi, carcassDepth, 1, carcass, front, backNote(p));
-    add('Dessous', Wi, carcassDepth, 1, carcass, front, backNote(p));
     elevation.push(
       { x: 0, y: 0, w: t, h: H, role: 'side' },
       { x: W - t, y: 0, w: t, h: H, role: 'side' },
@@ -188,13 +306,22 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       { x: t, y: bottomY, w: Wi, h: t, role: 'bottom' },
     );
     if (plinth > 0) {
-      add('Plinthe', Wi, plinth, 1, carcass, [], `En retrait de ${p.plinthSetback} mm sous le dessous`);
-      elevation.push({ x: t, y: 0, w: Wi, h: plinth, role: 'plinth' });
+      if (shaped) {
+        // Bandeau en façade, découpé comme les côtés.
+        const apron: Pt[] = cutH > 5 ? clean([[t, 0], ...baseCut(t + footW, W - t - footW), [W - t, 0], [W - t, plinth], [t, plinth]]) : planRect(t, W - t, 0, plinth);
+        const local = apron.map(([x, y]) => [round1(x - t), round1(y)] as Pt);
+        const id = add('Bandeau de socle', Wi, plinth, 1, carcass, front, `Affleurant à l'avant, sous le dessous · ${sh.base === 'arch' ? 'découpe en arc' : 'découpe droite entre les pieds'} · ${shapeNote}`, local);
+        elevation.push({ x: t, y: 0, w: Wi, h: plinth, role: 'plinth', poly: apron });
+        solids.push({ role: 'plinth', partId: id, plane: 'front', pts: apron, offset: 0, thickness: t });
+        section.push({ x: 0, y: 0, w: t, h: plinth, role: 'plinth' });
+      } else {
+        const id = add('Plinthe', Wi, plinth, 1, carcass, [], `En retrait de ${p.plinthSetback} mm sous le dessous`);
+        elevation.push({ x: t, y: 0, w: Wi, h: plinth, role: 'plinth' });
+        solids.push({ role: 'plinth', partId: id, plane: 'front', pts: planRect(t, W - t, 0, plinth), offset: p.plinthSetback, thickness: t });
+        section.push({ x: p.plinthSetback, y: 0, w: t, h: plinth, role: 'plinth' });
+      }
     }
   } else {
-    add('Côté', H - 2 * t, carcassDepth, 2, carcass, front, backNote(p));
-    add('Dessus', W, carcassDepth, 1, carcass, p.edgeBandFront ? ['front', 'left', 'right'] : [], backNote(p));
-    add('Dessous', W, carcassDepth, 1, carcass, front, backNote(p));
     elevation.push(
       { x: 0, y: H - t, w: W, h: t, role: 'top' },
       { x: 0, y: 0, w: W, h: t, role: 'bottom' },
@@ -203,56 +330,103 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     );
   }
 
-  // Fond
+  // ---------- Fond ----------
   if (p.back !== 'none' && backMat) {
-    let bw: Mm;
-    let bh: Mm;
+    let bx: Mm, by: Mm, bw: Mm, bh: Mm, bz: Mm;
     if (p.back === 'surface') {
+      bx = 0;
+      by = plinth;
       bw = W;
       bh = H - plinth;
+      bz = carcassDepth;
     } else {
       bw = Wi + 2 * p.backEngagement - p.backClearance;
       bh = Hi + 2 * p.backEngagement - p.backClearance;
+      bx = t - p.backEngagement + p.backClearance / 2;
+      by = y0 - p.backEngagement + p.backClearance / 2;
+      bz = p.back === 'groove' ? D - p.grooveOffset - bt : D - bt;
     }
     const label = { rabbet: 'en feuillure', groove: 'en rainure', surface: 'vissé en applique' }[p.back];
-    add('Fond', Math.max(bw, bh), Math.min(bw, bh), 1, backMat, [], `Fond ${label}`);
+    const id = add('Fond', Math.max(bw, bh), Math.min(bw, bh), 1, backMat, [], `Fond ${label}`);
+    solids.push({ role: 'back', partId: id, plane: 'front', pts: planRect(bx, bx + bw, by, by + bh), offset: bz, thickness: bt });
+    section.push({ x: bz, y: by, w: bt, h: bh, role: 'back' });
   }
 
-  // Montants
+  // ---------- Montants ----------
   const n = Math.max(0, Math.floor(p.dividers));
   const colW = (Wi - n * t) / (n + 1);
   if (colW <= 0) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Trop de montants pour cette largeur.' }]);
   }
-  add('Montant', Hi, interiorDepth, n, carcass, front);
-  for (let i = 0; i < n; i++) {
-    elevation.push({ x: t + (i + 1) * colW + i * t, y: y0, w: t, h: Hi, role: 'divider' });
+  const zi = interiorDepth; // plan intérieur du fond, depuis la façade
+  if (n > 0) {
+    const divPts = clean([[fz(y0), y0], [zi, y0], [zi, y0 + Hi], ...frontEdge(y0, y0 + Hi)]);
+    const dp = toPart(divPts, y0);
+    const divShaped = !isRect(divPts);
+    const id = add('Montant', dp.length, dp.width, n, carcass, front, divShaped ? shapeNote : bevelNote, divShaped ? dp.outline : undefined);
+    for (let i = 0; i < n; i++) {
+      const x = t + (i + 1) * colW + i * t;
+      elevation.push({ x, y: y0, w: t, h: Hi, role: 'divider' });
+      solids.push({ role: 'divider', partId: id, plane: 'side', pts: divPts, offset: x, thickness: t });
+    }
   }
 
-  // Étagères
+  // ---------- Étagères ----------
   const s = Math.max(0, Math.floor(p.shelvesPerColumn));
   const gap = (Hi - s * ts) / (s + 1);
   if (s > 0 && gap <= 0) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Trop d\'étagères pour cette hauteur.' }]);
   }
   let shelfLen = colW;
+  let shelfInset = 0; // décalage du bord gauche de l'étagère par rapport au bord de la colonne
   let shelfNote: string | undefined;
   if (p.shelfType === 'adjustable') {
     shelfLen = colW - 2 * p.adjustableShelfClearance;
+    shelfInset = p.adjustableShelfClearance;
     shelfNote = 'Étagère mobile sur taquets (perçage système 32)';
   } else if (p.fixedShelfJoint === 'dado') {
     shelfLen = colW + 2 * p.dadoDepth;
+    shelfInset = -p.dadoDepth;
     shelfNote = `Étagère fixe en rainure de ${p.dadoDepth} mm`;
   } else {
     shelfNote = 'Étagère fixe vissée bout à bout';
   }
-  const shelfDepth = interiorDepth - p.shelfSetback;
-  add('Étagère', shelfLen, shelfDepth, s * (n + 1), shelfMat!, front, shelfNote);
-  for (let c = 0; c <= n; c++) {
-    const x = t + c * (colW + t);
-    for (let j = 0; j < s; j++) {
-      elevation.push({ x, y: y0 + (j + 1) * gap + j * ts, w: colW, h: ts, role: 'shelf' });
+  const bow = sh.shelfFront === 'bow' ? Math.max(0, sh.shelfBow) : 0;
+  const shelfOutline = (L: Mm, d: Mm): Pt[] | undefined => {
+    if (sh.shelfFront === 'rounded') return roundedFrontRect(L, d, sh.shelfRadius);
+    if (sh.shelfFront === 'bow' && bow > 0) return bowFront(L, d, bow);
+    return undefined;
+  };
+  const frontNote = sh.shelfFront === 'rounded' ? `coins avant arrondis R${round1(Math.min(sh.shelfRadius, shelfLen / 2))}` : bow ? `façade galbée de ${bow} mm` : undefined;
+  const levels = Array.from({ length: s }, (_, j) => {
+    const y = y0 + (j + 1) * gap + j * ts;
+    const zf = fz(y + ts) + p.shelfSetback;
+    return { y, zf, d: round1(zi - zf) };
+  });
+  const sameDepth = levels.every((l) => Math.abs(l.d - (levels[0]?.d ?? 0)) < 0.5);
+  const groups = sameDepth && levels.length ? [{ label: 'Étagère', lv: levels }] : levels.map((l, j) => ({ label: `Étagère niveau ${j + 1}`, lv: [l] }));
+  const minShelfDepth = Math.min(...levels.map((l) => l.d));
+  if (s > 0 && minShelfDepth < 80) {
+    return emptyDesign(p, [...warnings, { level: 'error', message: 'Les étagères du haut deviennent trop étroites avec cette inclinaison : augmente la profondeur en haut.' }]);
+  }
+  for (const g of groups) {
+    const d = g.lv[0].d;
+    const outline = shelfOutline(shelfLen, d);
+    const id = add(g.label, shelfLen, d + bow, g.lv.length * (n + 1), shelfMat!, front, joinNotes(shelfNote, frontNote, outline ? shapeNote : undefined), outline);
+    for (const l of g.lv) {
+      for (let c = 0; c <= n; c++) {
+        const x = t + c * (colW + t);
+        elevation.push({ x, y: l.y, w: colW, h: ts, role: 'shelf' });
+        const x0 = x + shelfInset;
+        const base = outline ?? planRect(0, shelfLen, 0, d);
+        // Contour : y = 0 à l'avant (apex du galbe), décalé à zf - bow.
+        solids.push({ role: 'shelf', partId: id, plane: 'plan', pts: base.map(([px, pz]) => [x0 + px, l.zf - bow + pz] as Pt), offset: l.y, thickness: ts });
+      }
+      section.push({ x: l.zf - bow, y: l.y, w: d + bow, h: ts, role: 'shelf' });
     }
+  }
+  if (bow > p.shelfSetback + 1) {
+    warnings.push({ level: 'info', message: `Les étagères galbées dépassent de ${round1(bow - p.shelfSetback)} mm devant les côtés.` });
   }
 
   // Contrôles
@@ -268,21 +442,12 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   if (H > 1200 && D < 400) {
     warnings.push({ level: 'info', message: 'Meuble haut et peu profond : fixe-le au mur avec des équerres anti-basculement.' });
   }
-
-  // Coupe de côté
-  const section: ElevationRect[] = [];
-  section.push({ x: 0, y: 0, w: carcassDepth, h: H, role: 'side' });
-  section.push({ x: 0, y: H - t, w: carcassDepth, h: t, role: 'top' });
-  section.push({ x: 0, y: bottomY, w: carcassDepth, h: t, role: 'bottom' });
-  if (plinth > 0) section.push({ x: p.plinthSetback, y: 0, w: t, h: plinth, role: 'plinth' });
-  if (p.back !== 'none' && bt > 0) {
-    if (p.back === 'surface') section.push({ x: carcassDepth, y: bottomY, w: bt, h: H - bottomY, role: 'back' });
-    else {
-      const bx = p.back === 'groove' ? D - p.grooveOffset - bt : D - bt;
-      section.push({ x: bx, y: y0 - p.backEngagement, w: bt, h: Hi + 2 * p.backEngagement, role: 'back' });
-    }
+  if (sh.edgeRound > 2 && p.edgeBandFront) {
+    warnings.push({ level: 'info', message: `Un arrondi de ${sh.edgeRound} mm traverse un chant plaqué fin : garde 1 à 2 mm, ou choisis un bois massif ou un chant épais.` });
   }
-  for (let j = 0; j < s; j++) section.push({ x: p.shelfSetback, y: y0 + (j + 1) * gap + j * ts, w: shelfDepth, h: ts, role: 'shelf' });
+  if (plinth > 0 && sh.base !== 'plinth' && p.construction !== 'sides-full') {
+    warnings.push({ level: 'info', message: 'Les pieds découpés demandent des côtés qui englobent le dessus et le dessous.' });
+  }
 
   const layout: CabinetLayout = {
     t,
@@ -296,7 +461,7 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     shelfGap: round1(gap),
     carcassDepth,
     interiorDepth,
-    shelfDepth,
+    shelfDepth: levels[0]?.d ?? round1(interiorDepth - p.shelfSetback),
     shelfLength: round1(shelfLen),
     dividerX: Array.from({ length: n }, (_, i) => round1(t + (i + 1) * colW + i * t)),
     shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * ts)),
@@ -312,6 +477,7 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     elevation,
     section,
     layout,
+    solids,
     stocks: uniqStocks([carcass, shelfMat!, ...(backMat ? [backMat] : [])]),
   };
 }
@@ -362,6 +528,11 @@ function cabinetHardware(
 
 function emptyDesign(p: CabinetParams, warnings: Warning[]): Design {
   return { outer: { width: p.width, height: p.height, depth: p.depth }, parts: [], hardware: [], warnings, elevation: [], section: [], stocks: [] };
+}
+
+function joinNotes(...notes: (string | undefined)[]): string | undefined {
+  const list = notes.filter((x): x is string => !!x);
+  return list.length ? list.join(' · ') : undefined;
 }
 
 function uniqStocks(list: SheetMaterial[]): SheetMaterial[] {

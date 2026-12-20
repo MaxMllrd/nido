@@ -383,7 +383,7 @@ input.text {
 
 .segmented {
   display: inline-flex;
-  background: var(--wood-light);
+  background: rgba(118, 118, 128, 0.12);
   border-radius: 10px;
   padding: 3px;
   gap: 3px;
@@ -1658,4 +1658,179 @@ table.edit select {
   font-size: 20px;
   font-weight: 600;
   color: var(--accent);
+}
+
+/* ---------- Formes ---------- */
+
+.shape-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.shape-row-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.shape-cards {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.shape-cards::-webkit-scrollbar {
+  display: none;
+}
+
+button.shape-card {
+  flex: none;
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  font-size: 0.78rem;
+  color: var(--muted);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+button.shape-card svg {
+  width: 40px;
+  height: 40px;
+  fill: #ead2b4;
+  stroke: #8a6440;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+button.shape-card.on {
+  border-color: var(--accent);
+  background: var(--wood-light);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+button.shape-card.on svg {
+  fill: #e2b98c;
+  stroke: var(--accent);
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.templates figure {
+  margin: 0;
+  background: #fafafa;
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.templates figcaption {
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.drawing.template {
+  max-height: 260px;
+}
+
+.preview-switch {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+/* ---------- Aperçu 3D ---------- */
+
+.viewer3d {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.viewer3d-canvas {
+  position: relative;
+  width: 100%;
+  height: min(62vh, 560px);
+  min-height: 300px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #f1efec 70%);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.viewer3d-canvas:active {
+  cursor: grabbing;
+}
+
+.viewer3d-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.viewer3d-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.viewer3d-bar > button.on {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.viewer3d-hint {
+  text-align: center;
+  margin: 0;
+}
+
+.viewer3d-loading {
+  display: grid;
+  place-items: center;
+  height: 300px;
+  color: var(--muted);
+}
+
+button.viewer3d-open {
+  width: 100%;
+  padding: 0.9rem;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.ios-3d {
+  padding: 10px;
+}
+
+.companion .viewer3d-bar button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.companion .viewer3d-bar .segmented button {
+  border: none;
+}
+
+.companion .viewer3d-canvas {
+  height: 52vh;
 }

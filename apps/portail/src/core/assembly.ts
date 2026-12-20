@@ -120,6 +120,28 @@ export function buildAssemblyGuide(
   }
   steps.push({ title: 'Usiner les pièces', items: mach, tools: [...machTools], parts: carcassRefs });
 
+  // 3 bis. Formes
+  const shapedParts = d.parts.filter((x) => x.outline);
+  const round = p.shape?.edgeRound ?? 0;
+  if (shapedParts.length || round > 0) {
+    const items: string[] = [];
+    const tools: string[] = [];
+    if (shapedParts.length) {
+      items.push(
+        `Trace les contours sur : ${shapedParts.map((x) => `${x.name} (${x.id})`).join(', ')}. Les gabarits cotés sont dans l'onglet Plan et montage : imprime-les ou reporte les points au crayon.`,
+        'Pour les pièces en plusieurs exemplaires (côtés, étagères), découpe d\'abord un gabarit en MDF 5 mm, ponce-le parfaitement, puis copie-le à la défonceuse avec une fraise à copier : toutes les pièces seront identiques.',
+        'Découpe à la scie sauteuse à 1 ou 2 mm du trait, lame fine pour les courbes, côté parement en dessous si la lame coupe en remontant.',
+        'Finis les courbes à la ponceuse à bande ou au rouleau abrasif, et vérifie que les côtés gauche et droit se superposent.',
+      );
+      tools.push('Scie sauteuse avec lame courbe fine', 'Défonceuse avec fraise à copier', 'MDF 5 mm pour les gabarits', 'Ponceuse à bande ou rouleau abrasif');
+    }
+    if (round > 0) {
+      items.push(`Arrondis les arêtes avant visibles avec une fraise quart-de-rond R${round} à roulement, en une passe régulière, après avoir plaqué les chants.`);
+      tools.push(`Défonceuse ou affleureuse avec fraise quart-de-rond R${round}`);
+    }
+    steps.push({ title: 'Découper les formes', items, tools, parts: shapedParts.map((x) => x.id) });
+  }
+
   // 4. Chants
   const banded = d.parts.filter((x) => x.edgeBanding.length);
   if (banded.length) {

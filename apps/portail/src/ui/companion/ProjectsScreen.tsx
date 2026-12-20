@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Viewer3DLazy } from '../Viewer3DLazy';
 import { SAME } from '../../core/models/cabinet';
 import type { Project, ProjectProgress, ProjectResult } from '../../core/project';
 import type { Workshop } from '../../storage/repository';
@@ -66,7 +67,7 @@ function ProjectDetail(props: {
   onShop: (id: string) => void;
 }) {
   const { project, result } = props;
-  const [view, setView] = useState<'cut' | 'build' | 'plan'>('cut');
+  const [view, setView] = useState<'cut' | 'build' | 'plan' | '3d'>('cut');
   const pr = project.progress ?? emptyProgress();
   const out = result.design.outer;
   const p = project.model.params;
@@ -118,6 +119,7 @@ function ProjectDetail(props: {
             { value: 'cut', label: 'Débit' },
             { value: 'build', label: 'Montage' },
             { value: 'plan', label: 'Plan' },
+            { value: '3d', label: '3D' },
           ]}
         />
       </div>
@@ -177,6 +179,12 @@ function ProjectDetail(props: {
             </Group>
           );
         })}
+
+      {view === '3d' && (
+        <div className="ios-card ios-3d">
+          <Viewer3DLazy design={result.design} name={project.name} />
+        </div>
+      )}
 
       {view === 'plan' && (
         <div className="ios-card">

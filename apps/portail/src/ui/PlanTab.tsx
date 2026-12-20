@@ -1,12 +1,12 @@
 import type { Project, ProjectResult } from '../core/project';
-import { Drawing, type Dim } from './Drawing';
+import { Drawing, Template, type Dim } from './Drawing';
+import { Viewer3DLazy } from './Viewer3DLazy';
 import { Section } from './fields';
 
 export function PlanTab({ project, result }: { project: Project; result: ProjectResult }) {
   const { design, guide } = result;
   const L = design.layout;
   const { width: W, height: H, depth: D } = design.outer;
-  const p = project.model.params;
   if (!L || !design.parts.length) return <p className="muted">Pas de plan : complète la conception.</p>;
 
   const s = Math.max(W, H);
@@ -34,7 +34,9 @@ export function PlanTab({ project, result }: { project: Project; result: Project
     { dir: 'h', from: 0, to: D, at: H + off },
     { dir: 'v', from: 0, to: H, at: D + off },
   ];
-  if (L.shelfY.length) side.push({ dir: 'h', from: p.shelfSetback, to: p.shelfSetback + L.shelfDepth, at: L.y0 + L.shelfY[0] + L.shelfThickness + off * 0.5 });
+  const firstShelf = design.section.find((r) => r.role === 'shelf');
+  if (firstShelf) side.push({ dir: 'h', from: firstShelf.x, to: firstShelf.x + firstShelf.w, at: firstShelf.y + firstShelf.h + off * 0.5 });
+  const shaped = design.parts.filter((x) => x.outline);
 
   return (
     <div className="stack">
@@ -51,6 +53,26 @@ export function PlanTab({ project, result }: { project: Project; result: Project
         </div>
         <p className="muted small">Cotes en mm. Meuble hors tout : {W} × {H} × {D} (L × H × P), panneaux de {L.t} mm, étagères de {L.shelfThickness} mm.</p>
       </Section>
+
+      <Section title="Aperçu 3D" className="no-print">
+        <Viewer3DLazy design={design} name={project.name} autoOpen={false} />
+      </Section>
+
+      {shaped.length > 0 && (
+        <Section title="Gabarits des pièces découpées">
+          <p className="muted small">Chaque contour est dessiné dans le rectangle à débiter (pointillés). Cotes en mm, vue côté parement.</p>
+          <div className="templates">
+            {shaped.map((x) => (
+              <figure key={x.id}>
+                <Template outline={x.outline!} length={x.length} width={x.width} title={x.name} />
+                <figcaption>
+                  {x.id} · {x.name} ×{x.quantity}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title="Fabrication et assemblage">
         <ol className="guide">
