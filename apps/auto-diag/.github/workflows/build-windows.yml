@@ -77,7 +77,9 @@ jobs:
           cache: true
 
       - name: Dépendances
-        run: flutter pub get
+        run: |
+          brew install automake libtool
+          flutter pub get
 
       - name: Compilation Mac
         run: flutter build macos --release
