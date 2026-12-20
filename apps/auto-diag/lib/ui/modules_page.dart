@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../core/uds.dart';
 import '../data/dtc_database.dart';
 import 'layout.dart';
+import 'repair_page.dart';
 
 /// Tous les calculateurs : scan et codes constructeur (ABS, airbag, boîte…).
 class ModulesPage extends StatelessWidget {
@@ -106,7 +107,7 @@ class ModulesPage extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
         ),
-      for (final x in present) _ModuleCard(scan: x, onClear: () => _clear(context, x), onDetails: (d) => showDtcDetails(context, s, x.module, d), askAssistant: askAssistant, busy: s.busy),
+      for (final x in present) _ModuleCard(scan: x, onClear: () => _clear(context, x), onDetails: (d) => showDtcDetails(context, s, x.module, d), onRepair: (d) => openRepairHelp(context, s, d.code), askAssistant: askAssistant, busy: s.busy),
       if (absent.isNotEmpty)
         Text('Sans réponse (absents ou non joignables) : ${absent.map((x) => '${x.module.address} ${x.module.name}').join(', ')}.',
             style: theme.textTheme.bodySmall),
@@ -148,10 +149,11 @@ class ModulesPage extends StatelessWidget {
 }
 
 class _ModuleCard extends StatelessWidget {
-  const _ModuleCard({required this.scan, required this.onClear, required this.onDetails, required this.askAssistant, required this.busy});
+  const _ModuleCard({required this.scan, required this.onClear, required this.onDetails, required this.onRepair, required this.askAssistant, required this.busy});
   final ModuleScan scan;
   final VoidCallback onClear;
   final void Function(UdsDtc) onDetails;
+  final void Function(UdsDtc) onRepair;
   final void Function(String) askAssistant;
   final bool busy;
 
@@ -198,6 +200,11 @@ class _ModuleCard extends StatelessWidget {
                     onPressed: busy ? null : () => onDetails(d),
                     icon: const Icon(Icons.info_outline, size: 18),
                     label: const Text('Détails (apparitions, km)'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => onRepair(d),
+                    icon: const Icon(Icons.healing_outlined, size: 18),
+                    label: const Text('Aide à la réparation'),
                   ),
                 ]),
                 const SizedBox(height: 4),

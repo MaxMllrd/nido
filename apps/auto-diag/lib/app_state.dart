@@ -279,6 +279,35 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Enregistre des valeurs en direct pendant [seconds] secondes (tests
+  /// guidés). [progress] reçoit la part écoulée et les dernières valeurs.
+  Future<Map<int, List<double>>> recordPids(List<int> pids, int seconds,
+      {void Function(double done, Map<int, double> last)? progress}) async {
+    final e = elm;
+    final hist = <int, List<double>>{};
+    if (e == null) return hist;
+    await live.stop();
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final start = DateTime.now();
+      final total = Duration(seconds: seconds);
+      while (DateTime.now().difference(start) < total) {
+        final v = await e.readPids(pids);
+        v.forEach((k, x) => hist.putIfAbsent(k, () => []).add(x));
+        progress?.call(DateTime.now().difference(start).inMilliseconds / total.inMilliseconds, v);
+        if (v.isEmpty) await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    } catch (err) {
+      error = 'Mesure interrompue : $err';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+    return hist;
+  }
+
   /// Valeurs du moment pour l'assistant IA : le direct s'il tourne, sinon une
   /// lecture rapide des valeurs utiles.
   Future<Map<int, double>> snapshotForAi() async {

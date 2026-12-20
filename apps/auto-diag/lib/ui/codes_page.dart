@@ -13,6 +13,7 @@ import '../data/pdf_report.dart';
 import '../data/pricing.dart';
 import '../data/troubleshoot.dart';
 import 'job_dialog.dart';
+import 'repair_page.dart';
 import 'layout.dart';
 
 class CodesPage extends StatelessWidget {
@@ -302,7 +303,12 @@ class _DtcCard extends StatelessWidget {
                 ),
             ],
             const SizedBox(height: 12),
-            Wrap(spacing: 8, children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              FilledButton.icon(
+                onPressed: () => openRepairHelp(context, state, reading.code),
+                icon: const Icon(Icons.healing_outlined),
+                label: const Text('Aide à la réparation'),
+              ),
               OutlinedButton.icon(
                 onPressed: () => askAssistant(
                     'J\'ai le code défaut ${reading.code} (${reading.status.label.toLowerCase()}, ${reading.ecu}). '

@@ -10,6 +10,7 @@ import 'package:auto_diag/core/simulator_transport.dart';
 import 'package:auto_diag/data/maintenance.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/main.dart';
+import 'package:auto_diag/ui/repair_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,6 +184,33 @@ void main() {
     await tab('Diagnostic');
     await tab('Tous les calculateurs');
     await shot('15_tous_les_calculateurs');
+    await tab('Options et fonctions');
+    await shot('16_options_et_fonctions');
+
+    // Aide à la réparation (P0299 sur la Clio diesel)
+    final clio = s.garage.vehicles.firstWhere((x) => x.make == 'Renault');
+    await tester.runAsync(() => s.selectVehicle(clio.id));
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => RepairPage(state: s, code: 'P0299')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Non').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oui').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Non').first);
+    await shot('17_test_guide');
+    while (find.text('Passer cette étape').evaluate().isNotEmpty || find.text('Je ne sais pas / passer').evaluate().isNotEmpty) {
+      final f = find.text('Passer cette étape').evaluate().isNotEmpty ? find.text('Passer cette étape') : find.text('Je ne sais pas / passer');
+      await tester.tap(f.first);
+      await tester.pumpAndSettle();
+    }
+    await shot('18_test_guide_verdict');
+    await tab('Schéma du circuit');
+    await shot('19_schema_circuit');
+    await tab('Vue du moteur (dessus)');
+    await shot('20_vue_moteur_dessus');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
 
     await tester.runAsync(s.disconnect);
     await tester.pump();
