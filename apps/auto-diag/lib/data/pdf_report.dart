@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'download_io.dart' if (dart.library.js_interop) 'download_web.dart';
 import 'dtc_database.dart';
 import 'history.dart';
 
@@ -25,6 +27,7 @@ String _safe(String s) => s
 /// Construit un rapport PDF pour un ou plusieurs diagnostics et renvoie le chemin du fichier.
 Future<String> exportPdf(List<HistoryEntry> entries, {String? title}) async {
   final bytes = await buildPdf(entries, title: title);
+  if (kIsWeb) return savePdf(bytes, 'rapport');
   final dir = await getApplicationDocumentsDirectory();
   final folder = Directory('${dir.path}${Platform.pathSeparator}AutoDiag');
   await folder.create(recursive: true);
@@ -156,7 +159,14 @@ Future<List<int>> buildTextPdf(String title, String body) async {
 }
 
 /// Enregistre des octets PDF dans Documents\AutoDiag et renvoie le chemin.
+/// Dans la version en ligne, le PDF est téléchargé et le chemin renvoyé est vide.
 Future<String> savePdf(List<int> bytes, String prefix) async {
+  if (kIsWeb) {
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    downloadBytes(bytes, '${prefix}_${now.year}-${two(now.month)}-${two(now.day)}.pdf', 'application/pdf');
+    return '';
+  }
   final dir = await getApplicationDocumentsDirectory();
   final folder = Directory('${dir.path}${Platform.pathSeparator}AutoDiag');
   await folder.create(recursive: true);

@@ -40,8 +40,34 @@ jobs:
           name: AutoDiag-Windows
           path: AutoDiag-Windows.zip
 
+      # Toujours le même lien de téléchargement pour la page d'accueil des ateliers :
+      # https://github.com/MaxMllrd/Auto-dIAg/releases/download/pc-latest/AutoDiag-Windows.zip
+      - name: Publication de la version PC à jour
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-latest
+          target_commitish: ${{ github.sha }}
+          name: Auto dIAg – version PC à jour
+          body: Télécharge AutoDiag-Windows.zip ci-dessous, dézippe-le et lance auto_diag.exe. Mis à jour à chaque nouvelle version.
+          make_latest: true
+          files: AutoDiag-Windows.zip
+
       - name: Publication (version taguée)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: AutoDiag-Windows.zip
+
+  # La version en ligne (navigateur, téléphone) doit toujours compiler.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /mecanique/ --no-web-resources-cdn

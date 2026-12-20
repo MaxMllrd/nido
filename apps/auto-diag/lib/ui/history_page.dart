@@ -48,14 +48,14 @@ class _HistoryPageState extends State<HistoryPage> {
                 : () async {
                     final path = await exportPdf(list,
                         title: key == null ? 'Historique des diagnostics' : 'Historique – ${vehicles[key]}');
-                    await launchUrl(Uri.file(path));
+                    if (path.isNotEmpty) await launchUrl(Uri.file(path));
                   },
             icon: const Icon(Icons.picture_as_pdf),
             label: const Text('Exporter en PDF'),
           ),
         ]),
         const SizedBox(height: 8),
-        Row(children: [
+        if (!AppState.online) Row(children: [
           Expanded(
             child: Text(
               'Tout est sauvegardé automatiquement dans Documents\\AutoDiag : '

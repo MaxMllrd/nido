@@ -16,10 +16,12 @@ class GaragePage extends StatelessWidget {
     final theme = Theme.of(context);
     final garage = state.garage;
     final selected = garage.selected;
+    // Téléphone : la liste des véhicules est dans le menu en haut de l'écran.
+    final narrow = MediaQuery.sizeOf(context).width < 760;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
+        if (!narrow) SizedBox(
           width: 260,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,7 +69,7 @@ class GaragePage extends StatelessWidget {
             ],
           ),
         ),
-        const VerticalDivider(width: 1),
+        if (!narrow) const VerticalDivider(width: 1),
         Expanded(
           child: selected == null
               ? Center(

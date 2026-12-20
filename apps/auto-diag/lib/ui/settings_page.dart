@@ -8,6 +8,7 @@ import '../app_state.dart';
 import '../data/pricing.dart';
 import 'connection_page.dart';
 import 'layout.dart';
+import 'sync_page.dart';
 
 /// Tous les réglages au même endroit, en trois sous-onglets.
 class SettingsPage extends StatelessWidget {
@@ -15,22 +16,31 @@ class SettingsPage extends StatelessWidget {
   final AppState state;
   final int initialTab;
 
+  /// Sous-onglet « Compte et synchro » (le premier dans la version en ligne,
+  /// qui n'a pas de câble).
+  static const syncTab = AppState.online ? 0 : 3;
+
   @override
   Widget build(BuildContext context) {
+    const online = AppState.online;
     return DefaultTabController(
-      length: 3,
+      length: online ? 3 : 4,
       initialIndex: initialTab,
       child: Column(children: [
-        const TabBar(tabs: [
-          Tab(icon: Icon(Icons.cable), text: 'Câble et connexion'),
+        const TabBar(isScrollable: online, tabs: [
+          if (online) Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
+          if (!online) Tab(icon: Icon(Icons.cable), text: 'Câble et connexion'),
           Tab(icon: Icon(Icons.smart_toy), text: 'Intelligence artificielle'),
           Tab(icon: Icon(Icons.mail_outline), text: 'Mail et budget'),
+          if (!online) Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
         ]),
         Expanded(
           child: TabBarView(children: [
-            ConnectionPage(state: state),
+            if (online) SyncSettingsView(state: state),
+            if (!online) ConnectionPage(state: state),
             AiSettingsView(state: state),
             _MailBudgetView(state: state),
+            if (!online) SyncSettingsView(state: state),
           ]),
         ),
       ]),
