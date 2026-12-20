@@ -4,6 +4,10 @@ import { LogicielAppliMere, logicielsAppliMere } from './LogicielAppliMere';
 import { PortalBar } from './PortalBar';
 import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
+import { AdminPanel } from './admin/AdminPanel';
+import { Annonces } from './Annonces';
+import { BanScreen, useStatut } from './Statut';
+import { Avatar, Segmented, Toggle, fmtDate } from './ui';
 import {
   shareWithApps,
   ACCENTS,
@@ -18,13 +22,10 @@ import {
   deleteMessage,
   endPresence,
   loadMessages,
-  loadOverview,
   markRead,
   setPresence,
   testLocalAi,
   watchAdmin,
-  type AdminOverview,
-  type AdminSession,
   type Message,
   loadApiKeys,
   loadAppPrefs,
@@ -106,7 +107,12 @@ export function Hub() {
     if (session) setPresence(hash === MENUISERIE_HASH ? 'menuiserie' : null);
   }, [session, hash]);
 
+  // Bannissement (compte ou adresse IP) : déconnexion et écran dédié.
+  const onBanni = useCallback(() => void signOut(), []);
+  const statut = useStatut(!!session, onBanni);
+
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
+  if (statut.banni) return <BanScreen statut={statut} />;
   if (!session) return <Login />;
   // Connexion demandée par une sous-appli (/?retour=/anglais/) : on y retourne.
   if (!recovering && goBackAfterLogin()) return <div className="p-boot" aria-busy="true" />;
@@ -117,11 +123,17 @@ export function Hub() {
       <>
         <PortalBar app="menuiserie" />
         <Menuiserie />
+        <Annonces userId={session.user.id} />
       </>
     );
   }
 
-  return <Shell session={session} page={pageFromHash()} />;
+  return (
+    <>
+      <Shell session={session} page={pageFromHash()} />
+      <Annonces userId={session.user.id} />
+    </>
+  );
 }
 
 /* =========================================================================
@@ -236,7 +248,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'suggestion' && <SuggestionPage />}
         {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed />)}
-        {page === 'admin' && (isAdmin ? <AdminPage apps={apps} /> : <NotAllowed />)}
+        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed />)}
       </main>
     </div>
   );
@@ -770,7 +782,6 @@ function SuggestionPage() {
    Messages (administrateur)
    ========================================================================= */
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function NotAllowed() {
   return (
@@ -885,178 +896,6 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
         })}
       </ul>
     </div>
-  );
-}
-
-/* =========================================================================
-   Admin : connexions et usage des applis
-   ========================================================================= */
-
-function duree(sec: number) {
-  if (sec < 60) return 'moins d’1 min';
-  const m = Math.round(sec / 60);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  return `${h} h ${String(m % 60).padStart(2, '0')}`;
-}
-function depuis(iso: string) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 90) return 'à l’instant';
-  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
-  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
-  return fmtDate(iso);
-}
-const PLATEFORMES: Record<string, string> = { web: 'Navigateur', 'appli-mere': 'Appli Nido', 'appli-ecran-accueil': 'Écran d’accueil' };
-
-function AdminPage({ apps }: { apps: App[] }) {
-  const [jours, setJours] = useState<'1' | '7' | '30'>('7');
-  const [data, setData] = useState<AdminOverview | null>(null);
-  const [err, setErr] = useState(false);
-  const [userFilter, setUserFilter] = useState<string>('');
-
-  const refresh = useCallback(() => loadOverview(Number(jours)).then((d) => (setData(d), setErr(false)), () => setErr(true)), [jours]);
-  useEffect(() => {
-    void refresh();
-    const t = window.setInterval(() => void refresh(), 30000);
-    const stop = watchAdmin((w) => w === 'sessions' && void refresh());
-    return () => (window.clearInterval(t), stop());
-  }, [refresh]);
-
-  const appName = (id: string | null) => (id ? (apps.find((a) => a.id === id)?.nom ?? id) : 'Accueil du portail');
-  const appIcon = (id: string | null) => (id ? (apps.find((a) => a.id === id)?.icone ?? '▫️') : '🏠');
-  const sessions = (data?.sessions ?? []).filter((s) => !userFilter || s.user_id === userFilter);
-  const live = sessions.filter((s) => s.en_ligne);
-  const past = sessions.filter((s) => !s.en_ligne);
-  const totalSec = sessions.reduce((t, s) => t + s.secondes, 0);
-  const maxApp = Math.max(1, ...(data?.applis ?? []).map((a) => a.secondes));
-
-  return (
-    <div className="p-page">
-      <header className="p-page-head">
-        <h1>Admin</h1>
-        <Segmented
-          value={jours}
-          onChange={setJours}
-          options={[
-            { v: '1', l: '24 h' },
-            { v: '7', l: '7 jours' },
-            { v: '30', l: '30 jours' },
-          ]}
-        />
-        {data && data.utilisateurs.length > 1 && (
-          <select className="p-select" value={userFilter} onChange={(e) => setUserFilter(e.target.value)} aria-label="Filtrer par utilisateur">
-            <option value="">Tous les utilisateurs</option>
-            {data.utilisateurs.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nom}
-              </option>
-            ))}
-          </select>
-        )}
-      </header>
-      {err && <p className="p-error">Impossible de charger les statistiques.</p>}
-
-      <div className="p-stats">
-        <Stat label="En ligne maintenant" value={String(live.length)} live={live.length > 0} />
-        <Stat label="Connexions" value={String(sessions.length)} />
-        <Stat label="Temps total" value={duree(totalSec)} />
-        <Stat label="Utilisateurs" value={String(data?.utilisateurs.length ?? '–')} />
-      </div>
-
-      <div className="p-admin-grid">
-        <section className="p-section">
-          <div className="p-section-head">
-            <h2>Connexions en cours</h2>
-            <p>Mis à jour en direct.</p>
-          </div>
-          <ul className="p-sessions">
-            {live.length === 0 && <li className="p-muted">Personne pour l’instant.</li>}
-            {live.map((s) => (
-              <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} />
-            ))}
-          </ul>
-        </section>
-
-        <section className="p-section">
-          <div className="p-section-head">
-            <h2>Applis les plus utilisées</h2>
-            <p>Temps passé et nombre d’ouvertures.</p>
-          </div>
-          <ul className="p-bars">
-            {(data?.applis ?? []).length === 0 && <li className="p-muted">Pas encore de données.</li>}
-            {(data?.applis ?? []).map((a) => (
-              <li key={a.app_id}>
-                <span className="p-bar-label">
-                  <span aria-hidden>{appIcon(a.app_id)}</span> {appName(a.app_id)}
-                </span>
-                <span className="p-bar">
-                  <span style={{ width: `${(a.secondes / maxApp) * 100}%` }} />
-                </span>
-                <span className="p-bar-val">
-                  {duree(a.secondes)} · {a.ouvertures}×
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <section className="p-section">
-        <div className="p-section-head">
-          <h2>Connexions passées</h2>
-        </div>
-        <ul className="p-sessions">
-          {data && past.length === 0 && <li className="p-muted">Aucune connexion sur la période.</li>}
-          {past.map((s) => (
-            <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} />
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
-}
-
-function Stat({ label, value, live }: { label: string; value: string; live?: boolean }) {
-  return (
-    <div className="p-stat">
-      <small>
-        {live && <span className="p-dot on" aria-hidden />} {label}
-      </small>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function SessionRow({ s, appName, appIcon }: { s: AdminSession; appName: (id: string | null) => string; appIcon: (id: string | null) => string }) {
-  return (
-    <li className="p-session">
-      <Avatar emoji={s.avatar ?? ''} name={s.nom} />
-      <div className="p-session-main">
-        <div className="p-session-top">
-          <strong>{s.nom}</strong>
-          {s.en_ligne ? (
-            <span className="p-live">
-              <span className="p-dot on" aria-hidden /> {appIcon(s.app_courante)} {appName(s.app_courante)}
-            </span>
-          ) : (
-            <small className="p-muted">{depuis(s.dernier)}</small>
-          )}
-        </div>
-        <small className="p-muted">
-          {fmtDate(s.debut)} · {duree(s.secondes)} · {PLATEFORMES[s.plateforme ?? ''] ?? s.plateforme ?? 'Navigateur'}
-          {s.appareil ? ` · ${s.appareil}` : ''}
-        </small>
-        {s.applis.length > 0 && (
-          <div className="p-session-apps">
-            {s.applis.map((a) => (
-              <span key={a.app_id} className="p-tag">
-                {appIcon(a.app_id)} {appName(a.app_id)} · {duree(a.secondes)}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    </li>
   );
 }
 
@@ -1411,25 +1250,8 @@ function Field({
   );
 }
 
-function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { v: T; l: string }[] }) {
-  return (
-    <div className="p-seg" role="radiogroup">
-      {options.map((o) => (
-        <button key={o.v} type="button" role="radio" aria-checked={value === o.v} className={value === o.v ? 'on' : ''} onClick={() => onChange(o.v)}>
-          {o.l}
-        </button>
-      ))}
-    </div>
-  );
-}
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`p-toggle ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)} />;
-}
 
-function Avatar({ emoji, name }: { emoji: string; name: string }) {
-  return <span className="p-avatar">{emoji || (name[0] ?? '?').toUpperCase()}</span>;
-}
 
 function Logo({ big }: { big?: boolean }) {
   return (

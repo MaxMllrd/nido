@@ -75,7 +75,18 @@
 
   function beat() {
     if (document.visibilityState !== 'visible') return;
-    rpc('portail_heartbeat', { p_session: sessionId(), p_app: app, p_plateforme: plateforme(), p_appareil: appareil() }, true);
+    rpc('portail_heartbeat', { p_session: sessionId(), p_app: app, p_plateforme: plateforme(), p_appareil: appareil() }, true)
+      .then(function (res) { return res && res.ok ? res.json() : null; })
+      .then(function (statut) {
+        // Compte ou adresse IP bloqués par l'administrateur : on ferme la session.
+        if (statut && statut.banni) {
+          localStorage.removeItem('diay.auth');
+          sessionStorage.removeItem('portail.session');
+          if (location.pathname !== '/') location.href = '/';
+          else location.reload();
+        }
+      })
+      .catch(function () {});
   }
 
   function start(appId) {

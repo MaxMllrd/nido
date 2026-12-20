@@ -37,3 +37,20 @@ Le script même origine `/portail-presence.js` envoie un signe de vie chaque min
 `portail_profiles`, `portail_app_prefs` et `portail_api_keys` sont dans la publication `supabase_realtime` : s'abonner à `postgres_changes` filtré sur `user_id=eq.<id>`. Le thème choisi sur un appareil s'applique tout de suite sur les autres.
 
 Dans le navigateur, le portail recopie aussi le thème effectif dans `localStorage['portail.theme']` (`clair` / `sombre`) et les préférences dans `localStorage['portail.prefs']`, pour que les sous-applis du même site puissent les lire sans requête.
+
+## Panel admin avancé (migration `20261220_portail_admin_panel.sql`)
+
+Tables (RLS, accès réservé à l'admin sauf mention) :
+- `portail_bans` : sanctions par compte (`user_id`) ou par adresse IP (`ip`), `expire_le` nul = définitive, `leve_le` quand on lève.
+- `portail_app_blocks` : applis retirées à un utilisateur ; elles disparaissent de son catalogue.
+- `portail_annonces` (+ `portail_annonces_vues`) : annonces `info | important | urgent`, pour tout le monde (`cible` nul) ou une liste d'utilisateurs. Chacun lit celles qui le visent.
+- `portail_admin_journal` : trace de chaque action d'admin.
+- `portail_sessions.ip` : IP vue par Supabase au moment du signal de présence.
+
+Fonctions :
+- `portail_statut()` (anon + connectés) : `{banni, motif, jusqua, par_ip}`. Le portail l'appelle au chargement puis toutes les minutes et affiche l'écran « Accès bloqué ».
+- `portail_heartbeat(...)` renvoie maintenant un JSON ; s'il contient `banni: true`, `/portail-presence.js` déconnecte la sous-appli.
+- Admin : `portail_admin_users()`, `portail_admin_user(id)`, `portail_admin_action(id, action, param)` (suspendre, bannir, reactiver, deconnecter, promouvoir, retrograder, bloquer_app, debloquer_app, supprimer), `portail_admin_ban_ip`, `portail_admin_unban`, `portail_admin_bans`, `portail_admin_annonce`, `portail_admin_annonce_retirer`, `portail_admin_annonces`. Le journal se lit directement dans la table.
+- Un admin ne peut ni se sanctionner ni bannir sa propre IP.
+
+Annonces : les utilisateurs en ligne les reçoivent en direct (Realtime), les autres à leur prochaine connexion. Chaque annonce n'apparaît qu'une fois par personne.
