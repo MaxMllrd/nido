@@ -44,6 +44,17 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
     <svg className="drawing" viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label={props.title}>
       {rects.map((r, i) => {
         const isBg = background && r.role === background;
+        if (r.poly)
+          return (
+            <polygon
+              key={i}
+              points={r.poly.map(([x, y]) => `${x},${Y(y)}`).join(' ')}
+              fill={isBg ? '#f3e6d4' : FILL[r.role]}
+              stroke="#6b4a2b"
+              strokeWidth={stroke}
+              strokeLinejoin="round"
+            />
+          );
         return (
           <rect
             key={i}
@@ -95,4 +106,25 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
 
 function fmt(v: number) {
   return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
+}
+
+/** Gabarit d'une pièce découpée : son contour dans sa boîte de débit, avec les cotes hors tout. */
+export function Template(props: { outline: [number, number][]; length: number; width: number; title: string }) {
+  const { outline, length: L, width: Wd } = props;
+  const size = Math.max(L, Wd);
+  const pad = size * 0.09;
+  const font = size * 0.06;
+  const stroke = size * 0.003;
+  return (
+    <svg className="drawing template" viewBox={`${-pad} ${-pad} ${L + 2 * pad} ${Wd + 2 * pad}`} role="img" aria-label={props.title}>
+      <rect x={0} y={0} width={L} height={Wd} fill="none" stroke="#c7c7cc" strokeDasharray={`${stroke * 4} ${stroke * 3}`} strokeWidth={stroke} />
+      <polygon points={outline.map(([x, y]) => `${x},${Wd - y}`).join(' ')} fill="#ead2b4" stroke="#6b4a2b" strokeWidth={stroke * 1.5} strokeLinejoin="round" />
+      <text x={L / 2} y={-pad * 0.3} fontSize={font} textAnchor="middle" fill="#222">
+        {fmt(L)}
+      </text>
+      <text x={-pad * 0.3} y={Wd / 2} fontSize={font} textAnchor="middle" fill="#222" transform={`rotate(-90 ${-pad * 0.3} ${Wd / 2})`}>
+        {fmt(Wd)}
+      </text>
+    </svg>
+  );
 }

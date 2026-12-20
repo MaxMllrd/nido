@@ -8,6 +8,7 @@ import { DesignTab } from './DesignTab';
 import { download } from './fields';
 import { NestingTab } from './NestingTab';
 import { PlanTab } from './PlanTab';
+import { Companion } from './companion/Companion';
 import { ShoppingTab } from './ShoppingTab';
 import { StockTab } from './StockTab';
 import { WorkshopTab } from './WorkshopTab';
@@ -38,6 +39,16 @@ export function App() {
   });
   const [currentId, setCurrentId] = useState(projects[0].id);
   const [tab, setTab] = useState<Tab>('design');
+  const [mode, setModeState] = useState<'full' | 'companion'>(() => {
+    const saved = localStorage.getItem('diay.mode');
+    if (saved === 'full' || saved === 'companion') return saved;
+    return window.matchMedia('(max-width: 760px)').matches ? 'companion' : 'full';
+  });
+  const setMode = (m: 'full' | 'companion') => {
+    localStorage.setItem('diay.mode', m);
+    setModeState(m);
+    window.scrollTo(0, 0);
+  };
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Données arrivées d'un autre appareil : on relit le stockage local.
@@ -66,10 +77,12 @@ export function App() {
     sync.schedule();
   };
 
-  const update = (fn: (p: Project) => Project) => {
+  const update = (fn: (p: Project) => Project) => updateById(project.id, fn);
+
+  const updateById = (id: string, fn: (p: Project) => Project) => {
     setProjects((list) =>
       list.map((p) => {
-        if (p.id !== project.id) return p;
+        if (p.id !== id) return p;
         const next = { ...fn(p), updatedAt: new Date().toISOString() };
         repo.saveProject(next);
         sync.schedule();
@@ -92,13 +105,37 @@ export function App() {
       // Ajoute les matières et articles inconnus de cet appareil, sans écraser les siens.
       const materials = [...workshop.materials, ...data.materials.filter((m) => !workshop.materials.some((x) => x.id === m.id))];
       const catalog = [...workshop.catalog, ...data.catalog.filter((c) => !workshop.catalog.some((x) => x.id === c.id))];
-      setWorkshop({ materials, catalog });
+      setWorkshop({ ...workshop, materials, catalog });
       const exists = projects.some((p) => p.id === data.project.id);
       addProject(exists ? { ...data.project, id: newId(), name: `${data.project.name} (importé)` } : data.project);
     } catch (e) {
       alert((e as Error).message);
     }
   };
+
+  if (mode === 'companion') {
+    return (
+      <Companion
+        projects={projects}
+        workshop={workshop}
+        setWorkshop={setWorkshop}
+        updateProject={updateById}
+        addProject={(p) => {
+          repo.saveProject(p);
+          sync.schedule();
+          setProjects((list) => [p, ...list]);
+          setCurrentId(p.id);
+        }}
+        openInDesigner={(id) => {
+          setCurrentId(id);
+          setTab('design');
+          setMode('full');
+        }}
+        sync={sync}
+        onFullMode={() => setMode('full')}
+      />
+    );
+  }
 
   return (
     <div className="app">
@@ -138,6 +175,7 @@ export function App() {
                 Exporter le fichier projet
               </button>
               <button onClick={() => fileInput.current?.click()}>Importer un fichier projet</button>
+              <button onClick={() => setMode('companion')}>Mode compagnon (téléphone)</button>
               <button
                 className="danger"
                 disabled={projects.length <= 1}

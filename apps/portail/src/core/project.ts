@@ -31,6 +31,14 @@ export interface Project {
   /** Taux de perte appliqué à la liste d'achat (0.1 = 10 %). */
   wasteRate: number;
   notes: string;
+  /** Avancement à l'atelier (mode compagnon) : pièces coupées, étapes faites, articles achetés. */
+  progress?: ProjectProgress;
+}
+
+export interface ProjectProgress {
+  cut: string[];
+  steps: number[];
+  bought: string[];
 }
 
 export interface ProjectResult {

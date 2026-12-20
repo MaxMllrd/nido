@@ -67,9 +67,9 @@ export function Toggle(props: { label: string; checked: boolean; onChange: (v: b
   );
 }
 
-export function Section(props: { title: string; children: ReactNode; aside?: ReactNode }) {
+export function Section(props: { title: string; children: ReactNode; aside?: ReactNode; className?: string }) {
   return (
-    <section className="card">
+    <section className={`card ${props.className ?? ''}`}>
       <header className="card-head">
         <h2>{props.title}</h2>
         {props.aside}

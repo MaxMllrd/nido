@@ -73,6 +73,11 @@ export interface Part {
   /** Le fil doit suivre la longueur (pas de rotation au calepinage). */
   grainLocked: boolean;
   notes?: string;
+  /**
+   * Contour de la pièce quand elle n'est pas rectangulaire (x le long de la longueur, y le long de la largeur).
+   * `length` × `width` reste sa boîte englobante : c'est ce rectangle qui est débité puis découpé.
+   */
+  outline?: [number, number][];
 }
 
 export interface HardwareLine {
@@ -96,6 +101,24 @@ export interface ElevationRect {
   w: Mm;
   h: Mm;
   role: 'side' | 'top' | 'bottom' | 'shelf' | 'divider' | 'plinth' | 'back';
+  /** Contour réel dans le repère du dessin, quand la pièce n'est pas un rectangle. */
+  poly?: [number, number][];
+}
+
+/**
+ * Volume d'une pièce pour la vue 3D : un contour 2D extrudé de son épaisseur.
+ * Repère : x = largeur depuis la gauche, y = hauteur depuis le sol, z = profondeur depuis la façade.
+ * - `side` : contour en (z, y), extrudé selon x à partir de `offset`.
+ * - `front` : contour en (x, y), extrudé selon z à partir de `offset`.
+ * - `plan` : contour en (x, z), extrudé selon y à partir de `offset`.
+ */
+export interface Solid {
+  role: ElevationRect['role'];
+  partId?: string;
+  plane: 'side' | 'front' | 'plan';
+  pts: [number, number][];
+  offset: Mm;
+  thickness: Mm;
 }
 
 /** Résultat d'un modèle paramétrique : ce que l'atelier doit produire. */
@@ -110,4 +133,6 @@ export interface Design {
   section: ElevationRect[];
   /** Panneaux (matériau + épaisseur) utilisés par les pièces. */
   stocks: SheetMaterial[];
+  /** Volumes pour la vue 3D. */
+  solids?: Solid[];
 }
