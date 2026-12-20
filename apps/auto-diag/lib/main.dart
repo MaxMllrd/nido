@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
+import 'ui/adapter_guide.dart';
 import 'ui/assistant_page.dart';
 import 'ui/diagnostic_page.dart';
 import 'ui/garage_page.dart';
@@ -63,6 +64,12 @@ class _HomePageState extends State<HomePage> {
       });
 
   void _goToConnection() => _go(AppTab.settings, settingsTab: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
+  }
 
   Widget _page(AppState s) => switch (_tab) {
         AppTab.garage => GaragePage(state: s),

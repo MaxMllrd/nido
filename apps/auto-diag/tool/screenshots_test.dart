@@ -10,6 +10,7 @@ import 'package:auto_diag/core/simulator_transport.dart';
 import 'package:auto_diag/data/maintenance.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/main.dart';
+import 'package:auto_diag/ui/adapter_guide.dart';
 import 'package:auto_diag/ui/repair_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,7 +34,7 @@ void main() {
       await _font('monospace', ['/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf']);
     });
     SimulatorTransport.warmStart = true;
-    SharedPreferences.setMockInitialValues({'mailTo': 'max@exemple.fr'});
+    SharedPreferences.setMockInitialValues({'mailTo': 'max@exemple.fr', 'adapterGuideSeen': true});
     AppStorage.override = await tester.runAsync(() => Directory.systemTemp.createTemp('autodiag_shots'));
     tester.view.physicalSize = const Size(3200, 2000);
     tester.view.devicePixelRatio = 2.0;
@@ -89,6 +90,13 @@ void main() {
     }
 
     await shot('1_mon_garage');
+    await tester.runAsync(() async {});
+    showAdapterGuide(tester.element(find.byType(Scaffold).first));
+    await shot('0_bienvenue_adaptateur');
+    await tester.tap(find.text('Moto'));
+    await shot('0b_bienvenue_moto');
+    await tester.tap(find.text('C\'est compris'));
+    await tester.pumpAndSettle();
 
     await tab('Diagnostic');
     await shot('2_codes_defaut');
