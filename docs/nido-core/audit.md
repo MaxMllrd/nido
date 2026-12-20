@@ -33,10 +33,14 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 - [x] 0. Filet : migrations réelles dans `supabase/migrations/` (identiques à la production), sauvegarde chiffrée quotidienne
 - [x] 1. Sécurisation : S1, S4 (partiel), S11, en-têtes de sécurité du site
 - [x] 1 bis. Auth : double authentification (Réglages › Compte, écran de code à la connexion), administration réservée aux sessions aal2, mots de passe de 10 caractères
-- [x] 2. Tests d'isolation RLS en CI (`supabase/tests/`, workflow « Base de données ») : 59 vérifications, deux utilisateurs, anonyme, identifiant modifié, usurpation, admin, révocation, bannissement
+- [x] 2. Tests d'isolation RLS en CI (`supabase/tests/`, workflow « Base de données ») : 169 vérifications au 20/12, deux utilisateurs, anonyme, identifiant modifié, usurpation, admin, révocation, bannissement
 - [x] 3a. Nido Core : groupes, invitations, partages, journal, export et suppression de compte (tables `core_*`, page Groupes, Réglages › Confidentialité) — voir [architecture.md](architecture.md)
 - [x] 3b. Service documentaire commun (`core_documents` + bucket privé `documents` par propriétaire), corbeille, onglet Documents
-- [ ] 4. Raccordement : Parley, puis dIAy, puis Auto dIAg ; tables `portail_*` vers `admin` avec vues de compatibilité
+- [ ] 4. Raccordement :
+  - [x] Parley : profils visibles seulement par les membres de ses groupes (classement « Le duo »)
+  - [x] dIAy : partage d'un projet en lecture seule avec un groupe, « Partagés avec moi » + copie ; la synchro ne lit que ses propres projets
+  - [ ] Auto dIAg : documents du véhicule dans le service Documents
+  - [ ] tables `portail_*` vers `admin` avec vues de compatibilité
 - [ ] 5. Nouveaux modules, un à la fois : Nido Home, Resto/Loisirs (+ Moto), Sorties, Énergie, Finance
 
 ## Règles

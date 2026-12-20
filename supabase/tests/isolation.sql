@@ -18,6 +18,7 @@ select test.egal((select count(*) from public.parley_games where user_id <> test
 select test.egal((select count(*) from public.parley_lexicon where user_id <> test.id('alice')), 0::bigint, 'lexique Parley des autres invisible');
 select test.egal((select count(*) from public.parley_skill_progress where user_id <> test.id('alice')), 0::bigint, 'progression Parley des autres invisible');
 select test.egal((select count(*) from public.parley_placement_tests where user_id <> test.id('alice')), 0::bigint, 'tests de niveau Parley des autres invisibles');
+select test.egal((select count(*) from public.parley_profiles where id <> test.id('alice')), 0::bigint, 'profils Parley des autres invisibles hors groupe');
 select test.egal((select count(*) from public.portail_admins), 0::bigint, 'liste des admins invisible');
 select test.egal((select count(*) from public.portail_bans), 0::bigint, 'bannissements invisibles');
 select test.egal((select count(*) from public.portail_admin_journal), 0::bigint, 'journal admin invisible');

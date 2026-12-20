@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeProject, createProject, exportProjectFile, newId, parseProjectFile, type Project } from '../core/project';
 import { LocalRepository, type Workshop } from '../storage/repository';
 import { CloudSync } from '../storage/sync';
-import { SyncBadge } from './SyncPanel';
+import { SyncBadge, useSyncStatus } from './SyncPanel';
+import { SharePanel } from './SharePanel';
 import { CutListTab, slug } from './CutListTab';
 import { DesignTab } from './DesignTab';
 import { download } from './fields';
@@ -50,6 +51,7 @@ export function App() {
     window.scrollTo(0, 0);
   };
   const fileInput = useRef<HTMLInputElement>(null);
+  const syncStatus = useSyncStatus(sync);
 
   // Données arrivées d'un autre appareil : on relit le stockage local.
   reloadFromRepo = () => {
@@ -224,6 +226,7 @@ export function App() {
         {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} workshop={workshop} setWorkshop={setWorkshop} />}
         {tab === 'stock' && <StockTab workshop={workshop} setWorkshop={setWorkshop} />}
         {tab === 'workshop' && <WorkshopTab workshop={workshop} setWorkshop={setWorkshop} sync={sync} />}
+        {tab === 'workshop' && syncStatus.email && <SharePanel sync={sync} project={project} onCopy={addProject} />}
       </main>
     </div>
   );

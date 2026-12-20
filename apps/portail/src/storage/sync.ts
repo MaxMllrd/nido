@@ -1,7 +1,7 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL, SITE_URL } from '../config';
 import { isDesktop } from '../platform';
-import { migrateProject } from '../core/project';
+import { migrateProject, type Project } from '../core/project';
 import { planMerge, type RemoteProject } from './merge';
 import type { LocalRepository, Workshop } from './repository';
 
@@ -130,6 +130,59 @@ export class CloudSync {
     if (this.client) await this.client.auth.signOut();
   }
 
+  // ---- Partage (Nido Core) ---------------------------------------------------------------
+  // Les groupes et les partages vivent dans le schéma public (tables core_*) ; un projet partagé
+  // est lisible par les membres du groupe, jamais recopié automatiquement dans leur compte.
+
+  private async moi(): Promise<{ c: SupabaseClient<any, any, any>; uid: string }> {
+    const c = this.need();
+    const { data } = await c.auth.getSession();
+    if (!data.session) throw new Error('Connecte-toi pour partager.');
+    return { c, uid: data.session.user.id };
+  }
+
+  async groupes(): Promise<{ id: string; nom: string }[]> {
+    const { c } = await this.moi();
+    const { data, error } = await c.schema('public').from('core_groupes').select('id, nom').order('nom');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; nom: string }[];
+  }
+
+  async partagesDuProjet(id: string): Promise<{ id: string; groupe_id: string | null }[]> {
+    const { c, uid } = await this.moi();
+    const { data, error } = await c
+      .schema('public')
+      .from('core_partages')
+      .select('id, groupe_id')
+      .eq('ressource_type', 'diay_projet')
+      .eq('ressource_id', id)
+      .eq('proprietaire', uid);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; groupe_id: string | null }[];
+  }
+
+  /** Le projet doit déjà être synchronisé (il doit exister côté serveur pour être partagé). */
+  async partagerProjet(id: string, groupe: string): Promise<void> {
+    const { c } = await this.moi();
+    await this.syncNow();
+    const { error } = await c.schema('public').rpc('core_partager', { p_type: 'diay_projet', p_id: id, p_groupe: groupe, p_droit: 'lecture' });
+    if (error) throw new Error(/introuvable/.test(error.message) ? 'Projet pas encore synchronisé : réessaie dans un instant.' : error.message);
+  }
+
+  async retirerPartage(partage: string): Promise<void> {
+    const { c } = await this.moi();
+    const { error } = await c.schema('public').rpc('core_revoquer_partage', { p_partage: partage });
+    if (error) throw new Error(error.message);
+  }
+
+  /** Projets que d'autres m'ont partagés (lecture seule). */
+  async projetsPartagesAvecMoi(): Promise<Project[]> {
+    const { c, uid } = await this.moi();
+    const { data, error } = await c.from('projects').select('data').neq('user_id', uid).eq('deleted', false);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as { data: Project }[]).map((r) => migrateProject(r.data));
+  }
+
   /** Demande une synchronisation après un court délai (regroupe les frappes rapides). */
   schedule(delay = 1500): void {
     if (!this.client) return;
@@ -166,7 +219,8 @@ export class CloudSync {
       let changed = false;
 
       // Projets
-      const { data: rows, error } = await c.from('projects').select('id, data, updated_at, deleted');
+      // Seulement MES projets : ceux qu'on me partage (Nido Core) ne doivent jamais être recopiés dans mon compte.
+      const { data: rows, error } = await c.from('projects').select('id, data, updated_at, deleted').eq('user_id', sess.session.user.id);
       if (error) throw error;
       // Premier branchement d'un nouvel appareil : on ne garde pas le projet d'exemple jamais modifié.
       const locals = this.repo.listProjects();

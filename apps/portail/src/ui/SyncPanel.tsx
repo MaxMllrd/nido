@@ -3,7 +3,7 @@ import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config';
 import { loadCloudConfig, type CloudSync, type SyncStatus } from '../storage/sync';
 import { Section } from './fields';
 
-function useSyncStatus(sync: CloudSync): SyncStatus {
+export function useSyncStatus(sync: CloudSync): SyncStatus {
   const [s, setS] = useState(sync.status);
   useEffect(() => sync.subscribe(setS), [sync]);
   return s;
