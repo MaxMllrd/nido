@@ -111,6 +111,10 @@ class AppState extends ChangeNotifier {
   /// Version en ligne (navigateur, téléphone) : compagnon du logiciel du PC.
   static const online = kIsWeb;
 
+  /// Une vraie interface peut être branchée : logiciel PC, ou version en ligne
+  /// ouverte dans l'appli mère « Mes ateliers » sur ordinateur (pont natif).
+  static final bool hasCable = !kIsWeb || bridgeAvailable;
+
   /// Données arrivées d'un autre appareil : on relit les fichiers.
   Future<void> reloadSyncedData() async {
     await garage.load();
@@ -123,7 +127,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final c = prefs.getString('cable');
     cable = CableType.values.firstWhere((e) => e.name == c, orElse: () => CableType.elm327Bluetooth);
-    if (online) cable = CableType.simulator;
+    if (!hasCable) cable = CableType.simulator;
     portName = prefs.getString('port');
     baud = prefs.getInt('baud') ?? 0;
     garageHourlyRate = prefs.getDouble('hourlyRate') ?? garageHourlyRate;
@@ -152,9 +156,9 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('baud', baud);
   }
 
-  void refreshPorts() {
+  Future<void> refreshPorts() async {
     try {
-      ports = listSerialPorts();
+      ports = await listSerialPortsAsync();
     } catch (e) {
       ports = [];
       error = 'Impossible de lister les ports : $e';
@@ -244,7 +248,7 @@ class AppState extends ChangeNotifier {
         unawaited(() async {
           await live.attach(candidate);
           // Démo en ligne : la fausse voiture ne doit pas modifier le vrai garage.
-          if (!online) await identifyVehicle();
+          if (hasCable) await identifyVehicle();
         }());
         return;
       } catch (e) {
@@ -667,9 +671,9 @@ class AppState extends ChangeNotifier {
     try {
       scan = await e.scan();
       lastScan = DateTime.now();
-      if (!online) await history.add(HistoryEntry.fromScan(vehicle, scan!));
+      if (hasCable) await history.add(HistoryEntry.fromScan(vehicle, scan!));
       final odo = scan!.odometer;
-      if (!online && odo != null && garage.selected != null && (vehicle.mileage == null || odo >= vehicle.mileage!)) {
+      if (hasCable && odo != null && garage.selected != null && (vehicle.mileage == null || odo >= vehicle.mileage!)) {
         vehicle
           ..mileage = odo
           ..mileageDate = DateTime.now();
@@ -694,7 +698,7 @@ class AppState extends ChangeNotifier {
     try {
       final before = scan;
       await e.clearDtcs();
-      if (before != null && !online) {
+      if (before != null && hasCable) {
         await history.add(HistoryEntry.fromScan(vehicle, before, cleared: true));
       }
       scan = await e.scan();

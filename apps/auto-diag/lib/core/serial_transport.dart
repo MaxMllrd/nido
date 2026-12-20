@@ -17,6 +17,12 @@ class PortInfo {
       description.isEmpty || description == name ? name : '$name — $description';
 }
 
+/// Faux dans le logiciel PC : le pont de l'appli mère ne sert qu'à la version en ligne.
+bool get bridgeAvailable => false;
+
+/// Comme [listSerialPorts] (la version en ligne, elle, doit attendre l'appli mère).
+Future<List<PortInfo>> listSerialPortsAsync() async => listSerialPorts();
+
 /// Liste les ports série du PC. Sous Windows, un ELM327 Bluetooth appairé
 /// apparaît comme un port COM, exactement comme un câble USB.
 List<PortInfo> listSerialPorts() {

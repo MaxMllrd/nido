@@ -74,14 +74,14 @@ class _HomePageState extends State<HomePage> {
     _settingsTab = settingsTab;
   });
 
-  void _goToConnection() => _go(AppTab.settings, settingsTab: AppState.online ? SettingsPage.syncTab : 0);
+  void _goToConnection() => _go(AppTab.settings, settingsTab: AppState.hasCable ? 0 : SettingsPage.syncTab);
   void _goToSync() => _go(AppTab.settings, settingsTab: SettingsPage.syncTab);
 
   @override
   void initState() {
     super.initState();
-    // Pas d'adaptateur à choisir dans la version en ligne.
-    if (!AppState.online) WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
+    // Pas d'adaptateur à choisir dans la version en ligne (sauf dans l'appli mère).
+    if (AppState.hasCable) WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
   }
 
   Widget _page(AppState s) => switch (_tab) {
@@ -128,7 +128,7 @@ class _HomePageState extends State<HomePage> {
                 )
               else
                 SyncBadge(state: s, onTap: _goToSync),
-              if (!AppState.online) ...[
+              if (AppState.hasCable) ...[
                 const SizedBox(width: 16),
                 _ConnectButton(state: s, openSettings: _goToConnection),
               ],

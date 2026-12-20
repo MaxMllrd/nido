@@ -16,23 +16,23 @@ class SettingsPage extends StatelessWidget {
   final AppState state;
   final int initialTab;
 
-  /// Sous-onglet « Compte et synchro » (le premier dans la version en ligne,
-  /// qui n'a pas de câble).
-  static const syncTab = AppState.online ? 0 : 3;
+  /// Sous-onglet « Compte et synchro » (le premier dans la version en ligne
+  /// sans câble, c'est-à-dire hors de l'appli mère « Mes ateliers »).
+  static int get syncTab => AppState.hasCable ? 3 : 0;
 
   @override
   Widget build(BuildContext context) {
-    const online = AppState.online;
+    final online = !AppState.hasCable;
     return DefaultTabController(
       length: online ? 3 : 4,
       initialIndex: initialTab,
       child: Column(children: [
-        const TabBar(isScrollable: online, tabs: [
-          if (online) Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
-          if (!online) Tab(icon: Icon(Icons.cable), text: 'Câble et connexion'),
-          Tab(icon: Icon(Icons.smart_toy), text: 'Intelligence artificielle'),
-          Tab(icon: Icon(Icons.mail_outline), text: 'Mail et budget'),
-          if (!online) Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
+        TabBar(isScrollable: online, tabs: [
+          if (online) const Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
+          if (!online) const Tab(icon: Icon(Icons.cable), text: 'Câble et connexion'),
+          const Tab(icon: Icon(Icons.smart_toy), text: 'Intelligence artificielle'),
+          const Tab(icon: Icon(Icons.mail_outline), text: 'Mail et budget'),
+          if (!online) const Tab(icon: Icon(Icons.cloud_sync), text: 'Compte et synchro'),
         ]),
         Expanded(
           child: TabBarView(children: [

@@ -24,8 +24,8 @@ class DiagnosticPage extends StatelessWidget {
       key: ValueKey(showOptions),
       length: showOptions ? 6 : 5,
       child: Column(children: [
-        if (AppState.online) _OnlineBanner(state: state),
-        TabBar(isScrollable: AppState.online, tabs: [
+        if (!AppState.hasCable) _OnlineBanner(state: state),
+        TabBar(isScrollable: !AppState.hasCable, tabs: [
           const Tab(icon: Icon(Icons.warning_amber), text: 'Codes défaut'),
           const Tab(icon: Icon(Icons.monitor_heart), text: 'En direct'),
           const Tab(icon: Icon(Icons.favorite), text: 'Bilan santé'),
