@@ -20,7 +20,11 @@ export default function Auth() {
         email, password, options: { data: { display_name: name || email.split('@')[0] }, emailRedirectTo: window.location.href },
       })
       if (error) setMsg({ text: error.message, error: true })
-      else if (!data.session) setMsg({ text: 'Compte créé ! Clique sur le lien de confirmation reçu par e-mail, puis reviens te connecter ici.' })
+      else if (!data.session) {
+        // L'e-mail est confirmé automatiquement côté base : on connecte directement
+        const { error: e2 } = await supabase.auth.signInWithPassword({ email, password })
+        if (e2) setMsg({ text: 'Compte créé ! Connecte-toi avec ton e-mail et ton mot de passe.' })
+      }
     }
     setBusy(false)
   }
