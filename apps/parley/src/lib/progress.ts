@@ -13,12 +13,12 @@ export async function addWords(userId: string, words: WordItem[], domain: string
     domain, source_game_id: gameId ?? null,
   }))
   if (!rows.length) return
-  await supabase.from('lexicon').upsert(rows, { onConflict: 'user_id,term', ignoreDuplicates: true })
+  await supabase.from('parley_lexicon').upsert(rows, { onConflict: 'user_id,term', ignoreDuplicates: true })
 }
 
 export async function updateSkills(userId: string, group: string, skills: Review['skills']) {
   const groups = Array.from(new Set(['all', group]))
-  const { data } = await supabase.from('skill_progress').select('*').eq('user_id', userId).in('domain_group', groups)
+  const { data } = await supabase.from('parley_skill_progress').select('*').eq('user_id', userId).in('domain_group', groups)
   const rows = []
   for (const g of groups) {
     for (const [skill, value] of Object.entries(skills)) {
@@ -30,20 +30,20 @@ export async function updateSkills(userId: string, group: string, skills: Review
       rows.push({ user_id: userId, skill, domain_group: g, score, samples, updated_at: new Date().toISOString() })
     }
   }
-  await supabase.from('skill_progress').upsert(rows)
+  await supabase.from('parley_skill_progress').upsert(rows)
 }
 
 export async function finishGame(opts: {
   profile: Profile; gameId: string; review: Review; xp: number; group: string; domain: string | null; state?: unknown
 }): Promise<Profile> {
   const { profile, gameId, review, xp, group, domain } = opts
-  await supabase.from('games').update({
+  await supabase.from('parley_games').update({
     status: 'finished', review, score: Math.round(review.score ?? 0), xp_earned: xp, ended_at: new Date().toISOString(),
     ...(opts.state ? { state: opts.state } : {}),
   }).eq('id', gameId)
   await addWords(profile.id, review.words ?? [], domain, gameId)
   if (review.skills) await updateSkills(profile.id, group, review.skills)
-  const { data } = await supabase.rpc('award_game', { p_xp: xp, p_today: today() })
+  const { data } = await supabase.rpc('parley_award_game', { p_xp: xp, p_today: today() })
   return (data as Profile) ?? profile
 }
 
@@ -54,7 +54,7 @@ export function xpFor(score: number, base = 20) {
 // Suggestion de changement de niveau à partir des 5 dernières parties
 export async function levelSuggestion(profile: Profile): Promise<{ dir: 'up' | 'down'; to: Level } | null> {
   if (!profile.cefr_level) return null
-  const { data } = await supabase.from('games').select('score, review, level').eq('user_id', profile.id)
+  const { data } = await supabase.from('parley_games').select('score, review, level').eq('user_id', profile.id)
     .eq('status', 'finished').eq('level', profile.cefr_level).order('ended_at', { ascending: false }).limit(5)
   if (!data || data.length < 4) return null
   const avg = data.reduce((s, g) => s + (g.score ?? 0), 0) / data.length

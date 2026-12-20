@@ -37,7 +37,7 @@ export default function Placement() {
       // QCM 60 %, écrit 40 %, arrondi vers le bas pour ne pas démarrer trop haut
       const final = LEVELS[Math.floor(LEVELS.indexOf(mcq) * 0.6 + w * 0.4)]
       setResult({ level: final, mcq, feedback_fr: r.feedback_fr, errors: r.errors ?? [] })
-      await supabase.from('placement_tests').insert({
+      await supabase.from('parley_placement_tests').insert({
         user_id: profile.id, answers: test.history.map((h) => ({ level: h.q.level, text: h.q.text, correct: h.correct })),
         writing: { prompt, text, ...r }, result_level: final,
       })
@@ -50,7 +50,7 @@ export default function Placement() {
   }
 
   const accept = async (level: Level) => {
-    const { data } = await supabase.from('profiles').update({ cefr_level: level }).eq('id', profile.id).select().single()
+    const { data } = await supabase.from('parley_profiles').update({ cefr_level: level }).eq('id', profile.id).select().single()
     if (data) setProfile(data)
     go({ name: 'home' })
   }

@@ -6,7 +6,7 @@ import type { GameType, Session } from '../lib/types'
 export function useGameRow(userId: string, gameType: GameType, session: Session, resumeId?: string) {
   const id = useRef<string | null>(resumeId ?? null)
   const create = async (scenario: any, state: any = {}) => {
-    const { data } = await supabase.from('games').insert({
+    const { data } = await supabase.from('parley_games').insert({
       user_id: userId, game_type: gameType, level: session.level, domains: session.domains,
       scenario_id: scenario?.id ?? null, scenario, state,
     }).select('id').single()
@@ -14,7 +14,7 @@ export function useGameRow(userId: string, gameType: GameType, session: Session,
     return id.current
   }
   const save = (patch: Record<string, unknown>) => {
-    if (id.current) supabase.from('games').update(patch).eq('id', id.current).then(() => {})
+    if (id.current) supabase.from('parley_games').update(patch).eq('id', id.current).then(() => {})
   }
   return { id, create, save }
 }

@@ -39,11 +39,16 @@ export default function App() {
 
   useEffect(() => {
     if (!auth) { setProfile(null); return }
-    let tries = 0
     const load = async () => {
-      const { data } = await supabase.from('profiles').select('*').eq('id', auth.user.id).maybeSingle()
+      let { data } = await supabase.from('parley_profiles').select('*').eq('id', auth.user.id).maybeSingle()
+      if (!data) {
+        // Premier passage dans Parley avec le compte « Mes ateliers » : on crée le profil
+        const meta = auth.user.user_metadata ?? {}
+        const name = meta.display_name ?? meta.name ?? auth.user.email?.split('@')[0] ?? 'Joueur'
+        const res = await supabase.from('parley_profiles').upsert({ id: auth.user.id, display_name: name }).select().single()
+        data = res.data
+      }
       if (data) { setProfile(data as Profile); seedScenariosIfEmpty(auth.user.id).catch(() => {}) }
-      else if (tries++ < 5) setTimeout(load, 600)
     }
     load()
   }, [auth?.user.id])

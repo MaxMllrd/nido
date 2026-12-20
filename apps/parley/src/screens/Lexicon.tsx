@@ -20,7 +20,7 @@ export default function Lexicon() {
   const [tr, setTr] = useState('')
 
   const load = async () => {
-    const { data } = await supabase.from('lexicon').select('*').eq('user_id', profile.id).order('created_at', { ascending: false })
+    const { data } = await supabase.from('parley_lexicon').select('*').eq('user_id', profile.id).order('created_at', { ascending: false })
     setWords((data as Word[]) ?? [])
   }
   useEffect(() => { load() }, [])
@@ -36,7 +36,7 @@ export default function Lexicon() {
     if (!queue?.length) return
     const w = queue[0]
     const upd = schedule(w, g)
-    await supabase.from('lexicon').update(upd).eq('id', w.id)
+    await supabase.from('parley_lexicon').update(upd).eq('id', w.id)
     const rest = queue.slice(1)
     setQueue(g === 0 ? [...rest, { ...w, ...upd }] : rest)
     setReviewed((r) => r + 1); setFlipped(false)
@@ -45,12 +45,12 @@ export default function Lexicon() {
 
   const add = async () => {
     if (!term.trim() || !tr.trim()) return
-    const { error } = await supabase.from('lexicon').insert({ user_id: profile.id, term: term.trim(), translation_fr: tr.trim() })
+    const { error } = await supabase.from('parley_lexicon').insert({ user_id: profile.id, term: term.trim(), translation_fr: tr.trim() })
     if (error) flash(error.code === '23505' ? 'Ce mot est déjà dans ton lexique.' : error.message, true)
     else { setTerm(''); setTr(''); setAdding(false); load() }
   }
 
-  const remove = async (id: string) => { await supabase.from('lexicon').delete().eq('id', id); load() }
+  const remove = async (id: string) => { await supabase.from('parley_lexicon').delete().eq('id', id); load() }
 
   if (queue) {
     const w = queue[0]

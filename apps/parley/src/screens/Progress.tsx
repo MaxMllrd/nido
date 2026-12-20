@@ -23,19 +23,19 @@ export default function Progress() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    supabase.from('skill_progress').select('*').eq('user_id', profile.id).then(({ data }) => setSkills(data ?? []))
-    supabase.from('games').select('id, game_type, level, score, xp_earned, ended_at, scenario').eq('user_id', profile.id).eq('status', 'finished')
+    supabase.from('parley_skill_progress').select('*').eq('user_id', profile.id).then(({ data }) => setSkills(data ?? []))
+    supabase.from('parley_games').select('id, game_type, level, score, xp_earned, ended_at, scenario').eq('user_id', profile.id).eq('status', 'finished')
       .order('ended_at', { ascending: false }).limit(15).then(({ data }) => setGames(data ?? []))
-    supabase.from('scenarios').select('id', { count: 'exact', head: true }).then(({ count }) => setScCount(count ?? 0))
+    supabase.from('parley_scenarios').select('id', { count: 'exact', head: true }).then(({ count }) => setScCount(count ?? 0))
   }, [])
 
   const setLevel = async (l: Level) => {
-    const { data } = await supabase.from('profiles').update({ cefr_level: l }).eq('id', profile.id).select().single()
+    const { data } = await supabase.from('parley_profiles').update({ cefr_level: l }).eq('id', profile.id).select().single()
     if (data) { setProfile(data); flash(`Niveau : ${l}`) }
   }
   const saveName = async () => {
     if (!name.trim() || name === profile.display_name) return
-    const { data } = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', profile.id).select().single()
+    const { data } = await supabase.from('parley_profiles').update({ display_name: name.trim() }).eq('id', profile.id).select().single()
     if (data) { setProfile(data); flash('Prénom mis à jour') }
   }
   const createScenario = async () => {

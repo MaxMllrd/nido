@@ -1,4 +1,4 @@
-// Edge Function "ai" : unique point d'entrée vers le LLM (Gemini free tier).
+// Edge Function "parley-ai" : unique point d'entrée vers le LLM (Gemini free tier).
 // La clé GEMINI_API_KEY reste côté serveur. Repli automatique sur d'autres modèles si quota atteint.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import * as P from "./prompts.ts";
@@ -35,7 +35,7 @@ function extractJson(text: string): any {
   throw new Error("Réponse IA illisible");
 }
 
-// Clé : secret Edge Function GEMINI_API_KEY, sinon coffre-fort Supabase (vault, nom "gemini_api_key")
+// Clé : secret Edge Function GEMINI_API_KEY, sinon coffre-fort Supabase (vault, nom "parley_gemini_api_key")
 let cachedKey: string | null = null;
 async function getKey(): Promise<string> {
   if (cachedKey) return cachedKey;
@@ -43,7 +43,7 @@ async function getKey(): Promise<string> {
   if (env) return (cachedKey = env);
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const res = await fetch(`${url}/rest/v1/rpc/get_gemini_key`, {
+  const res = await fetch(`${url}/rest/v1/rpc/parley_get_gemini_key`, {
     method: "POST",
     headers: { apikey: service!, authorization: `Bearer ${service}`, "content-type": "application/json" },
     body: "{}",

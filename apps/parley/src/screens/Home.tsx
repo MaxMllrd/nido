@@ -13,23 +13,23 @@ export default function Home() {
   const [suggest, setSuggest] = useState<{ dir: 'up' | 'down'; to: Level } | null>(null)
 
   useEffect(() => {
-    supabase.from('lexicon').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).lte('due_at', new Date().toISOString())
+    supabase.from('parley_lexicon').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).lte('due_at', new Date().toISOString())
       .then(({ count }) => setDue(count ?? 0))
-    supabase.from('profiles').select('*').order('xp', { ascending: false }).limit(6).then(({ data }) => setDuo((data as Profile[]) ?? []))
+    supabase.from('parley_profiles').select('*').order('xp', { ascending: false }).limit(6).then(({ data }) => setDuo((data as Profile[]) ?? []))
     const since = new Date(Date.now() - 48 * 3600e3).toISOString()
-    supabase.from('games').select('*').eq('user_id', profile.id).eq('status', 'active').gte('started_at', since)
+    supabase.from('parley_games').select('*').eq('user_id', profile.id).eq('status', 'active').gte('started_at', since)
       .order('started_at', { ascending: false }).limit(1).then(({ data }) => setActive(data?.[0] ?? null))
     if (!sessionStorage.getItem('level-suggest-dismissed')) levelSuggestion(profile).then(setSuggest)
   }, [profile.id])
 
   const changeLevel = async (to: Level) => {
-    const { data } = await supabase.from('profiles').update({ cefr_level: to }).eq('id', profile.id).select().single()
+    const { data } = await supabase.from('parley_profiles').update({ cefr_level: to }).eq('id', profile.id).select().single()
     if (data) { setProfile(data); flash(`Niveau mis à jour : ${to}`) }
     setSuggest(null)
   }
 
   const resume = () => go({ name: 'game', game: active.game_type as GameType, session: { level: active.level, domains: active.domains }, resume: active })
-  const abandon = async () => { await supabase.from('games').update({ status: 'abandoned' }).eq('id', active.id); setActive(null) }
+  const abandon = async () => { await supabase.from('parley_games').update({ status: 'abandoned' }).eq('id', active.id); setActive(null) }
 
   const today = new Date().toISOString().slice(0, 10)
   const playedToday = profile.last_active_date === today
@@ -38,7 +38,8 @@ export default function Home() {
     <div className="page">
       <div className="row between">
         <div>
-          <p className="muted small">Hello {profile.display_name} 👋</p>
+          <a className="small" href="/" style={{ textDecoration: 'none' }}>← Mes ateliers</a>
+          <p className="muted small" style={{ marginTop: 6 }}>Hello {profile.display_name} 👋</p>
           <h1>Ready to play?</h1>
         </div>
         <span className="pill" style={{ fontSize: 15, padding: '6px 12px' }}>{profile.cefr_level}</span>

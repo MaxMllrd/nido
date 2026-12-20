@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// base relatif : fonctionne sur GitHub Pages (/english-games/) comme en local
+// Parley est servi sous /anglais/ dans le site « Mes ateliers » (diay-ten.vercel.app/anglais/)
 export default defineConfig({
-  base: './',
+  base: '/anglais/',
   plugins: [react()],
 })

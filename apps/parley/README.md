@@ -11,7 +11,7 @@ Plus : test de positionnement adaptatif (CECRL), bilan de fin de partie, lexique
 
 ## Structure
 - `src/` : l'appli (écrans dans `screens/`, jeux dans `games/`, logique dans `lib/`)
-- `supabase/functions/ai/` : Edge Function qui appelle Gemini (prompts système dans `prompts.ts`)
+- `supabase/functions/parley-ai/` : Edge Function qui appelle Gemini (prompts système dans `prompts.ts`)
 - `supabase/migrations/` : schéma de la base
 
 ## Dév local
@@ -21,4 +21,4 @@ npm run dev
 ```
 
 ## Déploiement
-Vercel (framework Vite, build `npm run build`, dossier `dist`). La clé Gemini est stockée côté Supabase (Vault `gemini_api_key` ou secret Edge Function `GEMINI_API_KEY`), jamais dans le front.
+Vercel (framework Vite, build `npm run build`, dossier `dist`). Parley est servi sous https://diay-ten.vercel.app/anglais/ (portail « Mes ateliers », dépôt dIAy) via une réécriture Vercel vers ce projet. Base : projet Supabase partagé des ateliers, tables `parley_*`, Edge Function `parley-ai`. La clé Gemini est dans Supabase Vault (`parley_gemini_api_key`), jamais dans le front.

@@ -20,11 +20,7 @@ export default function Auth() {
         email, password, options: { data: { display_name: name || email.split('@')[0] }, emailRedirectTo: window.location.href },
       })
       if (error) setMsg({ text: error.message, error: true })
-      else if (!data.session) {
-        // L'e-mail est confirmé automatiquement côté base : on connecte directement
-        const { error: e2 } = await supabase.auth.signInWithPassword({ email, password })
-        if (e2) setMsg({ text: 'Compte créé ! Connecte-toi avec ton e-mail et ton mot de passe.' })
-      }
+      else if (!data.session) setMsg({ text: 'Compte créé ! Clique sur le lien de confirmation reçu par e-mail, puis connecte-toi ici.' })
     }
     setBusy(false)
   }
@@ -35,6 +31,7 @@ export default function Auth() {
         <img src="./icon-192.png" alt="" width={84} height={84} style={{ borderRadius: 22, boxShadow: 'var(--shadow)' }} />
         <h1>Parley</h1>
         <p className="muted">Apprends l'anglais en jouant avec une IA.</p>
+        <p className="small muted">Même compte que tes autres ateliers.</p>
       </div>
       <form className="card col" onSubmit={submit} style={{ gap: 14 }}>
         <div className="row" style={{ background: 'var(--primary-soft)', borderRadius: 14, padding: 4 }}>
@@ -52,6 +49,7 @@ export default function Auth() {
         {msg && <p className="small" style={{ color: msg.error ? 'var(--red)' : 'var(--green)' }}>{msg.text}</p>}
         <button className="btn block" disabled={busy}>{busy ? '…' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
       </form>
+      <a className="small center" href="/">← Mes ateliers</a>
       <p className="tiny muted center">Astuce iPhone : ouvre ce site dans Safari → bouton Partager → « Sur l'écran d'accueil ».</p>
     </div>
   )

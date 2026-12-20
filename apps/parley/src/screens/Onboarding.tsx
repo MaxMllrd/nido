@@ -13,7 +13,7 @@ export default function Onboarding() {
 
   const save = async () => {
     if (!level) return
-    const { data } = await supabase.from('profiles').update({ cefr_level: level }).eq('id', profile.id).select().single()
+    const { data } = await supabase.from('parley_profiles').update({ cefr_level: level }).eq('id', profile.id).select().single()
     if (data) setProfile(data)
     go({ name: 'home' })
   }

@@ -13,8 +13,8 @@ const inRange = (lvl: string, min: string, max: string) => {
 export async function pickScenario(gameType: 'interrogation' | 'survival', session: Session, userId: string, forceNew = false): Promise<Scenario> {
   if (!forceNew) {
     const [{ data: rows }, { data: played }] = await Promise.all([
-      supabase.from('scenarios').select('*').eq('game_type', gameType).in('domain', session.domains),
-      supabase.from('games').select('scenario_id').eq('user_id', userId).eq('game_type', gameType).not('scenario_id', 'is', null),
+      supabase.from('parley_scenarios').select('*').eq('game_type', gameType).in('domain', session.domains),
+      supabase.from('parley_games').select('scenario_id').eq('user_id', userId).eq('game_type', gameType).not('scenario_id', 'is', null),
     ])
     const seen = new Set((played ?? []).map((g) => g.scenario_id))
     const fit = (rows ?? []).filter((r) => inRange(session.level, r.level_min, r.level_max))
@@ -35,7 +35,7 @@ export async function pickScenario(gameType: 'interrogation' | 'survival', sessi
 export async function saveScenario(gameType: 'interrogation' | 'survival', s: Scenario, level: string, userId: string) {
   const { id: _id, generated: _g, title, pitch_fr, domain, ...data } = s
   const i = LEVELS.indexOf(level as any)
-  const { data: row, error } = await supabase.from('scenarios').insert({
+  const { data: row, error } = await supabase.from('parley_scenarios').insert({
     game_type: gameType, domain_group: groupOf(domain), domain, title, pitch_fr, data,
     level_min: LEVELS[Math.max(0, i - 1)], level_max: LEVELS[Math.min(5, i + 1)], created_by: userId,
   }).select('id').single()

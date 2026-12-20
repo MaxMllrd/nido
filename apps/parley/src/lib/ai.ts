@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 export async function ai<T = any>(action: string, payload: unknown): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('ai', { body: { action, payload } })
+  const { data, error } = await supabase.functions.invoke('parley-ai', { body: { action, payload } })
   if (error) {
     let msg = error.message
     try {
