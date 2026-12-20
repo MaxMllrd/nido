@@ -1,4 +1,5 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config';
 import { migrateProject } from '../core/project';
 import { planMerge, type RemoteProject } from './merge';
 import type { LocalRepository, Workshop } from './repository';
@@ -28,6 +29,8 @@ export interface SyncStatus {
 const KEY_CONFIG = 'diay.cloud.v1';
 /** Schéma Postgres propre à dIAy : le projet Supabase peut être partagé avec d'autres applis. */
 export const DB_SCHEMA = 'diay';
+/** L'utilisateur a choisi de ne pas utiliser le projet par défaut. */
+const KEY_FORGOTTEN = 'diay.cloud.forgotten';
 
 export function loadCloudConfig(): CloudConfig | null {
   try {
@@ -36,8 +39,9 @@ export function loadCloudConfig(): CloudConfig | null {
   } catch {
     /* ignore */
   }
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  if (localStorage.getItem(KEY_FORGOTTEN)) return null;
+  const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_SUPABASE_URL;
+  const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_SUPABASE_KEY;
   return url && anonKey ? { url, anonKey } : null;
 }
 
@@ -78,7 +82,10 @@ export class CloudSync {
     const url = cfg.url.trim().replace(/\/+$/, '');
     const anonKey = cfg.anonKey.trim();
     if (!/^https:\/\/.+/.test(url) || !anonKey) throw new Error('Adresse ou clé Supabase invalide.');
-    if (persist) localStorage.setItem(KEY_CONFIG, JSON.stringify({ url, anonKey }));
+    if (persist) {
+      localStorage.setItem(KEY_CONFIG, JSON.stringify({ url, anonKey }));
+      localStorage.removeItem(KEY_FORGOTTEN);
+    }
     await this.teardown();
     this.client = createClient(url, anonKey, { db: { schema: DB_SCHEMA }, auth: { persistSession: true, autoRefreshToken: true, storageKey: 'diay.auth' } });
     this.client.auth.onAuthStateChange((_event, session) => {
@@ -98,6 +105,7 @@ export class CloudSync {
     await this.signOut();
     await this.teardown();
     localStorage.removeItem(KEY_CONFIG);
+    localStorage.setItem(KEY_FORGOTTEN, '1');
     this.client = null;
     this.set({ state: 'not-configured', email: undefined, lastSync: undefined, error: undefined });
   }

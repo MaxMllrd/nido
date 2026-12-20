@@ -9,7 +9,7 @@
 
 Quand une version est publiée avec un tag (`v0.2.0`…), l'installateur est aussi disponible dans l'onglet **Releases**.
 
-## 2. Préparer Supabase (une seule fois)
+## 2. Préparer Supabase (une seule fois, déjà fait pour le projet auto-dIAg sauf l'étape 3)
 
 Le même projet Supabase peut servir à plusieurs applis : dIAy range ses tables dans son propre schéma `diay`.
 
@@ -23,9 +23,10 @@ La clé « anon public » est faite pour être utilisée dans une appli : chaque
 
 ## 3. Se connecter dans dIAy
 
+Le logiciel est déjà relié au projet Supabase de Max (`auto-dIAg`, schéma `diay`) : rien à coller.
+
 1. Onglet **Atelier et compte** > **Compte et synchronisation**.
-2. Colle la Project URL et la clé anon public, puis **Enregistrer**.
-3. La première fois, saisis ton e-mail et un mot de passe et clique sur **Créer le compte**. Sur les autres appareils, clique sur **Se connecter** avec les mêmes identifiants.
+2. La première fois, saisis ton e-mail et un mot de passe et clique sur **Créer le compte**. Sur les autres appareils, clique sur **Se connecter** avec les mêmes identifiants.
 
 Le badge en haut à droite indique l'état : **Synchronisé**, **Synchronisation…**, ou **Hors ligne**. Sans réseau, tu continues à travailler normalement, et tout est envoyé dès que la connexion revient.
 

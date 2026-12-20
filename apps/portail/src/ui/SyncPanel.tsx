@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config';
 import { loadCloudConfig, type CloudSync, type SyncStatus } from '../storage/sync';
 import { Section } from './fields';
 
@@ -38,7 +39,7 @@ export function SyncBadge({ sync, onClick }: { sync: CloudSync; onClick: () => v
 
 export function SyncPanel({ sync }: { sync: CloudSync }) {
   const s = useSyncStatus(sync);
-  const cfg = loadCloudConfig();
+  const cfg = loadCloudConfig() ?? { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_KEY };
   const [url, setUrl] = useState(cfg?.url ?? '');
   const [key, setKey] = useState(cfg?.anonKey ?? '');
   const [email, setEmail] = useState('');
@@ -64,7 +65,7 @@ export function SyncPanel({ sync }: { sync: CloudSync }) {
       {s.state === 'not-configured' && (
         <>
           <p className="muted">
-            Relie dIAy à ton projet Supabase (gratuit) pour retrouver tes projets et tes prix sur tous tes appareils. Dans Supabase : Project Settings, puis API. Copie la « Project URL » et la clé « anon public ».
+            Relie dIAy à ton projet Supabase (gratuit) pour retrouver tes projets et tes prix sur tous tes appareils. Dans Supabase : Project Settings, puis API. Copie la « Project URL » et la clé « publishable » (ou « anon public »).
           </p>
           <form
             className="fields"
@@ -81,8 +82,8 @@ export function SyncPanel({ sync }: { sync: CloudSync }) {
               <input className="text" placeholder="https://xxxx.supabase.co" value={url} onChange={(e) => setUrl(e.target.value)} />
             </label>
             <label className="field">
-              <span className="field-label">Clé anon public</span>
-              <input className="text" placeholder="eyJhbGciOi…" value={key} onChange={(e) => setKey(e.target.value)} />
+              <span className="field-label">Clé publishable / anon</span>
+              <input className="text" placeholder="sb_publishable_…" value={key} onChange={(e) => setKey(e.target.value)} />
             </label>
             <button type="submit" disabled={busy || !url || !key}>
               Enregistrer
