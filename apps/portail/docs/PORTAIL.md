@@ -1,6 +1,6 @@
 # Portail « Nido » : données partagées
 
-Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / Mac, sous-applis) lisent les mêmes données dans le projet Supabase partagé `xekskwmyyafnjuumunqc`. Schéma complet : [supabase/sql/portail.sql](../../../supabase/sql/portail.sql).
+Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / Mac, sous-applis) lisent les mêmes données dans le projet Supabase partagé `xekskwmyyafnjuumunqc`. Schéma complet : [supabase/migrations/20261220123724_portail_init.sql](../../../supabase/migrations/20261220123724_portail_init.sql).
 
 ## Connexion
 - E-mail + mot de passe Supabase. Clé de session `diay.auth` (localStorage), commune à toutes les sous-applis servies sous diay-ten.vercel.app.
@@ -38,7 +38,7 @@ Le script même origine `/portail-presence.js` envoie un signe de vie chaque min
 
 Dans le navigateur, le portail recopie aussi le thème effectif dans `localStorage['portail.theme']` (`clair` / `sombre`) et les préférences dans `localStorage['portail.prefs']`, pour que les sous-applis du même site puissent les lire sans requête.
 
-## Panel admin avancé (migration `20261220_portail_admin_panel.sql`)
+## Panel admin avancé (migration `20261220162303_portail_admin_panel.sql`)
 
 Tables (RLS, accès réservé à l'admin sauf mention) :
 - `portail_bans` : sanctions par compte (`user_id`) ou par adresse IP (`ip`), `expire_le` nul = définitive, `leve_le` quand on lève.

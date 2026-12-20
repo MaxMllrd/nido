@@ -2,7 +2,7 @@ import { hub } from '../auth';
 
 /**
  * Appels du panel admin (fonctions Supabase réservées à l'administrateur,
- * voir supabase/migrations/20261220_portail_admin_panel.sql).
+ * voir supabase/migrations/20261220162303_portail_admin_panel.sql).
  */
 
 export type Ban = { id: number; ip: string | null; motif: string | null; cree_le: string; expire_le: string | null; leve_le: string | null };

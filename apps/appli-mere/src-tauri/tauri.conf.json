@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nido",
   "mainBinaryName": "mes-ateliers",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "fr.diay.ateliers",
   "build": {
     "frontendDist": "../accueil"
@@ -10,7 +10,7 @@
   "app": {
     "windows": [],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://diay-ten.vercel.app; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     }
   },
   "bundle": {

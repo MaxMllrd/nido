@@ -4,16 +4,69 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/mecanique", "destination": "/mecanique/", "permanent": false },
-    { "source": "/anglais", "destination": "/anglais/", "permanent": false }
+    {
+      "source": "/mecanique",
+      "destination": "/mecanique/",
+      "permanent": false
+    },
+    {
+      "source": "/anglais",
+      "destination": "/anglais/",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/mecanique/", "destination": "https://auto-diag-x798.vercel.app/" },
-    { "source": "/mecanique/:path*", "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*" },
-    { "source": "/anglais/", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/" },
-    { "source": "/anglais/:path*", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/:path*" }
+    {
+      "source": "/mecanique/",
+      "destination": "https://auto-diag-x798.vercel.app/"
+    },
+    {
+      "source": "/mecanique/:path*",
+      "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*"
+    },
+    {
+      "source": "/anglais/",
+      "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/"
+    },
+    {
+      "source": "/anglais/:path*",
+      "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/:path*"
+    }
   ],
   "headers": [
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), payment=(), usb=(), geolocation=(self), microphone=(self)"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ]
+    }
   ]
 }

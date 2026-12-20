@@ -18,7 +18,8 @@ Site : https://diay-ten.vercel.app
 ## Le reste du dépôt
 
 - [`supabase/`](supabase) : la base partagée par toutes les applis (projet `xekskwmyyafnjuumunqc`).
-  `sql/` = schémas par appli, `migrations/` = changements datés, `functions/` = Edge Functions.
+  `migrations/` = tout le schéma, une migration datée par changement (identique à ce qui est appliqué en production),
+  `functions/` = Edge Functions, `sauvegarde/` = restauration de la base.
 - [`.github/workflows/`](.github/workflows) : un workflow par appli, lancé seulement quand son dossier change,
   plus le ping quotidien qui garde Supabase actif et la sauvegarde nocturne.
 

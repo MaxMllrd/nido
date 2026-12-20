@@ -107,7 +107,7 @@ create policy "parley scenarios delete own" on public.parley_scenarios for delet
 create policy "parley games own" on public.parley_games for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "parley lexicon own" on public.parley_lexicon for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "parley skills read" on public.parley_skill_progress for select to authenticated using (true);
-create policy "parley skills write own" on public.parley_skill_progress for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "parley skills insert own" on public.parley_skill_progress for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "parley skills update own" on public.parley_skill_progress for update to authenticated using ((select auth.uid()) = user_id);
 create policy "parley placement own" on public.parley_placement_tests for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 

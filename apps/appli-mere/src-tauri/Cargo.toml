@@ -1,6 +1,6 @@
 [package]
 name = "appli-mere"
-version = "0.2.0"
+version = "0.3.0"
 description = "Nido : l'appli mère qui ouvre le portail et toutes les sous-applis"
 authors = ["Max"]
 license = ""

@@ -3,10 +3,11 @@
 //! (règles CORS du navigateur) : l'appli mère fait la requête à sa place.
 //!
 //! Le script injecté dans la page (lib.rs) redirige ici tout `fetch()` vers
-//! localhost, 127.0.0.1 ou [::1], quel que soit le port. Les réponses arrivent
-//! morceau par morceau, pour que l'IA puisse « écrire » sa réponse en direct.
-//! Seules ces adresses locales sont acceptées : impossible de s'en servir pour
-//! joindre un autre site.
+//! localhost, 127.0.0.1 ou [::1], sur un des ports des logiciels d'IA connus
+//! (PORTS_IA). Les réponses arrivent morceau par morceau, pour que l'IA puisse
+//! « écrire » sa réponse en direct. Rien d'autre ne passe : ni un autre site, ni
+//! un autre service de l'ordinateur (base de données, Docker, panneau
+//! d'administration…), pour qu'une page piégée ne puisse pas s'en servir.
 
 use serde::Serialize;
 use std::collections::HashMap;
@@ -31,9 +32,14 @@ pub struct Reponse {
   entetes: Vec<(String, String)>,
 }
 
+/// Ports des serveurs d'IA locaux : Ollama (11434), LM Studio (1234),
+/// llama.cpp / « Autre » d'Auto dIAg (8080), Jan (1337).
+pub const PORTS_IA: [u16; 4] = [11434, 1234, 8080, 1337];
+
 pub fn est_local(url: &Url) -> bool {
   matches!(url.scheme(), "http" | "https")
     && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]" | "::1"))
+    && url.port_or_known_default().is_some_and(|p| PORTS_IA.contains(&p))
 }
 
 /// Envoie la requête et renvoie le code et les en-têtes ; le corps se lit
@@ -48,7 +54,10 @@ pub async fn local_http(
 ) -> Result<Reponse, String> {
   let adresse = Url::parse(&url).map_err(|e| format!("Adresse invalide : {e}"))?;
   if !est_local(&adresse) {
-    return Err("Seules les adresses de cet ordinateur (localhost) passent par l'appli.".into());
+    return Err(format!(
+      "Seuls les logiciels d'IA de cet ordinateur passent par l'appli (localhost, ports {:?}).",
+      PORTS_IA
+    ));
   }
   let methode = methode.to_uppercase();
   if !matches!(methode.as_str(), "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS") {
@@ -158,5 +167,10 @@ mod tests {
     assert!(!est_local(&Url::parse("https://example.com/").unwrap()));
     assert!(!est_local(&Url::parse("http://localhost.example.com/").unwrap()));
     assert!(!est_local(&Url::parse("file:///etc/passwd").unwrap()));
+    // Autres services de l'ordinateur : refusés.
+    assert!(!est_local(&Url::parse("http://localhost/").unwrap()));
+    assert!(!est_local(&Url::parse("http://127.0.0.1:2375/containers/json").unwrap()));
+    assert!(!est_local(&Url::parse("http://localhost:5432/").unwrap()));
+    assert!(est_local(&Url::parse("http://localhost:1337/v1/models").unwrap()));
   }
 }

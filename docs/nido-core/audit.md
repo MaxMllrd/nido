@@ -1,0 +1,45 @@
+# Nido Core : audit et suivi
+
+Audit complet du 20/12/2026 (phase A) : [rapport détaillé](https://claude.ai/artifact/E7FN4LmVmspzeRg6cR3ssj).
+Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque pull request.
+
+## Architecture actuelle (résumé)
+
+- Un monodépôt, quatre applis (portail + dIAy, Auto dIAg, Parley, appli mère Tauri), un domaine `diay-ten.vercel.app`.
+- Un projet Supabase gratuit (`xekskwmyyafnjuumunqc`) : Auth e-mail, PostgreSQL 17, Vault, Realtime, Storage, 2 Edge Functions.
+- Pas de serveur à nous : les clients parlent à PostgreSQL ; la sécurité repose sur RLS et des fonctions SQL.
+- Socle commun existant : compte unique (`diay.auth`), profil et préférences (`portail_profiles`), kit `/ateliers/`,
+  coffre de clés API, catalogue d'applis, administration.
+- Absents : groupes, partages, documents, MFA, export/suppression de compte, journal de sécurité, sauvegarde de la base.
+
+## Risques
+
+| # | Gravité | Risque | État |
+| --- | --- | --- | --- |
+| S1 | élevée | Appli mère : le site entier avait accès aux fichiers du dossier personnel, à tout service local, à l'installation de logiciels | corrigé en 0.3.0 : droits par page, fichiers limités à « Enregistrer sous », relais limité aux ports d'IA, CSP ; reste : une faille XSS sur l'accueil du portail garde les droits de l'accueil |
+| S2 | élevée | Aucune sauvegarde de la base | corrigé : `sauvegarde-base.yml`, restauration d'essai chaque nuit ; actif dès que les deux secrets sont créés |
+| S3 | moyenne | Clés API rendues en clair au navigateur ; Auto dIAg les garde aussi en clair en local | à faire (relais serveur) |
+| S4 | moyenne | Inscription ouverte ; tables Parley lisibles par tout inscrit | progression Parley privée ; profils Parley restent visibles (classement duo) jusqu'aux groupes |
+| S5 | moyenne | Bannissement IP appliqué par le client seulement | documenté ; le blocage réel reste `banned_until` |
+| S6 | moyenne | Mot de passe 6 caractères, pas de protection fuites, pas de MFA | à faire (réglages Supabase par Max + MFA) |
+| S7 | moyenne | Installeurs non signés | à faire |
+| S8 | faible | Triche Parley (XP modifiable) | à faire avant les trophées |
+| S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | à faire |
+| S10 | faible | Ancienne clé Gemini commune encore dans le Vault | à supprimer avec l'accord de Max (suppression de donnée) |
+| S11 | info | Fonctions de déclencheurs appelables par l'API | corrigé (`20261221000000_securite_etape1.sql`) |
+
+## Plan
+
+- [x] 0. Filet : migrations réelles dans `supabase/migrations/` (identiques à la production), sauvegarde chiffrée quotidienne
+- [x] 1. Sécurisation : S1, S4 (partiel), S11, en-têtes de sécurité du site
+- [ ] 1 bis. Auth : MFA (TOTP) obligatoire pour l'admin, mot de passe 10 caractères, protection fuites (réglage Supabase)
+- [ ] 2. Tests d'isolation RLS en CI (deux utilisateurs, identifiant modifié, admin, révocation)
+- [ ] 3. Nido Core : schémas `core` (groupes, partages, consentements, journal, corbeille) et `docs`, export et suppression de compte
+- [ ] 4. Raccordement : Parley, puis dIAy, puis Auto dIAg ; tables `portail_*` vers `admin` avec vues de compatibilité
+- [ ] 5. Nouveaux modules, un à la fois : Nido Home, Resto/Loisirs (+ Moto), Sorties, Énergie, Finance
+
+## Règles
+
+- Migrations additives ; jamais de suppression de données sans accord écrit de Max.
+- Toute policy RLS nouvelle arrive avec son test d'isolation.
+- Aucune dépendance payante obligatoire (budget 0 €).
