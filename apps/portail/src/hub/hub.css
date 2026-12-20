@@ -716,7 +716,11 @@
 }
 .p-field input,
 .p-field textarea,
-.p-key-form input {
+.p-key-form input,
+.p-docs-filtres input,
+.p-docs-filtres select,
+.p-docs-ajout > input:not([type='file']),
+.p-doc-detail select {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
@@ -735,6 +739,9 @@
 .p-field input:focus,
 .p-field textarea:focus,
 .p-key-form input:focus,
+.p-docs-filtres input:focus,
+.p-docs-filtres select:focus,
+.p-docs-ajout > input:focus,
 .p-search:focus {
   outline: none;
   border-color: var(--p-accent);
@@ -2158,3 +2165,21 @@
 .p-groupe-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .p-confidentialite { display: grid; gap: 10px; }
 .p-confidentialite details summary { cursor: pointer; margin: 4px 0; }
+
+/* Documents (Nido Core) */
+.p-docs-ajout input[type='file'] { font: inherit; }
+.p-docs-filtres { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.p-docs-filtres > input, .p-docs-filtres > select { flex: 1 1 160px; min-width: 0; }
+.p-docs-ajout > input:not([type='file']) { width: 100%; }
+.p-docs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.p-doc-bloc { border: 1px solid var(--p-line); border-radius: var(--p-r); padding: 10px 12px; background: var(--p-card); }
+.p-doc { display: flex; align-items: center; gap: 12px; }
+.p-doc-icone { font-size: 1.5rem; }
+.p-doc-titre { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.p-doc-titre small { font-weight: 400; opacity: 0.7; }
+.p-doc-detail { margin-top: 10px; }
+.p-doc-detail select { width: auto; padding: 6px 10px; }
+.p-doc-detail .p-docs-filtres input { padding: 8px 10px; }
+.p-doc-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.p-tag { font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; background: rgba(127, 127, 127, 0.15); }
+.p-docs-quota { font-size: 0.85rem; }

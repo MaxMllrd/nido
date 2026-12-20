@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { hub } from './auth';
+import { effacerFichiers } from './Documents';
 
 /**
  * Groupes (Nido Core) : couple, famille, amis, motards, projet…
@@ -307,7 +308,15 @@ const ACTIONS: Record<string, string> = {
   partage: 'Partage',
   partage_revoque: 'Partage retiré',
   export: 'Export de mes données',
+  document_ajoute: 'Document ajouté',
+  document_version: 'Nouvelle version d’un document',
+  document_corbeille: 'Document mis à la corbeille',
+  document_restaure: 'Document restauré',
+  document_supprime: 'Document supprimé',
+  corbeille_videe: 'Corbeille vidée',
 };
+
+const TYPES_RESSOURCE: Record<string, string> = { document: 'Document', diay_projet: 'Projet dIAy' };
 
 export function Confidentialite() {
   const [journal, setJournal] = useState<Ligne[]>([]);
@@ -347,6 +356,8 @@ export function Confidentialite() {
 
   const supprimerCompte = async () => {
     try {
+      // Supabase interdit d'effacer les fichiers en SQL : on vide d'abord ses documents ici.
+      await effacerFichiers(await rpc<string[]>('core_documents_tout_effacer', { p_confirmation: supprimer }));
       await rpc('core_supprimer_mon_compte', { p_confirmation: supprimer });
       await hub().auth.signOut();
       location.href = '/';
@@ -370,7 +381,7 @@ export function Confidentialite() {
       {partages.map((p) => (
         <div className="p-row" key={p.id}>
           <span className="p-muted">
-            {p.ressource_type} · {p.ressource_id} ({p.droit})
+            {TYPES_RESSOURCE[p.ressource_type] ?? p.ressource_type} · {p.ressource_id.slice(0, 8)} ({p.droit === 'ecriture' ? 'voir et modifier' : 'voir'})
           </span>
           <button className="p-btn ghost small" onClick={() => void rpc('core_revoquer_partage', { p_partage: p.id }).then(relire)}>
             Retirer
@@ -392,7 +403,7 @@ export function Confidentialite() {
       <details>
         <summary className="p-error">Supprimer mon compte</summary>
         <p className="p-muted">
-          Définitif : ton compte, tes projets, tes réglages, tes clés API et tes partages sont effacés. Exporte d’abord tes données si tu veux les
+          Définitif : ton compte, tes projets, tes documents, tes réglages, tes clés API et tes partages sont effacés. Exporte d’abord tes données si tu veux les
           garder. Écris SUPPRIMER pour confirmer.
         </p>
         <div className="p-key-form">

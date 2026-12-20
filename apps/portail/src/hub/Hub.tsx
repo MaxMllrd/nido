@@ -7,6 +7,7 @@ import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite, GroupesPage } from './Groupes';
+import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
@@ -53,8 +54,8 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'groupes' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
-const PAGES: Page[] = ['groupes', 'reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
+type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
+const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
 const pageFromHash = (): Page => PAGES.find((p) => location.hash === `#${p}`) ?? 'applis';
 
 /** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
@@ -193,7 +194,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : page === 'documents' ? 'Documents · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -256,6 +257,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
         {page === 'suggestion' && <SuggestionPage />}
         {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
+        {page === 'documents' && <DocumentsPage userId={userId} />}
         {page === 'groupes' && <GroupesPage userId={userId} email={session.user.email ?? ''} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -266,6 +268,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
 const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
+  { id: 'documents', label: 'Documents', icon: <IconFile /> },
   { id: 'groupes', label: 'Groupes', icon: <IconUsers /> },
   { id: 'tutoriel', label: 'Tutoriel', icon: <IconBook /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
@@ -1354,6 +1357,15 @@ function IconInbox() {
     <svg {...svg}>
       <path d="M22 12h-6l-2 3h-4l-2-3H2" />
       <path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z" />
+    </svg>
+  );
+}
+function IconFile() {
+  return (
+    <svg {...svg}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h4" />
     </svg>
   );
 }
