@@ -16,6 +16,16 @@ Le logiciel Windows de dIAy ouvre directement l'atelier menuiserie, sans cette p
 
 Le site est exactement la même appli que le logiciel Windows, avec le même compte Supabase : tes projets, tes prix et ton stock sont les mêmes partout.
 
+## Espace perso
+
+Une fois connecté, le menu (sur le côté sur ordinateur, en bas sur téléphone, réglable) donne trois onglets :
+
+- **Mes applis** : les cartes des applis, dans l'ordre choisi. Le bouton ⋯ d'une carte la masque ; les applis masquées se réaffichent en bas de la page ou dans les réglages.
+- **Réglages** : prénom, nom, surnom, avatar, thème clair / sombre / auto, couleur, style du menu, densité, animations, ordre et visibilité des applis, clés API (Gemini, Claude, OpenAI, Mistral). Tout est enregistré dans Supabase et se retrouve sur tous les appareils, en direct.
+- **Suggestion** : une idée d'évolution ou de nouvelle appli ; elle est gardée en base et ouvre un e-mail pré-rempli pour Max.
+
+Détail des données et des fonctions pour les autres applis : [PORTAIL.md](PORTAIL.md). La liste des applis est maintenant dans la table `portail_apps` ; `public/ateliers.json` reste la liste de secours hors ligne.
+
 ## 1. Mettre le code sur la branche principale
 
 Fusionne la pull request de dIAy sur GitHub (bouton **Merge pull request**). Vercel publiera ensuite automatiquement chaque nouvelle version.

@@ -1,16 +1,28 @@
 {
-  "name": "dIAy : conception de meubles",
-  "short_name": "dIAy",
-  "description": "Conçois tes meubles, obtiens la liste de débit, le calepinage et la liste d'achat.",
+  "name": "Mes ateliers",
+  "short_name": "Ateliers",
+  "description": "Toutes tes applis au même endroit : Auto dIAg, dIAy, Parley…",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f5f7",
-  "theme_color": "#f5f5f7",
+  "background_color": "#f6f6f9",
+  "theme_color": "#f6f6f9",
   "lang": "fr",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

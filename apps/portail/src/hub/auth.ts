@@ -9,7 +9,7 @@ import { SOFTWARE_BUCKET, type SoftwareFolder } from './links';
  */
 let client: SupabaseClient | null = null;
 
-function hub(): SupabaseClient {
+export function hub(): SupabaseClient {
   client ??= createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'diay.auth' },
   });
