@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog, defaultMaterials } from './catalog';
+import { buildAssemblyGuide } from './assembly';
 import { buildCutList, cutListToCsv } from './cutlist';
 import { defaultCabinetParams, generateCabinet, type CabinetParams } from './models/cabinet';
 import { fitNiche } from './niche';
@@ -127,7 +128,9 @@ describe('projet complet', () => {
   it('calcule débit, calepinage et liste d\'achat avec taux de perte', () => {
     const project = createProject('Test', mats);
     const r = computeProject(project, mats, defaultCatalog);
-    expect(r.design.outer.width).toBe(1192);
+    expect(r.design.outer.width).toBe(1000);
+    const niche = computeProject({ ...project, useNiche: true }, mats, defaultCatalog);
+    expect(niche.design.outer.width).toBe(1192);
     expect(r.cutList.rows.length).toBeGreaterThan(0);
     const sheets = r.shopping.lines.filter((l) => l.category === 'sheet');
     expect(sheets).toHaveLength(2);
@@ -159,5 +162,29 @@ describe('projet complet', () => {
     const csv = cutListToCsv(buildCutList(d.parts, mats));
     expect(csv.split('\n')[0]).toContain('Pièce;Quantité');
     expect(csv).toContain('Côté;2;1800;300;18');
+  });
+});
+
+describe('plan et guide de montage', () => {
+  it('donne les positions des montants et des étagères', () => {
+    const d = generateCabinet(base({ dividers: 1, shelvesPerColumn: 3 }), mats);
+    // largeur intérieure 764, colonne (764 − 18) / 2 = 373 → montant à 18 + 373 = 391
+    expect(d.layout?.dividerX).toEqual([391]);
+    // hauteur intérieure 1764, 3 étagères : vide (1764 − 54) / 4 = 427.5
+    expect(d.layout?.shelfY).toEqual([427.5, 873, 1318.5]);
+    expect(d.section.some((r) => r.role === 'back')).toBe(true);
+  });
+
+  it('guide : rainure du fond insérée avant de fermer le caisson, perçage des taquets', () => {
+    const d = generateCabinet(base({ back: 'groove' }), mats);
+    const g = buildAssemblyGuide(base({ back: 'groove' }), d, mats, { nesting: new Map(), outOfSquare: 0 });
+    const titles = g.steps.map((s) => s.title);
+    expect(titles).toContain('Assembler le caisson');
+    expect(titles).not.toContain('Fixer le fond');
+    const carcass = g.steps.find((s) => s.title === 'Assembler le caisson')!;
+    expect(carcass.items.join(' ')).toContain('Glisse le fond');
+    expect(g.steps.find((s) => s.title === 'Usiner les pièces')!.items.join(' ')).toContain('taquets');
+    // diagonale de 800 × 1800
+    expect(carcass.items.join(' ')).toContain('1970 mm');
   });
 });

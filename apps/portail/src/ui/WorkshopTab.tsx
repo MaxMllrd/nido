@@ -21,7 +21,26 @@ export function WorkshopTab({ workshop, setWorkshop, sync }: { workshop: Worksho
   return (
     <div className="stack">
       <SyncPanel sync={sync} />
-      <Section title="Panneaux">
+      <Section
+        title="Panneaux et planches"
+        aside={
+          <button
+            className="no-print"
+            onClick={() => {
+              const id = `mat-${Date.now().toString(36)}`;
+              setWorkshop({
+                ...workshop,
+                materials: [
+                  ...workshop.materials,
+                  { id, name: 'Nouvelle matière 18 mm', kind: 'other', thickness: 18, sheetLength: 2500, sheetWidth: 1220, hasGrain: true, maxShelfSpan: 800 },
+                ],
+              });
+            }}
+          >
+            Ajouter une matière
+          </button>
+        }
+      >
         <p className="muted">Formats et épaisseurs des panneaux que tu achètes. Le sens du fil empêche les pièces de pivoter au calepinage.</p>
         <div className="table-wrap">
           <table className="edit">

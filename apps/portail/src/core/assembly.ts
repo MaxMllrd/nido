@@ -1,0 +1,254 @@
+import type { CabinetDesign, CabinetParams } from './models/cabinet';
+import type { NestingResult } from './nesting';
+import { round1 } from './niche';
+import type { Mm, SheetMaterial } from './types';
+
+/**
+ * Guide de fabrication : la feuille de route de l'atelier, de l'achat à la pose,
+ * générée à partir des cotes réelles du meuble.
+ */
+export interface AssemblyStep {
+  title: string;
+  items: string[];
+  tools: string[];
+  /** Repères des pièces concernées (P1, P2…). */
+  parts?: string[];
+}
+
+export interface AssemblyGuide {
+  steps: AssemblyStep[];
+  tools: string[];
+}
+
+const SHELF_PIN_EDGE: Mm = 37; // distance des rangées de taquets aux chants (système 32)
+const SHELF_PIN_PITCH: Mm = 32;
+
+export function buildAssemblyGuide(
+  p: CabinetParams,
+  d: CabinetDesign,
+  materials: SheetMaterial[],
+  ctx: { nesting: Map<string, NestingResult>; outOfSquare: Mm },
+): AssemblyGuide {
+  const L = d.layout;
+  if (!L || !d.parts.length) return { steps: [], tools: [] };
+  const mat = materials.find((m) => m.id === p.carcassMaterialId);
+  const backMat = materials.find((m) => m.id === p.backMaterialId);
+  const ref = (name: string) => d.parts.filter((x) => x.name === name).map((x) => x.id);
+  const W = d.outer.width;
+  const H = d.outer.height;
+  const steps: AssemblyStep[] = [];
+  const fixedShelves = p.shelfType === 'fixed' && L.shelfY.length > 0;
+  const adjustable = p.shelfType === 'adjustable' && L.shelfY.length > 0;
+  const sheetsCount = [...ctx.nesting.values()].reduce((a, n) => a + n.sheets.length, 0);
+
+  // 1. Préparation
+  steps.push({
+    title: 'Préparer les panneaux',
+    items: [
+      `Achète les ${sheetsCount} panneau${sheetsCount > 1 ? 'x' : ''} et la quincaillerie de l'onglet Achats.`,
+      'Laisse les panneaux 48 h à plat dans l\'atelier pour qu\'ils se stabilisent avant la coupe.',
+      `Choisis la plus belle face de chaque panneau pour l'extérieur du meuble${mat?.hasGrain ? ', et repère le sens du fil' : ''}.`,
+    ],
+    tools: [],
+  });
+
+  // 2. Débit
+  steps.push({
+    title: 'Débiter les pièces',
+    items: [
+      'Suis le calepinage : déligne d\'abord un bord de chaque panneau pour avoir une référence droite.',
+      'Refends en bandes dans la longueur, puis recoupe chaque bande à longueur (coupes guillotine, dans l\'ordre du plan).',
+      'Coupe une pièce d\'essai et vérifie la cote réelle avant d\'enchaîner les pièces identiques.',
+      'Note au crayon le repère de chaque pièce (P1, P2…) et une flèche vers l\'avant.',
+      'Contrôle l\'équerrage de chaque pièce à l\'équerre ou en comparant les diagonales.',
+    ],
+    tools: ['Scie sur table ou scie plongeante sur rail', 'Mètre ruban et réglet', 'Équerre de menuisier', 'Crayon'],
+  });
+
+  // 3. Usinages
+  const mach: string[] = [];
+  const machTools = new Set<string>();
+  const carcassRefs = [...ref('Côté'), ...ref('Dessus'), ...ref('Dessous')];
+  if (p.back === 'rabbet' && backMat) {
+    mach.push(`Feuillure pour le fond : ${round1(L.backThickness + 0.5)} mm de large × ${p.backEngagement} mm de profondeur, sur le chant arrière intérieur des côtés, du dessus et du dessous.`);
+    machTools.add('Défonceuse avec fraise à feuillurer (ou scie sur table en deux passes)');
+  }
+  if (p.back === 'groove' && backMat) {
+    mach.push(`Rainure pour le fond : ${round1(L.backThickness + 0.5)} mm de large × ${p.backEngagement} mm de profondeur, à ${p.grooveOffset} mm de l'arrière, sur la face intérieure des côtés, du dessus et du dessous.`);
+    if (p.construction === 'sides-full') mach.push('Sur les côtés, arrête la rainure dans l\'épaisseur du dessus et du dessous pour qu\'elle ne se voie pas sur le chant du haut.');
+    machTools.add('Défonceuse avec fraise à rainurer droite et guide parallèle');
+  }
+  if (fixedShelves && p.fixedShelfJoint === 'dado') {
+    mach.push(
+      `Rainures pour étagères fixes : ${L.t} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${L.shelfY.map(fmt).join(', ')} mm.`,
+    );
+    machTools.add('Défonceuse avec fraise droite et règle de guidage');
+  }
+  if (adjustable) {
+    const firstHole = 80;
+    const lastHole = L.innerHeight - 80;
+    const count = Math.max(0, Math.floor((lastHole - firstHole) / SHELF_PIN_PITCH) + 1);
+    mach.push(
+      `Trous de taquets Ø5 × 12 mm : deux rangées à ${SHELF_PIN_EDGE} mm de l'avant et de l'arrière de l'espace intérieur (profondeur utile ${fmt(L.interiorDepth)} mm), tous les ${SHELF_PIN_PITCH} mm, de ${firstHole} à ${fmt(firstHole + (count - 1) * SHELF_PIN_PITCH)} mm au-dessus du panneau bas (${count} trous par rangée).`,
+    );
+    if (L.dividerX.length) mach.push('Sur les montants, perce les deux faces à 10 mm de profondeur seulement, avec les rangées décalées de 16 mm d\'une face à l\'autre pour ne pas traverser.');
+    mach.push('Perce les côtés gauche et droit en miroir, en partant toujours du bas, avec un gabarit pour que toutes les étagères soient de niveau.');
+    machTools.add('Perceuse avec foret Ø5 à butée de profondeur');
+    machTools.add('Gabarit de perçage système 32 (ou réglet percé maison)');
+  }
+  const joinTxt: Record<CabinetParams['joinery'], { text: string; tool: string }> = {
+    confirmat: {
+      text: 'Vis de confirmat : perce les côtés avec le foret étagé confirmat (Ø7 dans le côté, Ø5 dans le chant de l\'autre pièce), à 50 mm de l\'avant et de l\'arrière puis tous les 150 mm environ. Serre les pièces à l\'équerre pendant le perçage.',
+      tool: 'Foret étagé pour confirmat + embout hexagonal',
+    },
+    screws: {
+      text: 'Vis bois : trace l\'axe de chaque assemblage sur l\'extérieur des côtés, puis fais des avant-trous Ø3 et une fraisure, à 50 mm des bords puis tous les 150 mm.',
+      tool: 'Foret Ø3 et fraise conique',
+    },
+    dowels: {
+      text: 'Tourillons Ø8 : perce les chants et les faces avec un gabarit à tourillons, à 50 mm des bords puis tous les 120 mm, profondeur 18 mm dans le chant et 13 mm dans la face.',
+      tool: 'Gabarit à tourillons et foret Ø8 à butée',
+    },
+    domino: {
+      text: 'Lamelles / dominos : trace les mortaises à 50 mm des bords puis tous les 150 mm et usine-les sur les chants et les faces correspondantes.',
+      tool: 'Fraiseuse à lamelles ou Domino',
+    },
+  };
+  mach.push(joinTxt[p.joinery].text);
+  machTools.add(joinTxt[p.joinery].tool);
+  if (L.dividerX.length) {
+    mach.push(`Trace l'emplacement des montants sur le dessus et le dessous : bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche du caisson.`);
+  }
+  steps.push({ title: 'Usiner les pièces', items: mach, tools: [...machTools], parts: carcassRefs });
+
+  // 4. Chants
+  const banded = d.parts.filter((x) => x.edgeBanding.length);
+  if (banded.length) {
+    steps.push({
+      title: 'Plaquer les chants',
+      items: [
+        `Plaque le chant sur l'avant de : ${banded.map((x) => `${x.name} (${x.id})`).join(', ')}.`,
+        'Fer à repasser sans vapeur, position coton : appuie avec une cale en bois pendant le refroidissement.',
+        'Affleure les débords au rabot à chants ou au cutter, puis casse l\'arête au papier 180.',
+      ],
+      tools: ['Fer à repasser', 'Affleureur de chant ou cutter', 'Cale à poncer'],
+      parts: banded.map((x) => x.id),
+    });
+  }
+
+  // 5. Ponçage
+  steps.push({
+    title: 'Poncer avant assemblage',
+    items: ['Ponce les faces intérieures au grain 120 puis 180 : c\'est bien plus facile avant que le meuble soit fermé.', 'Dépoussière soigneusement.'],
+    tools: ['Ponceuse orbitale', 'Abrasifs 120 et 180'],
+  });
+
+  // 6. Montage à blanc
+  steps.push({
+    title: 'Monter à blanc',
+    items: ['Assemble tout sans colle et sans serrer à fond pour vérifier que chaque pièce tombe juste.', 'Corrige maintenant un usinage ou une cote, puis démonte.'],
+    tools: ['Serre-joints'],
+  });
+
+  // 7. Caisson
+  const diag = Math.round(Math.sqrt(W * W + H * H));
+  const car: string[] = [];
+  const glue = p.joinery === 'dowels' || p.joinery === 'domino' ? ' Encolle les tourillons ou lamelles et les chants.' : '';
+  if (p.construction === 'sides-full') {
+    car.push('Couche un côté sur l\'établi, face intérieure vers le haut.');
+    car.push(`Fixe le dessous ${L.plinth > 0 ? `à ${L.plinth} mm du bas du côté (hauteur du socle)` : 'au ras du bas du côté'}, puis le dessus au ras du haut.${glue}`);
+  } else {
+    car.push('Pose le dessous à plat, face intérieure vers le haut.');
+    car.push(`Fixe les deux côtés dessus, à fleur des bords gauche et droit.${glue}`);
+  }
+  if (p.back === 'groove' && backMat) car.push('Glisse le fond dans les rainures avant de fermer le caisson.');
+  car.push(p.construction === 'sides-full' ? 'Fixe le deuxième côté.' : 'Pose et fixe le dessus.');
+  car.push(`Contrôle l'équerrage : les deux diagonales de la façade doivent mesurer ${diag} mm. Ajuste avec un serre-joint en diagonale si besoin.`);
+  steps.push({
+    title: 'Assembler le caisson',
+    items: car,
+    tools: ['Visseuse', 'Serre-joints', 'Mètre ruban', ...(glue ? ['Colle à bois'] : [])],
+    parts: [...carcassRefs, ...(p.back === 'groove' ? ref('Fond') : [])],
+  });
+
+  // 8. Socle
+  if (L.plinth > 0) {
+    steps.push({
+      title: 'Poser la plinthe',
+      items: [`Fixe la plinthe sous le dessous, entre les côtés, en retrait de ${p.plinthSetback} mm par rapport à la façade (vis par le dessus du panneau bas ou tasseaux).`],
+      tools: ['Visseuse'],
+      parts: ref('Plinthe'),
+    });
+  }
+
+  // 9. Montants
+  if (L.dividerX.length) {
+    steps.push({
+      title: 'Poser les montants',
+      items: [
+        `Positionne chaque montant sur ses traits (bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche) : il doit laisser ${fmt(L.columnWidth)} mm de vide de chaque côté.`,
+        'Vérifie qu\'il est d\'aplomb, puis fixe-le par le dessus et par le dessous.',
+      ],
+      tools: ['Niveau', 'Visseuse'],
+      parts: ref('Montant'),
+    });
+  }
+
+  // 10. Fond
+  if (p.back !== 'none' && p.back !== 'groove' && backMat) {
+    steps.push({
+      title: 'Fixer le fond',
+      items: [
+        `Recontrôle les diagonales (${diag} mm) : le fond va bloquer l'équerrage.`,
+        p.back === 'rabbet' ? 'Pose le fond dans la feuillure.' : 'Pose le fond à fleur sur l\'arrière du caisson.',
+        'Visse ou pointe tous les 150 mm sur le pourtour' + (L.dividerX.length ? ', et le long de chaque montant.' : '.'),
+      ],
+      tools: ['Visseuse', 'Mètre ruban'],
+      parts: ref('Fond'),
+    });
+  }
+
+  // 11. Étagères
+  if (fixedShelves) {
+    steps.push({
+      title: 'Poser les étagères fixes',
+      items: [
+        `Hauteurs du dessous de chaque étagère, depuis le dessus du panneau bas : ${L.shelfY.map(fmt).join(', ')} mm (${fmt(L.shelfGap)} mm de vide entre étagères).`,
+        p.fixedShelfJoint === 'dado' ? 'Encolle les rainures et glisse les étagères par l\'avant.' : 'Coupe deux cales à la hauteur voulue pour poser chaque étagère bien de niveau, puis visse à travers les côtés.',
+      ],
+      tools: ['Visseuse', 'Niveau'],
+      parts: ref('Étagère'),
+    });
+  }
+  if (adjustable) {
+    steps.push({
+      title: 'Poser les étagères mobiles',
+      items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère) : ${L.shelfY.map(fmt).join(', ')} mm au-dessus du panneau bas.`],
+      tools: [],
+      parts: ref('Étagère'),
+    });
+  }
+
+  // 12. Finition
+  steps.push({
+    title: 'Finition',
+    items: [
+      'Ponce l\'extérieur au grain 180, dépoussière.',
+      mat?.kind === 'melamine' ? 'Mélaminé : pas de finition nécessaire, nettoie simplement les traces.' : 'Applique 2 à 3 couches d\'huile, de vernis ou de peinture, en égrenant au grain 240 entre les couches.',
+    ],
+    tools: ['Ponceuse orbitale', 'Pinceau ou chiffon', 'Abrasif 240'],
+  });
+
+  // 13. Installation
+  const inst: string[] = ['Mets le meuble en place et cale-le pour qu\'il soit d\'aplomb dans les deux sens.'];
+  if (H > 1200) inst.push('Fixe-le au mur avec les équerres anti-basculement, dans des chevilles adaptées au mur.');
+  if (ctx.outOfSquare > 5) inst.push(`Les murs ont ${ctx.outOfSquare} mm de faux équerrage : ajuste une fileuse en reportant la forme du mur avec un compas, puis rabote-la.`);
+  steps.push({ title: 'Installer le meuble', items: inst, tools: ['Niveau', 'Perceuse', ...(H > 1200 ? ['Chevilles adaptées au mur'] : [])] });
+
+  const tools = [...new Set(steps.flatMap((s) => s.tools))];
+  return { steps, tools };
+}
+
+function fmt(v: number) {
+  return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
+}

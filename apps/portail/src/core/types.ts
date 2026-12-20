@@ -72,5 +72,8 @@ export interface Design {
   parts: Part[];
   hardware: HardwareLine[];
   warnings: Warning[];
+  /** Vue de face (x = largeur depuis la gauche, y = hauteur depuis le sol). */
   elevation: ElevationRect[];
+  /** Coupe de côté (x = profondeur depuis la façade, y = hauteur depuis le sol). */
+  section: ElevationRect[];
 }

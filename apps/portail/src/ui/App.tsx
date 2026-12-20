@@ -7,12 +7,14 @@ import { CutListTab, slug } from './CutListTab';
 import { DesignTab } from './DesignTab';
 import { download } from './fields';
 import { NestingTab } from './NestingTab';
+import { PlanTab } from './PlanTab';
 import { ShoppingTab } from './ShoppingTab';
 import { WorkshopTab } from './WorkshopTab';
 
-type Tab = 'design' | 'cutlist' | 'nesting' | 'shopping' | 'workshop';
+type Tab = 'design' | 'plan' | 'cutlist' | 'nesting' | 'shopping' | 'workshop';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'design', label: 'Conception' },
+  { id: 'plan', label: 'Plan et montage' },
   { id: 'cutlist', label: 'Débit' },
   { id: 'nesting', label: 'Calepinage' },
   { id: 'shopping', label: 'Achats' },
@@ -28,7 +30,7 @@ export function App() {
   const [projects, setProjects] = useState<Project[]>(() => {
     const list = repo.listProjects();
     if (list.length) return list;
-    const first = createProject('Bibliothèque dans la niche', repo.loadWorkshop().materials);
+    const first = createProject('Ma bibliothèque', repo.loadWorkshop().materials);
     repo.saveProject(first);
     return [first];
   });
@@ -176,6 +178,7 @@ export function App() {
       <main>
         <h1 className="print-only">{project.name}</h1>
         {tab === 'design' && <DesignTab project={project} result={result} materials={workshop.materials} update={update} />}
+        {tab === 'plan' && <PlanTab project={project} result={result} />}
         {tab === 'cutlist' && <CutListTab project={project} result={result} />}
         {tab === 'nesting' && <NestingTab project={project} result={result} materials={workshop.materials} update={update} />}
         {tab === 'shopping' && <ShoppingTab project={project} result={result} update={update} />}

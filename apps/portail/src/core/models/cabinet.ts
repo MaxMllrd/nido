@@ -43,6 +43,31 @@ export interface CabinetParams {
   edgeBandFront: boolean;
 }
 
+/** Cotes dérivées, utiles au plan et au guide de montage. */
+export interface CabinetLayout {
+  t: Mm;
+  backThickness: Mm;
+  plinth: Mm;
+  /** Hauteur du dessus du panneau bas (fond de l'espace intérieur). */
+  y0: Mm;
+  innerWidth: Mm;
+  innerHeight: Mm;
+  columnWidth: Mm;
+  shelfGap: Mm;
+  carcassDepth: Mm;
+  interiorDepth: Mm;
+  shelfDepth: Mm;
+  shelfLength: Mm;
+  /** Position du bord gauche de chaque montant depuis l'extérieur gauche du caisson. */
+  dividerX: Mm[];
+  /** Hauteur du dessous de chaque étagère, mesurée depuis le dessus du panneau bas. */
+  shelfY: Mm[];
+}
+
+export interface CabinetDesign extends Design {
+  layout?: CabinetLayout;
+}
+
 export const defaultCabinetParams = (carcassMaterialId: string, backMaterialId: string): CabinetParams => ({
   width: 800,
   height: 1800,
@@ -67,7 +92,7 @@ export const defaultCabinetParams = (carcassMaterialId: string, backMaterialId: 
   edgeBandFront: true,
 });
 
-export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): Design {
+export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): CabinetDesign {
   const warnings: Warning[] = [];
   const carcass = materials.find((m) => m.id === p.carcassMaterialId);
   const backMat = materials.find((m) => m.id === p.backMaterialId);
@@ -218,6 +243,38 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): D
     warnings.push({ level: 'info', message: 'Meuble haut et peu profond : fixe-le au mur avec des équerres anti-basculement.' });
   }
 
+  // Coupe de côté
+  const section: ElevationRect[] = [];
+  section.push({ x: 0, y: 0, w: carcassDepth, h: H, role: 'side' });
+  section.push({ x: 0, y: H - t, w: carcassDepth, h: t, role: 'top' });
+  section.push({ x: 0, y: bottomY, w: carcassDepth, h: t, role: 'bottom' });
+  if (plinth > 0) section.push({ x: p.plinthSetback, y: 0, w: t, h: plinth, role: 'plinth' });
+  if (p.back !== 'none' && bt > 0) {
+    if (p.back === 'surface') section.push({ x: carcassDepth, y: bottomY, w: bt, h: H - bottomY, role: 'back' });
+    else {
+      const bx = p.back === 'groove' ? D - p.grooveOffset - bt : D - bt;
+      section.push({ x: bx, y: y0 - p.backEngagement, w: bt, h: Hi + 2 * p.backEngagement, role: 'back' });
+    }
+  }
+  for (let j = 0; j < s; j++) section.push({ x: p.shelfSetback, y: y0 + (j + 1) * gap + j * t, w: shelfDepth, h: t, role: 'shelf' });
+
+  const layout: CabinetLayout = {
+    t,
+    backThickness: bt,
+    plinth,
+    y0,
+    innerWidth: Wi,
+    innerHeight: Hi,
+    columnWidth: round1(colW),
+    shelfGap: round1(gap),
+    carcassDepth,
+    interiorDepth,
+    shelfDepth,
+    shelfLength: round1(shelfLen),
+    dividerX: Array.from({ length: n }, (_, i) => round1(t + (i + 1) * colW + i * t)),
+    shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * t)),
+  };
+
   const hardware = cabinetHardware(p, { n, s, H, D, plinth, backW: W, backH: H - plinth });
 
   return {
@@ -226,6 +283,8 @@ export function generateCabinet(p: CabinetParams, materials: SheetMaterial[]): D
     hardware,
     warnings,
     elevation,
+    section,
+    layout,
   };
 }
 
@@ -274,5 +333,5 @@ function cabinetHardware(
 }
 
 function emptyDesign(p: CabinetParams, warnings: Warning[]): Design {
-  return { outer: { width: p.width, height: p.height, depth: p.depth }, parts: [], hardware: [], warnings, elevation: [] };
+  return { outer: { width: p.width, height: p.height, depth: p.depth }, parts: [], hardware: [], warnings, elevation: [], section: [] };
 }

@@ -2,9 +2,10 @@ import type { CatalogItem } from './catalog';
 import { buildCutList, type CutList } from './cutlist';
 import { fitNiche, type Niche, type NicheFit } from './niche';
 import { nestParts, type NestingOptions, type NestingResult } from './nesting';
-import { defaultCabinetParams, generateCabinet, type CabinetParams } from './models/cabinet';
+import { defaultCabinetParams, generateCabinet, type CabinetDesign, type CabinetParams } from './models/cabinet';
+import { buildAssemblyGuide, type AssemblyGuide } from './assembly';
 import { buildShoppingList, type ShoppingList } from './shopping';
-import type { Design, SheetMaterial, Warning } from './types';
+import type { SheetMaterial, Warning } from './types';
 
 export const PROJECT_SCHEMA_VERSION = 1;
 
@@ -32,7 +33,8 @@ export interface Project {
 
 export interface ProjectResult {
   fit: NicheFit | null;
-  design: Design;
+  design: CabinetDesign;
+  guide: AssemblyGuide;
   cutList: CutList;
   nesting: Map<string, NestingResult>;
   shopping: ShoppingList;
@@ -53,7 +55,7 @@ export function createProject(name = 'Nouveau meuble', materials: SheetMaterial[
     name,
     createdAt: now,
     updatedAt: now,
-    useNiche: true,
+    useNiche: false,
     niche: {
       widthTop: 1205,
       widthMiddle: 1200,
@@ -64,7 +66,7 @@ export function createProject(name = 'Nouveau meuble', materials: SheetMaterial[
       sideClearance: 3,
       topClearance: 10,
     },
-    model: { type: 'cabinet', params: { ...defaultCabinetParams(carcass, back), depth: 320, dividers: 1, shelvesPerColumn: 5 } },
+    model: { type: 'cabinet', params: { ...defaultCabinetParams(carcass, back), width: 1000, height: 1800, depth: 320, dividers: 1, shelvesPerColumn: 4 } },
     nesting: { kerf: 3, trim: 5 },
     wasteRate: 0.1,
     notes: '',
@@ -104,7 +106,8 @@ export function computeProject(project: Project, materials: SheetMaterial[], cat
   }
 
   const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials, catalog, wasteRate: project.wasteRate });
-  return { fit, design, cutList, nesting, shopping, warnings };
+  const guide = buildAssemblyGuide(params, design, materials, { nesting, outOfSquare: fit ? Math.max(fit.outOfSquareWidth, fit.outOfSquareHeight) : 0 });
+  return { fit, design, guide, cutList, nesting, shopping, warnings };
 }
 
 /** Fichier de projet portable (.diay.json) : le projet plus les matières et prix qu'il utilise. */

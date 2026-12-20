@@ -548,3 +548,58 @@ button.link {
 .actions button {
   white-space: nowrap;
 }
+
+.drawing {
+  width: 100%;
+  max-height: 70vh;
+  display: block;
+  font-family: system-ui, sans-serif;
+}
+
+.plans {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: end;
+}
+
+.plans figure {
+  margin: 0;
+}
+
+.plans figcaption {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+ol.guide {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+ol.guide > li {
+  padding: 0.5rem 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+ol.guide > li:last-child {
+  border-bottom: none;
+}
+
+ol.guide h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+ol.guide ul {
+  margin: 0 0 0.35rem;
+  padding-left: 1.1rem;
+  line-height: 1.55;
+}
+
+@media print {
+  ol.guide > li {
+    break-inside: avoid;
+  }
+}

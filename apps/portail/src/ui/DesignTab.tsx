@@ -2,7 +2,7 @@ import type { CabinetParams } from '../core/models/cabinet';
 import type { Niche } from '../core/niche';
 import type { Project, ProjectResult } from '../core/project';
 import type { SheetMaterial } from '../core/types';
-import { Elevation } from './Elevation';
+import { Drawing } from './Drawing';
 import { NumberField, Section, SelectField, Toggle } from './fields';
 import { Warnings } from './Warnings';
 
@@ -19,16 +19,27 @@ export function DesignTab(props: {
   const setN = (patch: Partial<Niche>) => update((pr) => ({ ...pr, niche: { ...pr.niche, ...patch } }));
   const out = result.design.outer;
 
-  const carcassOptions = materials.filter((m) => m.thickness >= 10).map((m) => ({ value: m.id, label: m.name }));
+  const carcassOptions = materials.filter((m) => m.thickness >= 10).map((m) => ({ value: m.id, label: m.name.includes(`${m.thickness} mm`) ? m.name : `${m.name} (${m.thickness} mm)` }));
   const backOptions = materials.map((m) => ({ value: m.id, label: m.name }));
 
   return (
     <div className="grid-2">
       <div className="stack">
-        <Section title="Espace disponible" aside={<Toggle label="Partir d'une niche" checked={project.useNiche} onChange={(v) => update((pr) => ({ ...pr, useNiche: v }))} />}>
+        <Section title="Dimensions du meuble">
+          <div className="fields">
+            <SelectField
+              label="Je pars de…"
+              value={project.useNiche ? 'niche' : 'size'}
+              onChange={(v) => update((pr) => ({ ...pr, useNiche: v === 'niche' }))}
+              options={[
+                { value: 'size', label: 'Les cotes du meuble que je veux' },
+                { value: 'niche', label: 'Un espace à remplir (niche entre deux murs)' },
+              ]}
+            />
+          </div>
           {project.useNiche ? (
             <>
-              <p className="muted">Mesure la largeur en haut, au milieu et en bas, et la hauteur à gauche et à droite : les murs sont rarement d'équerre.</p>
+              <p className="muted">Mesure la largeur en haut, au milieu et en bas, et la hauteur à gauche et à droite : les murs sont rarement d'équerre. Le meuble prend la plus petite cote moins le jeu.</p>
               <div className="fields">
                 <NumberField label="Largeur en haut" value={n.widthTop} onChange={(v) => setN({ widthTop: v })} />
                 <NumberField label="Largeur au milieu" value={n.widthMiddle} onChange={(v) => setN({ widthMiddle: v })} />
@@ -44,21 +55,22 @@ export function DesignTab(props: {
                   Meuble : <strong>{result.fit.width} × {result.fit.height} mm</strong> (L × H)
                 </p>
               )}
+              <div className="fields">
+                <NumberField label="Profondeur du meuble" value={p.depth} onChange={(v) => setP({ depth: v })} />
+              </div>
             </>
           ) : (
             <div className="fields">
               <NumberField label="Largeur" value={p.width} onChange={(v) => setP({ width: v })} />
               <NumberField label="Hauteur" value={p.height} onChange={(v) => setP({ height: v })} />
+              <NumberField label="Profondeur" value={p.depth} onChange={(v) => setP({ depth: v })} />
             </div>
           )}
-          <div className="fields">
-            <NumberField label="Profondeur du meuble" value={p.depth} onChange={(v) => setP({ depth: v })} />
-          </div>
         </Section>
 
-        <Section title="Matière">
+        <Section title="Planches">
           <div className="fields">
-            <SelectField label="Panneaux du caisson" value={p.carcassMaterialId} onChange={(v) => setP({ carcassMaterialId: v })} options={carcassOptions} />
+            <SelectField label="Planches du meuble" value={p.carcassMaterialId} onChange={(v) => setP({ carcassMaterialId: v })} options={carcassOptions} hint="Autre épaisseur ou autre bois : ajoute-le dans l'onglet Atelier." />
             <SelectField
               label="Montage du fond"
               value={p.back}
@@ -141,7 +153,16 @@ export function DesignTab(props: {
 
       <div className="stack sticky">
         <Section title="Vue de face">
-          <Elevation rects={result.design.elevation} width={out.width} height={out.height} />
+          <Drawing
+            title="Vue de face"
+            rects={result.design.elevation}
+            width={out.width}
+            height={out.height}
+            dims={[
+              { dir: 'h', from: 0, to: out.width, at: out.height + Math.max(out.width, out.height) * 0.05 },
+              { dir: 'v', from: 0, to: out.height, at: -Math.max(out.width, out.height) * 0.05 },
+            ]}
+          />
           <p className="result-line center">
             {out.width} × {out.height} × {out.depth} mm
           </p>
