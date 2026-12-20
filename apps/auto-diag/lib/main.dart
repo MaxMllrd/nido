@@ -82,7 +82,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
+    // Pas d'adaptateur à choisir dans la version en ligne.
+    if (!AppState.online) WidgetsBinding.instance.addPostFrameCallback((_) => maybeShowAdapterGuide(context));
   }
 
   Widget _page(AppState s) => switch (_tab) {

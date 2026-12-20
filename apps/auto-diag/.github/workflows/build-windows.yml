@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   windows:
@@ -40,18 +41,22 @@ jobs:
           name: AutoDiag-Windows
           path: AutoDiag-Windows.zip
 
-      # Toujours le même lien de téléchargement pour la page d'accueil des ateliers :
-      # https://github.com/MaxMllrd/Auto-dIAg/releases/download/pc-latest/AutoDiag-Windows.zip
+      # Version PC à jour pour la page d'accueil des ateliers : déposée dans le
+      # stockage privé Supabase (téléchargeable une fois connecté au site),
+      # l'ancienne version est supprimée. L'envoi est prouvé par le jeton OIDC
+      # de GitHub : aucune clé secrète à configurer.
       - name: Publication de la version PC à jour
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: pc-latest
-          target_commitish: ${{ github.sha }}
-          name: Auto dIAg – version PC à jour
-          body: Télécharge AutoDiag-Windows.zip ci-dessous, dézippe-le et lance auto_diag.exe. Mis à jour à chaque nouvelle version.
-          make_latest: true
-          files: AutoDiag-Windows.zip
+        shell: bash
+        env:
+          FN: https://xekskwmyyafnjuumunqc.supabase.co/functions/v1/publier-logiciel
+        run: |
+          set -euo pipefail
+          NAME="AutoDiag-Windows-$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}.zip"
+          OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=supabase-logiciels" | jq -r .value)
+          URL=$(curl -sS --fail-with-body -X POST -H "x-github-oidc: $OIDC" "$FN?step=prepare&name=$NAME" | jq -r .url)
+          curl -sS --fail-with-body -X PUT -H "Content-Type: application/zip" --data-binary @AutoDiag-Windows.zip "$URL"
+          curl -sS --fail-with-body -X POST -H "x-github-oidc: $OIDC" "$FN?step=finish&name=$NAME"
 
       - name: Publication (version taguée)
         if: startsWith(github.ref, 'refs/tags/v')
