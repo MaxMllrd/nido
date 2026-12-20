@@ -50,8 +50,12 @@ jobs:
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 age
+          sudo apt-get install -y -qq postgresql-client-17
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+          # age 1.4 (et non celui d'Ubuntu, 1.2) : seul à lire les clés post-quantiques « age1pq1… »
+          # de age-keygen -pq. go install vérifie le module dans la base de sommes de Go.
+          GOBIN="$HOME/.local/bin" go install filippo.io/age/cmd/...@v1.4.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Extraire
         run: supabase/sauvegarde/sauvegarder.sh extraire "$TRAVAIL"
       - name: Restauration d'essai

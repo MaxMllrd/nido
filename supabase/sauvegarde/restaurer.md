@@ -18,6 +18,8 @@ Pas dans la sauvegarde : les installeurs du bucket `logiciels` (refaits par la C
    ```sh
    age-keygen -o nido-sauvegarde.key     # affiche « Public key: age1… »
    ```
+   Une clé post-quantique (`age-keygen -pq`, « age1pq1… ») marche aussi : le workflow installe age 1.4,
+   et il faut age 1.3 ou plus récent sur l'ordinateur qui relit la sauvegarde.
    Range `nido-sauvegarde.key` dans ton gestionnaire de mots de passe **et** sur une clé USB. Sans elle, aucune sauvegarde n'est relisible.
    Elle ne va jamais dans GitHub.
 2. Dans GitHub, `nido` > Settings > Secrets and variables > Actions > New repository secret :
