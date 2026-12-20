@@ -1,7 +1,7 @@
 {
   "name": "Mes ateliers",
   "short_name": "Ateliers",
-  "description": "Toutes tes applis au même endroit : Auto dIAg, dIAy, Parley…",
+  "description": "Toutes tes applis au même endroit : Auto dIAg, dIAy menuiserie, Parley…",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -23,6 +23,54 @@
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Auto dIAg",
+      "short_name": "Mécanique",
+      "description": "Atelier mécanique",
+      "url": "/mecanique/",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "dIAy menuiserie",
+      "short_name": "Menuiserie",
+      "description": "Atelier menuiserie",
+      "url": "/#menuiserie",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Parley",
+      "short_name": "Anglais",
+      "description": "Atelier anglais",
+      "url": "/anglais/",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Réglages",
+      "url": "/#reglages",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

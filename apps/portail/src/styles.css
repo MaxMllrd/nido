@@ -1,21 +1,23 @@
 :root {
-  /* Palette sobre façon Apple, avec un accent bois chaud. */
-  --bg: #f5f5f7;
-  --card: #fff;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
+  /* Couleurs du kit commun « Mes ateliers » (/ateliers/kit.css, clair ou sombre
+     selon les réglages du portail), avec l'accent bois de l'atelier menuiserie. */
+  --bg: var(--a-bg, #f5f5f7);
+  --card: var(--a-surface, #fff);
+  --ink: var(--a-ink, #1d1d1f);
+  --muted: var(--a-muted, #6e6e73);
   --wood: #a8581f;
-  --wood-dark: #1d1d1f;
-  --wood-light: #f4ede6;
+  --wood-dark: var(--ink);
+  --wood-light: color-mix(in srgb, var(--wood) 12%, var(--card));
   --accent: #b5652a;
-  --fill: #e9e9ee;
-  --line: #e5e5ea;
+  --fill: var(--a-surface-2, #e9e9ee);
+  --line: var(--a-line, #e5e5ea);
+  --soft: var(--a-surface-2, #f2f2f7);
   --warn: #b26b00;
   --error: #d70015;
   --ok: #248a3d;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', sans-serif;
+  --shadow: var(--a-shadow, 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05));
+  font-family: var(--a-font, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', sans-serif);
   font-size: 15px;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -23,6 +25,14 @@
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme='sombre'] {
+  --wood: #d58a52;
+  --accent: #e0995f;
+  --warn: #fbbf24;
+  --error: #f87171;
+  --ok: #4ade80;
 }
 
 * {
@@ -89,7 +99,7 @@ a {
   align-items: center;
   gap: 0.5rem 1rem;
   padding: calc(0.45rem + env(safe-area-inset-top)) 1rem 0.45rem;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--a-glass, rgba(255, 255, 255, 0.78));
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   color: var(--ink);
@@ -197,7 +207,7 @@ a {
 
 .tabs button.active {
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
 }
 
 .sync-badge {
@@ -213,13 +223,13 @@ a {
 }
 
 .sync-badge.sync-synced {
-  background: #e3f5e8;
+  background: color-mix(in srgb, var(--ok) 14%, var(--card));
   color: var(--ok);
 }
 
 .sync-badge.sync-error,
 .sync-badge.sync-offline {
-  background: #fff1dc;
+  background: color-mix(in srgb, var(--warn) 14%, var(--card));
   color: var(--warn);
 }
 
@@ -314,7 +324,7 @@ main {
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
 }
 
 .field-input:focus-within,
@@ -347,7 +357,7 @@ input:focus {
   padding: 0.42rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
   font-size: 0.95rem;
   min-width: 0;
   width: 100%;
@@ -400,7 +410,7 @@ input.text {
 }
 
 .segmented button.on {
-  background: #fff;
+  background: var(--card);
   color: var(--wood-dark);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
@@ -560,17 +570,17 @@ details.advanced[open] summary {
 }
 
 .warn-info {
-  background: #eef4fb;
+  background: color-mix(in srgb, #2f7cf6 12%, var(--card));
   border-color: #5b8fc9;
 }
 
 .warn-warning {
-  background: #fff4e0;
+  background: color-mix(in srgb, var(--warn) 14%, var(--card));
   border-color: var(--warn);
 }
 
 .warn-error {
-  background: #fdecea;
+  background: color-mix(in srgb, var(--error) 12%, var(--card));
   border-color: var(--error);
 }
 
@@ -613,7 +623,7 @@ th {
 }
 
 tbody tr:hover {
-  background: #fbf8f4;
+  background: var(--soft);
 }
 
 .num {
@@ -674,12 +684,12 @@ table.compact td.num:first-child input {
 }
 
 .badge.sync-synced {
-  background: #e3f4e6;
+  background: color-mix(in srgb, var(--ok) 14%, var(--card));
   color: var(--ok);
 }
 
 .badge.sync-error {
-  background: #fdecea;
+  background: color-mix(in srgb, var(--error) 12%, var(--card));
   color: var(--error);
 }
 
@@ -720,7 +730,7 @@ ul.mat-list > li + li {
 }
 
 .mat-row:hover {
-  background: #fbf8f4;
+  background: var(--soft);
 }
 
 .mat-row .chev {
@@ -846,7 +856,7 @@ ol.guide ul {
     display: block;
   }
   :root {
-    background: #fff;
+    background: var(--card);
   }
   main {
     padding: 0;
@@ -881,7 +891,7 @@ table.edit select {
   padding: 0.28rem 0.35rem;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card);
   font-size: 0.88rem;
   max-width: 14rem;
 }
@@ -892,7 +902,7 @@ table.edit select {
 
 .companion {
   min-height: 100dvh;
-  background: #f2f2f7;
+  background: var(--soft);
   color: var(--ink);
   font-size: 17px;
   letter-spacing: -0.02em;
@@ -926,7 +936,7 @@ table.edit select {
   align-items: center;
   min-height: 44px;
   padding: env(safe-area-inset-top) 8px 0;
-  background: rgba(242, 242, 247, 0.82);
+  background: var(--a-glass, rgba(242, 242, 247, 0.82));
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
 }
@@ -1008,7 +1018,7 @@ table.edit select {
 }
 
 .ios-group-body {
-  background: #fff;
+  background: var(--card);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1029,7 +1039,7 @@ table.edit select {
   min-height: 48px;
   padding: 10px 16px;
   text-align: left;
-  background: #fff;
+  background: var(--card);
   position: relative;
   font-size: 17px;
 }
@@ -1040,11 +1050,11 @@ table.edit select {
   top: 0;
   left: 16px;
   right: 0;
-  border-top: 0.5px solid #c6c6c8;
+  border-top: 0.5px solid var(--line);
 }
 
 .companion button.ios-row.tappable:active {
-  background: #e5e5ea;
+  background: var(--fill);
 }
 
 .ios-row-left {
@@ -1111,7 +1121,7 @@ table.edit select {
 }
 
 .companion .ios-stepper button:active:not(:disabled) {
-  background: #d8d8de;
+  background: var(--fill);
 }
 
 .ios-stepper-value {
@@ -1164,7 +1174,7 @@ table.edit select {
 }
 
 .companion .ios-segmented button.on {
-  background: #fff;
+  background: var(--card);
   font-weight: 600;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
 }
@@ -1176,7 +1186,7 @@ table.edit select {
 /* Cartes */
 .ios-card {
   margin: 0 16px 20px;
-  background: #fff;
+  background: var(--card);
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -1190,7 +1200,7 @@ table.edit select {
 }
 
 .hero-drawing {
-  background: #fafafa;
+  background: var(--soft);
   border-radius: 12px;
   padding: 6px;
 }
@@ -1282,7 +1292,7 @@ table.edit select {
 }
 
 .ios-stats > div {
-  background: #fff;
+  background: var(--card);
   border-radius: 14px;
   padding: 12px 10px;
   display: flex;
@@ -1317,7 +1327,7 @@ table.edit select {
 }
 
 .ios-picker {
-  background: #fff
+  background: var(--card)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='2'/%3E%3C/svg%3E")
     no-repeat right 14px center;
   padding: 12px 36px 12px 14px;
@@ -1401,13 +1411,13 @@ table.edit select {
 }
 
 .ios-chip.sheet {
-  background: #f4ede6;
+  background: var(--wood-light);
   color: var(--accent);
 }
 
 .ios-chip.offcut {
-  background: #eaf2fb;
-  color: #0a63c9;
+  background: color-mix(in srgb, #2f7cf6 12%, var(--card));
+  color: #2f7cf6;
 }
 
 .ios-thumb {
@@ -1461,8 +1471,8 @@ table.edit select {
   padding: 0 16px 14px 54px;
   font-size: 15px;
   line-height: 1.45;
-  color: #3a3a3c;
-  background: #fff;
+  color: var(--a-ink-2, #3a3a3c);
+  background: var(--card);
 }
 
 .ios-step-body ul {
@@ -1514,7 +1524,7 @@ table.edit select {
   max-width: 680px;
   max-height: 92dvh;
   overflow-y: auto;
-  background: #f2f2f7;
+  background: var(--soft);
   border-radius: 14px 14px 0 0;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
   animation: ios-slide-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -1524,7 +1534,7 @@ table.edit select {
   width: 36px;
   height: 5px;
   border-radius: 3px;
-  background: #c7c7cc;
+  background: var(--fill);
   margin: 6px auto 0;
 }
 
@@ -1591,10 +1601,10 @@ table.edit select {
   display: flex;
   justify-content: center;
   padding: 6px 8px calc(4px + env(safe-area-inset-bottom));
-  background: rgba(249, 249, 249, 0.85);
+  background: var(--a-glass, rgba(249, 249, 249, 0.85));
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-top: 0.5px solid rgba(0, 0, 0, 0.18);
+  border-top: 0.5px solid var(--line);
 }
 
 .companion .ios-tab {
@@ -1605,7 +1615,7 @@ table.edit select {
   align-items: center;
   gap: 2px;
   padding: 2px 0;
-  color: #8e8e93;
+  color: var(--muted);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0;
@@ -1651,7 +1661,7 @@ table.edit select {
 .total-card > div + div {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 0.5px solid #d1d1d6;
+  border-top: 0.5px solid var(--line);
 }
 
 .total-card > div + div strong {
@@ -1696,7 +1706,7 @@ button.shape-card {
   padding: 8px 4px 6px;
   border-radius: 12px;
   border: 1.5px solid var(--line);
-  background: #fff;
+  background: var(--card);
   font-size: 0.78rem;
   color: var(--muted);
   transition: border-color 0.15s, background 0.15s, color 0.15s;
@@ -1731,7 +1741,7 @@ button.shape-card.on svg {
 
 .templates figure {
   margin: 0;
-  background: #fafafa;
+  background: var(--soft);
   border-radius: 12px;
   padding: 8px;
 }
@@ -1772,6 +1782,10 @@ button.shape-card.on svg {
   cursor: grab;
 }
 
+:root[data-theme='sombre'] .viewer3d-canvas {
+  background: radial-gradient(ellipse at 50% 35%, #2a2a33 0%, #15151b 70%);
+}
+
 .viewer3d-canvas:active {
   cursor: grabbing;
 }
@@ -1792,7 +1806,7 @@ button.shape-card.on svg {
 
 .viewer3d-bar > button.on {
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   border-color: var(--ink);
 }
 
@@ -1823,7 +1837,7 @@ button.viewer3d-open {
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 6px 10px;
-  background: #fff;
+  background: var(--card);
   font-size: 14px;
 }
 
@@ -1833,4 +1847,44 @@ button.viewer3d-open {
 
 .companion .viewer3d-canvas {
   height: 52vh;
+}
+
+/* Mode sombre : cotes et traits des plans lisibles sur fond foncé (le fichier
+   exporté garde ses couleurs d'origine). */
+:root[data-theme='sombre'] .drawing text {
+  fill: var(--ink);
+}
+:root[data-theme='sombre'] .drawing g[stroke='#444'] {
+  stroke: var(--muted);
+}
+@media print {
+  :root[data-theme='sombre'] .drawing text {
+    fill: #222;
+  }
+  :root[data-theme='sombre'] {
+    --wood: #a8581f;
+    --accent: #b5652a;
+    --warn: #b26b00;
+    --error: #d70015;
+    --ok: #248a3d;
+  }
+}
+
+/* Sous la barre « Mes ateliers » (kit commun) : les en-têtes collants se
+   placent juste en dessous, et l'encoche est déjà prise par la barre. */
+html.a-has-bar .topbar,
+html.a-has-bar .ios-nav {
+  top: var(--a-bar-h, 52px);
+}
+html.a-has-bar .topbar {
+  padding-top: 0.45rem;
+}
+html.a-has-bar .ios-nav {
+  padding-top: 0;
+}
+@media (min-width: 980px) {
+  html.a-has-bar .design-preview {
+    top: calc(4rem + var(--a-bar-h, 52px));
+    max-height: calc(100vh - 5rem - var(--a-bar-h, 52px));
+  }
 }

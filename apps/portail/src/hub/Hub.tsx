@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { App as Menuiserie } from '../ui/App';
 import { LogicielAppliMere, logicielsAppliMere } from './LogicielAppliMere';
+import { PortalBar } from './PortalBar';
 import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import {
+  shareWithApps,
   ACCENTS,
   CATEGORIES,
   PROVIDERS,
@@ -66,6 +68,14 @@ function openApp(a: App) {
 
 applyPrefs(cachedPrefs());
 
+/** Renvoie vers l'adresse ?retour= (même site uniquement). Vrai si on part. */
+function goBackAfterLogin(): boolean {
+  const retour = new URLSearchParams(location.search).get('retour');
+  if (!retour || !/^\/(?![/\\])/.test(retour) || retour.startsWith('/?')) return false;
+  location.replace(retour);
+  return true;
+}
+
 export function Hub() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [hash, setHash] = useState(location.hash);
@@ -98,16 +108,14 @@ export function Hub() {
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (!session) return <Login />;
+  // Connexion demandée par une sous-appli (/?retour=/anglais/) : on y retourne.
+  if (!recovering && goBackAfterLogin()) return <div className="p-boot" aria-busy="true" />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
 
   if (hash === MENUISERIE_HASH) {
     return (
       <>
-        <nav className="p-backbar no-print" aria-label="Retour au portail">
-          <a href="#">
-            <span aria-hidden>←</span> Mes ateliers
-          </a>
-        </nav>
+        <PortalBar app="menuiserie" />
         <Menuiserie />
       </>
     );
@@ -199,7 +207,12 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const setHidden = (id: string, masquee: boolean) => updateApps([{ ...prefFor(id), masquee }]);
 
   const name = profile?.surnom || profile?.prenom || session.user.email?.split('@')[0] || '';
-  const menu = profile?.preferences.menu ?? cachedPrefs().menu;
+  // Menu adaptatif partout (l'ancien réglage « Menu » a été retiré pour simplifier).
+  const menu = 'auto';
+
+  // Les sous-applis (Parley, Auto dIAg, menuiserie) lisent ces copies tout de suite.
+  useEffect(() => shareWithApps({ profile }), [profile]);
+  useEffect(() => shareWithApps({ apps: arranged }), [arranged]);
 
   return (
     <div className="p-shell" data-menu={menu}>
@@ -477,6 +490,14 @@ function SettingsPage(props: {
         </span>
       </header>
 
+      <nav className="p-settings-toc" aria-label="Sections des réglages">
+        {['Profil', 'Apparence', 'Mes applis', 'Clés API', 'Compte'].map((t) => (
+          <a key={t} href={`#reglages`} onClick={(e) => (e.preventDefault(), document.getElementById(sectionId(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+            {t}
+          </a>
+        ))}
+      </nav>
+
       <Section title="Profil" hint="Pour personnaliser ton espace.">
         <div className="p-avatars" role="radiogroup" aria-label="Avatar">
           {AVATARS.map((a) => (
@@ -510,17 +531,6 @@ function SettingsPage(props: {
               <button key={c} role="radio" aria-checked={p.accent === c} aria-label={c} className={p.accent === c ? 'on' : ''} style={{ '--sw': c } as CSSProperties} onClick={() => onPrefs({ accent: c })} />
             ))}
           </div>
-        </Row>
-        <Row label="Menu">
-          <Segmented
-            value={p.menu}
-            onChange={(menu) => onPrefs({ menu })}
-            options={[
-              { v: 'auto', l: 'Adaptatif' },
-              { v: 'lateral', l: 'Sur le côté' },
-              { v: 'bas', l: 'En bas' },
-            ]}
-          />
         </Row>
         <Row label="Densité">
           <Segmented
@@ -1364,9 +1374,11 @@ function NewPassword({ onDone }: { onDone: () => void }) {
    Petits composants
    ========================================================================= */
 
+const sectionId = (title: string) => `reglages-${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="p-section">
+    <section className="p-section" id={sectionId(title)}>
       <div className="p-section-head">
         <h2>{title}</h2>
         {hint && <p>{hint}</p>}

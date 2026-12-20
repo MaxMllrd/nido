@@ -74,6 +74,25 @@ export function applyPrefs(p: Preferences) {
   localStorage.setItem('portail.theme', dark ? 'sombre' : 'clair');
 }
 
+/**
+ * Copies pour les sous-applis du même site (lues par /ateliers/kit.js) :
+ * prénom, surnom et avatar, puis applis dans l'ordre choisi et applis masquées.
+ */
+export function shareWithApps(p: { profile?: Profile | null; apps?: (App & { masquee: boolean })[] }) {
+  try {
+    if (p.profile) {
+      const { prenom, nom, surnom, avatar } = p.profile;
+      localStorage.setItem('portail.profil', JSON.stringify({ prenom, nom, surnom, avatar }));
+    }
+    if (p.apps?.length) {
+      localStorage.setItem('portail.apps', JSON.stringify(p.apps.map(({ id, nom, atelier, adresse, icone, couleur }, i) => ({ id, nom, atelier, adresse, icone, couleur, ordre: i }))));
+      localStorage.setItem('portail.masquees', JSON.stringify(p.apps.filter((a) => a.masquee).map((a) => a.id)));
+    }
+  } catch {
+    /* stockage plein ou interdit */
+  }
+}
+
 /* ---------- Catalogue ---------- */
 
 type AppRow = {
