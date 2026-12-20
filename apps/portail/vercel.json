@@ -5,8 +5,8 @@
   "outputDirectory": "dist",
   "redirects": [{ "source": "/mecanique", "destination": "/mecanique/", "permanent": false }],
   "rewrites": [
-    { "source": "/mecanique/", "destination": "https://autodiag-atelier-meca.vercel.app/mecanique/" },
-    { "source": "/mecanique/:path*", "destination": "https://autodiag-atelier-meca.vercel.app/mecanique/:path*" }
+    { "source": "/mecanique/", "destination": "https://auto-diag-x798.vercel.app/" },
+    { "source": "/mecanique/:path*", "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
