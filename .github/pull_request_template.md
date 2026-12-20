@@ -4,7 +4,7 @@
 
 ## Comment tester
 
-<!-- Lien de l'aperçu Vercel, étapes à suivre. -->
+<!-- Ce que tu as vérifié en local (tests, build), étapes à suivre. -->
 
 ## Vérifications
 
