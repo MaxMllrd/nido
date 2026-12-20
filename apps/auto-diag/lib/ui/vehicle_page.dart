@@ -92,6 +92,10 @@ class _VehicleFormState extends State<VehicleForm> {
     if (info.valid && _c['make']!.text.isEmpty && info.make != null) {
       _c['make']!.text = info.make!.split(' (').first;
     }
+    // Constructeur de motos reconnu dans le VIN : on passe la fiche en « Moto ».
+    if (info.valid && info.make != null && (info.make!.contains('moto') || isMotoOnlyMake(info.make!.split(' (').first))) {
+      _setKind('moto');
+    }
   }
 
   Future<void> _readVin() async {
@@ -112,8 +116,19 @@ class _VehicleFormState extends State<VehicleForm> {
     });
   }
 
+  /// Voiture ou moto : enregistré tout de suite (change le dessin, le plan
+  /// d'entretien et les conseils d'achat).
+  Future<void> _setKind(String kind) async {
+    final v = widget.vehicle;
+    if (v.kind == kind) return;
+    v.kind = kind;
+    await widget.state.saveVehicle(v);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _save() async {
     final v = widget.vehicle;
+    if (!v.isMoto && isMotoOnlyMake(_c['make']!.text)) v.kind = 'moto';
     final plate = normalizePlate(_c['plate']!.text) ?? _c['plate']!.text.trim().toUpperCase();
     _c['plate']!.text = plate;
     final km = int.tryParse(_c['mileage']!.text.replaceAll(RegExp(r'[\s.]'), ''));
@@ -201,6 +216,7 @@ class _VehicleFormState extends State<VehicleForm> {
 
   /// Dessin de la voiture, couleur et silhouette (enregistrés tout de suite).
   Widget _appearance(ThemeData theme, Vehicle v) {
+    if (v.isMoto) return _motoAppearance(theme, v);
     final style = bodyStyleFor(v.bodyStyle, _c['make']!.text, _c['model']!.text);
     final color = Color(v.color ?? defaultCarColor);
     Future<void> save() async {
@@ -304,6 +320,53 @@ class _VehicleFormState extends State<VehicleForm> {
     );
   }
 
+  /// Moto : dessin de profil et couleur (pas de silhouette ni de photo).
+  Widget _motoAppearance(ThemeData theme, Vehicle v) {
+    final color = Color(v.color ?? defaultCarColor);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Expanded(flex: 3, child: SizedBox(height: 190, child: Center(child: MotoPicture(color: color, height: 190)))),
+          const SizedBox(width: 24),
+          Expanded(
+            flex: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Couleur : ${colorName(v.color)}', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (name, argb) in carColors)
+                  Tooltip(
+                    message: name,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () async {
+                        v.color = argb;
+                        await widget.state.saveVehicle(v);
+                        if (mounted) setState(() {});
+                      },
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(argb),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: (v.color ?? defaultCarColor) == argb ? theme.colorScheme.primary : Colors.black26,
+                            width: (v.color ?? defaultCarColor) == argb ? 3 : 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -320,6 +383,15 @@ class _VehicleFormState extends State<VehicleForm> {
           TextButton.icon(onPressed: _delete, icon: const Icon(Icons.delete_outline), label: const Text('Supprimer')),
         ]),
         const SizedBox(height: 8),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: '', icon: Icon(Icons.directions_car), label: Text('Voiture')),
+            ButtonSegment(value: 'moto', icon: Icon(Icons.two_wheeler), label: Text('Moto ou scooter')),
+          ],
+          selected: {v.isMoto ? 'moto' : ''},
+          onSelectionChanged: (sel) => _setKind(sel.first),
+        ),
+        const SizedBox(height: 12),
         _appearance(theme, v),
         const SizedBox(height: 16),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -363,11 +435,11 @@ class _VehicleFormState extends State<VehicleForm> {
         if (_message != null) ...[const SizedBox(height: 8), Text(_message!)],
         const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: _autoField('make', 'Marque', 'Renault', matchMakes)),
+          Expanded(child: _autoField('make', 'Marque', v.isMoto ? 'Yamaha' : 'Renault', (q) => matchMakes(q, moto: v.isMoto))),
           const SizedBox(width: 12),
           Expanded(
-            child: _autoField('model', 'Modèle', 'Clio III', (q) {
-              final models = modelsFor(_c['make']!.text);
+            child: _autoField('model', 'Modèle', v.isMoto ? 'MT-07' : 'Clio III', (q) {
+              final models = modelsFor(_c['make']!.text, moto: v.isMoto);
               final t = q.toLowerCase().trim();
               return t.isEmpty ? models : models.where((m) => m.toLowerCase().contains(t));
             }),
@@ -375,9 +447,9 @@ class _VehicleFormState extends State<VehicleForm> {
         ]),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _field('engine', 'Motorisation', hint: '1.5 dCi 85')),
+          Expanded(child: _field('engine', 'Motorisation', hint: v.isMoto ? '689 cm³ 73 ch' : '1.5 dCi 85')),
           const SizedBox(width: 12),
-          Expanded(child: _field('engineCode', 'Code moteur', hint: 'K9K')),
+          Expanded(child: _field('engineCode', 'Code moteur', hint: v.isMoto ? 'CP2' : 'K9K')),
           const SizedBox(width: 12),
           Expanded(child: _field('year', 'Année', hint: '2008')),
         ]),

@@ -20,6 +20,7 @@ class Vehicle {
     this.bodyStyle = '',
     this.color,
     this.showPhoto = false,
+    this.kind = '',
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   final String id;
@@ -52,6 +53,11 @@ class Vehicle {
   /// Afficher la photo du modèle plutôt que le dessin.
   bool showPhoto;
 
+  /// Type de véhicule : '' (voiture, valeur par défaut des anciennes fiches) ou 'moto'.
+  String kind;
+
+  bool get isMoto => kind == 'moto';
+
   bool get isEmpty => make.isEmpty && model.isEmpty && vin.isEmpty && plate.isEmpty;
 
   String get label {
@@ -63,6 +69,7 @@ class Vehicle {
 
   /// Toutes les informations utiles, une par ligne (mail, IA, rapports).
   List<(String, String)> get details => [
+        ('Type', isMoto ? 'Moto' : ''),
         ('Marque', make),
         ('Modèle', model),
         ('Motorisation', engine),
@@ -81,7 +88,7 @@ class Vehicle {
   /// Texte court pour les recherches de pièces : marque, modèle, motorisation,
   /// code moteur, énergie et année.
   String get searchText =>
-      [make, model, engine, engineCode, fuel, year].where((s) => s.isNotEmpty).join(' ');
+      [if (isMoto) 'moto', make, model, engine, engineCode, fuel, year].where((s) => s.isNotEmpty).join(' ');
 
   Vehicle copy() => Vehicle.fromJson(toJson());
 
@@ -103,6 +110,7 @@ class Vehicle {
         'bodyStyle': bodyStyle,
         'color': color,
         'showPhoto': showPhoto,
+        'kind': kind,
       };
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
@@ -123,6 +131,7 @@ class Vehicle {
         bodyStyle: j['bodyStyle'] as String? ?? '',
         color: (j['color'] as num?)?.toInt(),
         showPhoto: j['showPhoto'] as bool? ?? false,
+        kind: j['kind'] as String? ?? '',
       );
 
   String encode() => jsonEncode(toJson());
@@ -180,6 +189,13 @@ const _wmi = {
   'MMB': 'Mitsubishi (Thaïlande)', 'MNT': 'Nissan (Thaïlande)', 'JMA': 'Mitsubishi', 'JN8': 'Nissan SUV',
   'JTH': 'Lexus', 'JTN': 'Toyota', 'JTK': 'Toyota', 'KMF': 'Hyundai Utilitaires', 'KPT': 'SsangYong',
   'UU3': 'Dacia', 'VG5': 'MBK / Yamaha', 'ZDM': 'Ducati', 'ZDC': 'Honda (Italie)',
+  // Motos
+  'JYA': 'Yamaha (motos)', 'JH2': 'Honda (motos)', 'JKA': 'Kawasaki (motos)', 'JKB': 'Kawasaki (motos)',
+  'JS1': 'Suzuki (motos)', 'WB1': 'BMW Motorrad', 'VBK': 'KTM',
+  'SMT': 'Triumph', '1HD': 'Harley-Davidson', '5HD': 'Harley-Davidson', 'ZAP': 'Piaggio / Vespa',
+  'ZD4': 'Aprilia', 'ZCG': 'MV Agusta', 'ZGU': 'Moto Guzzi', 'ZBN': 'Benelli',
+  'MLH': 'Honda (motos, Thaïlande)', 'ME4': 'Honda (motos, Inde)', 'MD2': 'Bajaj / KTM (Inde)',
+  'ME3': 'Royal Enfield', '56K': 'Indian Motorcycle', 'RFB': 'Kymco', 'RFG': 'SYM',
 };
 
 /// Pays d'origine d'après le premier caractère.

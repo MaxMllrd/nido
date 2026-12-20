@@ -233,7 +233,7 @@ class _VehicleSelector extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!compact) ...[const Icon(Icons.directions_car, size: 20), const SizedBox(width: 8)],
+        if (!compact) ...[Icon(g.selected?.isMoto == true ? Icons.two_wheeler : Icons.directions_car, size: 20), const SizedBox(width: 8)],
         if (g.vehicles.isEmpty)
           const Text('Aucun véhicule')
         else
