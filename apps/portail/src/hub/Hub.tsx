@@ -5,6 +5,7 @@ import { PortalBar } from './PortalBar';
 import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
+import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Annonces } from './Annonces';
 import { BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
@@ -110,10 +111,14 @@ export function Hub() {
   // Bannissement (compte ou adresse IP) : déconnexion et écran dédié.
   const onBanni = useCallback(() => void signOut(), []);
   const statut = useStatut(!!session, onBanni);
+  // Double authentification : niveau relu à chaque nouveau jeton (connexion, code validé).
+  const [assurance, relireAssurance] = useAssurance(session ? session.access_token : null);
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (statut.banni) return <BanScreen statut={statut} />;
   if (!session) return <Login />;
+  if (!assurance) return <div className="p-boot" aria-busy="true" />;
+  if (assurance.requis === 'aal2' && assurance.actuel !== 'aal2') return <CodeDoubleAuth onOk={relireAssurance} onSortir={() => void signOut()} />;
   // Connexion demandée par une sous-appli (/?retour=/anglais/) : on y retourne.
   if (!recovering && goBackAfterLogin()) return <div className="p-boot" aria-busy="true" />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
@@ -148,6 +153,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
   const [isAdmin, setIsAdmin] = useState(false);
+  // Admin dont la session n'a pas la double authentification : onglets visibles, contenu verrouillé.
+  const [adminSansCode, setAdminSansCode] = useState(false);
   const [unread, setUnread] = useState(0);
   const lastLocalWrite = useRef(0);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -173,8 +180,9 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   // Administrateur : onglets Messages et Admin, avec le nombre de messages non lus.
   useEffect(() => {
     let stop = () => {};
-    void checkAdmin().then((ok) => {
+    void checkAdmin().then(({ membre, ok }) => {
       setIsAdmin(ok);
+      setAdminSansCode(membre && !ok);
       if (!ok) return;
       const count = () => loadMessages().then((m) => setUnread(m.filter((x) => !x.lu_at).length), () => {});
       void count();
@@ -228,7 +236,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin} unread={unread} />
+      <Nav page={page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -247,8 +255,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
         {page === 'suggestion' && <SuggestionPage />}
         {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
-        {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed />)}
-        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed />)}
+        {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
+        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
     </div>
   );
@@ -572,6 +580,7 @@ function SettingsPage(props: {
           <span className="p-muted">{props.email}</span>
         </Row>
         <ChangePassword />
+        <ReglageDoubleAuth />
         <button className="p-btn ghost danger" onClick={() => void signOut()}>
           <IconLogout /> Se déconnecter
         </button>
@@ -706,7 +715,7 @@ function ChangePassword() {
         if (!error) setPw('');
       }}
     >
-      <input type="password" autoComplete="new-password" minLength={6} required placeholder="Nouveau mot de passe" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <input type="password" autoComplete="new-password" minLength={10} required placeholder="Nouveau mot de passe (10 caractères minimum)" value={pw} onChange={(e) => setPw(e.target.value)} />
       <button className="p-btn small">Enregistrer</button>
       {msg && <span className={msg.ok ? 'p-ok' : 'p-error'}>{msg.t}</span>}
     </form>
@@ -783,7 +792,16 @@ function SuggestionPage() {
    ========================================================================= */
 
 
-function NotAllowed() {
+function NotAllowed({ sansCode }: { sansCode?: boolean }) {
+  if (sansCode)
+    return (
+      <div className="p-page p-narrow">
+        <div className="p-empty">
+          L’administration demande la double authentification. Active-la dans <a href="#reglages">Réglages › Compte</a>, puis
+          déconnecte-toi et reconnecte-toi avec ton code.
+        </div>
+      </div>
+    );
   return (
     <div className="p-page p-narrow">
       <div className="p-empty">Cet onglet est réservé à l’administrateur.</div>
@@ -1162,7 +1180,7 @@ function Login() {
             label="Mot de passe"
             type="password"
             required
-            minLength={6}
+            minLength={mode === 'up' ? 10 : undefined}
             value={password}
             onChange={setPassword}
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
@@ -1199,7 +1217,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
       </div>
       <form className="p-auth-card" onSubmit={submit}>
         <h2>Nouveau mot de passe</h2>
-        <Field label="Mot de passe" type="password" required minLength={6} value={password} onChange={setPassword} autoComplete="new-password" />
+        <Field label="Mot de passe" type="password" required minLength={10} value={password} onChange={setPassword} autoComplete="new-password" />
         <button className="p-btn big" type="submit">
           Enregistrer
         </button>

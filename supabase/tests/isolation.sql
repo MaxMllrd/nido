@@ -75,10 +75,23 @@ select test.egal((select count(*) from public.parley_profiles), 0::bigint, 'prof
 select test.egal((select count(*) from public.portail_apps), 0::bigint, 'catalogue pour un anonyme');
 reset role;
 
--- 8. Admin : il administre, et la révocation d'une appli s'applique tout de suite.
-select test.en_tant_que('max');
+-- 8. Admin sans double authentification : refusé, même avec le bon mot de passe.
+select test.en_tant_que('max', 'aal1');
+select test.egal(public.portail_is_admin(), false, 'admin sans code : pas admin');
+select test.egal(public.portail_admin_statut(), '{"ok": false, "membre": true}'::jsonb, 'admin sans code : statut membre non validé');
+select test.refuse('select public.portail_admin_users()', 'admin sans code : liste des utilisateurs');
+select test.egal((select count(*) from public.portail_sessions where user_id <> test.id('max')), 0::bigint, 'admin sans code : connexions des autres invisibles');
+select test.egal((select count(*) from public.portail_suggestions where user_id <> test.id('max')), 0::bigint, 'admin sans code : messages des autres invisibles');
+reset role;
+select test.en_tant_que('alice', 'aal2');
+select test.egal(public.portail_admin_statut(), '{"ok": false, "membre": false}'::jsonb, 'utilisateur avec code : toujours pas admin');
+reset role;
+
+-- 9. Admin avec double authentification : il administre, la révocation s'applique tout de suite.
+select test.en_tant_que('max', 'aal2');
 select test.egal(public.portail_is_admin(), true, 'max est admin');
 select test.egal(jsonb_array_length(public.portail_admin_users()), 3, 'l''admin voit les 3 comptes');
+select test.egal((select count(*) from public.portail_suggestions), 4::bigint, 'l''admin voit tous les messages (dont le faux d''alice)');
 select public.portail_admin_action(test.id('bob'), 'bloquer_app', '{"app_id": "anglais"}');
 select test.refuse($$select public.portail_admin_action(test.id('max'), 'bannir', '{}')$$, 'l''admin ne peut pas se bannir');
 reset role;
@@ -86,7 +99,7 @@ select test.en_tant_que('bob');
 select test.egal((select count(*) from public.portail_apps where id = 'anglais'), 0::bigint, 'appli révoquée invisible pour bob');
 select test.egal((select count(*) from public.portail_apps where id = 'mecanique'), 1::bigint, 'les autres applis restent visibles');
 reset role;
-select test.en_tant_que('max');
+select test.en_tant_que('max', 'aal2');
 select public.portail_admin_action(test.id('bob'), 'bannir', '{"motif": "test"}');
 reset role;
 select test.egal((select banned_until from auth.users where id = test.id('bob')), 'infinity'::timestamptz, 'bannissement appliqué au compte');
