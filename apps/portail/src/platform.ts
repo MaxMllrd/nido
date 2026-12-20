@@ -5,7 +5,7 @@
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 /**
- * Le site tourne dans l'appli mère « Mes ateliers » (apps/appli-mere/) : on affiche
+ * Le site tourne dans l'appli mère « Nido » (apps/appli-mere/) : on affiche
  * le portail comme sur le web. `isDesktop` reste vrai pour les fichiers.
  */
 export const isAppliMere = typeof window !== 'undefined' && '__APPLI_MERE__' in window;

@@ -5,7 +5,7 @@ import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 
-// Parley n'est plus une appli à installer à part : on installe « Mes ateliers ».
+// Parley n'est plus une appli à installer à part : on installe « Nido ».
 // On retire l'ancien service worker de /anglais/ s'il avait été enregistré.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => {

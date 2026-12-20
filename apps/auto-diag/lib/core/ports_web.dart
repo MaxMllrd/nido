@@ -1,8 +1,8 @@
-// Version en ligne (navigateur, iPhone, appli mère « Mes ateliers »).
+// Version en ligne (navigateur, iPhone, appli mère « Nido »).
 //
 // Un navigateur n'a pas accès aux ports série : seul le simulateur marche.
-// Mais dans l'appli mère « Mes ateliers » sur ordinateur (dépôt dIAy, dossier
-// appli-mere/), la page reçoit `window.__APPLI_MERE__.obd`, un pont natif vers
+// Mais dans l'appli mère « Nido » sur ordinateur (dépôt nido, dossier
+// apps/appli-mere/), la page reçoit `window.__APPLI_MERE__.obd`, un pont natif vers
 // les interfaces de diagnostic : ELM327 / STN en Bluetooth classique, USB,
 // Wi‑Fi et Bluetooth BLE, câbles FORScan, et câbles KKL (ligne K). Le
 // diagnostic marche alors comme dans le logiciel PC.
@@ -22,7 +22,7 @@ class PortInfo {
 }
 
 const _msg = 'La version en ligne ne peut pas se brancher sur la voiture : '
-    'ouvre Auto dIAg depuis l\'appli « Mes ateliers » sur ordinateur, ou fais le '
+    'ouvre Auto dIAg depuis l\'appli « Nido » sur ordinateur, ou fais le '
     'diagnostic depuis le logiciel du PC, il apparaîtra ici après la synchronisation.';
 
 /// Le pont de l'appli mère, ou `null` dans un simple navigateur.

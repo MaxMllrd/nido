@@ -49,4 +49,4 @@ il doit pouvoir le suivre tel quel.
 
 - Logiciel dIAy : à chaque fusion qui touche `apps/portail`, ou à la demande (Actions > « dIAy – logiciels »).
 - Auto dIAg : à chaque fusion qui touche `apps/auto-diag`, ou à la demande.
-- Appli Nido : à la demande (Actions > « Appli mère ») ou avec une étiquette `mes-ateliers-v<version>`.
+- Appli Nido : à la demande (Actions > « Appli mère ») ou avec une étiquette `nido-v<version>`.

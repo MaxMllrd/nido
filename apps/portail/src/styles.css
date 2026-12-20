@@ -1,5 +1,5 @@
 :root {
-  /* Couleurs du kit commun « Mes ateliers » (/ateliers/kit.css, clair ou sombre
+  /* Couleurs du kit commun « Nido » (/ateliers/kit.css, clair ou sombre
      selon les réglages du portail), avec l'accent bois de l'atelier menuiserie. */
   --bg: var(--a-bg, #f5f5f7);
   --card: var(--a-surface, #fff);
@@ -1870,7 +1870,7 @@ button.viewer3d-open {
   }
 }
 
-/* Sous la barre « Mes ateliers » (kit commun) : les en-têtes collants se
+/* Sous la barre « Nido » (kit commun) : les en-têtes collants se
    placent juste en dessous, et l'encoche est déjà prise par la barre. */
 html.a-has-bar .topbar,
 html.a-has-bar .ios-nav {

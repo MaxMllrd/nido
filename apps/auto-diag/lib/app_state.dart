@@ -112,7 +112,7 @@ class AppState extends ChangeNotifier {
   static const online = kIsWeb;
 
   /// Une vraie interface peut être branchée : logiciel PC, ou version en ligne
-  /// ouverte dans l'appli mère « Mes ateliers » sur ordinateur (pont natif).
+  /// ouverte dans l'appli mère « Nido » sur ordinateur (pont natif).
   static final bool hasCable = !kIsWeb || bridgeAvailable;
 
   /// Données arrivées d'un autre appareil : on relit les fichiers.
@@ -142,7 +142,7 @@ class AppState extends ChangeNotifier {
     refreshPorts();
     AppStorage.onWrite = sync.markDirty;
     await sync.init();
-    // Connecté : la clé API peut venir de « Mes ateliers ».
+    // Connecté : la clé API peut venir de « Nido ».
     if (sync.signedIn) {
       ai = await AiSettings.load();
       notifyListeners();

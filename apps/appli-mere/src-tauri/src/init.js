@@ -1,4 +1,4 @@
-// Script injecté dans chaque page ouverte par l'appli mère « Mes ateliers ».
+// Script injecté dans chaque page ouverte par l'appli mère « Nido ».
 // Il expose window.__APPLI_MERE__ aux pages (portail et sous-applis).
 // __VERSION__, __SYSTEME__ et __BUREAU__ sont remplacés au démarrage (lib.rs).
 (() => {

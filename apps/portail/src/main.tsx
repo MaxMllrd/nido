@@ -7,7 +7,7 @@ import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* Le logiciel dIAy ouvre directement dIAy ; le site et l'appli mère passent par « Mes ateliers ». */}
+    {/* Le logiciel dIAy ouvre directement dIAy ; le site et l'appli mère passent par « Nido ». */}
     {isDesktop && !isAppliMere ? <App /> : <Hub />}
   </StrictMode>,
 );

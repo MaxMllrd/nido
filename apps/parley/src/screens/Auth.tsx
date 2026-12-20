@@ -33,7 +33,7 @@ export default function Auth() {
         {msg && <p className="small" style={{ color: msg.error ? 'var(--red)' : 'var(--green)' }}>{msg.text}</p>}
         <button className="btn block" disabled={busy}>{busy ? '…' : 'Se connecter'}</button>
       </form>
-      <p className="small muted center">Pas encore de compte ? Crée-le sur <a href={`${HUB_SITE}/`}>Mes ateliers</a>.</p>
+      <p className="small muted center">Pas encore de compte ? Crée-le sur <a href={`${HUB_SITE}/`}>Nido</a>.</p>
     </div>
   )
 }

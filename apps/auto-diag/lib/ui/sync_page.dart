@@ -113,11 +113,11 @@ class _SyncSettingsViewState extends State<SyncSettingsView> {
                     OutlinedButton.icon(onPressed: s.signOut, icon: const Icon(Icons.logout), label: const Text('Se déconnecter')),
                   ]),
                 ] else if (AppState.online) ...[
-                  // En ligne : une seule page de connexion, celle de « Mes ateliers ».
+                  // En ligne : une seule page de connexion, celle de « Nido ».
                   FilledButton.icon(
                     onPressed: PortalLook.openPortalLogin,
                     icon: const Icon(Icons.login),
-                    label: const Text('Se connecter avec Mes ateliers'),
+                    label: const Text('Se connecter avec Nido'),
                   ),
                   const SizedBox(height: 8),
                   Text('Tu reviens ici tout de suite après.', style: theme.textTheme.bodyMedium),

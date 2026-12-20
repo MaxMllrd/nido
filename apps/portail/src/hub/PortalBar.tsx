@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Barre « Mes ateliers » en haut d'une appli intégrée au portail (menuiserie) :
+ * Barre « Nido » en haut d'une appli intégrée au portail (menuiserie) :
  * la même que dans Parley et Auto dIAg, dessinée par le kit commun
  * (/ateliers/kit.js). Si le kit n'est pas chargé, simple lien de retour.
  */
@@ -20,7 +20,7 @@ export function PortalBar({ app }: { app: string }) {
     return (
       <nav className="p-backbar no-print" aria-label="Retour au portail">
         <a href="#">
-          <span aria-hidden>←</span> Mes ateliers
+          <span aria-hidden>←</span> Nido
         </a>
       </nav>
     );

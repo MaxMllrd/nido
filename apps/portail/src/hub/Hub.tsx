@@ -44,7 +44,7 @@ import {
 import './hub.css';
 
 /**
- * Portail « Mes ateliers » : connexion ou création de compte dès l'arrivée,
+ * Portail « Nido » : connexion ou création de compte dès l'arrivée,
  * puis l'espace perso avec ses applis, ses réglages (profil, apparence, applis
  * masquées, clés API) et un onglet suggestion. Tout est stocké dans Supabase,
  * donc identique sur le site, le mobile, Windows et Mac.
@@ -172,7 +172,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Mes ateliers' : page === 'suggestion' ? 'Suggestion · Mes ateliers' : 'Mes ateliers';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -256,7 +256,7 @@ function Nav({ page, name, avatar, email, isAdmin, unread }: { page: Page; name:
     <nav className="p-nav" aria-label="Menu principal">
       <a className="p-brand" href="#">
         <Logo />
-        <span>Mes ateliers</span>
+        <span>Nido</span>
       </a>
       <ul>
         {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
@@ -867,7 +867,7 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
                   </dl>
                   <div className="p-msg-actions">
                     {m.auteur_email && (
-                      <a className="p-btn small" href={`mailto:${m.auteur_email}?subject=${encodeURIComponent('Re : ta suggestion sur Mes ateliers')}`}>
+                      <a className="p-btn small" href={`mailto:${m.auteur_email}?subject=${encodeURIComponent('Re : ta suggestion sur Nido')}`}>
                         Répondre par e-mail
                       </a>
                     )}
@@ -906,7 +906,7 @@ function depuis(iso: string) {
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
   return fmtDate(iso);
 }
-const PLATEFORMES: Record<string, string> = { web: 'Navigateur', 'appli-mere': 'Appli Mes ateliers', 'appli-ecran-accueil': 'Écran d’accueil' };
+const PLATEFORMES: Record<string, string> = { web: 'Navigateur', 'appli-mere': 'Appli Nido', 'appli-ecran-accueil': 'Écran d’accueil' };
 
 function AdminPage({ apps }: { apps: App[] }) {
   const [jours, setJours] = useState<'1' | '7' | '30'>('7');
@@ -1162,8 +1162,8 @@ function TutorielPage({ prefs, onPrefs }: { prefs: Preferences; onPrefs: (p: Par
           <h2>Branche-la à tes applis</h2>
           <p>
             {appliMere
-              ? 'Tu es dans l’appli Mes ateliers : elle se connecte toute seule à ton IA locale. Teste-la ci-dessous et choisis le modèle à utiliser.'
-              : 'Le plus simple : installe l’appli Mes ateliers sur ton ordinateur, elle se connecte toute seule à ton IA locale. Tu peux quand même tester ici.'}
+              ? 'Tu es dans l’appli Nido : elle se connecte toute seule à ton IA locale. Teste-la ci-dessous et choisis le modèle à utiliser.'
+              : 'Le plus simple : installe l’appli Nido sur ton ordinateur, elle se connecte toute seule à ton IA locale. Tu peux quand même tester ici.'}
           </p>
           <div className="p-ai-test">
             <Segmented
@@ -1433,12 +1433,19 @@ function Avatar({ emoji, name }: { emoji: string; name: string }) {
 
 function Logo({ big }: { big?: boolean }) {
   return (
-    <span className={`p-logo ${big ? 'big' : ''}`} aria-hidden>
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
+    <svg className={`p-logo ${big ? 'big' : ''}`} viewBox="0 0 32 32" aria-hidden>
+      <ellipse cx="12" cy="12.6" rx="4.4" ry="5.6" fill="#f6c46a" />
+      <ellipse cx="19.4" cy="11.8" rx="4.4" ry="5.8" fill="#ffe3ad" />
+      <path d="M2.5 15.2H29.5Q29.5 27.5 16 27.5Q2.5 27.5 2.5 15.2Z" style={{ fill: 'var(--p-accent)' }} />
+      <g fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" opacity=".6">
+        <path d="M4.6 18.6Q16 22.6 27.4 18.6" />
+        <path d="M7 22.4Q16 25.6 25 22.4" />
+      </g>
+      <g strokeWidth="1.8" strokeLinecap="round" style={{ stroke: 'var(--p-accent)' }}>
+        <path d="M3.2 15.4L.8 13.4" />
+        <path d="M28.8 15.4L31.2 13.2" />
+      </g>
+    </svg>
   );
 }
 

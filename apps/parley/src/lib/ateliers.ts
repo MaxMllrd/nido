@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 /**
- * Lien avec le portail « Mes ateliers » : prénom, avatar, thème et couleur
+ * Lien avec le portail « Nido » : prénom, avatar, thème et couleur
  * choisis dans ses réglages. Le kit commun (/ateliers/kit.js, chargé par
  * index.html) pose le thème et affiche la barre ; ici on lit le profil.
  */
@@ -37,7 +37,7 @@ export function onPortalChange(fn: () => void): () => void {
   return k ? k.onChange(() => fn()) : () => {}
 }
 
-/** Vrai si l'utilisateur a enregistré une clé Gemini dans « Mes ateliers › Réglages ». */
+/** Vrai si l'utilisateur a enregistré une clé Gemini dans « Nido › Réglages ». */
 export async function hasGeminiKey(userId: string): Promise<boolean | null> {
   const { data, error } = await supabase.from('portail_api_keys').select('fournisseur').eq('user_id', userId).eq('fournisseur', 'gemini').maybeSingle()
   if (error) return null

@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../ai/net.dart';
 
-/// Une appli du site « Mes ateliers » (liste partagée : /ateliers.json).
+/// Une appli du site « Nido » (liste partagée : /ateliers.json).
 class Atelier {
   const Atelier(this.id, this.nom, this.atelier, this.adresse, this.icone);
   final String id;
@@ -53,13 +53,13 @@ class _AppsMenuState extends State<AppsMenu> {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'Mes ateliers',
+      tooltip: 'Nido',
       icon: const Icon(Icons.apps),
       onSelected: _open,
       itemBuilder: (context) => [
         const PopupMenuItem(
           value: '/',
-          child: ListTile(leading: Icon(Icons.home_outlined), title: Text('Mes ateliers'), subtitle: Text('Menu des applis')),
+          child: ListTile(leading: Icon(Icons.home_outlined), title: Text('Nido'), subtitle: Text('Menu des applis')),
         ),
         const PopupMenuDivider(),
         for (final a in _apps)

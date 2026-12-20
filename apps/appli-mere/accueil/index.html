@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <title>Mes ateliers</title>
+  <title>Nido</title>
   <style>
     :root { --fond: #f5f5f7; --texte: #1d1d1f; --doux: #6e6e73; --accent: #6b4a2b; }
     @media (prefers-color-scheme: dark) { :root { --fond: #111113; --texte: #f5f5f7; --doux: #a1a1a6; --accent: #d9b48c; } }
@@ -17,7 +17,7 @@
     main { text-align: center; padding: 24px; max-width: 360px; }
     .logo { width: 72px; height: 72px; border-radius: 18px; background: var(--accent); margin: 0 auto 20px;
       display: grid; place-items: center; animation: pouls 1.6s ease-in-out infinite; }
-    .logo svg { width: 40px; height: 40px; }
+    .logo svg { width: 48px; height: 48px; }
     h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
     p { margin: 0; color: var(--doux); }
     button { margin-top: 20px; border: 0; border-radius: 999px; padding: 10px 22px; font: inherit; font-weight: 600;
@@ -30,18 +30,21 @@
 <body>
   <main>
     <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color: var(--fond)">
-        <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
-        <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+      <svg viewBox="0 0 32 32">
+        <ellipse cx="12" cy="12.6" rx="4.4" ry="5.6" fill="#f6c46a"/>
+        <ellipse cx="19.4" cy="11.8" rx="4.4" ry="5.8" fill="#ffe3ad"/>
+        <path d="M2.5 15.2H29.5Q29.5 27.5 16 27.5Q2.5 27.5 2.5 15.2Z" fill="#fff"/>
+        <g fill="none" stroke-width="1.5" stroke-linecap="round" opacity=".55" style="stroke: var(--accent)"><path d="M4.6 18.6Q16 22.6 27.4 18.6"/><path d="M7 22.4Q16 25.6 25 22.4"/></g>
+        <g stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3.2 15.4L.8 13.4"/><path d="M28.8 15.4L31.2 13.2"/></g>
       </svg>
     </div>
     <div id="chargement">
-      <h1>Mes ateliers</h1>
+      <h1>Nido</h1>
       <p>Ouverture…</p>
     </div>
     <div id="horsligne" hidden>
       <h1>Pas de connexion</h1>
-      <p>Mes ateliers a besoin d'internet pour la première ouverture. Vérifie ta connexion puis réessaie.</p>
+      <p>Nido a besoin d'internet pour la première ouverture. Vérifie ta connexion puis réessaie.</p>
       <button id="reessayer" type="button">Réessayer</button>
     </div>
   </main>
