@@ -66,8 +66,13 @@ class SpecialFunction {
 /// une option n'est proposée que si le codage du calculateur est assez long,
 /// et la sauvegarde d'origine permet toujours de revenir en arrière.
 ///
-/// Sources : seatcupra.net (guides VCDS Leon 5F), autoinstruct.com.au
-/// (liste de réglages Golf 7), wolfeden.org (réglages Golf R).
+/// Sources : seatcupra.net (guides VCDS Leon 5F et compilation de commandes
+/// VCDS), autoinstruct.com.au (liste de réglages Golf 7), wolfeden.org
+/// (réglages Golf R), vag-coding.net (Audi A3 8V).
+///
+/// Volontairement absents : ce qui touche à la sécurité (alerte de ceinture,
+/// aide au démarrage en côte, ESP) et les options dont les sources se
+/// contredisent selon la version du calculateur.
 const codingOptions = <CodingOption>[
   CodingOption(address: '17', category: 'Tableau de bord', name: 'Balayage des aiguilles au démarrage', byte: 1, bit: 0, verified: true,
       description: 'Les aiguilles font un aller-retour complet quand tu mets le contact.'),
@@ -77,6 +82,12 @@ const codingOptions = <CodingOption>[
       description: 'Affiche combien de litres tu viens de mettre après un plein.'),
   CodingOption(address: '17', category: 'Tableau de bord', name: 'Chronomètre de tour', byte: 1, bit: 3, verified: true,
       description: 'Ajoute un chronomètre dans les menus du tableau de bord (selon le modèle de tableau de bord).'),
+  CodingOption(address: '17', category: 'Tableau de bord', name: 'Boussole dans le tableau de bord', byte: 10, bit: 6, verified: true,
+      description: 'Ajoute une boussole dans les menus du tableau de bord (si le tableau de bord la gère).'),
+  CodingOption(address: '17', category: 'Tableau de bord', name: 'Alerte de vitesse réglable', byte: 0, bit: 6, verified: true,
+      description: 'Ajoute dans les menus une alerte quand tu dépasses une vitesse choisie.'),
+  CodingOption(address: '19', category: 'Tableau de bord', name: 'Profil de conduite affiché au démarrage', byte: 8, bit: 4, verified: true,
+      description: 'Affiche le mode de conduite choisi (Eco, Normal, Sport…) au tableau de bord.'),
   CodingOption(address: '08', category: 'Climatisation', name: 'Vitesse de ventilation affichée en mode Auto', byte: 11, bit: 6, verified: true,
       description: 'Affiche la vitesse du ventilateur même quand la clim est en mode Auto.'),
 ];
