@@ -10,8 +10,8 @@
   "rewrites": [
     { "source": "/mecanique/", "destination": "https://auto-diag-x798.vercel.app/" },
     { "source": "/mecanique/:path*", "destination": "https://auto-diag-x798.vercel.app/mecanique/:path*" },
-    { "source": "/anglais/", "destination": "https://parley-anglais.vercel.app/anglais/" },
-    { "source": "/anglais/:path*", "destination": "https://parley-anglais.vercel.app/anglais/:path*" }
+    { "source": "/anglais/", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/" },
+    { "source": "/anglais/:path*", "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/:path*" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
