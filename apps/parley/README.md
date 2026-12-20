@@ -3,7 +3,7 @@
 PWA (React + Vite + TypeScript) · Supabase (comptes, base, Edge Function) · Gemini API (offre gratuite).
 
 ## Jeux (V1)
-- **L'Interrogatoire** : 3 suspects, une phrase fautive est mal comprise et crée de fausses pistes.
+- **L'Interrogatoire** : 3 suspects, une phrase fautive est mal comprise et crée de fausses pistes. La mission (anglais + français) reste affichée pendant toute l'enquête, et l'adjoint (Sergeant Parker, IA) résume ce qu'a dit chaque suspect avant l'accusation (action `deputy_summary` de la fonction `parley-ai`).
 - **Le Traducteur saboteur** : repérer 1 à 3 erreurs glissées dans une traduction.
 - **Survie** : objectif à atteindre, chrono + jauge de patience.
 
