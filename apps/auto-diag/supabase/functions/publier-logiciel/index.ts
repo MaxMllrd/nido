@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (!folder) return json(403, { error: `dépôt non autorisé : ${repo}` });
 
   const name = new URL(req.url).searchParams.get('name') ?? '';
-  if (!/^[A-Za-z0-9._-]{1,120}\.(zip|exe|msi)$/.test(name)) return json(400, { error: 'nom de fichier invalide' });
+  if (!/^[A-Za-z0-9._-]{1,120}\.(zip|exe|msi|dmg)$/.test(name)) return json(400, { error: 'nom de fichier invalide' });
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const bucket = db.storage.from('logiciels');
@@ -47,12 +47,16 @@ Deno.serve(async (req) => {
     return json(200, { url: data.signedUrl, path });
   }
 
-  // 2. Fichier bien arrivé : on supprime la ou les anciennes versions.
+  // 2. Fichier bien arrivé : on supprime la ou les anciennes versions du même
+  //    système (« AutoDiag-Windows-… » ne remplace pas « AutoDiag-Mac-… »).
   if (step === 'finish') {
     const { data: list, error } = await bucket.list(folder, { limit: 100 });
     if (error) return json(500, { error: error.message });
     if (!(list ?? []).some((f) => f.name === name)) return json(409, { error: 'nouvelle version introuvable' });
-    const old = (list ?? []).map((f) => `${folder}/${f.name}`).filter((p) => p !== path);
+    const kind = (n: string) => n.replace(/-\d{4}-\d{2}-\d{2}-.*$/, '');
+    const old = (list ?? [])
+      .filter((f) => f.name !== name && kind(f.name) === kind(name))
+      .map((f) => `${folder}/${f.name}`);
     if (old.length) await bucket.remove(old);
     return json(200, { ok: true, path, removed: old });
   }

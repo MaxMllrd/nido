@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'package:url_launcher/url_launcher.dart';
-
 import 'app_state.dart';
-import 'data/cloud_sync.dart' show hubUrl;
 import 'ui/adapter_guide.dart';
+import 'ui/apps_menu.dart';
 import 'ui/assistant_page.dart';
 import 'ui/diagnostic_page.dart';
 import 'ui/garage_page.dart';
@@ -114,13 +112,7 @@ class _HomePageState extends State<HomePage> {
         return Scaffold(
           appBar: AppBar(
             // Version en ligne : retour au choix des ateliers.
-            leading: AppState.online
-                ? IconButton(
-                    tooltip: 'Mes ateliers',
-                    icon: const Icon(Icons.apps),
-                    onPressed: () => launchUrl(Uri.parse(hubUrl), webOnlyWindowName: '_self'),
-                  )
-                : null,
+            leading: AppState.online ? const AppsMenu() : null,
             title: Text(narrow ? 'dIAg' : 'Auto dIAg'),
             actions: [
               _VehicleSelector(state: s, compact: narrow, onAdded: () => _go(AppTab.garage)),
