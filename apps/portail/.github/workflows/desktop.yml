@@ -1,11 +1,12 @@
 name: Logiciel Windows
 
 # Construit l'installateur Windows de dIAy.
-# - À chaque push sur main (ou lancement manuel) : installateur téléchargeable dans l'onglet Actions.
-# - Sur un tag v* (ex. v0.2.0) : publication d'une version dans l'onglet Releases.
+# - À chaque push (hors pull request) : l'installateur est publié dans l'onglet Releases,
+#   dans une version bêta « dIAy-v<version> » mise à jour à chaque fois.
+# - Sur un tag v* (ex. v0.2.0) : publication d'une version définitive.
 on:
   push:
-    branches: [main]
+    branches: ['**']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -32,10 +33,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('dIAy {0}', github.ref_name) || '' }}
-          releaseBody: Télécharge le fichier .msi ou -setup.exe ci-dessous et lance-le pour installer dIAy.
+          tagName: ${{ github.event_name == 'pull_request' && '' || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dIAy-v__VERSION__') }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('dIAy {0}', github.ref_name) || 'dIAy __VERSION__ (bêta)' }}
+          releaseBody: Télécharge le fichier « dIAy_..._x64-setup.exe » ci-dessous (dans « Assets ») et lance-le pour installer dIAy.
           releaseDraft: false
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          releaseCommitish: ${{ github.sha }}
       - uses: actions/upload-artifact@v4
         with:
           name: dIAy-installateur-windows
