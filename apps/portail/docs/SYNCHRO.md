@@ -35,3 +35,7 @@ Le badge en haut à droite indique l'état : **Synchronisé**, **Synchronisation
 - Chaque modification est enregistrée tout de suite sur l'appareil, puis envoyée au serveur une à deux secondes après.
 - Les autres appareils connectés la reçoivent en direct ; sinon ils la récupèrent à l'ouverture, au retour du réseau ou toutes les minutes.
 - Si un même projet a été modifié sur deux appareils, la modification la plus récente l'emporte. Pour garder les deux versions, utilise **Dupliquer (variante)**.
+
+## Pause du projet Supabase gratuit
+
+Un projet Supabase gratuit se met en pause après 7 jours sans aucune activité (les données sont conservées, on le relance avec « Restore » dans le tableau de bord). Pour l'éviter, le workflow GitHub « Garder Supabase actif » appelle chaque matin la fonction `diay.ping()`. Il ne tourne qu'une fois le code fusionné sur la branche principale. Tu peux le lancer à la main depuis l'onglet Actions (« Run workflow »).
