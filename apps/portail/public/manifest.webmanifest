@@ -1,0 +1,16 @@
+{
+  "name": "dIAy : conception de meubles",
+  "short_name": "dIAy",
+  "description": "Conçois tes meubles, obtiens la liste de débit, le calepinage et la liste d'achat.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#6b4a2b",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
