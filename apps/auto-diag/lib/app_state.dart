@@ -132,6 +132,7 @@ class AppState extends ChangeNotifier {
     baud = prefs.getInt('baud') ?? 0;
     garageHourlyRate = prefs.getDouble('hourlyRate') ?? garageHourlyRate;
     await garage.load();
+    AiSettings.portalKey = sync.portalApiKey;
     ai = await AiSettings.load();
     await maintenance.load();
     await autotests.load();
@@ -141,6 +142,11 @@ class AppState extends ChangeNotifier {
     refreshPorts();
     AppStorage.onWrite = sync.markDirty;
     await sync.init();
+    // Connecté : la clé API peut venir de « Mes ateliers ».
+    if (sync.signedIn) {
+      ai = await AiSettings.load();
+      notifyListeners();
+    }
   }
 
   Future<void> setHourlyRate(double r) async {

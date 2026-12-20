@@ -39,6 +39,33 @@ class AiSettings {
   String apiKey;
   String model;
 
+  /// Vrai quand la clé vient de « Mes ateliers › Réglages › Clés API »
+  /// (coffre-fort Supabase, la même sur tous les appareils).
+  bool fromPortal = false;
+
+  /// Fournit la clé enregistrée dans le portail (null si absente ou hors connexion).
+  /// Branché par AppState sur le compte connecté.
+  static Future<String?> Function(String fournisseur)? portalKey;
+
+  /// Fournisseurs dont le portail garde la clé.
+  static const portalProviders = {'gemini', 'anthropic', 'openai', 'mistral'};
+
+  /// Remplace la clé saisie sur l'appareil par celle du portail, si elle existe.
+  Future<AiSettings> _withPortalKey() async {
+    final get = portalKey;
+    if (get == null || !portalProviders.contains(kind.name)) return this;
+    try {
+      final k = await get(kind.name).timeout(const Duration(seconds: 6));
+      if (k != null && k.trim().isNotEmpty) {
+        apiKey = k.trim();
+        fromPortal = true;
+      }
+    } catch (_) {
+      // Hors ligne : on garde la clé de l'appareil.
+    }
+    return this;
+  }
+
   static Future<AiSettings> load() async {
     final p = await SharedPreferences.getInstance();
     final kind = ProviderKind.values.firstWhere((k) => k.name == p.getString('ai.kind'), orElse: () => ProviderKind.ollama);
@@ -47,7 +74,7 @@ class AiSettings {
       baseUrl: p.getString('ai.url.${kind.name}') ?? kind.defaultUrl,
       apiKey: p.getString('ai.key.${kind.name}') ?? '',
       model: p.getString('ai.model.${kind.name}') ?? '',
-    );
+    )._withPortalKey();
   }
 
   /// Change de fournisseur en reprenant ses réglages déjà saisis.
@@ -58,14 +85,15 @@ class AiSettings {
       baseUrl: p.getString('ai.url.${kind.name}') ?? kind.defaultUrl,
       apiKey: p.getString('ai.key.${kind.name}') ?? '',
       model: p.getString('ai.model.${kind.name}') ?? '',
-    );
+    )._withPortalKey();
   }
 
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
     await p.setString('ai.kind', kind.name);
     await p.setString('ai.url.${kind.name}', baseUrl);
-    await p.setString('ai.key.${kind.name}', apiKey);
+    // La clé du portail reste dans le portail : on ne la recopie pas sur l'appareil.
+    if (!fromPortal) await p.setString('ai.key.${kind.name}', apiKey);
     await p.setString('ai.model.${kind.name}', model);
   }
 

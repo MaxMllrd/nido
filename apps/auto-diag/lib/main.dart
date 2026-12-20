@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
+import 'data/portal_look.dart';
 import 'ui/adapter_guide.dart';
 import 'ui/apps_menu.dart';
 import 'ui/assistant_page.dart';
@@ -16,6 +17,7 @@ import 'ui/sync_page.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
+  PortalLook.watch();
   runApp(AutoDiagApp(state: state));
   state.load();
 }
@@ -26,7 +28,10 @@ class AutoDiagApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Thème et couleur choisis dans « Mes ateliers » (suivis en direct).
+    return ValueListenableBuilder<PortalLook>(
+      valueListenable: PortalLook.current,
+      builder: (context, look, _) => MaterialApp(
       title: 'Auto dIAg',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fr', 'FR'),
@@ -36,9 +41,11 @@ class AutoDiagApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF1565C0), useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF1565C0), brightness: Brightness.dark, useMaterial3: true),
+      themeMode: look.mode,
+      theme: ThemeData(colorSchemeSeed: look.seed, useMaterial3: true),
+      darkTheme: ThemeData(colorSchemeSeed: look.seed, brightness: Brightness.dark, useMaterial3: true),
       home: HomePage(state: state),
+      ),
     );
   }
 }
@@ -59,6 +66,10 @@ class _HomePageState extends State<HomePage> {
   AppTab _tab = AppTab.garage;
   int _settingsTab = 0;
 
+  /// Téléphone : 4 onglets avec leur nom, le reste dans « Plus ».
+  static const _phoneTabs = [AppTab.garage, AppTab.diagnostic, AppTab.maintenance, AppTab.assistant];
+  static const _moreTabs = [AppTab.shop, AppTab.history, AppTab.settings];
+
   static const _destinations = [
     (Icons.garage, 'Mon garage'),
     (Icons.troubleshoot, 'Diagnostic'),
@@ -73,6 +84,31 @@ class _HomePageState extends State<HomePage> {
     _tab = t;
     _settingsTab = settingsTab;
   });
+
+  (IconData, String) _dest(AppTab t) => _destinations[t.index];
+
+  Future<void> _openMore() async {
+    final t = await showModalBottomSheet<AppTab>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final t in _moreTabs)
+              ListTile(
+                leading: Icon(_dest(t).$1),
+                title: Text(_dest(t).$2),
+                selected: _tab == t,
+                onTap: () => Navigator.pop(ctx, t),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (t != null) _go(t);
+  }
 
   void _goToConnection() => _go(AppTab.settings, settingsTab: AppState.hasCable ? 0 : SettingsPage.syncTab);
   void _goToSync() => _go(AppTab.settings, settingsTab: SettingsPage.syncTab);
@@ -111,9 +147,11 @@ class _HomePageState extends State<HomePage> {
         final narrow = MediaQuery.sizeOf(context).width < 760;
         return Scaffold(
           appBar: AppBar(
-            // Version en ligne : retour au choix des ateliers.
-            leading: AppState.online ? const AppsMenu() : null,
-            title: Text(narrow ? 'dIAg' : 'Auto dIAg'),
+            // Version en ligne : retour au choix des ateliers (sauf si la barre
+            // « Mes ateliers » du site est déjà affichée au-dessus).
+            leading: AppState.online && !PortalLook.hasPortalBar ? const AppsMenu() : null,
+            // Le nom de l'appli est déjà dans la barre « Mes ateliers » du site.
+            title: PortalLook.hasPortalBar ? null : Text(narrow ? 'dIAg' : 'Auto dIAg'),
             actions: [
               _VehicleSelector(state: s, compact: narrow, onAdded: () => _go(AppTab.garage)),
               SizedBox(width: narrow ? 4 : 16),
@@ -158,13 +196,21 @@ class _HomePageState extends State<HomePage> {
           // Téléphone : les onglets passent en bas de l'écran.
           bottomNavigationBar: narrow
               ? NavigationBar(
-                  selectedIndex: _tab.index,
-                  onDestinationSelected: (i) => _go(AppTab.values[i]),
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-                  height: 64,
+                  selectedIndex: _phoneTabs.contains(_tab) ? _phoneTabs.indexOf(_tab) : _phoneTabs.length,
+                  onDestinationSelected: (i) => i < _phoneTabs.length ? _go(_phoneTabs[i]) : _openMore(),
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  height: 68,
                   destinations: [
-                    for (final (icon, label) in _destinations)
-                      NavigationDestination(icon: Icon(icon), label: label.replaceFirst('Assistant IA', 'IA')),
+                    for (final t in _phoneTabs)
+                      NavigationDestination(
+                        icon: Icon(_dest(t).$1),
+                        label: switch (t) {
+                          AppTab.garage => 'Garage',
+                          AppTab.assistant => 'Assistant',
+                          _ => _dest(t).$2,
+                        },
+                      ),
+                    const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Plus'),
                   ],
                 )
               : null,

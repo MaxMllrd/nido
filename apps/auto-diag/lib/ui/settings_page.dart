@@ -71,7 +71,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
   void initState() {
     super.initState();
     final a = widget.state.ai;
-    _ai = AiSettings(kind: a.kind, baseUrl: a.baseUrl, apiKey: a.apiKey, model: a.model);
+    _ai = AiSettings(kind: a.kind, baseUrl: a.baseUrl, apiKey: a.apiKey, model: a.model)..fromPortal = a.fromPortal;
     _url = TextEditingController(text: _ai.baseUrl);
     _key = TextEditingController(text: _ai.apiKey);
     _model = TextEditingController(text: _ai.model);
@@ -205,9 +205,15 @@ class _AiSettingsViewState extends State<AiSettingsView> {
           TextField(
             controller: _key,
             obscureText: !_showKey,
+            readOnly: _ai.fromPortal,
             decoration: InputDecoration(
               labelText: _ai.kind.needsKey ? 'Clé API' : 'Clé API (si nécessaire)',
-              helperText: 'Enregistrée uniquement sur ce PC.',
+              helperText: _ai.fromPortal
+                  ? 'Reprise de Mes ateliers › Réglages › Clés API, la même sur tous tes appareils.'
+                  : AiSettings.portalProviders.contains(_ai.kind.name)
+                      ? 'Enregistrée sur cet appareil. Astuce : mets-la dans Mes ateliers › Réglages pour l\'avoir partout.'
+                      : 'Enregistrée uniquement sur cet appareil.',
+              helperMaxLines: 2,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),

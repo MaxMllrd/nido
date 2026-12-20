@@ -68,6 +68,14 @@ class CloudSync extends ChangeNotifier {
   StreamSubscription<AuthState>? _authSub;
 
   String? get email => _client?.auth.currentUser?.email;
+
+  /// Clé API enregistrée dans « Mes ateliers › Réglages › Clés API » pour ce
+  /// fournisseur (gemini, anthropic, openai, mistral), ou null.
+  Future<String?> portalApiKey(String fournisseur) async {
+    if (!signedIn) return null;
+    final r = await _db.rpc('portail_get_api_key', params: {'p_fournisseur': fournisseur});
+    return r is String && r.isNotEmpty ? r : null;
+  }
   bool get signedIn => _client?.auth.currentSession != null;
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
