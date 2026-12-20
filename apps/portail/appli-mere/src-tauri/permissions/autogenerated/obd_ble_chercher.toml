@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-ble-chercher"
+description = "Enables the obd_ble_chercher command without any pre-configured scope."
+commands.allow = ["obd_ble_chercher"]
+
+[[permission]]
+identifier = "deny-obd-ble-chercher"
+description = "Denies the obd_ble_chercher command without any pre-configured scope."
+commands.deny = ["obd_ble_chercher"]

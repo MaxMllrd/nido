@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-ligne"
+description = "Enables the obd_ligne command without any pre-configured scope."
+commands.allow = ["obd_ligne"]
+
+[[permission]]
+identifier = "deny-obd-ligne"
+description = "Denies the obd_ligne command without any pre-configured scope."
+commands.deny = ["obd_ligne"]

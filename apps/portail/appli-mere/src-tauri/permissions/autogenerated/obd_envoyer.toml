@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-obd-envoyer"
+description = "Enables the obd_envoyer command without any pre-configured scope."
+commands.allow = ["obd_envoyer"]
+
+[[permission]]
+identifier = "deny-obd-envoyer"
+description = "Denies the obd_envoyer command without any pre-configured scope."
+commands.deny = ["obd_envoyer"]

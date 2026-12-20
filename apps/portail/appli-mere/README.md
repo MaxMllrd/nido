@@ -1,0 +1,50 @@
+# Mes ateliers : l'appli mère
+
+Logiciel Windows, Mac, Linux et Android qui ouvre le portail
+(https://diay-ten.vercel.app) et toutes les sous-applis, comme sur le site.
+Compte, thème, applis masquées et clé API sont ceux du site : ils sont donc
+identiques sur tous les appareils. Sur iPhone, on installe le site depuis Safari
+(Partager > Sur l'écran d'accueil).
+
+## Ce que l'appli ajoute au site
+
+- Une vraie fenêtre, qui retient sa taille ; relancer l'appli remet la fenêtre au premier plan.
+- Les liens externes et `mailto:` (onglet Suggestion) s'ouvrent dans le navigateur ou la messagerie.
+- Enregistrer / ouvrir des fichiers avec les boîtes de dialogue du système (exports de dIAy).
+- Sur ordinateur, l'accès aux interfaces de diagnostic auto, pour Auto dIAg :
+  `window.__APPLI_MERE__.obd` (voir `src-tauri/src/obd.rs`).
+
+| Interface | Comment | Mode |
+| --- | --- | --- |
+| ELM327 Bluetooth classique | appairer dans les réglages du système, puis choisir son port (COM…, /dev/cu.…) | auto |
+| ELM327 / STN USB, câbles FORScan (vLinker FS, OBDLink EX, ELM327 avec inverseur HS/MS-CAN) | port USB (pilote FTDI / CH340 si besoin) | auto |
+| ELM327 Wi‑Fi | se connecter au Wi‑Fi de l'interface, adresse `wifi:192.168.0.10:35000` | auto |
+| ELM327 Bluetooth BLE (Vgate iCar Pro BLE…) | `chercherBle()` puis l'adresse `ble:…` | auto |
+| Câble KKL « VAG-COM 409.1 » (ligne K, voitures d'avant 2008 environ) | port USB | kkl |
+| Câble VCDS HEX-V2 / HEX-NET (Ross-Tech) | protocole fermé réservé à VCDS : impossible | — |
+
+```js
+const obd = window.__APPLI_MERE__?.obd;            // null sur Android, absent dans un navigateur
+const liste = [...await obd.ports(), ...await obd.chercherBle()];
+await obd.ouvrir(liste[0].adresse);                 // { identite: 'ELM327 v1.5', vitesse: 38400, … }
+await obd.envoyer('010C');                          // '41 0C 1A F8'
+await obd.ouvrir('COM4', { mode: 'kkl' });          // câble KKL, ensuite mêmes commandes qu'un ELM327
+```
+
+## Développer
+
+```sh
+cd appli-mere
+npm install
+npm run dev        # lance l'appli
+cd src-tauri && cargo test
+```
+
+L'adresse du portail est dans `accueil/index.html` et `src-tauri/src/lib.rs`.
+Les installeurs sont construits par `.github/workflows/appli-mere.yml`
+(onglet Actions, puis Releases une fois sur `main`).
+
+Android : pour que les mises à jour s'installent par-dessus l'ancienne
+version, ajouter les secrets `ANDROID_KEYSTORE` (fichier .jks en base64) et
+`ANDROID_KEYSTORE_PASSWORD` au dépôt. Sans eux, l'APK est signé avec une clé
+jetable.

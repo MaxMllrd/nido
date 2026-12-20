@@ -4,6 +4,12 @@
  */
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
+/**
+ * Le site tourne dans l'appli mère « Mes ateliers » (appli-mere/) : on affiche
+ * le portail comme sur le web. `isDesktop` reste vrai pour les fichiers.
+ */
+export const isAppliMere = typeof window !== 'undefined' && '__APPLI_MERE__' in window;
+
 /** Enregistre un fichier texte : boîte « Enregistrer sous » dans le logiciel, téléchargement dans le navigateur. */
 export async function saveTextFile(filename: string, content: string, mime: string): Promise<void> {
   if (isDesktop) {

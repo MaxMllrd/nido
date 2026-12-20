@@ -1,0 +1,35 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Mes ateliers",
+  "mainBinaryName": "mes-ateliers",
+  "version": "0.1.0",
+  "identifier": "fr.diay.ateliers",
+  "build": {
+    "frontendDist": "../accueil"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi", "nsis", "dmg", "appimage", "deb"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Mes ateliers",
+    "shortDescription": "Toutes tes applis au même endroit",
+    "longDescription": "L'appli mère : connecte-toi une fois et retrouve toutes tes applis, tes réglages et ton thème, comme sur le site.",
+    "category": "Productivity",
+    "windows": {
+      "nsis": { "languages": ["French"], "installMode": "currentUser" },
+      "wix": { "language": "fr-FR" }
+    }
+  }
+}
