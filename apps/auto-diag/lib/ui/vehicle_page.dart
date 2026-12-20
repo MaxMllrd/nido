@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../data/car_look.dart';
 import '../data/vehicle.dart';
+import 'car_picture.dart';
 
 /// Fiche « Mon véhicule » du véhicule sélectionné.
 class VehicleForm extends StatefulWidget {
@@ -131,6 +133,77 @@ class _VehicleFormState extends State<VehicleForm> {
         ),
       );
 
+  /// Dessin de la voiture, couleur et silhouette (enregistrés tout de suite).
+  Widget _appearance(ThemeData theme, Vehicle v) {
+    final style = bodyStyleFor(v.bodyStyle, _c['make']!.text, _c['model']!.text);
+    final color = Color(v.color ?? defaultCarColor);
+    Future<void> save() async {
+      await widget.state.saveVehicle(v);
+      if (mounted) setState(() {});
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(flex: 3, child: Center(child: CarPicture(style: style, color: color, height: 190))),
+          const SizedBox(width: 24),
+          Expanded(
+            flex: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Couleur : ${colorName(v.color)}', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (name, argb) in carColors)
+                  Tooltip(
+                    message: name,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () {
+                        v.color = argb;
+                        save();
+                      },
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(argb),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: (v.color ?? defaultCarColor) == argb ? theme.colorScheme.primary : Colors.black26,
+                            width: (v.color ?? defaultCarColor) == argb ? 3 : 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: v.bodyStyle,
+                decoration: const InputDecoration(labelText: 'Silhouette', border: OutlineInputBorder(), isDense: true),
+                items: [
+                  DropdownMenuItem(value: '', child: Text('Automatique (${bodyStyleFor('', _c['make']!.text, _c['model']!.text).label})')),
+                  for (final b in BodyStyle.values) DropdownMenuItem(value: b.name, child: Text(b.label)),
+                ],
+                onChanged: (b) {
+                  v.bodyStyle = b ?? '';
+                  save();
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'La couleur n\'est pas transmise par la prise OBD : choisis-la ici. '
+                'La silhouette est devinée d\'après le modèle.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -146,6 +219,8 @@ class _VehicleFormState extends State<VehicleForm> {
           Expanded(child: Text('Mon véhicule', style: theme.textTheme.headlineSmall)),
           TextButton.icon(onPressed: _delete, icon: const Icon(Icons.delete_outline), label: const Text('Supprimer')),
         ]),
+        const SizedBox(height: 8),
+        _appearance(theme, v),
         const SizedBox(height: 16),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: _field('plate', 'Plaque', hint: 'AB-123-CD')),

@@ -89,8 +89,15 @@ const _pens = <_Pen>[
 (int, String) penibilityFor(String part, {Vehicle? vehicle}) {
   final p = part.toLowerCase();
   final diesel = vehicle?.fuel.toLowerCase().contains('diesel') ?? false;
-  for (final r in _pens) {
-    if (r.keywords.any(p.contains)) {
+  // Règle la plus précise d'abord : le mot-clé le plus long qui correspond
+  // (« durite de turbo » l'emporte sur « turbo »).
+  final matches = [
+    for (final r in _pens)
+      for (final k in r.keywords)
+        if (p.contains(k)) (r, k.length),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  for (final (r, _) in matches.take(1)) {
+    {
       if (diesel && r.dieselLevel != null) return (r.dieselLevel!, r.dieselReason ?? r.reason);
       return (r.level, r.reason);
     }

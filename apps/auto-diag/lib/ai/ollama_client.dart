@@ -52,7 +52,9 @@ class OllamaClient {
         'model': model,
         'stream': true,
         'messages': [for (final m in messages) m.toJson()],
-        'options': {'temperature': 0.3},
+        // Contexte de 8 192 jetons : avec la valeur par défaut d'Ollama (2 048),
+        // la fiche du véhicule et des codes serait coupée.
+        'options': {'temperature': 0.2, 'num_ctx': 8192},
       })));
       res = await req.close();
     } on SocketException {

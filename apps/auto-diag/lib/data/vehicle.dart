@@ -17,6 +17,8 @@ class Vehicle {
     this.mileage,
     this.mileageDate,
     this.notes = '',
+    this.bodyStyle = '',
+    this.color,
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   final String id;
@@ -39,6 +41,12 @@ class Vehicle {
   int? mileage;
   DateTime? mileageDate;
   String notes;
+
+  /// Silhouette choisie ('' = deviner d'après le modèle).
+  String bodyStyle;
+
+  /// Couleur de carrosserie (ARGB), null = gris par défaut.
+  int? color;
 
   bool get isEmpty => make.isEmpty && model.isEmpty && vin.isEmpty && plate.isEmpty;
 
@@ -88,6 +96,8 @@ class Vehicle {
         'mileage': mileage,
         'mileageDate': mileageDate?.toIso8601String(),
         'notes': notes,
+        'bodyStyle': bodyStyle,
+        'color': color,
       };
 
   factory Vehicle.fromJson(Map<String, dynamic> j) => Vehicle(
@@ -105,6 +115,8 @@ class Vehicle {
         mileage: (j['mileage'] as num?)?.toInt(),
         mileageDate: j['mileageDate'] == null ? null : DateTime.tryParse(j['mileageDate'] as String),
         notes: j['notes'] as String? ?? '',
+        bodyStyle: j['bodyStyle'] as String? ?? '',
+        color: (j['color'] as num?)?.toInt(),
       );
 
   String encode() => jsonEncode(toJson());

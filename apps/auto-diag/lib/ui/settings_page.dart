@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../ai/assistant_context.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/providers.dart';
@@ -223,6 +225,10 @@ class _AiSettingsViewState extends State<AiSettingsView> {
               border: OutlineInputBorder(),
             ),
           ),
+        if (modelAdvice(_model.text) != null) ...[
+          const SizedBox(height: 8),
+          Text(modelAdvice(_model.text)!, style: TextStyle(color: Colors.orange.shade800)),
+        ],
         const SizedBox(height: 16),
         Row(children: [
           OutlinedButton.icon(

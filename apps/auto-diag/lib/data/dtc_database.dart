@@ -5,11 +5,13 @@
 // propres à une marque (P1xxx, P3xxx, B1xxx, C1xxx, U1xxx…) ont un sens qui
 // change selon le constructeur : ils reçoivent une description de famille.
 
+import 'dtc_extra.dart';
 import 'dtc_model.dart';
 
 class DtcDatabase {
   DtcDatabase._() {
     _build();
+    addExtraCodes(_add, _codes.containsKey);
   }
 
   static final DtcDatabase instance = DtcDatabase._();
@@ -383,6 +385,7 @@ class DtcDatabase {
         code: code,
         phrase: 'Défaut propre à la marque sur le système $systemName. Sa signification exacte dépend du constructeur.',
         title: 'Code constructeur – $systemName (intitulé exact non disponible)',
+        parts: familyParts(code),
         exact: false,
       );
     }
@@ -390,6 +393,7 @@ class DtcDatabase {
       code: code,
       phrase: 'Défaut détecté dans la famille « $where ». Ce code précis n\'est pas encore dans la base française.',
       title: 'Code générique – $where (intitulé exact non disponible)',
+      parts: familyParts(code),
       exact: false,
     );
   }

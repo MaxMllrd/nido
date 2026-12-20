@@ -132,13 +132,83 @@ enum DueState {
 
 /// Échéance d'une opération du plan pour un véhicule.
 class DueItem {
-  DueItem(this.item, this.state, {this.dueKm, this.dueDate, this.lastDone, this.lastKm});
+  DueItem(this.item, this.state, {this.dueKm, this.dueDate, this.lastDone, this.lastKm, this.currentKm, this.today});
   final PlanItem item;
   final DueState state;
   final int? dueKm;
   final DateTime? dueDate;
   final DateTime? lastDone;
   final int? lastKm;
+  final int? currentKm;
+  final DateTime? today;
+
+  /// Km parcourus depuis la dernière fois (ex. 5 000 si faite à 150 000 et
+  /// qu'on est à 155 000).
+  int? get kmSince => lastKm != null && currentKm != null && currentKm! >= lastKm! ? currentKm! - lastKm! : null;
+
+  /// Km restants avant l'échéance (négatif = dépassée).
+  int? get kmLeft => dueKm != null && currentKm != null ? dueKm! - currentKm! : null;
+
+  /// Mois écoulés depuis la dernière fois.
+  int? get monthsSince {
+    if (lastDone == null) return null;
+    final t = today ?? DateTime.now();
+    final m = (t.year - lastDone!.year) * 12 + t.month - lastDone!.month - (t.day < lastDone!.day ? 1 : 0);
+    return m < 0 ? 0 : m;
+  }
+
+  /// Part de l'intervalle déjà consommée (0 = juste fait, 1 = à faire).
+  double? get progress {
+    final parts = <double>[];
+    if (kmSince != null && item.intervalKm != null && item.intervalKm! > 0) parts.add(kmSince! / item.intervalKm!);
+    if (monthsSince != null && item.intervalMonths != null && item.intervalMonths! > 0) parts.add(monthsSince! / item.intervalMonths!);
+    if (parts.isEmpty) return null;
+    return parts.reduce((a, b) => a > b ? a : b);
+  }
+}
+
+/// « 155000 » → « 155 000 ».
+String fmtKm(int km) {
+  final neg = km < 0;
+  final s = km.abs().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('\u202f');
+    b.write(s[i]);
+  }
+  return '${neg ? '-' : ''}$b';
+}
+
+/// Phrase lisible pour une échéance : « Faite il y a 5 000 km (à 150 000 km,
+/// le 12/03/2025) · prochaine dans 10 000 km ».
+String dueSummary(DueItem d) {
+  String date(DateTime x) => '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
+  final out = <String>[];
+  if (d.lastDone == null) {
+    out.add('Jamais enregistrée : clique sur « Fait » pour indiquer quand elle a été faite');
+  } else {
+    final since = [
+      if (d.kmSince != null) 'il y a ${fmtKm(d.kmSince!)} km',
+      if (d.monthsSince != null) d.monthsSince! < 1 ? 'ce mois-ci' : 'il y a ${d.monthsSince} mois',
+    ];
+    final where = [
+      if (d.lastKm != null) 'à ${fmtKm(d.lastKm!)} km',
+      'le ${date(d.lastDone!)}',
+    ];
+    out.add('Faite ${since.isEmpty ? '' : '${since.join(', ')} '}(${where.join(', ')})');
+  }
+  final next = <String>[];
+  if (d.kmLeft != null) {
+    next.add(d.kmLeft! < 0 ? 'dépassée de ${fmtKm(-d.kmLeft!)} km' : 'prochaine dans ${fmtKm(d.kmLeft!)} km (à ${fmtKm(d.dueKm!)} km)');
+  } else if (d.dueKm != null) {
+    next.add('prochaine à ${fmtKm(d.dueKm!)} km');
+  }
+  if (d.dueDate != null) {
+    final passed = d.dueDate!.isBefore(d.today ?? DateTime.now());
+    next.add(passed ? 'échéance du ${date(d.dueDate!)} passée' : 'avant le ${date(d.dueDate!)}');
+  }
+  if (next.isNotEmpty) out.add(next.join(' ou '));
+  return out.join(' · ');
 }
 
 DateTime? parseFrenchDate(String s) {
@@ -186,7 +256,7 @@ List<DueItem> computeDue(Vehicle v, List<PlanItem> plan, List<Job> jobs, {DateTi
     } else if (states.isNotEmpty) {
       state = DueState.ok;
     }
-    out.add(DueItem(item, state, dueKm: dueKm, dueDate: dueDate, lastDone: last?.date, lastKm: last?.km));
+    out.add(DueItem(item, state, dueKm: dueKm, dueDate: dueDate, lastDone: last?.date, lastKm: last?.km, currentKm: v.mileage, today: today));
   }
   const order = [DueState.overdue, DueState.soon, DueState.unknown, DueState.ok];
   out.sort((a, b) => order.indexOf(a.state).compareTo(order.indexOf(b.state)));

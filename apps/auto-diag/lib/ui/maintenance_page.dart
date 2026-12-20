@@ -7,6 +7,10 @@ import '../data/maintenance.dart';
 import 'job_dialog.dart';
 import 'job_wizard.dart';
 
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
 String _fmt(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 /// « Travaux » : ce qu'il faut faire (codes défaut, entretien) et ce qui a été fait.
@@ -138,28 +142,48 @@ class MaintenancePage extends StatelessWidget {
           child: Column(children: [
             for (final d in due)
               ListTile(
-                dense: true,
                 leading: Icon(Icons.circle, size: 12, color: switch (d.state) {
                   DueState.overdue => Colors.red,
                   DueState.soon => Colors.orange,
                   DueState.ok => Colors.green,
                   DueState.unknown => Colors.grey,
                 }),
-                title: Text(d.item.name),
-                subtitle: Text([
-                  d.state.label,
-                  if (d.dueKm != null) 'à ${d.dueKm} km',
-                  if (d.dueDate != null) 'avant le ${_fmt(d.dueDate!)}',
-                  d.lastDone == null ? 'jamais enregistré' : 'fait le ${_fmt(d.lastDone!)}${d.lastKm != null ? ' à ${d.lastKm} km' : ''}',
-                ].join(' · ')),
-                trailing: TextButton(
-                  onPressed: () => _newJob(
-                    context,
-                    Job(vehicleId: v.id, title: d.item.name, planItemIds: [d.item.id], partsReplaced: List.of(d.item.parts)),
-                    finishing: true,
+                title: Row(children: [
+                  Expanded(child: Text(d.item.name)),
+                  Text(d.state.label, style: theme.textTheme.labelMedium),
+                ]),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(dueSummary(d)),
+                  if (d.progress != null) ...[
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: d.progress!.clamp(0.0, 1.0),
+                      color: d.progress! >= 1 ? Colors.red : (d.progress! >= 0.9 ? Colors.orange : Colors.green),
+                    ),
+                  ],
+                  Text(
+                    'Intervalle : ${[
+                      if (d.item.intervalKm != null) 'tous les ${fmtKm(d.item.intervalKm!)} km',
+                      if (d.item.intervalMonths != null) 'tous les ${d.item.intervalMonths} mois',
+                    ].join(' ou ').ifEmpty('non défini')}',
+                    style: theme.textTheme.bodySmall,
                   ),
-                  child: const Text('Fait'),
-                ),
+                ]),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    tooltip: 'Régler l\'intervalle',
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => _editInterval(context, plan, d.item),
+                  ),
+                  TextButton(
+                    onPressed: () => _newJob(
+                      context,
+                      Job(vehicleId: v.id, title: d.item.name, planItemIds: [d.item.id], partsReplaced: List.of(d.item.parts), km: v.mileage),
+                      finishing: true,
+                    ),
+                    child: const Text('Fait'),
+                  ),
+                ]),
               ),
           ]),
         ),
@@ -176,6 +200,47 @@ class MaintenancePage extends StatelessWidget {
         for (final j in done) _JobTile(job: j, state: state, onFinish: null),
       ],
     );
+  }
+
+  /// Réglage rapide de l'intervalle d'une seule opération.
+  Future<void> _editInterval(BuildContext context, List<PlanItem> plan, PlanItem item) async {
+    final km = TextEditingController(text: item.intervalKm?.toString() ?? '');
+    final months = TextEditingController(text: item.intervalMonths?.toString() ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Intervalle – ${item.name}'),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: km,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Tous les … km', helperText: 'Laisse vide pour ne pas suivre les km', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: months,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Tous les … mois', helperText: 'Laisse vide pour ne pas suivre la durée', border: OutlineInputBorder()),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      final items = [for (final p in plan) PlanItem.fromJson(p.toJson())];
+      final target = items.firstWhere((p) => p.id == item.id);
+      target.intervalKm = int.tryParse(km.text.replaceAll(RegExp(r'\s'), ''));
+      target.intervalMonths = int.tryParse(months.text.replaceAll(RegExp(r'\s'), ''));
+      await state.savePlan(items);
+    }
+    km.dispose();
+    months.dispose();
   }
 
   Future<void> _editPlan(BuildContext context, List<PlanItem> plan) async {

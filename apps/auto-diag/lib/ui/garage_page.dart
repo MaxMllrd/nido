@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../data/car_look.dart';
+import 'car_picture.dart';
 import 'vehicle_page.dart';
 
 /// « Mon garage » : la liste des véhicules à gauche, la fiche du véhicule
@@ -45,7 +47,14 @@ class GaragePage extends StatelessWidget {
                             ListTile(
                               selected: v.id == selected?.id,
                               selectedTileColor: theme.colorScheme.secondaryContainer,
-                              leading: const Icon(Icons.directions_car),
+                              leading: SizedBox(
+                                width: 64,
+                                child: CarPicture(
+                                  style: bodyStyleFor(v.bodyStyle, v.make, v.model),
+                                  color: Color(v.color ?? defaultCarColor),
+                                  height: 28,
+                                ),
+                              ),
                               title: Text(v.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(
                                 [if (v.plate.isNotEmpty) v.plate, if (v.mileage != null) '${v.mileage} km'].join(' · '),

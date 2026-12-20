@@ -53,7 +53,8 @@ void main() {
         ..gearbox = 'Manuelle'
         ..plate = 'AB-123-CD'
         ..firstRegistration = '15/03/2008'
-        ..mileage = 148500;
+        ..mileage = 148500
+        ..color = 0xFFC8202A;
       await s.saveVehicle(v);
       final f = await s.addVehicle();
       f
@@ -63,7 +64,8 @@ void main() {
         ..engine = '1.6 TDCi 110 ch'
         ..fuel = 'Diesel'
         ..plate = 'EF-456-GH'
-        ..mileage = 182000;
+        ..mileage = 182000
+        ..color = 0xFF2E64C8;
       await s.saveVehicle(f);
       await s.selectVehicle(v.id);
       await s.saveJob(Job(vehicleId: v.id, title: 'Vidange et filtres : vidange, filtre à air', km: 131000, done: true,

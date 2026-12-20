@@ -99,7 +99,8 @@ class _AssistantPageState extends State<AssistantPage> {
       final live = await s.snapshotForAi();
       final messages = [
         ChatMessage('system', _systemPrompt(live)),
-        ...s.chat.where((m) => m != answer),
+        for (final m in s.chat.where((m) => m != answer))
+          m.role == 'user' ? ChatMessage('user', groundedQuestion(m.content, s.vehicle)) : m,
       ];
       await for (final chunk in s.ai.client().chat(s.ai.model, messages)) {
         if (!mounted) return;
