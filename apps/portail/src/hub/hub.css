@@ -2141,3 +2141,20 @@
 .p-mfa-inscription { display: grid; gap: 10px; justify-items: start; }
 .p-mfa-inscription img { background: #fff; border-radius: 12px; padding: 8px; }
 .p-mfa-inscription code { word-break: break-all; user-select: all; }
+
+/* Groupes et confidentialité (Nido Core) */
+.p-groupe { display: grid; gap: 12px; padding: 16px; margin-bottom: 14px; }
+.p-groupe h2 { margin: 0; font-size: 1.05rem; }
+.p-groupe-tete { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.p-groupe-tete[aria-expanded='true'] .p-chev { transform: rotate(90deg); }
+.p-groupe-emoji { font-size: 1.8rem; }
+.p-groupe-nom { flex: 1; display: grid; font-weight: 600; }
+.p-groupe-nom small { font-weight: 400; opacity: 0.7; }
+.p-groupe-corps { display: grid; gap: 12px; }
+.p-groupe-membres, .p-groupe-invites { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.p-groupe-membres li, .p-groupe-invites li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.p-groupe-membres li > span:nth-child(2) { flex: 1; }
+.p-groupe-invites li > span { flex: 1; }
+.p-groupe-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.p-confidentialite { display: grid; gap: 10px; }
+.p-confidentialite details summary { cursor: pointer; margin: 4px 0; }

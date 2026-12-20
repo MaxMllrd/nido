@@ -34,7 +34,8 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 - [x] 1. Sécurisation : S1, S4 (partiel), S11, en-têtes de sécurité du site
 - [x] 1 bis. Auth : double authentification (Réglages › Compte, écran de code à la connexion), administration réservée aux sessions aal2, mots de passe de 10 caractères
 - [x] 2. Tests d'isolation RLS en CI (`supabase/tests/`, workflow « Base de données ») : 59 vérifications, deux utilisateurs, anonyme, identifiant modifié, usurpation, admin, révocation, bannissement
-- [ ] 3. Nido Core : schémas `core` (groupes, partages, consentements, journal, corbeille) et `docs`, export et suppression de compte
+- [x] 3a. Nido Core : groupes, invitations, partages, journal, export et suppression de compte (tables `core_*`, page Groupes, Réglages › Confidentialité) — voir [architecture.md](architecture.md)
+- [ ] 3b. Service documentaire commun (`docs_*` + bucket privé par propriétaire), corbeille
 - [ ] 4. Raccordement : Parley, puis dIAy, puis Auto dIAg ; tables `portail_*` vers `admin` avec vues de compatibilité
 - [ ] 5. Nouveaux modules, un à la fois : Nido Home, Resto/Loisirs (+ Moto), Sorties, Énergie, Finance
 

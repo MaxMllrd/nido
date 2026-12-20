@@ -6,6 +6,7 @@ import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, 
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
+import { Confidentialite, GroupesPage } from './Groupes';
 import { Annonces } from './Annonces';
 import { BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
@@ -52,8 +53,8 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
-const PAGES: Page[] = ['reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
+type Page = 'applis' | 'groupes' | 'reglages' | 'suggestion' | 'tutoriel' | 'messages' | 'admin';
+const PAGES: Page[] = ['groupes', 'reglages', 'suggestion', 'tutoriel', 'messages', 'admin'];
 const pageFromHash = (): Page => PAGES.find((p) => location.hash === `#${p}`) ?? 'applis';
 
 /** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
@@ -192,7 +193,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -255,6 +256,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
         {page === 'suggestion' && <SuggestionPage />}
         {page === 'tutoriel' && <TutorielPage prefs={profile?.preferences ?? cachedPrefs()} onPrefs={updatePrefs} />}
+        {page === 'groupes' && <GroupesPage userId={userId} email={session.user.email ?? ''} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
@@ -264,6 +266,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
 const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
+  { id: 'groupes', label: 'Groupes', icon: <IconUsers /> },
   { id: 'tutoriel', label: 'Tutoriel', icon: <IconBook /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
   { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
@@ -511,7 +514,7 @@ function SettingsPage(props: {
       </header>
 
       <nav className="p-settings-toc" aria-label="Sections des réglages">
-        {['Profil', 'Apparence', 'Mes applis', 'Clés API', 'Compte'].map((t) => (
+        {['Profil', 'Apparence', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
           <a key={t} href={`#reglages`} onClick={(e) => (e.preventDefault(), document.getElementById(sectionId(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
             {t}
           </a>
@@ -584,6 +587,10 @@ function SettingsPage(props: {
         <button className="p-btn ghost danger" onClick={() => void signOut()}>
           <IconLogout /> Se déconnecter
         </button>
+      </Section>
+
+      <Section title="Confidentialité" hint="Tes données t’appartiennent : exporte-les, retire un partage, ou supprime ton compte.">
+        <Confidentialite />
       </Section>
     </div>
   );
@@ -1350,6 +1357,17 @@ function IconInbox() {
     </svg>
   );
 }
+function IconUsers() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5" />
+      <circle cx="17" cy="9" r="2.6" />
+      <path d="M16.5 14.2c2.4.2 4 1.8 4.5 4.3" />
+    </svg>
+  );
+}
+
 function IconChart() {
   return (
     <svg {...svg}>
