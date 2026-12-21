@@ -8,6 +8,7 @@ import { MesBalades } from './composants/MesBalades'
 import { Decouvrir } from './composants/Decouvrir'
 import type { Lieu } from './lib/geocodage'
 import type { Proposition } from './lib/boucle'
+import { surveiller, type Surveillance } from './lib/serveur'
 import { listerBalades, viderVieilleCorbeille, type BaladeEnregistree } from './lib/balades'
 import { CATEGORIES_BALADE, CATEGORIES_LOISIRS, interroger, requeteLeLong, type LieuOsm } from './lib/decouvrir'
 import type { Point } from './lib/geo'
@@ -61,7 +62,15 @@ function Loisirs({ moi }: { moi: string }) {
   const recharger = useCallback(async () => {
     try { setBalades(await listerBalades()); setErreurChargement('') } catch (e) { setErreurChargement((e as Error).message) }
   }, [])
-  useEffect(() => { void viderVieilleCorbeille().finally(recharger) }, [recharger])
+  // Le serveur a raison : la liste est relue au retour sur l'appli, toutes les 3 min (appli visible) et après chaque changement.
+  useEffect(() => {
+    let s: Surveillance | undefined
+    let fini = false
+    void viderVieilleCorbeille().finally(() => {
+      if (!fini) s = surveiller(recharger, { sujets: ['loisirs.balades'] })
+    })
+    return () => { fini = true; s?.arreter() }
+  }, [recharger])
 
   function changerOnglet(o: Onglet) {
     setOnglet(o); setVisee(null)

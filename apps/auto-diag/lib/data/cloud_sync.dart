@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase/supabase.dart';
 
@@ -66,6 +67,8 @@ class CloudSync extends ChangeNotifier {
   bool _running = false;
   bool _again = false;
   StreamSubscription<AuthState>? _authSub;
+  AppLifecycleListener? _cycle;
+  bool _premierPlan = true;
 
   String? get email => _client?.auth.currentUser?.email;
 
@@ -119,9 +122,22 @@ class CloudSync extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Le serveur a raison : on relit au retour sur l'appli et chaque minute
+  /// tant qu'elle est au premier plan (en arrière-plan, seulement s'il reste
+  /// des changements à envoyer : limites gratuites de Supabase).
   void _start() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => syncNow());
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_premierPlan || _dirty.isNotEmpty) syncNow();
+    });
+    _cycle ??= AppLifecycleListener(
+      onResume: () {
+        _premierPlan = true;
+        final depuis = lastSync == null ? null : DateTime.now().difference(lastSync!);
+        if (depuis == null || depuis > const Duration(seconds: 15)) syncNow();
+      },
+      onHide: () => _premierPlan = false,
+    );
     syncNow();
   }
 
@@ -343,6 +359,7 @@ class CloudSync extends ChangeNotifier {
     _timer?.cancel();
     _debounce?.cancel();
     _authSub?.cancel();
+    _cycle?.dispose();
     super.dispose();
   }
 }
