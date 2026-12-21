@@ -24,7 +24,7 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 | S6 | moyenne | Mot de passe 6 caractères, pas de protection fuites, pas de MFA | double authentification TOTP disponible pour tous, exigée pour administrer ; 10 caractères demandés par le portail ; reste à Max : protection fuites et minimum 10 côté Supabase |
 | S7 | moyenne | Installeurs non signés | à faire |
 | S8 | faible | Triche Parley (XP modifiable) | à faire avant les trophées |
-| S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | à faire |
+| S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | durées réglables + purge nocturne pg_cron (PR S9) ; page Confidentialité (export, suppression, partages, durées) |
 | S10 | faible | Ancienne clé Gemini commune encore dans le Vault | à supprimer avec l'accord de Max (suppression de donnée) |
 | S11 | info | Fonctions de déclencheurs appelables par l'API | corrigé (`20261220211159_securite_etape1.sql`) |
 

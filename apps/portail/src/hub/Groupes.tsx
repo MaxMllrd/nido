@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { hub } from './auth';
+import { MesDurees } from './Conservation';
 import { effacerFichiers } from './Documents';
 
 /**
@@ -400,6 +401,7 @@ export function Confidentialite() {
           </ul>
         </details>
       )}
+      <MesDurees />
       <details>
         <summary className="p-error">Supprimer mon compte</summary>
         <p className="p-muted">
