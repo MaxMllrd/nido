@@ -8,7 +8,8 @@ import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
-import { BandeauTrophee, SocialPage, useBadgeSocial, type OngletSocial } from './Social';
+import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
+import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
@@ -256,7 +257,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       .catch(() => {});
   };
 
-  const badgeSocial = useBadgeSocial(userId);
+  const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
@@ -272,7 +273,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={badgeSocial} />
+      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
       <BandeauTrophee userId={userId} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
@@ -301,7 +302,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -336,8 +337,8 @@ function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Pag
             <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined}>
               <span className="p-nav-icon">
                 {n.icon}
-                {n.id === 'messages' && unread > 0 && <span className="p-badge">{unread > 99 ? '99+' : unread}</span>}
-                {n.id === 'social' && social > 0 && <span className="p-badge">{social > 99 ? '99+' : social}</span>}
+                {n.id === 'messages' && <Pastille nombre={unread} position="coin" titre="Messages non lus" />}
+                {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
               </span>
               <span>{n.label}</span>
             </a>

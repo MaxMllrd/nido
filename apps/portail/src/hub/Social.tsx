@@ -1,6 +1,8 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { GroupesPage } from './Groupes';
+import { Pastille } from './Pastille';
 import { apresEcriture, signaler, useServeur } from '../lib/serveur';
 
 /**
@@ -71,15 +73,46 @@ export function useRelations(userId: string | null) {
   });
 }
 
-/** Pastille du menu : messages non lus + demandes reçues. */
-export function useBadgeSocial(userId: string): number {
-  const { donnees } = useRelations(userId);
-  return (donnees ?? []).reduce((n, r) => n + r.non_lus + (r.etat === 'recue' ? 1 : 0), 0);
+/**
+ * Nombres pour les pastilles de notification (voir Pastille.tsx), lus sur le serveur et tenus à jour en direct :
+ * - amis : messages non lus + demandes d'ami reçues ;
+ * - groupes : invitations à un groupe en attente ;
+ * - total : pour l'entrée « Social » du menu.
+ */
+export function useNotifsSocial(userId: string, email: string) {
+  const { donnees: relations } = useRelations(userId);
+  const { donnees: invitations } = useServeur<number>(
+    email ? `${userId}:${email}` : null,
+    async () => {
+      const { count, error } = await hub()
+        .from('core_invitations')
+        .select('id', { count: 'exact', head: true })
+        .eq('statut', 'en_attente')
+        .ilike('email', email)
+        .gt('expire_le', new Date().toISOString());
+      if (error) throw error;
+      return count ?? 0;
+    },
+    { client: hub(), ecoutes: [{ table: 'core_invitations' }], sujets: ['core.groupes'] },
+  );
+  const amis = (relations ?? []).reduce((n, r) => n + r.non_lus + (r.etat === 'recue' ? 1 : 0), 0);
+  const groupes = invitations ?? 0;
+  return { amis, groupes, total: amis + groupes };
 }
 
 /* ---------- Page ---------- */
 
-export function SocialPage({ userId, email, onglet: ongletInitial }: { userId: string; email: string; onglet: OngletSocial }) {
+export function SocialPage({
+  userId,
+  email,
+  onglet: ongletInitial,
+  notifs,
+}: {
+  userId: string;
+  email: string;
+  onglet: OngletSocial;
+  notifs: { amis: number; groupes: number };
+}) {
   const [onglet, setOnglet] = useState<OngletSocial>(ongletInitial);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [tropheesDe, setTropheesDe] = useState<Relation | null>(null);
@@ -110,6 +143,8 @@ export function SocialPage({ userId, email, onglet: ongletInitial }: { userId: s
         ).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => go(id)}>
             {label}
+            {id === 'amis' && <Pastille nombre={notifs.amis} titre="Messages non lus et demandes d’ami" />}
+            {id === 'groupes' && <Pastille nombre={notifs.groupes} titre="Invitations à un groupe" />}
           </button>
         ))}
       </div>
@@ -179,13 +214,19 @@ function Amis({
 
       {recues.length > 0 && (
         <section className="p-card p-social-bloc">
-          <h2>Demandes reçues</h2>
+          <h2>
+            Demandes reçues
+            <Pastille nombre={recues.length} />
+          </h2>
           {recues.map((r) => (
             <div className="p-social-ligne" key={r.amitie}>
               <Avatar nom={r.nom} avatar={r.avatar} />
               <span className="p-social-nom">{r.nom}</span>
               <span className="p-groupe-actions">
-                <button className="p-btn small" onClick={() => void agir(() => rpc('social_repondre', { p_amitie: r.amitie, p_accepter: true }), `${r.nom} est maintenant ton ami.`)}>
+                <button
+                  className="p-btn small"
+                  onClick={() => void agir(() => rpc('social_repondre', { p_amitie: r.amitie, p_accepter: true }), `${r.nom} est maintenant ton ami.`)}
+                >
                   Accepter
                 </button>
                 <button className="p-btn ghost small" onClick={() => void agir(() => rpc('social_repondre', { p_amitie: r.amitie, p_accepter: false }))}>
@@ -194,7 +235,10 @@ function Amis({
                 <button
                   className="p-btn ghost danger small"
                   title="Bloquer"
-                  onClick={() => confirm(`Bloquer ${r.nom} ? Cette personne ne pourra plus te demander ni t’écrire (elle n’est pas prévenue).`) && void agir(() => rpc('social_bloquer', { p_autre: r.user_id }))}
+                  onClick={() =>
+                    confirm(`Bloquer ${r.nom} ? Cette personne ne pourra plus te demander ni t’écrire (elle n’est pas prévenue).`) &&
+                    void agir(() => rpc('social_bloquer', { p_autre: r.user_id }))
+                  }
                 >
                   Bloquer
                 </button>
@@ -223,7 +267,7 @@ function Amis({
                   </span>
                   <span className="p-social-meta">
                     {r.dernier_message && <small>{heure(r.dernier_message)}</small>}
-                    {r.non_lus > 0 && <span className="p-badge inline">{r.non_lus > 99 ? '99+' : r.non_lus}</span>}
+                    <Pastille nombre={r.non_lus} titre="Messages non lus" />
                   </span>
                 </button>
                 <button className="p-icon-btn" title={`Trophées de ${r.nom}`} aria-label={`Trophées de ${r.nom}`} onClick={() => onTrophees(r)}>
@@ -310,7 +354,14 @@ function Ajouter({ onAgir }: { onAgir: (f: () => Promise<unknown>, ok?: string) 
         Accepter les demandes par code
       </label>
       <form className="p-key-form" onSubmit={envoyer}>
-        <input required placeholder="Code de la personne (ex. K7QM-3XRA)" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={12} autoComplete="off" />
+        <input
+          required
+          placeholder="Code de la personne (ex. K7QM-3XRA)"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          maxLength={12}
+          autoComplete="off"
+        />
         <button className="p-btn small" disabled={code.replace(/[^A-Za-z0-9]/g, '').length !== 8}>
           Demander
         </button>
@@ -352,7 +403,10 @@ function Bloques() {
           <div className="p-social-ligne" key={b.user_id}>
             <Avatar nom={b.nom} avatar={b.avatar} />
             <span className="p-social-nom">{b.nom}</span>
-            <button className="p-btn ghost small" onClick={() => void apresEcriture(() => rpc('social_debloquer', { p_autre: b.user_id }), 'social.relations', 'social.messages')}>
+            <button
+              className="p-btn ghost small"
+              onClick={() => void apresEcriture(() => rpc('social_debloquer', { p_autre: b.user_id }), 'social.relations', 'social.messages')}
+            >
               Débloquer
             </button>
           </div>
@@ -409,13 +463,16 @@ function Conversation({ moi, ami, onFermer, onTrophees }: { moi: string; ami: Re
     }
   };
   const effacer = (m: Message) =>
-    confirm('Effacer ce message pour vous deux ?') && void apresEcriture(() => rpc('social_effacer_message', { p_message: m.id }), 'social.messages').catch(() => {});
+    confirm('Effacer ce message pour vous deux ?') &&
+    void apresEcriture(() => rpc('social_effacer_message', { p_message: m.id }), 'social.messages').catch(() => {});
   const retirer = () =>
     confirm(`Retirer ${ami.nom} de tes amis ? Vous ne pourrez plus vous écrire.`) &&
     void apresEcriture(() => rpc('social_retirer', { p_autre: ami.user_id }), 'social.relations').then(onFermer, (x) => setErr(messageErreur(x.message)));
   const bloquer = () =>
     confirm(`Bloquer ${ami.nom} ? Plus d’amitié ni de messages, dans les deux sens. Cette personne n’est pas prévenue.`) &&
-    void apresEcriture(() => rpc('social_bloquer', { p_autre: ami.user_id }), 'social.relations', 'social.messages').then(onFermer, (x) => setErr(messageErreur(x.message)));
+    void apresEcriture(() => rpc('social_bloquer', { p_autre: ami.user_id }), 'social.relations', 'social.messages').then(onFermer, (x) =>
+      setErr(messageErreur(x.message)),
+    );
 
   return (
     <section className="p-card p-chat" aria-label={`Discussion avec ${ami.nom}`}>
@@ -453,7 +510,9 @@ function Conversation({ moi, ami, onFermer, onTrophees }: { moi: string; ami: Re
           const nouveauJour = i === 0 || new Date(messages[i - 1].cree_le).toDateString() !== jour;
           return (
             <div key={m.id}>
-              {nouveauJour && <div className="p-chat-jour">{new Date(m.cree_le).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
+              {nouveauJour && (
+                <div className="p-chat-jour">{new Date(m.cree_le).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+              )}
               <div className={`p-bulle${mien ? ' mien' : ''}${m.id < 0 ? ' envoi' : ''}`}>
                 <p>{m.texte}</p>
                 <small>
@@ -522,7 +581,7 @@ function Signaler({ ami, message, onFermer, onBloque }: { ami: Relation; message
       setErr(messageErreur((x as Error).message));
     }
   };
-  return (
+  return createPortal(
     <div className="p-modal-back" role="dialog" aria-modal="true" aria-label={`Signaler ${ami.nom}`} onClick={onFermer}>
       <form className="p-card p-modal" onSubmit={envoyer} onClick={(e) => e.stopPropagation()}>
         <h2>Signaler {ami.nom}</h2>
@@ -539,7 +598,10 @@ function Signaler({ ami, message, onFermer, onBloque }: { ami: Relation; message
           <input type="checkbox" checked={bloquer} onChange={(e) => setBloquer(e.target.checked)} />
           Bloquer aussi {ami.nom}
         </label>
-        <p className="p-muted">Seul l’administrateur voit le signalement{message ? ' et ce message' : ''}. Il ne lit pas vos discussions.</p>
+        <p className="p-muted">
+          Seul l’administrateur voit le signalement
+          {message ? ' et ce message' : ''}. Il ne lit pas vos discussions.
+        </p>
         {err && <p className="p-error">{err}</p>}
         <div className="p-groupe-actions">
           <button type="button" className="p-btn ghost small" onClick={onFermer}>
@@ -548,7 +610,8 @@ function Signaler({ ami, message, onFermer, onBloque }: { ami: Relation; message
           <button className="p-btn danger small">Envoyer le signalement</button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -563,9 +626,7 @@ function Trophees({ userId, de, amis, onDe }: { userId: string; de: Relation | n
   });
   const liste = donnees ?? [];
   const obtenus = liste.filter((t) => t.obtenu_le).length;
-  const parAppli = Object.entries(
-    liste.reduce<Record<string, Trophee[]>>((acc, t) => ((acc[t.appli] ??= []).push(t), acc), {}),
-  );
+  const parAppli = Object.entries(liste.reduce<Record<string, Trophee[]>>((acc, t) => ((acc[t.appli] ??= []).push(t), acc), {}));
 
   return (
     <div className="p-social-trophees">
@@ -574,7 +635,12 @@ function Trophees({ userId, de, amis, onDe }: { userId: string; de: Relation | n
           {de ? `Trophées de ${de.nom}` : 'Mes trophées'} : <strong>{obtenus}</strong> sur {liste.length}
         </p>
         {amis.length > 0 && (
-          <select className="p-select" value={cible ?? ''} onChange={(e) => onDe(amis.find((a) => a.user_id === e.target.value) ?? null)} aria-label="Voir les trophées de">
+          <select
+            className="p-select"
+            value={cible ?? ''}
+            onChange={(e) => onDe(amis.find((a) => a.user_id === e.target.value) ?? null)}
+            aria-label="Voir les trophées de"
+          >
             <option value="">Les miens</option>
             {amis.map((a) => (
               <option key={a.user_id} value={a.user_id}>
@@ -602,7 +668,9 @@ function Trophees({ userId, de, amis, onDe }: { userId: string; de: Relation | n
           </div>
         </section>
       ))}
-      <p className="p-muted">Les trophées sont donnés par le serveur (par exemple, il recompte lui-même tes questions dans Parley). Seuls tes amis les voient.</p>
+      <p className="p-muted">
+        Les trophées sont donnés par le serveur (par exemple, il recompte lui-même tes questions dans Parley). Seuls tes amis les voient.
+      </p>
     </div>
   );
 }

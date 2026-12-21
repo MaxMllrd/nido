@@ -3029,3 +3029,84 @@ a.p-btn {
     display: inline-flex;
   }
 }
+
+/* ---------- Groupes : bouton vert « Créer un groupe » et sa fenêtre ---------- */
+.p-btn.vert {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+.p-btn.vert:hover:not(:disabled) {
+  background: #15803d;
+}
+.p-groupe-creer {
+  margin: 4px 0 16px;
+}
+.p-genres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.p-genres button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card);
+  color: var(--p-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.p-genres button span {
+  font-size: 1.5rem;
+}
+.p-genres button:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+.p-genres button.on {
+  outline: none;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 18%, transparent);
+}
+.p-groupe-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+.p-groupe-label input {
+  font: inherit;
+  font-weight: 400;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+}
+.p-groupe-idees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.p-groupe-idees button {
+  border: 1px dashed var(--p-line);
+  background: none;
+  color: var(--p-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.p-groupe-idees button:hover,
+.p-groupe-idees button.on {
+  border-style: solid;
+  border-color: var(--p-accent);
+  color: var(--p-ink);
+}

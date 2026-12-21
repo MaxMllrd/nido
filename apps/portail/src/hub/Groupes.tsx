@@ -1,8 +1,9 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { MesDurees } from './Conservation';
 import { effacerFichiers } from './Documents';
-import { surveiller } from '../lib/serveur';
+import { signaler, surveiller } from '../lib/serveur';
 
 /**
  * Groupes (Nido Core) : couple, famille, amis, motards, projet…
@@ -16,13 +17,14 @@ type Membre = { user_id: string; nom: string; avatar: string | null; role: strin
 type Invitation = { id: string; groupe_id: string; email: string; role: string; statut: string; expire_le: string };
 type InvitationRecue = Invitation & { groupe?: string };
 
-const TYPES: { id: string; label: string; emoji: string }[] = [
-  { id: 'couple', label: 'Couple', emoji: '💞' },
-  { id: 'famille', label: 'Famille', emoji: '🏡' },
-  { id: 'amis', label: 'Amis', emoji: '🎉' },
-  { id: 'motards', label: 'Motards', emoji: '🏍️' },
-  { id: 'projet', label: 'Projet', emoji: '🛠️' },
-  { id: 'autre', label: 'Autre', emoji: '✨' },
+/** Genres de groupe, avec des idées de nom (la première sert d'exemple grisé dans le champ). */
+const TYPES: { id: string; label: string; emoji: string; idees: string[] }[] = [
+  { id: 'couple', label: 'Couple', emoji: '💞', idees: ['Nous deux', 'Notre nid', 'Team amoureux'] },
+  { id: 'famille', label: 'Famille', emoji: '🏡', idees: ['La famille', 'Les cousins', 'Chez papi et mamie'] },
+  { id: 'amis', label: 'Amis', emoji: '🎉', idees: ['Les copains', 'La bande', 'Soirées du vendredi'] },
+  { id: 'motards', label: 'Motards', emoji: '🏍️', idees: ['Balades du dimanche', 'Les motards', 'Road trip 2027'] },
+  { id: 'projet', label: 'Projet', emoji: '🛠️', idees: ['Rénovation cuisine', 'Atelier bois', 'Projet garage'] },
+  { id: 'autre', label: 'Autre', emoji: '✨', idees: ['Mon groupe', 'Les voisins', 'Club lecture'] },
 ];
 const ROLES: Record<string, string> = { proprietaire: 'Propriétaire', admin: 'Responsable', membre: 'Membre', lecteur: 'Lecteur' };
 const emojiType = (t: string) => TYPES.find((x) => x.id === t)?.emoji ?? '✨';
@@ -37,6 +39,7 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
   const [groupes, setGroupes] = useState<Groupe[] | null>(null);
   const [recues, setRecues] = useState<InvitationRecue[]>([]);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [creer, setCreer] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const relire = useCallback(async () => {
@@ -51,11 +54,7 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
 
   // Le serveur a raison : direct sur membres et invitations, plus relecture au retour sur l'appli et toutes les 10 min.
   useEffect(() => {
-    const s = surveiller(relire, {
-      client: hub(),
-      ecoutes: [{ table: 'core_membres' }, { table: 'core_invitations' }],
-      sujets: ['core.groupes'],
-    });
+    const s = surveiller(relire, { client: hub(), ecoutes: [{ table: 'core_membres' }, { table: 'core_invitations' }], sujets: ['core.groupes'] });
     return () => s.arreter();
   }, [userId, relire]);
 
@@ -64,6 +63,7 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
     try {
       await f();
       await relire();
+      signaler('core.groupes'); // pastilles et autres écrans relisent les invitations
     } catch (e) {
       setErr(messageErreur((e as Error).message));
     }
@@ -77,9 +77,13 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
         </header>
       )}
       <p className="p-sub">
-        Pour partager avec ton couple, ta famille ou tes amis. Être dans un groupe ne partage rien tout seul : dans chaque appli, tu choisis
-        précisément ce que tu partages, et tu peux le retirer à tout moment.
+        Pour partager avec ton couple, ta famille ou tes amis. Être dans un groupe ne partage rien tout seul : dans chaque appli, tu choisis précisément ce que
+        tu partages, et tu peux le retirer à tout moment.
       </p>
+      <button className="p-btn vert p-groupe-creer" onClick={() => setCreer(true)}>
+        ＋ Créer un groupe
+      </button>
+      {creer && <NouveauGroupe onFermer={() => setCreer(false)} onCree={(id) => (setCreer(false), setOuvert(id), void relire(), signaler('core.groupes'))} />}
       {err && <p className="p-error">{err}</p>}
 
       {recues.length > 0 && (
@@ -92,7 +96,10 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
                 <button className="p-btn small" onClick={() => void agir(() => rpc('core_repondre_invitation', { p_invitation: i.id, p_accepter: true }))}>
                   Accepter
                 </button>
-                <button className="p-btn ghost small" onClick={() => void agir(() => rpc('core_repondre_invitation', { p_invitation: i.id, p_accepter: false }))}>
+                <button
+                  className="p-btn ghost small"
+                  onClick={() => void agir(() => rpc('core_repondre_invitation', { p_invitation: i.id, p_accepter: false }))}
+                >
                   Refuser
                 </button>
               </span>
@@ -110,8 +117,6 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
           <GroupeCarte key={g.id} groupe={g} userId={userId} ouvert={ouvert === g.id} onOuvrir={() => setOuvert(ouvert === g.id ? null : g.id)} agir={agir} />
         ))
       )}
-
-      <NouveauGroupe onCree={(id) => (setOuvert(id), void relire())} onErreur={setErr} />
     </div>
   );
 }
@@ -136,7 +141,11 @@ function GroupeCarte({
 
   const relire = useCallback(async () => {
     setMembres(await rpc<Membre[]>('core_membres_du_groupe', { p_groupe: groupe.id }));
-    const { data } = await hub().from('core_invitations').select('id, groupe_id, email, role, statut, expire_le').eq('groupe_id', groupe.id).eq('statut', 'en_attente');
+    const { data } = await hub()
+      .from('core_invitations')
+      .select('id, groupe_id, email, role, statut, expire_le')
+      .eq('groupe_id', groupe.id)
+      .eq('statut', 'en_attente');
     setInvitations((data as Invitation[]) ?? []);
   }, [groupe.id]);
 
@@ -183,7 +192,10 @@ function GroupeCarte({
                 {m.user_id !== userId && responsable && m.role !== 'proprietaire' && (moi === 'proprietaire' || m.role !== 'admin') && (
                   <button
                     className="p-btn ghost small"
-                    onClick={() => confirm(`Retirer ${m.nom} du groupe ? Ce qu’il ou elle y avait partagé ne sera plus visible.`) && void faire(() => rpc('core_retirer_membre', { p_groupe: groupe.id, p_user: m.user_id }))}
+                    onClick={() =>
+                      confirm(`Retirer ${m.nom} du groupe ? Ce qu’il ou elle y avait partagé ne sera plus visible.`) &&
+                      void faire(() => rpc('core_retirer_membre', { p_groupe: groupe.id, p_user: m.user_id }))
+                    }
                   >
                     Retirer
                   </button>
@@ -240,14 +252,20 @@ function GroupeCarte({
             {moi === 'proprietaire' ? (
               <button
                 className="p-btn ghost danger small"
-                onClick={() => confirm(`Supprimer le groupe « ${groupe.nom} » ? Tous ses partages seront retirés.`) && void agir(() => rpc('core_supprimer_groupe', { p_groupe: groupe.id }))}
+                onClick={() =>
+                  confirm(`Supprimer le groupe « ${groupe.nom} » ? Tous ses partages seront retirés.`) &&
+                  void agir(() => rpc('core_supprimer_groupe', { p_groupe: groupe.id }))
+                }
               >
                 Supprimer le groupe
               </button>
             ) : (
               <button
                 className="p-btn ghost danger small"
-                onClick={() => confirm(`Quitter « ${groupe.nom} » ? Ce que tu y partageais ne sera plus visible.`) && void agir(() => rpc('core_retirer_membre', { p_groupe: groupe.id, p_user: userId }))}
+                onClick={() =>
+                  confirm(`Quitter « ${groupe.nom} » ? Ce que tu y partageais ne sera plus visible.`) &&
+                  void agir(() => rpc('core_retirer_membre', { p_groupe: groupe.id, p_user: userId }))
+                }
               >
                 Quitter le groupe
               </button>
@@ -259,41 +277,66 @@ function GroupeCarte({
   );
 }
 
-function NouveauGroupe({ onCree, onErreur }: { onCree: (id: string) => void; onErreur: (m: string) => void }) {
+/** Fenêtre « Créer un groupe » : on choisit le genre, puis le nom (exemples selon le genre). */
+function NouveauGroupe({ onCree, onFermer }: { onCree: (id: string) => void; onFermer: () => void }) {
   const [nom, setNom] = useState('');
   const [type, setType] = useState('couple');
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const genre = TYPES.find((t) => t.id === type) ?? TYPES[0];
+  useEffect(() => {
+    const echap = (e: KeyboardEvent) => e.key === 'Escape' && onFermer();
+    window.addEventListener('keydown', echap);
+    return () => window.removeEventListener('keydown', echap);
+  }, [onFermer]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErr(null);
     try {
-      const id = await rpc<string>('core_creer_groupe', { p_nom: nom.trim(), p_type: type });
-      setNom('');
-      onCree(id);
-    } catch (err) {
-      onErreur(messageErreur((err as Error).message));
+      onCree(await rpc<string>('core_creer_groupe', { p_nom: nom.trim(), p_type: type }));
+    } catch (x) {
+      setErr(messageErreur((x as Error).message));
     } finally {
       setBusy(false);
     }
   };
-  return (
-    <form className="p-card p-groupe p-groupe-nouveau" onSubmit={submit}>
-      <h2>Nouveau groupe</h2>
-      <div className="p-cats" role="radiogroup" aria-label="Type de groupe">
-        {TYPES.map((t) => (
-          <button type="button" key={t.id} role="radio" aria-checked={type === t.id} className={type === t.id ? 'on' : ''} onClick={() => setType(t.id)}>
-            <span aria-hidden>{t.emoji}</span>
-            {t.label}
+  return createPortal(
+    <div className="p-modal-back" role="dialog" aria-modal="true" aria-labelledby="p-nouveau-groupe-titre" onClick={onFermer}>
+      <form className="p-modal p-groupe-modal" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+        <h2 id="p-nouveau-groupe-titre">Créer un groupe</h2>
+        <p className="p-muted">Quel genre de groupe ?</p>
+        <div className="p-genres" role="radiogroup" aria-label="Genre de groupe">
+          {TYPES.map((t) => (
+            <button type="button" key={t.id} role="radio" aria-checked={type === t.id} className={type === t.id ? 'on' : ''} onClick={() => setType(t.id)}>
+              <span aria-hidden>{t.emoji}</span>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <label className="p-groupe-label">
+          Nom du groupe
+          <input autoFocus required maxLength={80} placeholder={`ex. ${genre.idees[0]}`} value={nom} onChange={(e) => setNom(e.target.value)} />
+        </label>
+        <div className="p-groupe-idees" aria-label="Idées de nom">
+          {genre.idees.map((i) => (
+            <button type="button" key={i} className={nom === i ? 'on' : ''} onClick={() => setNom(i)}>
+              {i}
+            </button>
+          ))}
+        </div>
+        {err && <p className="p-error">{err}</p>}
+        <div className="p-modal-actions">
+          <button type="button" className="p-btn ghost small" onClick={onFermer}>
+            Annuler
           </button>
-        ))}
-      </div>
-      <div className="p-key-form">
-        <input required maxLength={80} placeholder="Nom du groupe (ex. Nous deux)" value={nom} onChange={(e) => setNom(e.target.value)} />
-        <button className="p-btn small" disabled={busy || !nom.trim()}>
-          Créer
-        </button>
-      </div>
-    </form>
+          <button className="p-btn vert small" disabled={busy || !nom.trim()}>
+            Créer
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }
 
@@ -333,7 +376,10 @@ export function Confidentialite() {
     const uid = (await db.auth.getUser()).data.user?.id;
     const [j, p] = await Promise.all([
       db.from('core_journal').select('id, action, ressource_type, cree_le').order('cree_le', { ascending: false }).limit(20),
-      db.from('core_partages').select('id, ressource_type, ressource_id, droit').eq('proprietaire', uid ?? ''),
+      db
+        .from('core_partages')
+        .select('id, ressource_type, ressource_id, droit')
+        .eq('proprietaire', uid ?? ''),
     ]);
     setJournal((j.data as Ligne[]) ?? []);
     setPartages((p.data as typeof partages) ?? []);
@@ -409,8 +455,8 @@ export function Confidentialite() {
       <details>
         <summary className="p-error">Supprimer mon compte</summary>
         <p className="p-muted">
-          Définitif : ton compte, tes projets, tes documents, tes réglages, tes clés API et tes partages sont effacés. Exporte d’abord tes données si tu veux les
-          garder. Écris SUPPRIMER pour confirmer.
+          Définitif : ton compte, tes projets, tes documents, tes réglages, tes clés API et tes partages sont effacés. Exporte d’abord tes données si tu veux
+          les garder. Écris SUPPRIMER pour confirmer.
         </p>
         <div className="p-key-form">
           <input value={supprimer} onChange={(e) => setSupprimer(e.target.value)} placeholder="SUPPRIMER" aria-label="Confirmation" />
