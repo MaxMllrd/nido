@@ -93,4 +93,4 @@ flutter run -d windows
 Code : `lib/core` (communication ELM327 et OBD), `lib/data` (base des codes en
 français, VIN, pièces), `lib/ui` (écrans).
 
-<!-- Note de déploiement (21/12/2026) : relance le build Vercel après le transfert du dépôt dans Nido-LM (2e essai, après reconnexion). -->
+<!-- Note de déploiement (21/12/2026) : relance le build Vercel après le transfert du dépôt dans Nido-LM (3e essai, après reconnexion). -->
