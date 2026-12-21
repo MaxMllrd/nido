@@ -1,5 +1,7 @@
 # Sauvegarde et restauration de la base Nido
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#sauvegardes). Ici : comment relire ou restaurer une sauvegarde.
+
 Chaque nuit, le workflow **Sauvegarde de la base** (`.github/workflows/sauvegarde-base.yml`) :
 
 1. copie la base Supabase : schéma et données des applis (`public`, `diay`) et comptes (`auth.users`, `auth.identities`) ;

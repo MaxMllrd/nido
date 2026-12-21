@@ -1,8 +1,10 @@
 # Installer dIAy et activer la synchronisation
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../../README.md#diay-la-menuiserie). Ici : l’installation et la synchronisation de dIAy. Tâches : [docs/taches/diay.md](../../../docs/taches/diay.md).
+
 ## 1. Installer le logiciel sur Windows
 
-1. Sur GitHub, ouvre l'onglet **Actions** du dépôt, puis le dernier passage réussi de **Logiciel Windows**.
+1. Sur GitHub, ouvre l'onglet **Actions** du dépôt, puis le dernier passage de **dIAy – logiciels Windows et Mac**.
 2. En bas de la page, télécharge **dIAy-installateur-windows** (un fichier .zip).
 3. Dézippe-le et lance `dIAy_x.y.z_x64-setup.exe` (ou le `.msi`).
 4. Windows peut afficher « Windows a protégé votre ordinateur » parce que le logiciel n'est pas signé : clique sur **Informations complémentaires** puis **Exécuter quand même**.

@@ -1,5 +1,7 @@
 # dIAy
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#diay-la-menuiserie). Ici : le détail de dIAy, qui vit dans le même dossier que le portail (décrit dans [docs/PORTAIL.md](docs/PORTAIL.md)). Tâches : [docs/taches/diay.md](../../docs/taches/diay.md).
+
 Logiciel pour concevoir et fabriquer ses meubles le plus simplement possible : tu dis « je veux un meuble de X × Y × Z avec des planches de telle épaisseur » (ou tu donnes l'espace à remplir entre deux murs), et dIAy dessine le plan coté, calcule les pièces à couper, les place sur les panneaux, prépare la liste d'achat et te donne le guide de fabrication et d'assemblage étape par étape.
 
 dIAy est un **logiciel Windows** (installateur .msi / .exe généré automatiquement par GitHub). Tes projets et tes prix se **synchronisent automatiquement** entre tes appareils grâce à un compte Supabase. Le même code tourne aussi dans un navigateur, ce qui permettra de l'ouvrir sur iPhone.

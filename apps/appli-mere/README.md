@@ -1,5 +1,7 @@
 # Nido : l'appli mère
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#lappli-nido-pour-ordinateur). Ici : le détail technique de l’appli pour ordinateur. Tâches : [docs/taches/appli-mere.md](../../docs/taches/appli-mere.md).
+
 Logiciel Windows, Mac, Linux et Android qui ouvre le portail
 (https://diay-ten.vercel.app) et toutes les sous-applis, comme sur le site.
 Compte, thème, applis masquées et clé API sont ceux du site : ils sont donc
@@ -20,7 +22,7 @@ Attention : pour Tauri, une adresse `https://site/` seule veut dire « toutes le
 l'accueil s'écrit donc `https://diay-ten.vercel.app/{index.html}?`.
 
 - Une vraie fenêtre, qui retient sa taille ; relancer l'appli remet la fenêtre au premier plan.
-- Les liens externes et `mailto:` (onglet Suggestion) s'ouvrent dans le navigateur ou la messagerie.
+- Les liens externes s'ouvrent dans le navigateur, et les `mailto:` dans la messagerie.
 - Enregistrer des fichiers avec la boîte « Enregistrer sous » du système (exports de dIAy) :
   seul le fichier choisi par l'utilisateur devient accessible, rien d'autre sur le disque.
 - La barre de titre suit le thème clair / sombre du portail (`localStorage['portail.theme']`).

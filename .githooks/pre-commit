@@ -1,0 +1,10 @@
+#!/bin/sh
+# Recopie docs/taches/ dans le README avant chaque commit qui touche l'un ou l'autre.
+# À brancher une fois par copie du dépôt : node scripts/taches.mjs --installer
+git diff --cached --quiet -- docs/taches README.md scripts/taches.mjs && exit 0
+command -v node >/dev/null 2>&1 || { echo "Node absent : lance scripts/taches.mjs plus tard." >&2; exit 0; }
+# README ou listes modifiés mais pas tous ajoutés au commit : on vérifie sans rien ajouter à la place de la personne.
+if ! git diff --quiet -- docs/taches README.md; then
+  exec node scripts/taches.mjs --verifier
+fi
+node scripts/taches.mjs && git add README.md

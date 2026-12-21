@@ -1,5 +1,7 @@
 # Le serveur a raison
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../README.md#le-socle-commun-nido-core). Ici : la règle de synchronisation et son outil.
+
 Règle de Nido (Max, 21/12/2026) : **Supabase est la source de vérité.** Ce qu'une appli affiche doit être
 vérifié régulièrement contre la valeur du serveur et réaligné en cas d'écart. Après un ajout ou une
 modification, l'affichage est relu sur le serveur, pour toujours montrer une vraie valeur.

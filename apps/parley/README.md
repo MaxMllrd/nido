@@ -1,5 +1,7 @@
 # Parley – apprendre l'anglais en jouant avec une IA
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#parley-langlais). Ici : le détail de Parley. Tâches : [docs/taches/parley.md](../../docs/taches/parley.md).
+
 PWA (React + Vite + TypeScript) · Supabase (comptes, base, Edge Function) · Gemini API (offre gratuite).
 
 ## Jeux (V1)
@@ -21,6 +23,6 @@ npm run dev
 ```
 
 ## Déploiement
-Vercel (framework Vite, build `npm run build`, dossier `dist`). Parley est servi sous https://diay-ten.vercel.app/anglais/ (portail « Nido », dépôt dIAy) via une réécriture Vercel vers ce projet. Base : projet Supabase partagé des ateliers, tables `parley_*`, Edge Function `parley-ai`. Chaque joueur utilise sa propre clé Gemini, enregistrée dans Nido › Réglages › Clés API (coffre-fort Supabase, lue par la fonction via `portail_get_api_key_for`) ; jamais dans le front.
+Vercel (framework Vite, build `npm run build`, dossier `dist`). Parley est servi sous https://diay-ten.vercel.app/anglais/ (portail Nido, `apps/portail`) via une réécriture Vercel vers ce projet. Base : projet Supabase partagé des ateliers, tables `parley_*`, Edge Function `parley-ai`. Chaque joueur utilise sa propre clé Gemini, enregistrée dans Nido › Réglages › Clés API (coffre-fort Supabase, lue par la fonction via `portail_get_api_key_for`) ; jamais dans le front.
 
 <!-- Note de déploiement (21/12/2026) : relance le build Vercel après le transfert du dépôt dans Nido-LM (2e essai, après reconnexion). -->

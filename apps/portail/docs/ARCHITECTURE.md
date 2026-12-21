@@ -1,5 +1,7 @@
 # Architecture et feuille de route
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../../README.md#diay-la-menuiserie). Ici : l’architecture du moteur de dIAy. Tâches : [docs/taches/diay.md](../../../docs/taches/diay.md).
+
 ## Principes
 
 - **Le moteur est séparé de l'interface.** Tout le calcul est dans `src/core`, en TypeScript pur, sans React ni navigateur. Il est testé (`src/core/core.test.ts`) et pourra tourner tel quel sur un serveur (IA, récupération des prix) ou dans une appli native.

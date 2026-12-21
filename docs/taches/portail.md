@@ -1,0 +1,43 @@
+# Portail et Nido Core
+
+> Tâches de Nido, reprises dans le [README](../../README.md#tâches-en-cours-et-à-venir). Mode d’emploi : [LISEZMOI.md](LISEZMOI.md).
+
+## En cours
+
+_(rien)_
+
+## Mise en prod
+
+_(rien)_
+
+## À faire
+
+- **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
+- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
+- **Nido Core, suite** :
+  - lib local-first commune aux applis ;
+  - OCR local des documents (Tesseract.js) ;
+  - documents du véhicule d'Auto dIAg dans le service Documents ;
+  - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
+  - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
+  - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).
+
+## Terminé
+
+- Refonte du portail, connexion unique, kit commun aux sous-applis (thème, profil, barre).
+- Suggestions en messages internes + onglet Messages de l'admin.
+- Panel admin avancé : utilisateurs, sanctions compte et IP, blocage d'appli, annonces en pop-up, journal (PR 3).
+- Logo Nido, nouvelles miniatures d'applis (PR 1, 4).
+- Sauvegarde nocturne chiffrée de la base, migrations réelles, tests d'isolation (PR 5, 10).
+- Double authentification, administration réservée aux sessions avec code (PR 6).
+- Groupes, invitations, partages, export et suppression de compte (PR 7).
+- Service Documents (PR 8) ; Parley et dIAy raccordés aux groupes (PR 9).
+- Catégories d'applis + onglet IA : IA locale, clés API, invitation (PR 15).
+- Clés IA côté serveur (relais `ia-relais`) et conservation des journaux réglable (PR 14).
+- Le serveur a raison : relecture régulière et après écriture (PR 20).
+- Temps en ligne exact, console admin enrichie, page Analytics (PR 21).
+- Social : amis par code, discussion en direct, blocage, signalement, trophées (PR 27).
+- Bouton vert « Créer un groupe » + pastilles de notification, menu burger animé sur mobile, cartes d'applis plus voilées de blanc (PR 29, 30, 31, en ligne le 21/12 via la mise en prod groupée PR 35).
+- README complet comme point d’entrée de la doc, et tâches de toutes les applis dans le dépôt, recopiées par un script (PR 36).

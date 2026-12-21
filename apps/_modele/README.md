@@ -1,5 +1,7 @@
 # Modèle d'appli Nido
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md). Ici : le modèle à copier pour créer une appli.
+
 Point de départ pour créer une nouvelle appli dans Nido. **Ne modifie pas ce dossier : copie-le.**
 
 ```bash

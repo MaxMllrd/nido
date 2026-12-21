@@ -1,5 +1,7 @@
 # Nido Core : architecture
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#le-socle-commun-nido-core). Ici : les choix et règles du socle. Tâches : [docs/taches/portail.md](../../docs/taches/portail.md).
+
 Nido Core n'est pas une appli : c'est le socle que toutes les applis utilisent. Il vit dans la base
 Supabase commune (PostgreSQL) et dans le portail. Choix et règles ci-dessous ; l'état d'avancement est dans
 [audit.md](audit.md).
@@ -93,7 +95,7 @@ Un seul service de fichiers pour toutes les applis (notices de Nido Home, factur
 
 - Supabase Auth (e-mail + mot de passe, hachage bcrypt côté Supabase, jetons JWT courts + jeton de renouvellement).
 - Double authentification TOTP pour tous, exigée pour administrer (`portail_is_admin()` demande une session `aal2`).
-- Passkeys : pas encore proposées par Supabase Auth en standard ; à revoir.
+- Passkeys : expérimentales chez Supabase Auth ; prévues pour remplacer le code de l'Admin (voir les tâches du portail).
 
 ## Clés d'IA (relais `ia-relais`)
 

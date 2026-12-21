@@ -1,5 +1,7 @@
 # Auto-dIAg
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#auto-diag-lauto-et-la-moto). Ici : le détail d’Auto dIAg. Tâches : [docs/taches/auto-diag.md](../../docs/taches/auto-diag.md).
+
 Logiciel de diagnostic automobile multimarque pour PC Windows, compatible avec
 les adaptateurs **ELM327** en Bluetooth et en câble USB.
 
@@ -40,7 +42,8 @@ les adaptateurs **ELM327** en Bluetooth et en câble USB.
 - **Assistant IA** : un mécanicien virtuel qui connaît le véhicule, ses codes et son
   entretien. Fonctionne avec une IA locale gratuite (Ollama, LM Studio, détectés
   automatiquement) ou n'importe quelle IA en ligne par clé API (OpenAI, Anthropic,
-  Mistral, Gemini, Groq, OpenRouter…). La clé reste sur le PC.
+  Mistral, Gemini, Groq, OpenRouter…). Une clé rangée dans Nido passe par le relais
+  `ia-relais` et ne quitte pas le serveur ; une clé saisie dans le logiciel reste sur l'appareil.
 - **Simulateur** pour essayer le logiciel sans voiture.
 - **Motos et scooters** : une fiche peut être « Moto » (36 marques au catalogue), avec son dessin,
   un plan d'entretien adapté (chaîne, soupapes, fourche) et la prise de diagnostic de chaque marque.
@@ -49,7 +52,7 @@ les adaptateurs **ELM327** en Bluetooth et en câble USB.
   Amazon, et propose une série de petits tutos.
 
 Huit onglets : Introduction, Mon garage, Diagnostic (codes, en direct, performances), Travaux,
-Assistant IA, Historique et Paramètres (câble, IA, mail et budget). La connexion se
+Boutique, Assistant IA, Historique et Paramètres (câble, IA, mail et budget). La connexion se
 lance depuis la barre du haut.
 
 Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDiag`.
@@ -57,7 +60,7 @@ Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDia
 ## Installation
 
 1. Ouvre l'onglet **Actions** du dépôt, puis la dernière exécution réussie de
-   « Fabriquer le logiciel Windows ».
+   « Auto dIAg – logiciels Windows et Mac ».
 2. Télécharge l'archive **AutoDiag-Windows**, décompresse-la, puis lance `auto_diag.exe`.
 
 ## Brancher l'adaptateur
