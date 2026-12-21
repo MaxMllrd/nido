@@ -14,7 +14,7 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
   useEffect(() => {
     if (donnees) return
     chargerAnnee(etat.foyer.id, an).then((a) => setReels(a.reels.filter((r) => r.categorie_id === id))).catch((e) => setMessage((e as Error).message))
-  }, [etat.foyer.id, an, id, donnees])
+  }, [etat, an, id, donnees]) // relu à chaque mise à jour du budget : on affiche toujours la valeur du serveur
 
   if (!c) return <p className="page muted">Cette catégorie n'existe plus.</p>
   const estime = c.periodicite === 'annuel' ? `${euros(c.montant)} / an` : euros(budgetMensuel(c))
