@@ -1047,11 +1047,11 @@ function Login() {
       <section className="p-auth-hero">
         <Logo big />
         <h1>
-          Bienvenue
+          Nido,
           <br />
-          <span className="p-grad">au nid.</span>
+          <span className="p-grad">tout ton monde bien au chaud.</span>
         </h1>
-        <p>Ta maison, tes projets, tes sorties et tes proches, bien au chaud. Un seul compte, sur ton téléphone, ton PC et ton Mac.</p>
+        <p>Ta maison, tes projets, tes sorties et tes proches. Un seul compte, sur ton téléphone, ton PC et ton Mac.</p>
         <div className="p-floating" aria-hidden>
           <span>🏡</span>
           <span>🔧</span>
