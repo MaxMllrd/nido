@@ -176,6 +176,51 @@ a { color: var(--primary); }
 .hello { display: flex; align-items: center; gap: 8px; }
 .hello .avatar { font-size: 18px; }
 
+/* Interrogatoire : mission, suspects, adjoint */
+.block { display: block; }
+.mission { display: flex; flex-direction: column; gap: 6px; border: 1.5px solid color-mix(in srgb, var(--primary) 35%, transparent); background: color-mix(in srgb, var(--primary) 6%, var(--card)); box-shadow: none; }
+.mission.compact { padding: 12px 14px; }
+.mission-head { display: flex; align-items: center; justify-content: space-between; }
+.speak { border: 0; background: none; cursor: pointer; font-size: 15px; padding: 0 2px; }
+.mission-tag { font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; color: var(--primary); }
+.mission-en { font-weight: 650; line-height: 1.35; }
+.mission-fr { font-size: 14px; color: var(--muted); }
+.mission.compact .mission-en { font-size: 15px; }
+.mission.compact .mission-fr { font-size: 13px; }
+.mission-more summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--primary); }
+.mission-more[open] { display: flex; flex-direction: column; gap: 6px; }
+.suspect-avatar { font-size: 24px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); flex-shrink: 0; }
+.suspect-avatar.big { font-size: 26px; width: 44px; height: 44px; }
+.suspect-avatar.huge { font-size: 46px; width: 84px; height: 84px; border-radius: 26px; }
+.suspect-row { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 8px; border-radius: 14px; cursor: pointer; width: 100%; }
+.suspect-row:hover { background: var(--line); }
+.suspect-row.on { background: var(--primary-soft); }
+.suspect-head { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 16px; padding: 8px 12px; box-shadow: var(--shadow); }
+.chat-empty { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 8px; }
+.inv-layout { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.inv-main { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.deputy { gap: 12px; }
+.deputy-avatar { font-size: 24px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--orange-soft); flex-shrink: 0; }
+.deputy-suspect { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.claims { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.4; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 680px; max-height: 85dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-direction: column; gap: 10px; }
+.intro-grid, .accuse-grid { display: flex; flex-direction: column; gap: 16px; }
+.suspect-grid { display: flex; flex-direction: column; gap: 10px; }
+
+@media (min-width: 960px) {
+  .app:not(.with-tabs) .page.wide { max-width: 1120px; }
+  .intro-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+  .accuse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  /* L'enquête occupe tout l'écran : panneau à gauche, chat à droite, chacun défile seul */
+  .page.investigation { height: calc(100dvh - var(--bar-h)); padding-bottom: 0; }
+  .investigation .inv-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; min-height: 0; }
+  .investigation .inv-aside { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; padding: 2px 4px 18px 2px; }
+  .investigation .inv-main { min-height: 0; }
+  .investigation .chat { min-height: 0; background: color-mix(in srgb, var(--primary) 3%, transparent); border-radius: var(--radius); padding: 14px; }
+  .investigation .bubble { max-width: 72%; }
+}
+
 /* Tablette : un peu plus large */
 @media (min-width: 700px) {
   .app { max-width: 680px; }

@@ -162,6 +162,17 @@ async function handle(action: string, p: any, userId: string | null) {
       return llm(P.reviewPrompt(p.gameType, p.level),
         [{ role: "user", text: `TRANSCRIPT:\n${transcript(p.history).slice(0, 12000)}\n\nMISTAKES DETECTED DURING THE GAME:\n${detected}${extra}` }], 0.4);
     }
+    case "deputy_summary": {
+      const suspects = (p.suspects ?? []).slice(0, 5).map((s: any) => ({ id: String(s.id), name: String(s.name), role: String(s.role ?? "") }));
+      const names = new Map(suspects.map((s: any) => [s.id, s.name]));
+      const blocks = suspects.map((s: any) => {
+        const lines = (p.history ?? []).filter((h: any) => h.suspectId === s.id)
+          .map((h: any) => `${h.role === "user" ? "DETECTIVE" : names.get(s.id)}: ${String(h.text).slice(0, 600)}`);
+        return `=== Interrogation of ${s.name} (${s.id}) ===\n${lines.length ? lines.join("\n") : "(not questioned)"}`;
+      }).join("\n\n");
+      return llm(P.deputyPrompt(p.level, String(p.case_en ?? "").slice(0, 1500), suspects),
+        [{ role: "user", text: blocks.slice(0, 14000) }], 0.3);
+    }
     case "generate_scenario":
       return llm(P.scenarioPrompt(p.gameType, p.level, p.domain, p.idea),
         [{ role: "user", text: `Create it now. Random seed: ${crypto.randomUUID()}` }], 1.0);

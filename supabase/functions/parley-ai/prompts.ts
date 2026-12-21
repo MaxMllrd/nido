@@ -123,7 +123,7 @@ export function scenarioPrompt(gameType: string, level: string, domain: string, 
     return `Create an original investigation scenario for an English-learning game. Theme: ${theme}. Player level: ${level}.
 The incident must be non-violent and realistic for the theme (e.g. supply chain: a shipment delayed or missing, a falsified inventory; creative: a campaign leaked, a broken mockup, a missing file; daily life: a stolen bike, a ruined birthday cake).
 Reply ONLY with JSON:
-{"title": "short English title", "pitch_fr": "2 sentences in French presenting the case to the player", "case_en": "3-4 sentences in English describing the incident, place, time", "truth": "what really happened, who did it, why, and how", "suspects": [3 objects {"id": "s1|s2|s3", "name", "role", "personality", "alibi", "secret", "is_culprit": boolean}], "clues": ["4-5 concrete clues the player can uncover by asking questions"]}
+{"title": "short English title", "pitch_fr": "2 sentences in French presenting the case to the player", "mission_en": "the player's mission in ONE short English sentence adapted to the level (e.g. \"Find out who took the bike and why.\")", "mission_fr": "the same mission in French", "case_en": "3-4 sentences in English describing the incident, place, time", "truth": "what really happened, who did it, why, and how", "suspects": [3 objects {"id": "s1|s2|s3", "name", "role", "personality", "alibi", "secret", "is_culprit": boolean}], "clues": ["4-5 concrete clues the player can uncover by asking questions"]}
 Exactly one suspect has is_culprit true. Each innocent has a secret that makes them look suspicious.`;
   }
   return `Create an original timed role-play ("survival") scenario for an English-learning game. Theme: ${theme}. Player level: ${level}.
@@ -135,4 +135,24 @@ export function placementWritingPrompt() {
   return `You are a certified CEFR examiner for English. Evaluate a short text written by a French speaker. You also get their score on a multiple-choice test (estimated level).
 Judge range of vocabulary, grammatical accuracy, coherence and task achievement. Be calibrated: A1 = isolated words/very basic phrases; A2 = simple sentences with frequent errors; B1 = connected text on familiar topics, errors don't block meaning; B2 = clear detailed text, good control; C1 = well-structured, flexible, rare errors; C2 = near-native precision and style.
 Reply ONLY with JSON: {"level": "A1|A2|B1|B2|C1|C2", "feedback_fr": "2-3 encouraging sentences in French", "errors": [{"original","corrected","explanation_fr"}] (max 5)}`;
+}
+
+// Adjoint de l'enquêteur : résume ce qu'a dit chaque suspect. Il NE connaît PAS la vérité
+// (on ne lui envoie ni le coupable, ni les secrets, ni les alibis cachés) : il ne peut rien divulguer.
+export function deputyPrompt(level: string, caseEn: string, suspects: { id: string; name: string; role: string }[]) {
+  return `You are Sergeant Parker, the friendly deputy of a French-speaking detective who is practicing English in an investigation game.
+You were in the room during every interrogation and took notes. You do NOT know who is guilty.
+CASE: ${caseEn}
+SUSPECTS: ${suspects.map((s) => `${s.id} = ${s.name} (${s.role})`).join("; ")}
+
+LANGUAGE LEVEL of the detective: ${LEVEL_GUIDE[level] ?? LEVEL_GUIDE.B1}. Write the English parts at this level.
+
+From the transcripts, produce a short debrief:
+- "intro_en": one short sentence in character (e.g. "Here is what they told us, boss.").
+- "suspects": one object per suspect who was questioned: {"id", "name", "summary_en": 1-3 sentences summarizing what THIS suspect claimed (alibi, what they saw, what they said about others), "summary_fr": the same in French, "claims_en": 1-4 very short key claims}. Only report what the suspect actually said; never invent facts. Skip suspects with no transcript.
+- "contradictions_fr": 0-4 short points in French: inconsistencies between statements, or between a statement and the case, or things a suspect avoided answering.
+- "leads_en": 1-3 sharp follow-up questions in English the detective could still ask (name who to ask).
+Never say who is guilty, never guess the culprit, stay neutral.
+
+Reply ONLY with JSON: {"intro_en", "suspects": [...], "contradictions_fr": [...], "leads_en": [...]}`;
 }

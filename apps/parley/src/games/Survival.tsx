@@ -126,6 +126,7 @@ export default function Survival({ session, resume }: { session: Session; resume
       <div className="card col">
         <h3>🎯 Ton objectif</h3>
         <p>{scenario.goal_fr}</p>
+        {scenario.goal_en && <p className="small muted" lang="en">{scenario.goal_en}</p>}
         <hr />
         <p className="small muted">Face à toi : <b>{character.name}</b>, {character.role}.</p>
       </div>
@@ -144,7 +145,7 @@ export default function Survival({ session, resume }: { session: Session; resume
         <div className="col" style={{ gap: 4 }}><span className="tiny muted">😤 Patience de {character.name.split(' ')[0]}</span><Meter value={patience} tone={tone} /></div>
         <div className="col" style={{ gap: 4 }}><span className="tiny muted">🎯 Objectif</span><Meter value={progress} /></div>
       </div>
-      <p className="tiny muted center">🎯 {scenario.goal_fr}</p>
+      <p className="tiny muted center">🎯 {scenario.goal_fr}{scenario.goal_en && <><br /><span lang="en">{scenario.goal_en}</span></>}</p>
       <div className="chat">
         {messages.map((m, i) => (
           <div key={i} style={{ display: 'contents' }}>
