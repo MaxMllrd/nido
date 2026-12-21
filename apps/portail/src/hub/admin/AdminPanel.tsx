@@ -21,6 +21,7 @@ import {
   type JournalRow,
   type UserDetail,
 } from './data';
+import { surveiller } from '../../lib/serveur';
 
 /**
  * Panel d'administration : vue d'ensemble (connexions, applis), utilisateurs
@@ -92,10 +93,10 @@ function Overview({ apps }: { apps: App[] }) {
 
   const refresh = useCallback(() => loadOverview(Number(jours)).then((d) => (setData(d), setErr(false)), () => setErr(true)), [jours]);
   useEffect(() => {
-    void refresh();
-    const t = window.setInterval(() => void refresh(), 30000);
-    const stop = watchAdmin((w) => w === 'sessions' && void refresh());
-    return () => (window.clearInterval(t), stop());
+    // Relu toutes les 30 s seulement quand l'onglet est visible, et dès qu'une connexion bouge.
+    const s = surveiller(refresh, { periode: 30_000 });
+    const stop = watchAdmin((w) => w === 'sessions' && void s.recharger());
+    return () => (s.arreter(), stop());
   }, [refresh]);
 
   const appName = (id: string | null) => (id ? (apps.find((a) => a.id === id)?.nom ?? id) : 'Accueil du portail');
@@ -406,7 +407,10 @@ function UserSheet({
   const [confirm, setConfirm] = useState<ConfirmSpec | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const refresh = useCallback(() => loadUser(u.id).then(setDetail, () => {}), [u.id]);
-  useEffect(() => void refresh(), [refresh]);
+  useEffect(() => {
+    const s = surveiller(refresh);
+    return () => s.arreter();
+  }, [refresh]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !confirm && onClose();
     window.addEventListener('keydown', onKey);
@@ -755,7 +759,10 @@ function AnnoncesTab({ users, cibles, onCibles }: { users: AdminUser[]; cibles: 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const refresh = useCallback(() => loadAnnoncesAdmin().then(setList, () => setList([])), []);
-  useEffect(() => void refresh(), [refresh]);
+  useEffect(() => {
+    const s = surveiller(refresh);
+    return () => s.arreter();
+  }, [refresh]);
   const enLigne = useMemo(() => users.filter((u) => u.en_ligne && (!cibles || cibles.includes(u.id))).length, [users, cibles]);
   const nb = cibles ? cibles.length : users.length;
 
@@ -914,7 +921,10 @@ function SecuriteTab({ onChanged }: { onChanged: () => void }) {
     void loadBans().then(setBans, () => setBans([]));
     void loadJournal().then(setJournal, () => setJournal([]));
   }, []);
-  useEffect(() => refresh(), [refresh]);
+  useEffect(() => {
+    const s = surveiller(refresh);
+    return () => s.arreter();
+  }, [refresh]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

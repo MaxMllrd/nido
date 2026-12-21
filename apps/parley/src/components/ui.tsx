@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { hasGeminiKey } from '../lib/ateliers'
 import { canSpeak, speak } from '../lib/speech'
+import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur'
 
 export function Loading({ text }: { text: string }) {
   return (
@@ -45,11 +46,9 @@ export function KeyNotice({ userId }: { userId: string }) {
   const [has, setHas] = useState<boolean | null>(true)
   useEffect(() => {
     let alive = true
-    const check = () => hasGeminiKey(userId).then((v) => { if (alive) setHas(v) })
-    check()
-    const onFocus = () => { if (document.visibilityState === 'visible') check() }
-    document.addEventListener('visibilitychange', onFocus)
-    return () => { alive = false; document.removeEventListener('visibilitychange', onFocus) }
+    // Relu au retour sur l'appli (clé ajoutée dans le portail entre-temps) et toutes les 10 min.
+    const s = surveiller(() => hasGeminiKey(userId).then((v) => { if (alive) setHas(v) }), { periode: PERIODE_AVEC_DIRECT })
+    return () => { alive = false; s.arreter() }
   }, [userId])
   if (has !== false) return null
   return (

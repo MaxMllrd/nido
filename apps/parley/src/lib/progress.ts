@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import type { Profile, Review, WordItem, Level } from './types'
 import { LEVELS } from './types'
+import { signaler } from './serveur'
 
 const today = () => {
   const d = new Date()
@@ -44,6 +45,8 @@ export async function finishGame(opts: {
   await addWords(profile.id, review.words ?? [], domain, gameId)
   if (review.skills) await updateSkills(profile.id, group, review.skills)
   const { data } = await supabase.rpc('parley_award_game', { p_xp: xp, p_today: today() })
+  // Profil, lexique et progrès sont relus partout (aussi dans les autres onglets).
+  signaler('parley.profil', 'parley.lexique', 'parley.parties')
   return (data as Profile) ?? profile
 }
 

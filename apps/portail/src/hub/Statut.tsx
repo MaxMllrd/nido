@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadStatut, type Statut } from './admin/data';
+import { surveiller } from '../lib/serveur';
 
 /**
  * Bannissement : vérifié à l'ouverture (même sans être connecté, pour les
@@ -15,11 +16,11 @@ export function useStatut(connecte: boolean, onBanni: () => void): Statut {
         setStatut(s);
         if (s.banni && connecte) onBanni();
       });
-    check();
-    const t = window.setInterval(check, 60000);
+    // Chaque minute tant que l'onglet est visible, et au retour sur l'appli.
+    const s = surveiller(check, { periode: 60_000 });
     return () => {
       stop = true;
-      window.clearInterval(t);
+      s.arreter();
     };
   }, [connecte, onBanni]);
   return statut;

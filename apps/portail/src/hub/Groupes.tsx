@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { MesDurees } from './Conservation';
 import { effacerFichiers } from './Documents';
+import { surveiller } from '../lib/serveur';
 
 /**
  * Groupes (Nido Core) : couple, famille, amis, motards, projet…
@@ -48,14 +49,14 @@ export function GroupesPage({ userId, email }: { userId: string; email: string }
     setRecues(((i.data as Invitation[]) ?? []).filter((x) => new Date(x.expire_le) > new Date()));
   }, [email]);
 
+  // Le serveur a raison : direct sur membres et invitations, plus relecture au retour sur l'appli et toutes les 10 min.
   useEffect(() => {
-    void relire();
-    const canal = hub()
-      .channel(`core-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'core_membres' }, () => void relire())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'core_invitations' }, () => void relire())
-      .subscribe();
-    return () => void hub().removeChannel(canal);
+    const s = surveiller(relire, {
+      client: hub(),
+      ecoutes: [{ table: 'core_membres' }, { table: 'core_invitations' }],
+      sujets: ['core.groupes'],
+    });
+    return () => s.arreter();
   }, [userId, relire]);
 
   const agir = async (f: () => Promise<unknown>) => {
@@ -336,7 +337,8 @@ export function Confidentialite() {
     setPartages((p.data as typeof partages) ?? []);
   }, []);
   useEffect(() => {
-    void relire();
+    const s = surveiller(relire, { client: hub(), ecoutes: [{ table: 'core_partages' }], sujets: ['core.groupes'] });
+    return () => s.arreter();
   }, [relire]);
 
   const exporter = async () => {

@@ -8,6 +8,7 @@ import { LEVELS, type Level } from '../lib/types'
 import { Meter } from '../components/ui'
 import { GAMES } from './Play'
 import { LEVEL_DESC } from './Onboarding'
+import { signaler, surveiller } from '../lib/serveur'
 
 const SKILLS: [string, string][] = [['vocabulary', 'Vocabulaire'], ['grammar', 'Grammaire'], ['comprehension', 'Compréhension'], ['expression', 'Expression']]
 
@@ -22,12 +23,21 @@ export default function Progress() {
   const [sc, setSc] = useState({ gameType: 'interrogation' as 'interrogation' | 'survival', domain: 'daily', idea: '' })
   const [busy, setBusy] = useState(false)
 
+  // Le serveur a raison : relu au retour sur l'appli, toutes les 3 min et après chaque partie.
   useEffect(() => {
-    supabase.from('parley_skill_progress').select('*').eq('user_id', profile.id).then(({ data }) => setSkills(data ?? []))
-    supabase.from('parley_games').select('id, game_type, level, score, xp_earned, ended_at, scenario').eq('user_id', profile.id).eq('status', 'finished')
-      .order('ended_at', { ascending: false }).limit(15).then(({ data }) => setGames(data ?? []))
-    supabase.from('parley_scenarios').select('id', { count: 'exact', head: true }).then(({ count }) => setScCount(count ?? 0))
-  }, [])
+    const s = surveiller(async () => {
+      const [sk, g, sc] = await Promise.all([
+        supabase.from('parley_skill_progress').select('*').eq('user_id', profile.id),
+        supabase.from('parley_games').select('id, game_type, level, score, xp_earned, ended_at, scenario').eq('user_id', profile.id).eq('status', 'finished')
+          .order('ended_at', { ascending: false }).limit(15),
+        supabase.from('parley_scenarios').select('id', { count: 'exact', head: true }),
+      ])
+      if (!sk.error) setSkills(sk.data ?? [])
+      if (!g.error) setGames(g.data ?? [])
+      if (!sc.error) setScCount(sc.count ?? 0)
+    }, { sujets: ['parley.parties', 'parley.scenarios'] })
+    return () => s.arreter()
+  }, [profile.id])
 
   const setLevel = async (l: Level) => {
     const { data } = await supabase.from('parley_profiles').update({ cefr_level: l }).eq('id', profile.id).select().single()
@@ -44,7 +54,7 @@ export default function Progress() {
       const s = await ai<any>('generate_scenario', { gameType: sc.gameType, level: profile.cefr_level, domain: sc.domain, idea: sc.idea })
       delete s._model
       await saveScenario(sc.gameType, { ...s, domain: sc.domain }, profile.cefr_level!, profile.id)
-      flash(`Scénario « ${s.title} » ajouté !`); setCreating(false); setSc({ ...sc, idea: '' }); setScCount((c) => c + 1)
+      flash(`Scénario « ${s.title} » ajouté !`); setCreating(false); setSc({ ...sc, idea: '' }); setScCount((c) => c + 1); signaler('parley.scenarios')
     } catch (e) { flash((e as Error).message, true) }
     setBusy(false)
   }

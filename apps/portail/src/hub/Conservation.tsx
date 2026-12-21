@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { hub } from './auth';
+import { signaler, surveiller } from '../lib/serveur';
 
 /** Durées de conservation des journaux (table core_conservation, migration core_conservation). */
 export type Duree = { cible: string; jours: number; description: string };
@@ -15,14 +16,20 @@ export function libelleJours(j: number): string {
 /** Les durées, ou null tant que la migration n'est pas appliquée (la section se cache). */
 export function useDurees(): [Duree[] | null, () => void] {
   const [durees, setDurees] = useState<Duree[] | null>(null);
-  const relire = useCallback(() => {
-    void hub()
-      .from('core_conservation')
-      .select('cible, jours, description')
-      .order('jours')
-      .then(({ data, error }) => setDurees(error ? null : ((data as Duree[]) ?? [])));
-  }, []);
-  useEffect(() => relire(), [relire]);
+  const charger = useCallback(
+    () =>
+      hub()
+        .from('core_conservation')
+        .select('cible, jours, description')
+        .order('jours')
+        .then(({ data, error }) => setDurees(error ? null : ((data as Duree[]) ?? []))),
+    [],
+  );
+  useEffect(() => {
+    const s = surveiller(charger, { sujets: ['core.conservation'] });
+    return () => s.arreter();
+  }, [charger]);
+  const relire = useCallback(() => signaler('core.conservation'), []);
   return [durees, relire];
 }
 
