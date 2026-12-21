@@ -4,8 +4,9 @@ import {
   type BaladeEnregistree, type Groupe, type Partage,
 } from '../lib/balades'
 import { denivele, formatDistance, longueur, sinuosite } from '../lib/geo'
-import { lireGpx, nomFichier, versGpx } from '../lib/gpx'
-import { Etoiles, Stats, telecharger } from './Stats'
+import { lireGpx } from '../lib/gpx'
+import { Etoiles, Stats } from './Stats'
+import { EnvoyerGps } from './EnvoyerGps'
 
 type Props = {
   balades: BaladeEnregistree[]
@@ -148,9 +149,9 @@ function Detail({ b, aMoi, retour, agir, onArrets }: {
       )}
       <Stats {...b} />
       <div className="ligne enroule">
-        <button onClick={() => telecharger(nomFichier(b.nom), versGpx(b))}>⬇️ GPX</button>
         <button onClick={onArrets}>⛽ Arrêts sur la route</button>
       </div>
+      <EnvoyerGps nom={b.nom} trace={b.trace} notes={b.notes} />
 
       {aMoi && (
         <section className="partage">
