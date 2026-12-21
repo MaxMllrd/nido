@@ -49,3 +49,5 @@ GPX vers l'appli GPS du téléphone (OsmAnd, gratuite et libre) ou le GPS moto.
    (elle reprend sa version de `core_proprietaire_ressource` et y ajoute les balades).
 2. Créer le projet Vercel (Root Directory `apps/loisirs`) et ajouter la redirection `/loisirs/` dans `apps/portail/vercel.json`.
 3. Ajouter l'appli dans `portail_apps` (id `loisirs`, adresse `/loisirs/`, catégorie Loisirs ou Sorties).
+
+Déployée sur Vercel : projet `loisirs` (Root Directory `apps/loisirs`), servie par le portail sous `/loisirs/` (réécriture vers loisirs-mx-m6.vercel.app).
