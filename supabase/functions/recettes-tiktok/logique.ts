@@ -133,7 +133,15 @@ export function extraireInfos(html: string): Infos | null {
   // Description : le texte de la vidéo, ou les textes des diapositives d'un carrousel photo.
   let description = txt(item.desc);
   const contenus = Array.isArray(item.contents) ? (item.contents as unknown[]) : [];
-  const autres = contenus.map((c) => txt(obj(c)?.desc)).filter((d) => d && d !== description);
+  // TikTok répète souvent la description, morceau par morceau, dans « contents » : on ne garde que les textes nouveaux
+  // (comparés sans les espaces).
+  let deja = description.replace(/\s+/g, "");
+  const autres = contenus.map((c) => txt(obj(c)?.desc)).filter((d) => {
+    const cle = d.replace(/\s+/g, "");
+    if (!cle || deja.includes(cle)) return false;
+    deja += cle;
+    return true;
+  });
   if (autres.length) description = [description, ...autres].filter(Boolean).join("\n");
 
   const auteur = txt(auteurObj?.nickname) || txt(item.author);

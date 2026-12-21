@@ -74,6 +74,9 @@ Deno.test("lit l'ancien format de page et les carrousels photo", () => {
   assert(infos.photos);
   assertEquals(infos.description, `${item.desc}\n200 g de pâtes`);
   assertEquals(extraireInfos("<html>rien</html>"), null);
+  // Cas réel (21/12) : la description est répétée par morceaux dans contents.
+  const repete = { ItemModule: { "1": { ...item, contents: [{ desc: "Pâtes crémeuses au citron\nen 10 min" }, { desc: "" }, { desc: "#recette " }] } } };
+  assertEquals(extraireInfos(`<script id="SIGI_STATE">${JSON.stringify(repete)}</script>`)!.description, item.desc);
   assertEquals(extraireInfos('<script id="SIGI_STATE">{cassé</script>'), null);
 });
 
