@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { IconArrowLeft, IconMail, IconUsers } from '@tabler/icons-react'
 import {
   annulerInvitation, creerGroupe, invitationsDuGroupe, invitationsRecues, inviter, membres as lireMembres, mesGroupesNido,
-  renommerGroupe, repondre, retirer, ROLES, type GroupeNido, type Invitation, type MembreGroupe,
+  renommerGroupe, repondre, retirer, ROLES, useGroupesEnDirect, type GroupeNido, type Invitation, type MembreGroupe,
 } from '../lib/groupes'
 import { teinteMembre, type Ctx } from '../contexte'
 
@@ -20,7 +20,10 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
     setChoix((c) => (l.some((g) => g.id === c) ? c : l.find((g) => g.id === etat.partageGroupe)?.id ?? l[0]?.id ?? ''))
   }, [etat.partageGroupe])
 
-  useEffect(() => { relireGroupes().catch((e) => setMessage((e as Error).message)) }, [relireGroupes])
+  const version = useGroupesEnDirect()
+  useEffect(() => { relireGroupes().catch((e) => setMessage((e as Error).message)) }, [relireGroupes, version])
+  // Un partage ou un départ peut changer le foyer visible : on relit aussi le budget (sauf au premier affichage).
+  useEffect(() => { if (version > 0) recharger() }, [version, recharger])
 
   const groupe = groupes?.find((g) => g.id === choix)
 
@@ -33,7 +36,7 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
       </div>
       <h1 className="titre">Mon groupe</h1>
 
-      <InvitationsRecues apres={async () => { await relireGroupes(); await recharger() }} />
+      <InvitationsRecues version={version} apres={async () => { await relireGroupes(); await recharger() }} />
 
       {groupes === null ? <p className="muted">Chargement…</p> : groupes.length === 0 ? (
         <NouveauGroupe apres={async (id) => { await relireGroupes(); setChoix(id) }} />
@@ -47,7 +50,7 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
             </div>
           )}
           {groupe && (
-            <FicheGroupe key={groupe.id} groupe={groupe} etat={etat} moi={moi.user_id}
+            <FicheGroupe key={groupe.id} groupe={groupe} etat={etat} moi={moi.user_id} version={version}
               renomme={relireGroupes}
               quitte={async () => { await relireGroupes(); await recharger(); aller({ nom: 'maison' }) }} />
           )}
@@ -58,8 +61,8 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
   )
 }
 
-function FicheGroupe({ groupe, etat, moi, renomme, quitte }: {
-  groupe: GroupeNido; etat: Ctx['etat']; moi: string; renomme(): Promise<void>; quitte(): Promise<void>
+function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
+  groupe: GroupeNido; etat: Ctx['etat']; moi: string; version: number; renomme(): Promise<void>; quitte(): Promise<void>
 }) {
   const [membres, setMembres] = useState<MembreGroupe[]>([])
   const [invitations, setInvitations] = useState<Invitation[]>([])
@@ -79,7 +82,9 @@ function FicheGroupe({ groupe, etat, moi, renomme, quitte }: {
     setInvitations(r === 'proprietaire' || r === 'admin' ? await invitationsDuGroupe(groupe.id) : [])
   }, [groupe.id, moi])
 
-  useEffect(() => { relire().catch((e) => setErreur((e as Error).message)) }, [relire])
+  useEffect(() => { relire().catch((e) => setErreur((e as Error).message)) }, [relire, version])
+  // Nom changé ailleurs : on suit, sauf si on est en train de le modifier ici.
+  useEffect(() => { if (document.activeElement?.getAttribute('name') !== 'nom-groupe') setNom(groupe.nom) }, [groupe.nom])
 
   const agir = async (f: () => Promise<unknown>, ok: string) => {
     setErreur(''); setMessage('')
@@ -103,7 +108,7 @@ function FicheGroupe({ groupe, etat, moi, renomme, quitte }: {
     <>
       {responsable ? (
         <label className="champ">Nom du groupe
-          <input value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)}
+          <input name="nom-groupe" value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)}
             onBlur={() => nom.trim() && nom.trim() !== groupe.nom && agir(async () => { await renommerGroupe(groupe.id, nom.trim()); await renomme() }, 'Nom enregistré')} />
         </label>
       ) : <h2 className="h2">{groupe.nom}</h2>}
@@ -186,11 +191,11 @@ function NouveauGroupe({ apres }: { apres(id: string): Promise<void> }) {
 }
 
 // Invitations reçues à rejoindre un groupe Nido. Rien n'est affiché s'il n'y en a pas.
-export function InvitationsRecues({ apres }: { apres(): Promise<void> }) {
+export function InvitationsRecues({ apres, version }: { apres(): Promise<void>; version: number }) {
   const [liste, setListe] = useState<Invitation[]>([])
   const [erreur, setErreur] = useState('')
 
-  useEffect(() => { invitationsRecues().then(setListe).catch(() => {}) }, [])
+  useEffect(() => { invitationsRecues().then(setListe).catch(() => {}) }, [version])
 
   const choisir = async (i: Invitation, accepter: boolean) => {
     setErreur('')

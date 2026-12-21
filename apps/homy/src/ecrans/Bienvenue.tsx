@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { chargerFoyer, creerFoyer, partager, type Membre } from '../lib/donnees'
-import { membres as lireMembres, mesGroupesNido, type GroupeNido } from '../lib/groupes'
+import { membres as lireMembres, mesGroupesNido, useGroupesEnDirect, type GroupeNido } from '../lib/groupes'
 import { InvitationsRecues } from './Groupe'
 
 // Premier passage : pas de foyer à soi, ni partagé par quelqu'un.
@@ -17,7 +17,10 @@ export function Bienvenue({ moi, recharger }: { moi: Membre; recharger(): Promis
     }))))
   }, [moi.user_id])
 
-  useEffect(() => { lireGroupes().catch(() => {}) }, [lireGroupes])
+  // Mis à jour en direct : un groupe rejoint ailleurs, une invitation reçue, un foyer partagé par l'autre…
+  const version = useGroupesEnDirect()
+  useEffect(() => { lireGroupes().catch(() => {}) }, [lireGroupes, version])
+  useEffect(() => { if (version > 0) recharger() }, [version, recharger])
 
   // Crée le foyer ; avec un groupe, le partage tout de suite en écriture avec lui.
   const creer = async (groupe?: string) => {
@@ -38,7 +41,7 @@ export function Bienvenue({ moi, recharger }: { moi: Membre; recharger(): Promis
       <div className="muted">Bonjour {moi.nom}</div>
       <h1 className="titre">Bienvenue dans Homy</h1>
 
-      <InvitationsRecues apres={async () => { await lireGroupes(); await recharger() }} />
+      <InvitationsRecues version={version} apres={async () => { await lireGroupes(); await recharger() }} />
 
       {groupes.length > 0 ? (
         <>

@@ -1,6 +1,7 @@
 // Groupes Nido vus depuis Homy : on lit et on agit sur les groupes Nido Core (core_*), sans système à part.
 // Toutes les écritures passent par les fonctions SQL core_* qui vérifient les droits (voir la migration
 // supabase/migrations/20261220213935_core_groupes_partages.sql) ; ici on ne fait que les appeler.
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 export type Role = 'proprietaire' | 'admin' | 'membre' | 'lecteur'
@@ -57,3 +58,29 @@ export const annulerInvitation = (id: string) => rpc('core_annuler_invitation', 
 export const repondre = (id: string, accepter: boolean) => rpc('core_repondre_invitation', { p_invitation: id, p_accepter: accepter })
 // Retirer quelqu'un (responsable) ou se retirer soi-même (quitter).
 export const retirer = (groupe: string, user: string) => rpc('core_retirer_membre', { p_groupe: groupe, p_user: user })
+
+// Affichage toujours à jour : renvoie un compteur qui augmente dès que les groupes peuvent avoir changé
+// (membre ajouté ou parti, invitation envoyée ou acceptée, partage du foyer…), pour que l'écran relise.
+// Temps réel Supabase sur core_membres, core_invitations et core_partages (publiés par la migration Nido Core),
+// plus une relecture au retour sur l'appli et toutes les 30 s (le nom d'un groupe n'est pas suivi en temps réel).
+export function useGroupesEnDirect(): number {
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    let attente: ReturnType<typeof setTimeout> | undefined
+    const bump = () => { clearTimeout(attente); attente = setTimeout(() => setVersion((v) => v + 1), 300) }
+    const canal = supabase.channel(`homy-groupes-${Math.random().toString(36).slice(2)}`)
+    for (const table of ['core_membres', 'core_invitations', 'core_partages']) {
+      canal.on('postgres_changes', { event: '*', schema: 'public', table }, bump)
+    }
+    canal.subscribe()
+    const visible = () => document.visibilityState === 'visible' && bump()
+    document.addEventListener('visibilitychange', visible)
+    const minuteur = setInterval(() => document.visibilityState === 'visible' && bump(), 30_000)
+    return () => {
+      clearTimeout(attente); clearInterval(minuteur)
+      document.removeEventListener('visibilitychange', visible)
+      void supabase.removeChannel(canal)
+    }
+  }, [])
+  return version
+}
