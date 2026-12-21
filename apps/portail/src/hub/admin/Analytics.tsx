@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { surveiller } from '../../lib/serveur';
 import { watchAdmin, type App } from '../portail';
 import { Avatar, Segmented, depuis, duree } from '../ui';
 import { RAISONS, csv, loadAnalytics, loadUsers, telecharger, type AdminUser, type Analytics, type Cle } from './data';
@@ -38,10 +39,10 @@ export function AnalyticsPage({ apps }: { apps: App[] }) {
     [periode, user],
   );
   useEffect(() => {
-    void refresh();
-    const t = window.setInterval(() => void refresh(), 60000);
-    const stop = watchAdmin((w) => w === 'sessions' && void refresh());
-    return () => (window.clearInterval(t), stop());
+    // Relu chaque minute quand l'onglet est visible, au retour sur l'onglet et dès qu'une connexion bouge.
+    const s = surveiller(refresh, { periode: 60_000 });
+    const stop = watchAdmin((w) => w === 'sessions' && void s.recharger());
+    return () => (s.arreter(), stop());
   }, [refresh]);
   useEffect(() => void loadUsers().then(setUsers, () => {}), []);
   useEffect(() => {
