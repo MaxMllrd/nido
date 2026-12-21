@@ -15,7 +15,7 @@ Lancer en local : `npm install`, `npm run dev` (http://localhost:5173/loisirs/),
 
 ## Données et sécurité
 
-- Table `loisirs_itineraires` (migration `supabase/migrations/20261221010000_loisirs_itineraires.sql`), **privée** :
+- Table `loisirs_itineraires` (migration `supabase/migrations/20261221110000_loisirs_itineraires.sql`), **privée** :
   RLS propriétaire seul. Une balade n'est visible par d'autres que si on la partage :
   `core_partager('loisirs_itineraire', id, groupe)`, toujours en lecture seule. Être dans un groupe ne partage rien.
 - Mise à la corbeille ou effacement : le partage est retiré automatiquement (déclencheur).
@@ -45,7 +45,7 @@ GPX vers l'appli GPS du téléphone (OsmAnd, gratuite et libre) ou le GPS moto.
 
 ## Après la fusion (fait par Max)
 
-1. Appliquer la migration `20261221010000_loisirs_itineraires` **après** `20261221000000_parley_profils_et_projets`
+1. Appliquer la migration `20261221110000_loisirs_itineraires` **après** `20261221000000_parley_profils_et_projets` et `20261221100000_homy_budget` (Homy)
    (elle reprend sa version de `core_proprietaire_ressource` et y ajoute les balades).
 2. Créer le projet Vercel (Root Directory `apps/loisirs`) et ajouter la redirection `/loisirs/` dans `apps/portail/vercel.json`.
 3. Ajouter l'appli dans `portail_apps` (id `loisirs`, adresse `/loisirs/`, catégorie Loisirs ou Sorties).

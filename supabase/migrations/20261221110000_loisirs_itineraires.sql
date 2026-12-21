@@ -1,8 +1,10 @@
 -- Nido Loisirs : balades et itinéraires moto.
 -- Données PRIVÉES par défaut (propriétaire seul). Une balade devient lisible par d'autres seulement par un
 -- partage explicite : core_partager('loisirs_itineraire', id, groupe) — en lecture seule.
--- À appliquer APRÈS 20261221000000_parley_profils_et_projets (cette migration redéfinit
--- core_proprietaire_ressource en reprenant ses branches diay_projet et document).
+-- À appliquer APRÈS 20261221000000_parley_profils_et_projets et, si elle est fusionnée, APRÈS
+-- 20261221100000_homy_budget (Homy) : cette migration redéfinit core_proprietaire_ressource en reprenant
+-- les branches diay_projet, document et homy_foyer. La branche homy_foyer ne sert à rien tant que Homy
+-- n'est pas installée (plpgsql ne résout la table qu'à l'exécution).
 
 create table if not exists public.loisirs_itineraires (
   id          uuid primary key default gen_random_uuid(),
@@ -90,6 +92,9 @@ begin
     when 'document' then
       if p_id !~ '^[0-9a-f-]{36}$' then return null; end if;
       return (select proprietaire from public.core_documents where id = p_id::uuid and supprime_le is null);
+    when 'homy_foyer' then
+      if p_id !~ '^[0-9a-f-]{36}$' then return null; end if;
+      return (select user_id from public.homy_foyers where id = p_id::uuid);
     when 'loisirs_itineraire' then
       if p_id !~ '^[0-9a-f-]{36}$' then return null; end if;
       return (select user_id from public.loisirs_itineraires where id = p_id::uuid and supprime_le is null);
