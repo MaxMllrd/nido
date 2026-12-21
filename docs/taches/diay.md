@@ -10,7 +10,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - Plans cotés pièce par pièce, et perçages au système 32
 - Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)

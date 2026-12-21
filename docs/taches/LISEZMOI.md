@@ -11,14 +11,19 @@ Une liste par appli, dans ce dossier. **C’est ici qu’on modifie les tâches,
 | --- | --- |
 | **En cours** | on a commencé et ce n’est pas fini |
 | **Mise en prod** | c’est prêt, mais il reste un geste avant que ce soit en ligne (fusion, migration, projet Vercel…) ; écrire lequel |
-| **À faire** | c’est une idée ou un défaut connu, pas commencé |
+| **Backlog** | c’est une idée de développement ou un défaut connu, pas commencé |
 | **Terminé** | c’est en ligne ; garder le numéro de PR |
+
+**Toutes les idées de développement** (nouvelle fonctionnalité, module, appli) vont dans **Backlog** : dans la liste de
+l’appli concernée, ou dans [futures-applis.md](futures-applis.md) — la catégorie « Idées de développement » — pour une
+future appli ou un grand module. Dès qu’un développement est **commencé et pas fini**, sa tâche passe dans **En cours**.
+Le [README](../../README.md#tâches-en-cours-et-à-venir) recopie ces listes : on ne modifie jamais sa partie générée à la main.
 
 ## À chaque pull request
 
 1. Dans la liste de l’appli, déplace la tâche. Si la fusion suffit à la mettre en ligne, passe-la **directement dans
    « Terminé »** avec le numéro de la PR : la liste sera juste au moment où `main` changera.
-2. Ajoute dans « À faire » ce que tu as découvert ou laissé de côté.
+2. Ajoute dans « Backlog » ce que tu as découvert ou laissé de côté.
 3. Lance `node scripts/taches.mjs`, et mets la liste **et** le README dans le commit.
 
 Pour ne plus penser au point 3, une seule fois par copie du dépôt :
@@ -48,7 +53,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - **Titre court** : ce qu’on veut, et pourquoi.
   La suite de la tâche est décalée de deux espaces.

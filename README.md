@@ -228,11 +228,13 @@ Ce n’est **pas** du chiffrement de bout en bout : le serveur peut techniquemen
 ## Tâches en cours et à venir
 
 Cette partie est recopiée depuis [`docs/taches/`](docs/taches/LISEZMOI.md) : **on modifie les listes là-bas, pas ici**.
+**En cours** : les développements commencés et pas finis. **Backlog** : toutes les idées de développement et les défauts
+connus, pas encore commencés. **Mise en prod** : c’est prêt, il reste un geste avant la mise en ligne. **Terminé** : c’est en ligne.
 Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https://github.com/Nido-LM/nido/pulls).
 
 <!-- taches:debut (généré par scripts/taches.mjs, ne pas modifier à la main) -->
 
-| Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
+| Liste | 🔨 En cours | 🚀 Mise en prod | 📋 Backlog | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 11 | 14 |
@@ -241,7 +243,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
-| [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
+| [Idées de développement](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | **Total** | **0** | **0** | **45** | **57** |
 
 ### 🔨 En cours
@@ -252,7 +254,7 @@ _Rien pour l’instant._
 
 _Rien pour l’instant._
 
-### 📋 À faire
+### 📋 Backlog
 
 <details>
 <summary><b>Portail et Nido Core</b> · 5</summary>
@@ -352,7 +354,7 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Futures applis</b> · 5</summary>
+<summary><b>Idées de développement</b> · 5</summary>
 
 - **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs.
 - **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto).

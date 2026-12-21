@@ -10,7 +10,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
 - **Synchroniser la photo du véhicule** entre le PC et la version en ligne (elle reste aujourd'hui sur l'appareil).

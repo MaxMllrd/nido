@@ -10,7 +10,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - **Points d'arrêt dans les balades moto** (idée de Max, 21/12) : pouvoir choisir des arrêts (essence, nourriture,
   café, point de vue…) et les intégrer à la balade. Les lieux choisis sont gardés dans un stockage commun et

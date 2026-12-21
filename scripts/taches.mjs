@@ -18,7 +18,7 @@ const dossier = join(racine, 'docs/taches');
 const readme = join(racine, 'README.md');
 const DEBUT = '<!-- taches:debut (généré par scripts/taches.mjs, ne pas modifier à la main) -->';
 const FIN = '<!-- taches:fin -->';
-const SECTIONS = ['En cours', 'Mise en prod', 'À faire', 'Terminé'];
+const SECTIONS = ['En cours', 'Mise en prod', 'Backlog', 'Terminé'];
 /** Ordre d'affichage ; une liste absente d'ici s'ajoute à la fin, par ordre alphabétique. */
 const ORDRE = ['portail', 'diay', 'auto-diag', 'parley', 'loisirs', 'recettes', 'appli-mere', 'futures-applis'];
 
@@ -70,7 +70,7 @@ function generer() {
   const total = (s) => listes.reduce((t, l) => t + nombre(l, s), 0);
   const texte = (taches) => taches.map((t) => t.join('\n')).join('\n');
   const sortie = [
-    '| Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |',
+    '| Liste | 🔨 En cours | 🚀 Mise en prod | 📋 Backlog | ✅ Terminé |',
     '| --- | :-: | :-: | :-: | :-: |',
     ...listes.map((l) => `| [${l.titre}](docs/taches/${l.fichier}) | ${SECTIONS.map((s) => nombre(l, s) || '·').join(' | ')} |`),
     `| **Total** | ${SECTIONS.map((s) => `**${total(s)}**`).join(' | ')} |`,
@@ -84,9 +84,9 @@ function generer() {
     if (!pleines.length) sortie.push('_Rien pour l’instant._');
     sortie.push(pleines.map((l) => `**${l.titre}**\n\n${texte(l.sections[section])}`).join('\n\n'));
   }
-  sortie.push('', '### 📋 À faire', '');
-  for (const l of listes.filter((x) => nombre(x, 'À faire'))) {
-    sortie.push(`<details>\n<summary><b>${l.titre}</b> · ${nombre(l, 'À faire')}</summary>\n`, texte(l.sections['À faire']), '\n</details>\n');
+  sortie.push('', '### 📋 Backlog', '');
+  for (const l of listes.filter((x) => nombre(x, 'Backlog'))) {
+    sortie.push(`<details>\n<summary><b>${l.titre}</b> · ${nombre(l, 'Backlog')}</summary>\n`, texte(l.sections['Backlog']), '\n</details>\n');
   }
   return sortie.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

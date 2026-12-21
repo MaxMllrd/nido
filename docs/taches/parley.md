@@ -10,7 +10,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - Trouver un nouveau nom pour Parley (Max choisit), puis renommer l'appli, sa tuile dans le portail et son adresse.
 - XP calculée côté serveur (S8 de Nido Core) : aujourd'hui le navigateur envoie lui-même l'XP gagnée à `parley_award_game`, le serveur devrait la recalculer à partir de la partie.

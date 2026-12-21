@@ -1,6 +1,7 @@
-# Futures applis
+# Idées de développement
 
 > Tâches de Nido, reprises dans le [README](../../README.md#tâches-en-cours-et-à-venir). Mode d’emploi : [LISEZMOI.md](LISEZMOI.md).
+> Ici, les idées de développement des futures applis et des grands modules, pas encore commencées. Elles restent dans le Backlog tant qu’on ne les a pas lancées ; une fois commencées, elles rejoignent l’appli ou deviennent leur propre liste.
 
 ## En cours
 
@@ -10,7 +11,7 @@ _(rien)_
 
 _(rien)_
 
-## À faire
+## Backlog
 
 - **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs.
 - **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto).
