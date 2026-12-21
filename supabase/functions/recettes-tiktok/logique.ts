@@ -15,6 +15,7 @@ export const TAILLE_PAGE_MAX = 4_000_000;
 export const TAILLE_SOUS_TITRES_MAX = 400_000;
 export const TEXTE_MAX = 20_000;
 export const REDIRECTIONS_MAX = 5;
+export const TAILLE_VIDEO_MAX = 30_000_000;
 const PAR_MINUTE = 10;
 
 // Seules adresses que la fonction accepte d'ouvrir (pas de SSRF) : les pages TikTok…
@@ -64,6 +65,19 @@ export function lienSousTitres(texte: string): URL | null {
   return SUFFIXES_SOUS_TITRES.some((s) => h.endsWith(s)) ? u : null;
 }
 
+/**
+ * Fichier vidéo : la page de lecture de TikTok (www.tiktok.com/aweme/v1/play/…) redirige vers ses serveurs
+ * de fichiers (tiktokcdn…, ou v19-webapp-prime.us.tiktok.com).
+ */
+export function lienVideo(texte: string): URL | null {
+  const u = url(texte);
+  if (!u || u.protocol !== "https:" || u.username || u.password || u.port) return null;
+  const h = u.hostname.toLowerCase();
+  if (HOTES_TIKTOK.has(h)) return u.pathname.startsWith("/aweme/v1/play/") ? u : null;
+  if (/^[a-z0-9-]+-webapp-prime(\.[a-z]{2})?\.tiktok\.com$/.test(h)) return u;
+  return SUFFIXES_SOUS_TITRES.some((s) => h.endsWith(s)) ? u : null;
+}
+
 /** Adresse propre d'une vidéo : https://www.tiktok.com/@pseudo/video/123 (sans les paramètres de pistage). */
 export function lienCanonique(u: URL): string | null {
   const m = u.pathname.match(/^\/(@[\w.-]+)\/(video|photo)\/(\d{6,25})/);
@@ -82,6 +96,8 @@ export type Infos = {
   musique: string;
   photos: boolean;
   sousTitres: SousTitres[];
+  /** Fichier vidéo le plus léger en H.264 (lisible par tous les navigateurs), ou null. */
+  video: string | null;
 };
 
 type Objet = Record<string, unknown>;
@@ -146,6 +162,20 @@ export function extraireInfos(html: string): Infos | null {
 
   const auteur = txt(auteurObj?.nickname) || txt(item.author);
   const pseudo = txt(auteurObj?.uniqueId);
+  // Vidéo : la version H.264 la plus légère (les versions H.265 ne se lisent pas partout).
+  let fichier: string | null = null;
+  let taille = Infinity;
+  for (const b of Array.isArray(video?.bitrateInfo) ? (video!.bitrateInfo as unknown[]) : []) {
+    const o = obj(b);
+    const adresse = obj(o?.PlayAddr);
+    if (!/^h264$/i.test(txt(o?.CodecType))) continue;
+    const liste = Array.isArray(adresse?.UrlList) ? (adresse!.UrlList as unknown[]).map(txt) : [];
+    const bonne = liste.find((u) => lienVideo(u));
+    const poids = Number(adresse?.DataSize) || Number.MAX_SAFE_INTEGER; // nombre ou texte selon les pages
+    if (bonne && poids < taille) [fichier, taille] = [bonne, poids];
+  }
+  if (!fichier && lienVideo(txt(video?.playAddr))) fichier = txt(video?.playAddr);
+
   const duree = typeof video?.duration === "number" ? (video.duration as number) : null;
   const miniature = txt(video?.cover) || txt(video?.originCover);
   return {
@@ -158,6 +188,7 @@ export function extraireInfos(html: string): Infos | null {
     musique: [txt(musique?.title), txt(musique?.authorName)].filter(Boolean).join(" · ").slice(0, 200),
     photos: !!obj(item.imagePost),
     sousTitres,
+    video: fichier,
   };
 }
 

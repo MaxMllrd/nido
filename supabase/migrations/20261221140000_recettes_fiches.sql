@@ -14,6 +14,8 @@ create table if not exists public.recettes_fiches (
   contenu     jsonb not null check (jsonb_typeof(contenu) = 'object' and pg_column_size(contenu) < 200000),
   -- Ce que l'IA a lu (description et sous-titres) : permet de relancer l'analyse sans TikTok.
   source      jsonb not null default '{}' check (jsonb_typeof(source) = 'object' and pg_column_size(source) < 200000),
+  -- Photo du plat tirée de la vidéo (JPEG carré, ~100 Ko) : petite, donc gardée ici plutôt que dans le stockage.
+  photo       text check (photo is null or (photo ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' and char_length(photo) <= 300000)),
   document_id uuid references public.core_documents (id) on delete set null,
   cree_le     timestamptz not null default now(),
   modifie_le  timestamptz not null default now(),

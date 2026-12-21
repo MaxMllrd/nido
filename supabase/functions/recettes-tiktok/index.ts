@@ -2,8 +2,12 @@
 // Elle renvoie la description de la vidéo et, quand TikTok en fournit, le texte des sous-titres
 // (ce qui est dit dans la vidéo). L'IA de l'utilisateur en tire ensuite la recette, dans l'appli.
 //
-// Appel : POST <SUPABASE_URL>/functions/v1/recettes-tiktok  { "url": "https://vm.tiktok.com/…" }
-// Réponse : { lien, id, description, auteur, pseudo, miniature, duree, musique, photos, transcription, langue, alertes }
+// Appels :
+//  POST <SUPABASE_URL>/functions/v1/recettes-tiktok        { "url": "https://vm.tiktok.com/…" }
+//    → { lien, id, description, auteur, pseudo, miniature, duree, musique, photos, video, transcription, langue, alertes }
+//  POST <SUPABASE_URL>/functions/v1/recettes-tiktok/video  { "url": … }
+//    → le fichier MP4 (H.264, version la plus légère), passé tel quel : l'appli en tire des images pour l'IA.
+//      TikTok refuse que le navigateur le lise directement (pas de CORS).
 //
 // Sécurité : session Nido obligatoire, seules les adresses TikTok sont ouvertes (redirections vérifiées une
 // à une, pas de SSRF), tailles limitées, limite de débit par utilisateur, rien n'est enregistré ni journalisé.
@@ -11,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 import {
   autorise, choisirSousTitres, CORS, erreur, extraireInfos, lienCanonique, lienSousTitres, lienTikTok,
-  REDIRECTIONS_MAX, sousTitresEnTexte, TAILLE_PAGE_MAX, TAILLE_SOUS_TITRES_MAX, TEXTE_MAX, trouverLien,
+  lienVideo, REDIRECTIONS_MAX, sousTitresEnTexte, TAILLE_PAGE_MAX, TAILLE_VIDEO_MAX, TAILLE_SOUS_TITRES_MAX, TEXTE_MAX, trouverLien,
 } from "./logique.ts";
 
 const NAVIGATEUR = {
@@ -30,11 +34,63 @@ async function utilisateur(auth: string): Promise<string | null> {
   return ((await res.json()) as { id?: string }).id ?? null;
 }
 
-/** Lit un texte limité en taille, en suivant les redirections à la main pour vérifier chaque adresse. */
-async function lire(depart: URL, verifier: (u: string) => URL | null, max: number): Promise<{ url: URL; texte: string }> {
+/** Ouvre une adresse en suivant les redirections à la main (chaque étape vérifiée), sans lire le corps. */
+async function ouvrir(depart: URL, verifier: (u: string) => URL | null, entetes: Record<string, string> = {}): Promise<Response> {
   let u = depart;
   for (let i = 0; i <= REDIRECTIONS_MAX; i++) {
+    const res = await fetch(u, { headers: { ...NAVIGATEUR, ...entetes }, redirect: "manual", signal: AbortSignal.timeout(20_000) });
+    if (res.status < 300 || res.status >= 400) return res;
+    await res.body?.cancel();
+    const suivante = verifier(new URL(res.headers.get("location") ?? "", u).toString());
+    if (!suivante) throw new Error("redirection hors de TikTok");
+    u = suivante;
+  }
+  throw new Error("trop de redirections");
+}
+
+/** Passe le fichier vidéo au navigateur, en coupant au-delà de la taille maximale. */
+async function envoyerVideo(adresse: string, cookies: string): Promise<Response> {
+  const depart = lienVideo(adresse);
+  if (!depart) return erreur(422, "Pas de vidéo lisible pour ce TikTok.");
+  let res: Response;
+  try {
+    res = await ouvrir(depart, lienVideo, { referer: "https://www.tiktok.com/", range: "bytes=0-", ...(cookies ? { cookie: cookies } : {}) });
+  } catch {
+    return erreur(502, "TikTok ne donne pas la vidéo.");
+  }
+  if ((res.status !== 200 && res.status !== 206) || !res.body) {
+    await res.body?.cancel();
+    return erreur(502, `TikTok ne donne pas la vidéo (erreur ${res.status}).`);
+  }
+  if (Number(res.headers.get("content-length") ?? 0) > TAILLE_VIDEO_MAX) {
+    await res.body.cancel();
+    return erreur(413, "Vidéo trop lourde.");
+  }
+  let total = 0;
+  const limite = new TransformStream<Uint8Array, Uint8Array>({
+    transform(morceau, c) {
+      total += morceau.length;
+      if (total > TAILLE_VIDEO_MAX) c.error(new Error("vidéo trop lourde"));
+      else c.enqueue(morceau);
+    },
+  });
+  const h = new Headers(CORS);
+  h.set("content-type", "video/mp4");
+  h.set("cache-control", "private, no-store");
+  return new Response(res.body.pipeThrough(limite), { headers: h });
+}
+
+/** Lit un texte limité en taille, en suivant les redirections à la main pour vérifier chaque adresse. */
+async function lire(depart: URL, verifier: (u: string) => URL | null, max: number): Promise<{ url: URL; texte: string; cookies: string }> {
+  let u = depart;
+  // Cookies anonymes posés par TikTok (tt_chain_token…) : ses serveurs vidéo les demandent.
+  const cookies = new Map<string, string>();
+  for (let i = 0; i <= REDIRECTIONS_MAX; i++) {
     const res = await fetch(u, { headers: NAVIGATEUR, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    for (const c of res.headers.getSetCookie()) {
+      const [nom, ...val] = c.split(";")[0].split("=");
+      if (nom && val.length) cookies.set(nom.trim(), val.join("=").trim());
+    }
     if (res.status >= 300 && res.status < 400) {
       await res.body?.cancel();
       const suivante = verifier(new URL(res.headers.get("location") ?? "", u).toString());
@@ -47,7 +103,8 @@ async function lire(depart: URL, verifier: (u: string) => URL | null, max: numbe
       throw new Error(`HTTP ${res.status}`);
     }
     const lecteur = res.body?.getReader();
-    if (!lecteur) return { url: u, texte: "" };
+    const enCookie = [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    if (!lecteur) return { url: u, texte: "", cookies: enCookie };
     const morceaux: Uint8Array[] = [];
     let total = 0;
     while (true) {
@@ -66,7 +123,7 @@ async function lire(depart: URL, verifier: (u: string) => URL | null, max: numbe
       tout.set(m, pos);
       pos += m.length;
     }
-    return { url: u, texte: new TextDecoder().decode(tout) };
+    return { url: u, texte: new TextDecoder().decode(tout), cookies: enCookie };
   }
   throw new Error("trop de redirections");
 }
@@ -90,7 +147,8 @@ Deno.serve(async (req) => {
   if (!depart) return erreur(400, "Ce n'est pas un lien TikTok (il doit commencer par https://www.tiktok.com ou https://vm.tiktok.com).");
 
   const alertes: string[] = [];
-  let page: { url: URL; texte: string };
+  const veutVideo = new URL(req.url).pathname.replace(/\/+$/, "").endsWith("/video");
+  let page: { url: URL; texte: string; cookies: string };
   try {
     page = await lire(depart, lienTikTok, TAILLE_PAGE_MAX);
   } catch {
@@ -98,6 +156,7 @@ Deno.serve(async (req) => {
   }
   const canonique = lienCanonique(page.url) ?? page.url.toString();
   let infos = extraireInfos(page.texte);
+  if (veutVideo) return envoyerVideo(infos?.video ?? "", page.cookies);
 
   // Secours : l'oEmbed public de TikTok donne au moins la description et l'auteur.
   if (!infos || !infos.description) {
@@ -116,6 +175,7 @@ Deno.serve(async (req) => {
         musique: infos?.musique ?? "",
         photos: infos?.photos ?? false,
         sousTitres: infos?.sousTitres ?? [],
+        video: infos?.video ?? null,
       };
     } catch {
       // On garde ce qu'on a.
@@ -138,8 +198,8 @@ Deno.serve(async (req) => {
     alertes.push("TikTok ne fournit pas de sous-titres pour cette vidéo : seule la description est utilisée.");
   }
 
-  const { sousTitres: _pistes, ...reste } = infos;
-  return new Response(JSON.stringify({ lien: canonique, ...reste, transcription, langue, alertes }), {
+  const { sousTitres: _pistes, video, ...reste } = infos;
+  return new Response(JSON.stringify({ lien: canonique, ...reste, video: !!video, transcription, langue, alertes }), {
     headers: { ...CORS, "content-type": "application/json" },
   });
 });

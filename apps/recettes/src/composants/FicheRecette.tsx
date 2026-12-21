@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Recette, Source } from '../lib/recette'
-import { nomFichier } from '../lib/recette'
+import { nomFichier, texteRecette } from '../lib/recette'
 import { rangerDansDocuments, SUJET } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
 
@@ -8,19 +8,22 @@ type Props = {
   recette: Recette
   source: Source
   ficheId: string | null
+  /** Photo du plat tirée de la vidéo (data URL JPEG). */
+  photo: string | null
   documentId: string | null
   /** Pour « Mes recettes » : supprimer la fiche. */
   onSupprimer?: () => void
 }
 
-export function FicheRecette({ recette: r, source: s, ficheId, documentId, onSupprimer }: Props) {
+export function FicheRecette({ recette: r, source: s, ficheId, photo, documentId, onSupprimer }: Props) {
   const [rangement, setRangement] = useState<'' | 'en-cours' | 'fait'>(documentId ? 'fait' : '')
   const [erreur, setErreur] = useState('')
+  const [copie, setCopie] = useState(false)
   const [coches, setCoches] = useState<Set<number>>(new Set())
   const auteur = s.auteur || (s.pseudo ? '@' + s.pseudo : '')
 
   // jsPDF est chargé seulement au premier PDF (il est lourd).
-  const pdf = async () => (await import('../lib/pdf')).fabriquerPdf(r, s)
+  const pdf = async () => (await import('../lib/pdf')).fabriquerPdf(r, s, photo)
   const telecharger = async () => (await pdf()).save(nomFichier(r.titre))
   const ranger = async () => {
     setErreur('')
@@ -34,6 +37,15 @@ export function FicheRecette({ recette: r, source: s, ficheId, documentId, onSup
       setRangement('')
     }
   }
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(texteRecette(r, s.lien))
+      setCopie(true)
+      setTimeout(() => setCopie(false), 2500)
+    } catch {
+      setErreur('Copie refusée par le navigateur.')
+    }
+  }
   const cocher = (i: number) =>
     setCoches((c) => {
       const n = new Set(c)
@@ -44,7 +56,8 @@ export function FicheRecette({ recette: r, source: s, ficheId, documentId, onSup
 
   return (
     <article className="fiche">
-      <header className="fiche-tete">
+      <header className={`fiche-tete ${photo ? 'avec-photo' : ''}`}>
+        {photo && <img className="photo" src={photo} alt={`Photo du plat : ${r.titre}`} />}
         <span className={`pastille ${r.genre}`}>{r.genre === 'recette' ? '🍳 Recette' : `📌 ${r.categorie}`}</span>
         <h2>{r.titre}</h2>
         {r.resume && <p className="resume">{r.resume}</p>}
@@ -107,6 +120,7 @@ export function FicheRecette({ recette: r, source: s, ficheId, documentId, onSup
 
       <footer className="actions">
         <button className="principal" onClick={telecharger}>⬇️ Télécharger le PDF</button>
+        <button onClick={copier}>{copie ? '✓ Texte copié' : '📋 Copier le texte'}</button>
         <button onClick={ranger} disabled={rangement !== ''}>
           {rangement === 'fait' ? '✓ Rangé dans Documents' : rangement === 'en-cours' ? 'Rangement…' : '🗂️ Ranger dans mes documents'}
         </button>

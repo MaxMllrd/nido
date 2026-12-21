@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { CONSIGNE, lireRecette, message, type Recette, type Source } from '../lib/recette'
 import { demander, idSource, libelle, type SourceIa } from '../lib/ia'
-import { lireTikTok, trouverLien } from '../lib/tiktok'
+import { lireTikTok, telechargerVideo, trouverLien } from '../lib/tiktok'
+import { imagesDeLaVideo, photoDeLaVideo, type Image } from '../lib/images'
 import { enregistrerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
 import { FicheRecette } from './FicheRecette'
 
-type Etape = 'lecture' | 'ia' | 'enregistrement'
+type Etape = 'lecture' | 'images' | 'ia' | 'enregistrement'
 const ETAPES: { id: Etape; nom: string }[] = [
   { id: 'lecture', nom: 'Lecture du TikTok' },
+  { id: 'images', nom: 'Images de la vidéo' },
   { id: 'ia', nom: "L'IA écrit la recette" },
   { id: 'enregistrement', nom: 'Enregistrement' },
 ]
@@ -23,7 +25,7 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
   const [etape, setEtape] = useState<Etape | null>(null)
   const [erreur, setErreur] = useState('')
   const [alertes, setAlertes] = useState<string[]>([])
-  const [resultat, setResultat] = useState<{ recette: Recette; source: Source; fiche: Fiche | null } | null>(null)
+  const [resultat, setResultat] = useState<{ recette: Recette; source: Source; photo: string | null; fiche: Fiche | null } | null>(null)
   const lance = useRef(false)
 
   const source = sources?.find((s) => idSource(s) === choix) ?? sources?.[0]
@@ -38,27 +40,45 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
     try {
       setEtape('lecture')
       let src: Source
+      let aVideo = false
       try {
         const lu = await lireTikTok(lienValide)
         notes.push(...lu.alertes)
+        aVideo = !!lu.video
         src = { ...lu, texteAjoute: texte.trim() || undefined }
       } catch (e) {
         if (!texte.trim()) throw e
         notes.push(`${(e as Error).message} On continue avec le texte collé.`)
         src = { lien: lienValide, texteAjoute: texte.trim() }
       }
-      if (!src.description && !src.transcription && !src.texteAjoute) {
+      // La vidéo elle-même : quelques images pour l'IA (ingrédients montrés, textes à l'écran), et la photo du plat.
+      let video: Blob | null = null
+      let images: Image[] = []
+      if (aVideo) {
+        setEtape('images')
+        try {
+          video = await telechargerVideo(src.lien)
+          images = await imagesDeLaVideo(video)
+        } catch (e) {
+          notes.push(`Images de la vidéo indisponibles (${(e as Error).message}) : l'IA lit seulement le texte.`)
+        }
+      }
+      if (!src.description && !src.transcription && !src.texteAjoute && !images.length) {
         throw new Error("Cette vidéo n'a ni description ni sous-titres. Ouvre « Ajouter du texte » et colle la recette (souvent dans le commentaire épinglé).")
       }
       setAlertes([...notes])
 
       setEtape('ia')
-      const recette = lireRecette(await demander(source, CONSIGNE, message(src)))
+      const reponse = await demander(source, CONSIGNE, message(src, images.length), images.map((i) => i.donnees))
+      if (images.length && !reponse.avecImages) notes.push("Ton IA ne lit pas les images : la recette vient du texte seul, sans photo.")
+      const recette = lireRecette(reponse.texte)
+      const choisie = reponse.avecImages && recette.image ? images[recette.image - 1] : undefined
+      const photo = video && choisie ? await photoDeLaVideo(video, choisie.temps).catch(() => null) : null
 
       setEtape('enregistrement')
       let fiche: Fiche | null = null
       try {
-        fiche = await apresEcriture(() => enregistrerFiche(recette, src), SUJET)
+        fiche = await apresEcriture(() => enregistrerFiche(recette, src, photo), SUJET)
       } catch (e) {
         notes.push(
           tableAbsente(e)
@@ -67,7 +87,7 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
         )
       }
       setAlertes(notes)
-      setResultat({ recette, source: src, fiche })
+      setResultat({ recette, source: src, photo, fiche })
     } catch (e) {
       setErreur((e as Error).message)
     } finally {
@@ -100,7 +120,7 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
         <h1>Une vidéo TikTok → une recette</h1>
         <p className="discret">
           Colle le lien d'un TikTok (bouton <b>Partager › Copier le lien</b> dans TikTok). L'IA lit la description et ce qui
-          est dit dans la vidéo, puis écrit la recette avec les ingrédients et les étapes.
+          est dit et montré dans la vidéo, puis écrit la recette : les ingrédients, les étapes et une photo du plat.
         </p>
         <div className="ligne">
           <input
@@ -178,6 +198,7 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
           recette={resultat.recette}
           source={resultat.source}
           ficheId={resultat.fiche?.id ?? null}
+          photo={resultat.photo}
           documentId={resultat.fiche?.document_id ?? null}
         />
       )}

@@ -18,6 +18,8 @@ export type Recette = {
   points: string[]
   /** Ce que l'IA a dû deviner ou qui manquait (quantités non dites…). */
   manques: string
+  /** Numéro (à partir de 1) de l'image de la vidéo qui montre le mieux le plat fini ; 0 = aucune. */
+  image: number
 }
 
 /** Ce qui a été lu sur TikTok (ou collé à la main). */
@@ -33,7 +35,8 @@ export type Source = {
   duree?: number | null
 }
 
-export const CONSIGNE = `Tu reçois la description et la transcription d'une vidéo TikTok.
+export const CONSIGNE = `Tu reçois la description et la transcription d'une vidéo TikTok, et parfois des images
+numérotées tirées de la vidéo, dans l'ordre. Sers-toi des images : ingrédients montrés, quantités et textes écrits à l'écran.
 1. Dis de quel type de contenu il s'agit.
 2. Si c'est une recette de cuisine (ou de boisson, de pâtisserie…), extrais-la fidèlement :
    tous les ingrédients cités avec leur quantité, et les étapes dans l'ordre, en phrases courtes à l'impératif.
@@ -44,11 +47,13 @@ Réponds en français, même si la vidéo est dans une autre langue.
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de cette forme :
 {"genre":"recette" ou "autre","categorie":"…","titre":"…","resume":"une ou deux phrases","portions":"4 personnes" ou "",
 "preparation":"15 min" ou "","cuisson":"20 min" ou "","ingredients":[{"nom":"farine","quantite":"200 g"}],
-"etapes":["…"],"astuces":["…"],"points":["…"],"manques":"ce qui était flou ou estimé, ou \\"\\""}`
+"etapes":["…"],"astuces":["…"],"points":["…"],"manques":"ce qui était flou ou estimé, ou \\"\\"",
+"image": numéro de l'image qui montre le mieux le plat fini (appétissant, net), ou 0 s'il n'y a pas d'image ou aucune ne convient}`
 
 /** Texte envoyé à l'IA (borné, pour rester dans les limites gratuites). */
-export function message(s: Source): string {
+export function message(s: Source, images = 0): string {
   const parties = [
+    images ? `${images} images tirées de la vidéo sont jointes, numérotées de 1 à ${images} dans l'ordre.` : '',
     s.auteur || s.pseudo ? `Auteur : ${[s.auteur, s.pseudo && '@' + s.pseudo].filter(Boolean).join(' ')}` : '',
     s.description ? `Description de la vidéo :\n${s.description.slice(0, 6000)}` : '',
     s.transcription ? `Ce qui est dit dans la vidéo (sous-titres automatiques${s.langue ? ', ' + s.langue : ''}) :\n${s.transcription.slice(0, 15000)}` : '',
@@ -106,6 +111,7 @@ export function lireRecette(texte: string): Recette {
     astuces: liste(o.astuces, 20),
     points: liste(o.points, 30),
     manques: chaine(o.manques, 1000),
+    image: Number.isInteger(Number(o.image)) && Number(o.image) > 0 ? Number(o.image) : 0,
   }
 }
 
@@ -119,4 +125,22 @@ export function nomFichier(titre: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
   return `${base || 'recette'}.pdf`
+}
+
+/** La recette en texte simple (à coller dans Notes, un message…) : ingrédients d'abord, puis étapes. */
+export function texteRecette(r: Recette, lien: string): string {
+  const infos = [r.portions && `Pour ${r.portions.replace(/^pour\s+/i, '')}`, r.preparation && `Préparation ${r.preparation}`, r.cuisson && `Cuisson ${r.cuisson}`]
+    .filter(Boolean).join(' · ')
+  const blocs = [
+    r.titre.toUpperCase(),
+    [infos, r.resume].filter(Boolean).join('\n'),
+    r.genre === 'recette' && r.ingredients.length
+      ? 'INGRÉDIENTS\n' + r.ingredients.map((i) => `- ${i.quantite ? i.quantite + ' ' : ''}${i.nom}`).join('\n') : '',
+    r.genre === 'recette' && r.etapes.length ? 'ÉTAPES\n' + r.etapes.map((e, k) => `${k + 1}. ${e}`).join('\n') : '',
+    r.astuces.length ? 'ASTUCES\n' + r.astuces.map((a) => `- ${a}`).join('\n') : '',
+    r.genre === 'autre' && r.points.length ? 'À RETENIR\n' + r.points.map((p) => `- ${p}`).join('\n') : '',
+    r.manques ? `À vérifier : ${r.manques}` : '',
+    `Source : ${lien}`,
+  ]
+  return blocs.filter(Boolean).join('\n\n')
 }

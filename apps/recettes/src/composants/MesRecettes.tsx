@@ -35,6 +35,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
           recette={fiche.contenu}
           source={{ ...fiche.source, lien: fiche.lien }}
           ficheId={fiche.id}
+          photo={fiche.photo}
           documentId={fiche.document_id}
           onSupprimer={async () => {
             if (!confirm(`Supprimer « ${fiche.titre} » ? Le PDF éventuellement rangé reste dans tes documents.`)) return
@@ -61,7 +62,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
           {liste.map((f) => (
             <li key={f.id}>
               <button className="tuile" onClick={() => setOuverte(f.id)}>
-                <span className="emoji">{f.genre === 'recette' ? '🍳' : '📌'}</span>
+                {f.photo ? <img className="vignette" src={f.photo} alt="" /> : <span className="emoji">{f.genre === 'recette' ? '🍳' : '📌'}</span>}
                 <b>{f.titre}</b>
                 <span className="discret">
                   {f.genre === 'recette' ? `${f.contenu.ingredients.length} ingrédients` : f.contenu.categorie}

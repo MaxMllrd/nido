@@ -10,11 +10,17 @@ que c'est et en fait un résumé. Adresse prévue : `/recettes/`.
    Elle lit la page publique de la vidéo : description, auteur et, quand TikTok en fournit, les **sous-titres
    automatiques** (ce qui est dit dans la vidéo). Seules les adresses TikTok sont ouvertes. Pas d'accès officiel :
    si TikTok change sa page, on garde au moins la description (oEmbed), et la personne peut coller du texte à la main.
-2. **IA** : la clé rangée dans Nido (Gemini, Mistral, OpenAI ou Anthropic) via l'Edge Function `ia-relais` (la clé
+2. **Images de la vidéo** : la même fonction (`/recettes-tiktok/video`) passe le fichier MP4 (version H.264 la plus
+   légère) au navigateur, qui en tire 8 images (`src/lib/images.ts`). Elles partent à l'IA avec le texte : elle y voit
+   les ingrédients montrés et les textes à l'écran, et choisit l'image qui montre le mieux le plat fini. Cette image,
+   recadrée en carré, devient la photo de la recette (fiche, PDF, « Mes recettes »). Une IA sans vision reçoit le
+   texte seul.
+3. **IA** : la clé rangée dans Nido (Gemini, Mistral, OpenAI ou Anthropic) via l'Edge Function `ia-relais` (la clé
    ne quitte jamais le serveur), ou l'IA locale choisie dans l'onglet IA du portail (Ollama, LM Studio).
    Consigne et lecture de la réponse : `src/lib/recette.ts`.
-3. **PDF** : fabriqué dans le navigateur avec jsPDF (`src/lib/pdf.ts`), chargé seulement au premier PDF.
-4. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
+4. **Document** : PDF fabriqué dans le navigateur avec jsPDF (`src/lib/pdf.ts`), chargé seulement au premier PDF : titre et photo, puis les
+   ingrédients, puis les étapes. Bouton « Copier le texte » pour la même chose en texte simple.
+5. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
    serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
    dossier « Recettes »).
 

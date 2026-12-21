@@ -10,12 +10,13 @@ export type Fiche = {
   auteur: string
   contenu: Recette
   source: Source
+  photo: string | null
   document_id: string | null
   cree_le: string
 }
 
 export const SUJET = 'recettes-fiches'
-const COLONNES = 'id, lien, genre, titre, auteur, contenu, source, document_id, cree_le'
+const COLONNES = 'id, lien, genre, titre, auteur, contenu, source, photo, document_id, cree_le'
 
 /** Table pas encore créée sur le serveur (migration en attente). */
 export const tableAbsente = (e: unknown) => {
@@ -30,7 +31,7 @@ export async function listerFiches(): Promise<Fiche[]> {
 }
 
 /** Enregistre (ou remplace) la fiche de cette vidéo et renvoie la version relue sur le serveur. */
-export async function enregistrerFiche(recette: Recette, source: Source): Promise<Fiche> {
+export async function enregistrerFiche(recette: Recette, source: Source, photo: string | null): Promise<Fiche> {
   const { transcription, description, texteAjoute, langue, auteur, pseudo, duree } = source
   const { data, error } = await supabase
     .from('recettes_fiches')
@@ -41,6 +42,7 @@ export async function enregistrerFiche(recette: Recette, source: Source): Promis
         titre: recette.titre,
         auteur: auteur || (pseudo ? '@' + pseudo : ''),
         contenu: recette,
+        photo,
         source: { lien: source.lien, auteur, pseudo, duree, langue, description, transcription, texteAjoute },
       },
       { onConflict: 'user_id,lien' },

@@ -26,6 +26,9 @@ select test.refuse($$insert into public.recettes_fiches (lien, titre, contenu) v
 select test.refuse($$insert into public.recettes_fiches (lien, titre, contenu) values ('https://www.tiktok.com/@a/video/2', '  ', '{}')$$, 'un titre est obligatoire');
 select test.refuse($$insert into public.recettes_fiches (lien, titre, contenu) values ('https://www.tiktok.com/@chef/video/7312345678901234567', 'Doublon', '{}')$$,
   'une seule fiche par vidéo et par personne');
+select test.refuse(format($$update public.recettes_fiches set photo = 'data:image/svg+xml;base64,PHN2Zz4=' where id = %L$$, :'r'), 'photo : seulement du JPEG');
+update public.recettes_fiches set photo = 'data:image/jpeg;base64,/9j/4AAQ' where id = :'r';
+select test.egal((select photo from public.recettes_fiches where id = :'r'), 'data:image/jpeg;base64,/9j/4AAQ', 'photo JPEG acceptée');
 update public.recettes_fiches set user_id = :'farid' where id = :'r';
 select test.egal((select count(*) from public.recettes_fiches where id = :'r' and user_id = :'emma'), 1::bigint, 'le propriétaire ne peut pas être changé');
 -- 2. Rattacher un document : le sien oui, celui d'un autre non.

@@ -2,7 +2,7 @@
 import { supabase, SUPABASE_CLE, SUPABASE_URL } from './supabase'
 import type { Source } from './recette'
 
-export type LectureTikTok = Source & { id?: string | null; musique?: string; photos?: boolean; alertes: string[] }
+export type LectureTikTok = Source & { id?: string | null; musique?: string; photos?: boolean; video?: boolean; alertes: string[] }
 
 const HOTES = /^(www\.|m\.|vm\.|vt\.)?tiktok\.com$/i
 
@@ -19,15 +19,34 @@ export function trouverLien(texte: string): string | null {
   return null
 }
 
-export async function lireTikTok(lien: string): Promise<LectureTikTok> {
+async function jeton(): Promise<string> {
   const { data } = await supabase.auth.getSession()
-  const jeton = data.session?.access_token
-  if (!jeton) throw new Error('Session expirée, reconnecte-toi à Nido.')
+  const j = data.session?.access_token
+  if (!j) throw new Error('Session expirée, reconnecte-toi à Nido.')
+  return j
+}
+
+/** Le fichier vidéo (MP4 H.264), passé par le serveur : TikTok refuse que le navigateur le lise directement. */
+export async function telechargerVideo(lien: string): Promise<Blob> {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/recettes-tiktok/video`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await jeton()}`, apikey: SUPABASE_CLE },
+    body: JSON.stringify({ url: lien }),
+    signal: AbortSignal.timeout(90_000),
+  })
+  if (!r.ok) {
+    const j = (await r.json().catch(() => null)) as { error?: { message?: string } } | null
+    throw new Error(j?.error?.message ?? `Vidéo indisponible (erreur ${r.status}).`)
+  }
+  return r.blob()
+}
+
+export async function lireTikTok(lien: string): Promise<LectureTikTok> {
   let r: Response
   try {
     r = await fetch(`${SUPABASE_URL}/functions/v1/recettes-tiktok`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${jeton}`, apikey: SUPABASE_CLE },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${await jeton()}`, apikey: SUPABASE_CLE },
       body: JSON.stringify({ url: lien }),
       signal: AbortSignal.timeout(45_000),
     })

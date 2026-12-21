@@ -65,3 +65,32 @@ describe('PDF', () => {
     expect(new TextDecoder().decode(octets.slice(0, 5))).toBe('%PDF-')
   })
 })
+
+describe('images pour l’IA', async () => {
+  const { contenu } = await import('./ia')
+  it('format OpenAI (Gemini, Mistral, OpenAI, IA locale) et Anthropic', () => {
+    const img = 'data:image/jpeg;base64,AAAA'
+    expect(contenu('openai', 'texte', [])).toBe('texte')
+    expect(contenu('openai', 'texte', [img])).toEqual([{ type: 'text', text: 'texte' }, { type: 'image_url', image_url: { url: img } }])
+    expect(contenu('anthropic', 'texte', [img])).toEqual([
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+      { type: 'text', text: 'texte' },
+    ])
+  })
+  it('numéro de la photo choisie par l’IA', () => {
+    expect(lireRecette('{"titre":"a","etapes":["b"],"image":3}').image).toBe(3)
+    expect(lireRecette('{"titre":"a","etapes":["b"],"image":"x"}').image).toBe(0)
+    expect(lireRecette('{"titre":"a","etapes":["b"]}').image).toBe(0)
+    expect(message({ lien: 'l', description: 'd' }, 8)).toContain('8 images')
+  })
+})
+
+describe('texte simple', () => {
+  it('ingrédients puis étapes', async () => {
+    const { texteRecette } = await import('./recette')
+    const t = texteRecette(lireRecette('{"titre":"Crêpes","ingredients":[{"nom":"farine","quantite":"250 g"}],"etapes":["Mélanger.","Cuire."]}'), 'https://www.tiktok.com/@a/video/1')
+    expect(t.indexOf('INGRÉDIENTS')).toBeLessThan(t.indexOf('ÉTAPES'))
+    expect(t).toContain('- 250 g farine')
+    expect(t).toContain('2. Cuire.')
+  })
+})

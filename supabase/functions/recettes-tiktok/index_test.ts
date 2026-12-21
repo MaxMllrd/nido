@@ -1,7 +1,7 @@
 // Tests de la logique de recettes-tiktok (sans réseau) : deno test supabase/functions/recettes-tiktok
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
-  autorise, choisirSousTitres, extraireInfos, lienCanonique, lienSousTitres, lienTikTok, sousTitresEnTexte, trouverLien,
+  autorise, choisirSousTitres, extraireInfos, lienCanonique, lienSousTitres, lienVideo, lienTikTok, sousTitresEnTexte, trouverLien,
 } from "./logique.ts";
 
 Deno.test("seuls les liens TikTok en https sont acceptés", () => {
@@ -46,6 +46,12 @@ const item = {
   music: { title: "son original", authorName: "Chef Maison" },
   video: {
     duration: 42,
+    playAddr: "https://v16-webapp-prime.us.tiktok.com/video/x",
+    bitrateInfo: [
+      { CodecType: "h265_hvc1", PlayAddr: { DataSize: 1000, UrlList: ["https://www.tiktok.com/aweme/v1/play/?id=hevc"] } },
+      { CodecType: "h264", PlayAddr: { DataSize: "9000", UrlList: ["https://www.tiktok.com/aweme/v1/play/?id=lourd"] } },
+      { CodecType: "h264", PlayAddr: { DataSize: 5000, UrlList: ["https://pirate.fr/v.mp4", "https://www.tiktok.com/aweme/v1/play/?id=leger"] } },
+    ],
     cover: "https://p16-sign.tiktokcdn.com/cover.jpg",
     subtitleInfos: [
       { LanguageCodeName: "eng-US", Url: "https://v16.tiktokcdn.com/en.vtt", Format: "webvtt", Source: "MT" },
@@ -65,6 +71,16 @@ Deno.test("lit la page actuelle de TikTok", () => {
   assertEquals(infos.duree, 42);
   assertEquals(infos.sousTitres.length, 2, "la piste hors TikTok est écartée");
   assertEquals(choisirSousTitres(infos.sousTitres)?.langue, "fra-FR");
+  assertEquals(infos.video, "https://www.tiktok.com/aweme/v1/play/?id=leger", "la plus légère en H.264");
+});
+
+Deno.test("vidéo : seulement les serveurs de TikTok", () => {
+  assert(lienVideo("https://www.tiktok.com/aweme/v1/play/?video_id=1"));
+  assert(lienVideo("https://v16m-default.tiktokcdn-us.com/abc/video/"));
+  assert(lienVideo("https://v19-webapp-prime.us.tiktok.com/video/tos/x"));
+  assertEquals(lienVideo("https://www.tiktok.com/@a/video/1"), null, "une page n'est pas un fichier");
+  assertEquals(lienVideo("https://v19-webapp-prime.us.tiktok.com.pirate.fr/x"), null);
+  assertEquals(lienVideo("http://v16m-default.tiktokcdn-us.com/x"), null);
 });
 
 Deno.test("lit l'ancien format de page et les carrousels photo", () => {

@@ -73,8 +73,37 @@ function texteAnthropic(j: unknown): string {
     .join('')
 }
 
-/** Envoie la consigne et le texte à l'IA choisie, renvoie sa réponse brute (texte). */
-export async function demander(source: SourceIa, consigne: string, texte: string): Promise<string> {
+/** Message utilisateur avec images (data URL JPEG), au format OpenAI ou Anthropic. */
+export function contenu(format: 'openai' | 'anthropic', texte: string, images: string[]): unknown {
+  if (!images.length) return texte
+  if (format === 'anthropic') {
+    return [
+      ...images.map((d) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.slice(d.indexOf(',') + 1) } })),
+      { type: 'text', text: texte },
+    ]
+  }
+  return [{ type: 'text', text: texte }, ...images.map((d) => ({ type: 'image_url', image_url: { url: d } }))]
+}
+
+/**
+ * Envoie la consigne, le texte et les images à l'IA choisie, et renvoie sa réponse brute (texte).
+ * Si l'IA refuse les images (modèle sans vision), on réessaie avec le texte seul : `avecImages` le dit.
+ */
+export async function demander(
+  source: SourceIa, consigne: string, texte: string, images: string[] = [],
+): Promise<{ texte: string; avecImages: boolean }> {
+  if (images.length) {
+    try {
+      return { texte: await demanderUneFois(source, consigne, texte, images), avecImages: true }
+    } catch (e) {
+      if (/session|clé|trop de demandes/i.test((e as Error).message)) throw e
+      console.warn('[recettes] IA sans images', e)
+    }
+  }
+  return { texte: await demanderUneFois(source, consigne, texte, []), avecImages: false }
+}
+
+async function demanderUneFois(source: SourceIa, consigne: string, texte: string, images: string[]): Promise<string> {
   if (source.genre === 'locale') {
     const base = source.locale.url.replace(/\/+$/, '')
     const url = source.locale.outil === 'ollama' ? `${base}/v1/chat/completions` : `${base}/chat/completions`
@@ -83,7 +112,7 @@ export async function demander(source: SourceIa, consigne: string, texte: string
       r = await poster(url, {
         model: source.locale.modele,
         temperature: 0.2,
-        messages: [{ role: 'system', content: consigne }, { role: 'user', content: texte }],
+        messages: [{ role: 'system', content: consigne }, { role: 'user', content: contenu('openai', texte, images) }],
       }, {})
     } catch {
       throw new Error(`L'IA locale ne répond pas (${base}). Lance ${source.locale.outil === 'ollama' ? 'Ollama' : 'LM Studio'} sur cet ordinateur.`)
@@ -103,8 +132,8 @@ export async function demander(source: SourceIa, consigne: string, texte: string
   for (const modele of MODELES[f]) {
     const corps =
       f === 'anthropic'
-        ? { model: modele, max_tokens: 4000, temperature: 0.2, system: consigne, messages: [{ role: 'user', content: texte }] }
-        : { model: modele, temperature: 0.2, messages: [{ role: 'system', content: consigne }, { role: 'user', content: texte }] }
+        ? { model: modele, max_tokens: 4000, temperature: 0.2, system: consigne, messages: [{ role: 'user', content: contenu('anthropic', texte, images) }] }
+        : { model: modele, temperature: 0.2, messages: [{ role: 'system', content: consigne }, { role: 'user', content: contenu('openai', texte, images) }] }
     const r = await poster(url, corps, entetes)
     if (r.status < 400) return f === 'anthropic' ? texteAnthropic(r.json) : texteOpenAi(Array.isArray(r.json) ? r.json[0] : r.json)
     derniere = messageErreur(Array.isArray(r.json) ? r.json[0] : r.json) || `erreur ${r.status}`

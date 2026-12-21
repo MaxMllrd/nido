@@ -23,13 +23,15 @@ const ENCRE: Couleur = [28, 28, 36]
 const GRIS: Couleur = [110, 110, 125]
 const ACCENT: Couleur = [217, 95, 54] // orange « cuisine »
 
-export function fabriquerPdf(r: Recette, s: Source): jsPDF {
+/** Fiche A4 : titre (et photo du plat à droite), puis les ingrédients, puis les étapes. */
+export function fabriquerPdf(r: Recette, s: Source, photo?: string | null): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const L = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
   const M = 18
   const largeur = L - 2 * M
   let y = 0
+  let colonne = largeur // réduite à côté de la photo
 
   const couleur = (c: Couleur) => doc.setTextColor(c[0], c[1], c[2])
   const place = (h: number) => {
@@ -44,7 +46,7 @@ export function fabriquerPdf(r: Recette, s: Source): jsPDF {
     doc.setFont('helvetica', opts.gras ? 'bold' : 'normal')
     doc.setFontSize(taille)
     couleur(opts.c ?? ENCRE)
-    const lignes = doc.splitTextToSize(t, largeur - (opts.retrait ?? 0)) as string[]
+    const lignes = doc.splitTextToSize(t, colonne - (opts.retrait ?? 0)) as string[]
     const h = (taille * 0.3528) * (opts.interligne ?? 1.35)
     for (const l of lignes) {
       place(h)
@@ -73,6 +75,18 @@ export function fabriquerPdf(r: Recette, s: Source): jsPDF {
   doc.text(pourPdf(r.genre === 'recette' ? 'NIDO RECETTES' : `NIDO RECETTES · ${r.categorie.toUpperCase()}`), M, 6)
   y = 18
 
+  const COTE = 56
+  let basPhoto = 0
+  if (photo) {
+    try {
+      doc.addImage(photo, 'JPEG', L - M - COTE, y, COTE, COTE)
+      colonne = largeur - COTE - 6
+      basPhoto = y + COTE + 2
+    } catch {
+      /* image illisible : la fiche reste sans photo */
+    }
+  }
+
   paragraphe(r.titre, 22, { gras: true, interligne: 1.2 })
   y += 1
   const infos = [
@@ -85,6 +99,9 @@ export function fabriquerPdf(r: Recette, s: Source): jsPDF {
     y += 1
     paragraphe(r.resume, 10.5, { c: GRIS })
   }
+
+  y = Math.max(y, basPhoto)
+  colonne = largeur
 
   if (r.genre === 'recette') {
     if (r.ingredients.length) {
