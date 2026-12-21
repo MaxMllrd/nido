@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { IconHome, IconPlus } from '@tabler/icons-react'
 import { supabase } from './lib/supabase'
@@ -35,24 +35,45 @@ export function App() {
 
   const moi = session ? { user_id: session.user.id, nom: kit()?.displayName() || 'Moi' } : null
 
+  // Le serveur est la source de vérité : chaque lecture remplace l'affichage par ses valeurs.
+  // Si plusieurs lectures se croisent, seule la plus récente s'applique (pas de vieille valeur qui écrase une neuve).
+  const derniere = useRef(0)
+  const affiche = useRef('')
   const recharger = useCallback(async () => {
     if (!session) return
+    const n = ++derniere.current
     try {
       const f = await chargerFoyer()
-      setFoyer(f)
-      setEtat(f ? await charger(f, mois, { user_id: session.user.id, nom: kit()?.displayName() || 'Moi' }) : null)
+      const e = f ? await charger(f, mois, { user_id: session.user.id, nom: kit()?.displayName() || 'Moi' }) : null
+      if (n !== derniere.current) return
+      // On ne redessine que si le serveur dit autre chose que ce qui est affiché.
+      const empreinte = JSON.stringify([f, e])
+      if (empreinte !== affiche.current) {
+        affiche.current = empreinte
+        setFoyer(f)
+        setEtat(e)
+      }
       setErreur('')
     } catch (e) {
-      setErreur(`Impossible de charger le budget : ${(e as Error).message}`)
+      if (n === derniere.current) setErreur(`Impossible de charger le budget : ${(e as Error).message}`)
     }
   }, [session, mois])
 
   useEffect(() => { recharger() }, [recharger])
-  // Ce que l'autre a saisi apparaît quand on revient sur l'appli.
+  // Vérification régulière : ce que l'autre a saisi apparaît au retour sur l'appli, au retour du réseau,
+  // et toutes les 20 s tant que l'appli est visible.
   useEffect(() => {
     const f = () => document.visibilityState === 'visible' && recharger()
     document.addEventListener('visibilitychange', f)
-    return () => document.removeEventListener('visibilitychange', f)
+    window.addEventListener('focus', f)
+    window.addEventListener('online', f)
+    const minuteur = setInterval(f, 20_000)
+    return () => {
+      document.removeEventListener('visibilitychange', f)
+      window.removeEventListener('focus', f)
+      window.removeEventListener('online', f)
+      clearInterval(minuteur)
+    }
   }, [recharger])
 
   const aller = (e: Ecran) => { setEcran(e); window.scrollTo(0, 0) }
