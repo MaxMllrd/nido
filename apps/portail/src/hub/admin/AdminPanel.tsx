@@ -29,18 +29,20 @@ import {
   type UserDetail,
 } from './data';
 import { surveiller } from '../../lib/serveur';
+import { SignalementsTab } from './Signalements';
 
 /**
  * Panel d'administration : vue d'ensemble (connexions, applis), utilisateurs
  * (fiche, suspension, bannissement compte / IP, droits, accès aux applis),
  * annonces (fenêtre chez les utilisateurs) et sécurité (IP bannies, journal).
  */
-type Onglet = 'vue' | 'utilisateurs' | 'applis' | 'annonces' | 'securite';
+type Onglet = 'vue' | 'utilisateurs' | 'applis' | 'annonces' | 'signalements' | 'securite';
 const ONGLETS: { v: Onglet; l: string }[] = [
   { v: 'vue', l: 'Vue d’ensemble' },
   { v: 'utilisateurs', l: 'Utilisateurs' },
   { v: 'applis', l: 'Applis' },
   { v: 'annonces', l: 'Annonces' },
+  { v: 'signalements', l: 'Signalements' },
   { v: 'securite', l: 'Sécurité' },
 ];
 
@@ -86,6 +88,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
       )}
       {onglet === 'applis' && <AppsTab />}
       {onglet === 'annonces' && <AnnoncesTab users={users ?? []} cibles={ciblesAnnonce} onCibles={setCiblesAnnonce} />}
+      {onglet === 'signalements' && <SignalementsTab />}
       {onglet === 'securite' && <SecuriteTab onChanged={refreshUsers} />}
     </div>
   );

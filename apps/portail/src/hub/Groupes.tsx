@@ -33,7 +33,7 @@ const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> =
   return data as T;
 };
 
-export function GroupesPage({ userId, email }: { userId: string; email: string }) {
+export function GroupesPage({ userId, email, integre = false }: { userId: string; email: string; integre?: boolean }) {
   const [groupes, setGroupes] = useState<Groupe[] | null>(null);
   const [recues, setRecues] = useState<InvitationRecue[]>([]);
   const [ouvert, setOuvert] = useState<string | null>(null);
@@ -70,10 +70,12 @@ export function GroupesPage({ userId, email }: { userId: string; email: string }
   };
 
   return (
-    <div className="p-page p-narrow">
-      <header className="p-page-head">
-        <h1>Groupes</h1>
-      </header>
+    <div className={integre ? 'p-narrow' : 'p-page p-narrow'}>
+      {!integre && (
+        <header className="p-page-head">
+          <h1>Groupes</h1>
+        </header>
+      )}
       <p className="p-sub">
         Pour partager avec ton couple, ta famille ou tes amis. Être dans un groupe ne partage rien tout seul : dans chaque appli, tu choisis
         précisément ce que tu partages, et tu peux le retirer à tout moment.

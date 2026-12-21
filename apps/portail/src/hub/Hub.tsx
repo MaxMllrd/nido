@@ -7,7 +7,8 @@ import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
-import { Confidentialite, GroupesPage } from './Groupes';
+import { Confidentialite } from './Groupes';
+import { BandeauTrophee, SocialPage, useBadgeSocial, type OngletSocial } from './Social';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
@@ -56,10 +57,11 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
-const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
+type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
+const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
 const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
+const socialOngletFromHash = (): OngletSocial => (location.hash === '#groupes' ? 'groupes' : location.hash.startsWith('#social?trophees') ? 'trophees' : 'amis');
 const iaOngletFromHash = (): IaOnglet => (location.hash === '#ia-cles' ? 'cles' : 'locale');
 
 /** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
@@ -211,7 +213,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'groupes' ? 'Groupes · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -254,6 +256,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       .catch(() => {});
   };
 
+  const badgeSocial = useBadgeSocial(userId);
+
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
   const setHidden = (id: string, masquee: boolean) => updateApps([{ ...prefFor(id), masquee }]);
@@ -268,7 +272,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} />
+      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={badgeSocial} />
+      <BandeauTrophee userId={userId} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -296,7 +301,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {page === 'groupes' && <GroupesPage userId={userId} email={session.user.email ?? ''} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -309,7 +314,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
   { id: 'documents', label: 'Documents', icon: <IconFile /> },
-  { id: 'groupes', label: 'Groupes', icon: <IconUsers /> },
+  { id: 'social', label: 'Social', icon: <IconUsers /> },
   { id: 'ia', label: 'IA', icon: <IconIa /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
   { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
@@ -318,7 +323,7 @@ const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
 ];
 
-function Nav({ page, name, avatar, email, isAdmin, unread }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number }) {
+function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number; social: number }) {
   return (
     <nav className="p-nav" aria-label="Menu principal">
       <a className="p-brand" href="#">
@@ -332,6 +337,7 @@ function Nav({ page, name, avatar, email, isAdmin, unread }: { page: Page; name:
               <span className="p-nav-icon">
                 {n.icon}
                 {n.id === 'messages' && unread > 0 && <span className="p-badge">{unread > 99 ? '99+' : unread}</span>}
+                {n.id === 'social' && social > 0 && <span className="p-badge">{social > 99 ? '99+' : social}</span>}
               </span>
               <span>{n.label}</span>
             </a>
