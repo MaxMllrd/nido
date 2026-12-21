@@ -289,6 +289,9 @@ export type AdminSession = {
   fin: string | null;
   en_ligne: boolean;
   secondes: number;
+  /** Fin de la connexion : deconnexion, fermeture, cache, inactivite, admin (null tant qu'elle est en cours). */
+  raison?: string | null;
+  ip?: string | null;
   plateforme: string | null;
   appareil: string | null;
   app_courante: string | null;

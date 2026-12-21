@@ -5,6 +5,7 @@ import { PortalBar } from './PortalBar';
 import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
+import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite, GroupesPage } from './Groupes';
 import { DocumentsPage } from './Documents';
@@ -55,10 +56,10 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin';
-const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin'];
+type Page = 'applis' | 'documents' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
+const PAGES: Page[] = ['documents', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
-const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}`) ?? 'applis');
+const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
 const iaOngletFromHash = (): IaOnglet => (location.hash === '#ia-cles' ? 'cles' : 'locale');
 
 /** Déconnexion : clôt la connexion dans l'onglet Admin, puis Supabase. */
@@ -298,6 +299,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'groupes' && <GroupesPage userId={userId} email={session.user.email ?? ''} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
+        {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
       <IaInvite userId={userId} pret={!!profile && keysLoaded} configuree={!!profile?.preferences.ia_locale || keys.length > 0} surPageIa={page === 'ia'} />
     </div>
@@ -311,7 +313,8 @@ const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'ia', label: 'IA', icon: <IconIa /> },
   { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
   { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
-  { id: 'admin', label: 'Admin', icon: <IconChart />, admin: true },
+  { id: 'admin', label: 'Admin', icon: <IconShield />, admin: true },
+  { id: 'analytics', label: 'Analytics', icon: <IconChart />, admin: true },
   { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
 ];
 
@@ -1266,6 +1269,15 @@ function IconChart() {
     <svg {...svg}>
       <path d="M3 3v18h18" />
       <path d="M7 15l4-4 3 3 5-6" />
+    </svg>
+  );
+}
+
+function IconShield() {
+  return (
+    <svg {...svg}>
+      <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+      <path d="M9 12l2 2 4-4" />
     </svg>
   );
 }

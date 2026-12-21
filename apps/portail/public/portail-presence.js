@@ -1,7 +1,10 @@
 /*
- * Présence « Nido » : signale toutes les minutes que l'utilisateur est
- * là, et dans quelle appli. Sert à l'onglet Admin du portail (connexions en
- * cours / passées, temps passé par appli).
+ * Présence « Nido » : signale toutes les 30 s que l'utilisateur est là, et
+ * dans quelle appli, tant que l'onglet est visible et l'utilisateur actif.
+ * Onglet caché, page quittée ou 5 min sans action : la connexion est close
+ * (à la dernière action en cas d'inactivité). Le temps en ligne est donc
+ * celui de la connexion à la déconnexion ou à l'inactivité, sans gonflement.
+ * Sert à la console Admin et à la page Analytics du portail.
  *
  * Dans une sous-appli servie sur le même site :
  *   <script src="/portail-presence.js" data-app="anglais" defer></script>
@@ -14,9 +17,12 @@
   if (window.portailPresence) return;
   var URL = 'https://xekskwmyyafnjuumunqc.supabase.co';
   var KEY = 'sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq';
-  var EVERY = 60000;
+  var EVERY = 30000; // battement quand l'onglet est visible et l'utilisateur actif
+  var IDLE = 5 * 60000; // sans action pendant 5 min : connexion close à la dernière action
   var app = null;
   var timer = null;
+  var lastAction = Date.now();
+  var paused = false; // connexion close (inactivité ou onglet caché) en attente d'un retour
 
   function uuid() {
     if (crypto.randomUUID) return crypto.randomUUID();
@@ -73,8 +79,13 @@
     }).catch(function () {});
   }
 
+  function visible() {
+    return document.visibilityState === 'visible';
+  }
+
   function beat() {
-    if (document.visibilityState !== 'visible') return;
+    if (!visible() || paused) return;
+    if (Date.now() - lastAction >= IDLE) return pause('inactivite');
     rpc('portail_heartbeat', { p_session: sessionId(), p_app: app, p_plateforme: plateforme(), p_appareil: appareil() }, true)
       .then(function (res) { return res && res.ok ? res.json() : null; })
       .then(function (statut) {
@@ -89,19 +100,74 @@
       .catch(function () {});
   }
 
+  /**
+   * Fin de la période d'activité : onglet caché, page quittée ou inactivité.
+   * Le serveur close la connexion ; le prochain battement en ouvre une nouvelle
+   * (sauf simple changement de page dans l'onglet, repris par le serveur).
+   */
+  function pause(raison) {
+    if (paused && raison !== 'fermeture') return;
+    paused = raison !== 'fermeture';
+    var inactif = raison === 'inactivite' ? Math.round((Date.now() - lastAction) / 1000) : 0;
+    rpc('portail_presence_pause', { p_session: sessionId(), p_raison: raison, p_inactif_s: inactif }, true);
+  }
+
+  function resume() {
+    if (!paused || !visible()) return;
+    paused = false;
+    beat();
+  }
+
+  /** Une action de l'utilisateur : relance la connexion si elle était close pour inactivité. */
+  var lastMark = 0;
+  function onAction() {
+    var now = Date.now();
+    lastAction = now;
+    if (now - lastMark < 1000) return;
+    lastMark = now;
+    resume();
+  }
+
+  function onVisibility() {
+    if (visible()) {
+      lastAction = Date.now(); // revenir sur l'onglet est une action
+      if (paused) resume();
+      else beat();
+    } else {
+      pause('cache');
+    }
+  }
+
   function start(appId) {
     app = appId || null;
-    beat();
     if (!timer) {
       timer = setInterval(beat, EVERY);
-      document.addEventListener('visibilitychange', beat);
+      document.addEventListener('visibilitychange', onVisibility);
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart'].forEach(function (ev) {
+        window.addEventListener(ev, onAction, { passive: true, capture: true });
+      });
+      // Page quittée (fermeture de l'onglet ou passage à une autre appli dans l'onglet).
+      window.addEventListener('pagehide', function () {
+        if (!paused) pause('fermeture');
+      });
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+          paused = false;
+          lastAction = Date.now();
+          beat();
+        }
+      });
     }
+    lastAction = Date.now();
+    paused = false;
+    beat();
   }
 
   /** Fin de connexion explicite (déconnexion). */
   function end() {
     rpc('portail_end_session', { p_session: sessionId() }, true);
     sessionStorage.removeItem('portail.session');
+    paused = true;
   }
 
   window.portailPresence = { start: start, setApp: start, end: end, beat: beat };
