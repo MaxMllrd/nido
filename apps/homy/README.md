@@ -26,3 +26,5 @@ npm test        # calculs du budget
 ## Plus tard
 
 Une rubrique à la fois : lessives et ménage, courses et recettes, travaux, rangement.
+
+Déployée sur Vercel : projet `homy` (Root Directory `apps/homy`), servie par le portail sous `/homy/`.
