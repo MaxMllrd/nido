@@ -13,7 +13,7 @@ export function Bienvenue({ moi, recharger }: { moi: Membre; recharger(): Promis
   }
 
   return (
-    <main className="page" style={{ paddingTop: '12vh' }}>
+    <main className="page etroite" style={{ paddingTop: '12vh' }}>
       <div className="muted">Bonjour {moi.nom}</div>
       <h1 className="titre">Bienvenue dans Homy</h1>
       <p className="muted" style={{ fontSize: 16, lineHeight: 1.5 }}>

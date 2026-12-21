@@ -1,6 +1,6 @@
 // Lecture et écriture dans Supabase (tables homy_*, protégées par RLS ; voir la migration homy_budget).
 import { supabase } from './supabase'
-import { debutMois, type Categorie, type Depense } from './budget'
+import { debutMois, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
 export type Membre = { user_id: string; nom: string }
@@ -11,6 +11,7 @@ export type Etat = {
   categories: Categorie[]
   depenses: Depense[] // mois affiché et mois précédent
   cagnottes: Record<string, number> // total versé par cagnotte, depuis le début
+  reels: Reel[] // vrais montants des charges fixes, depuis janvier de l'année du mois précédent
   membres: Membre[]
   partageGroupe: string | null
 }
@@ -28,12 +29,14 @@ export async function chargerFoyer(): Promise<Foyer | null> {
 }
 
 export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Etat> {
-  const [cats, deps, partages] = await Promise.all([
+  const [cats, deps, partages, reels] = await Promise.all([
     supabase.from('homy_categories').select('*').eq('foyer_id', foyer.id).order('ordre'),
     supabase.from('homy_depenses').select('id,foyer_id,categorie_id,montant,le,paye_par,note').eq('foyer_id', foyer.id)
       .gte('le', debutMois(m - 1)).lt('le', debutMois(m + 1)).order('le', { ascending: false }).order('cree_le', { ascending: false }),
     supabase.from('core_partages').select('groupe_id').eq('ressource_type', 'homy_foyer').eq('ressource_id', foyer.id)
       .not('groupe_id', 'is', null).limit(1),
+    supabase.from('homy_reels').select('categorie_id,mois,montant').eq('foyer_id', foyer.id)
+      .gte('mois', debutMois(Math.floor((m - 1) / 12) * 12)).lt('mois', debutMois(m + 1)),
   ])
   const categories = nombres(ok(cats)) as Categorie[]
   const ids = categories.filter((c) => c.genre === 'cagnotte').map((c) => c.id)
@@ -51,49 +54,49 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   }
   // La propriétaire du foyer reste dans la liste même si elle a quitté le groupe.
   if (!membres.some((x) => x.user_id === foyer.user_id)) membres.unshift({ user_id: foyer.user_id, nom: 'Propriétaire' })
-  return { foyer, categories, depenses: nombres(ok(deps)) as Depense[], cagnottes, membres, partageGroupe }
+  return { foyer, categories, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
 }
 
 type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'>
 
-const commun = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, extra: Partial<Categorie> = {}) =>
-  ({ nom, genre, icone, couleur, portee: 'commun', personne: null, montant: 0, periodicite: 'mensuel', jour: null, ...extra }) as NouvelleCategorie
+const commun = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, theme: string, extra: Partial<Categorie> = {}) =>
+  ({ nom, genre, icone, couleur, theme, portee: 'commun', personne: null, montant: 0, periodicite: 'mensuel', jour: null, ...extra }) as NouvelleCategorie
 
 // Les listes de départ ; chacun ajoute, renomme ou archive ensuite dans les réglages.
 export const CATEGORIES_COMMUNES: NouvelleCategorie[] = [
-  commun('Courses', 'variable', 'shopping-bag', 'peche'),
-  commun('Eau', 'fixe', 'droplet', 'glacier', { jour: 10 }),
-  commun('Électricité', 'fixe', 'bolt', 'citron', { jour: 12 }),
-  commun('Internet', 'fixe', 'wifi', 'glacier', { jour: 5 }),
-  commun('Frais bancaires Boursorama', 'fixe', 'building-bank', 'sable', { jour: 1 }),
-  commun('Nourriture chat', 'variable', 'cat', 'menthe'),
-  commun('Litière chat', 'variable', 'cat', 'menthe'),
-  commun('Spotify', 'fixe', 'music', 'sauge', { jour: 1 }),
-  commun('IPTV', 'fixe', 'device-tv', 'lilas', { jour: 1 }),
-  commun('Assurance habitation', 'fixe', 'home-shield', 'sable', { jour: 5 }),
-  commun('Taxe foncière', 'fixe', 'home', 'sable', { periodicite: 'annuel' }),
-  commun('Amazon Prime', 'fixe', 'package', 'peche', { jour: 1 }),
-  commun('Crédit', 'fixe', 'key', 'sable', { jour: 5 }),
-  commun('Épargne fonds d’urgence', 'cagnotte', 'pig-money', 'sauge'),
-  commun('Vacances', 'cagnotte', 'beach', 'glacier'),
-  commun('Sorties', 'variable', 'glass-full', 'lilas'),
-  commun('Autres', 'variable', 'dots', 'sable'),
+  commun('Courses', 'variable', 'shopping-bag', 'peche', 'alimentation'),
+  commun('Eau', 'fixe', 'droplet', 'glacier', 'energie', { jour: 10 }),
+  commun('Électricité', 'fixe', 'bolt', 'citron', 'energie', { jour: 12 }),
+  commun('Internet', 'fixe', 'wifi', 'glacier', 'abonnements', { jour: 5 }),
+  commun('Frais bancaires Boursorama', 'fixe', 'building-bank', 'sable', 'banque', { jour: 1 }),
+  commun('Nourriture chat', 'variable', 'cat', 'menthe', 'animaux'),
+  commun('Litière chat', 'variable', 'cat', 'menthe', 'animaux'),
+  commun('Spotify', 'fixe', 'music', 'sauge', 'abonnements', { jour: 1 }),
+  commun('IPTV', 'fixe', 'device-tv', 'lilas', 'abonnements', { jour: 1 }),
+  commun('Assurance habitation', 'fixe', 'home-shield', 'sable', 'logement', { jour: 5 }),
+  commun('Taxe foncière', 'fixe', 'home', 'sable', 'logement', { periodicite: 'annuel' }),
+  commun('Amazon Prime', 'fixe', 'package', 'peche', 'abonnements', { jour: 1 }),
+  commun('Crédit', 'fixe', 'key', 'sable', 'banque', { jour: 5 }),
+  commun('Épargne fonds d’urgence', 'cagnotte', 'pig-money', 'sauge', 'epargne'),
+  commun('Vacances', 'cagnotte', 'beach', 'glacier', 'loisirs'),
+  commun('Sorties', 'variable', 'glass-full', 'lilas', 'loisirs'),
+  commun('Autres', 'variable', 'dots', 'sable', 'autres'),
 ]
 
-const perso = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, jour: number | null = null) =>
-  ({ ...commun(nom, genre, icone, couleur, { jour }), portee: 'perso' }) as NouvelleCategorie
+const perso = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, theme: string, jour: number | null = null) =>
+  ({ ...commun(nom, genre, icone, couleur, theme, { jour }), portee: 'perso' }) as NouvelleCategorie
 
 export const CATEGORIES_PERSO: NouvelleCategorie[] = [
-  perso('Assurance voiture', 'fixe', 'car', 'glacier', 5),
-  perso('Essence', 'variable', 'gas-station', 'peche'),
-  perso('Téléphone', 'fixe', 'device-mobile', 'lilas', 5),
-  perso('Transports', 'variable', 'bus', 'glacier'),
-  perso('Frais bancaires', 'fixe', 'building-bank', 'sable', 1),
-  perso('Sport', 'fixe', 'barbell', 'menthe', 1),
-  perso('Abonnement PS Store', 'fixe', 'device-gamepad-2', 'lilas', 1),
-  perso('Abonnement autre', 'fixe', 'repeat', 'sauge', 1),
-  perso('Cigarettes', 'variable', 'smoking', 'rose'),
-  perso('Crédit', 'fixe', 'key', 'sable', 5),
+  perso('Assurance voiture', 'fixe', 'car', 'glacier', 'transport', 5),
+  perso('Essence', 'variable', 'gas-station', 'peche', 'transport'),
+  perso('Téléphone', 'fixe', 'device-mobile', 'lilas', 'abonnements', 5),
+  perso('Transports', 'variable', 'bus', 'glacier', 'transport'),
+  perso('Frais bancaires', 'fixe', 'building-bank', 'sable', 'banque', 1),
+  perso('Sport', 'fixe', 'barbell', 'menthe', 'loisirs', 1),
+  perso('Abonnement PS Store', 'fixe', 'device-gamepad-2', 'lilas', 'abonnements', 1),
+  perso('Abonnement autre', 'fixe', 'repeat', 'sauge', 'abonnements', 1),
+  perso('Cigarettes', 'variable', 'smoking', 'rose', 'autres'),
+  perso('Crédit', 'fixe', 'key', 'sable', 'banque', 5),
 ]
 
 export async function ajouterCategories(foyer: string, l: NouvelleCategorie[], personne: string | null, depart = 0) {
@@ -133,4 +136,22 @@ export async function mesGroupes(): Promise<Groupe[]> {
 
 export async function partager(foyer: string, groupe: string) {
   ok(await supabase.rpc('core_partager', { p_type: 'homy_foyer', p_id: foyer, p_groupe: groupe, p_droit: 'ecriture' }))
+}
+
+// Toute l'année civile, pour le tableau de bord.
+export async function chargerAnnee(foyer: string, an: number) {
+  const [deps, reels] = await Promise.all([
+    supabase.from('homy_depenses').select('id,foyer_id,categorie_id,montant,le,paye_par,note').eq('foyer_id', foyer)
+      .gte('le', debutMois(an * 12)).lt('le', debutMois(an * 12 + 12)),
+    supabase.from('homy_reels').select('categorie_id,mois,montant').eq('foyer_id', foyer)
+      .gte('mois', debutMois(an * 12)).lt('mois', debutMois(an * 12 + 12)),
+  ])
+  return { depenses: nombres(ok(deps)) as Depense[], reels: nombres(ok(reels)) as Reel[] }
+}
+
+// Vrai montant d'une charge pour un mois ; null l'efface (on revient à l'estimation).
+export async function enregistrerReel(foyer: string, categorie: string, m: number, montant: number | null) {
+  const mois = debutMois(m)
+  if (montant === null) ok(await supabase.from('homy_reels').delete().eq('categorie_id', categorie).eq('mois', mois))
+  else ok(await supabase.from('homy_reels').upsert({ foyer_id: foyer, categorie_id: categorie, mois, montant }, { onConflict: 'categorie_id,mois' }))
 }

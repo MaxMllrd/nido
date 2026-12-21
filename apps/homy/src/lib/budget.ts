@@ -14,6 +14,7 @@ export type Categorie = {
   jour: number | null
   couleur: string
   icone: string
+  theme: string
   ordre: number
   archivee: boolean
 }
@@ -27,6 +28,9 @@ export type Depense = {
   paye_par: string | null
   note: string | null
 }
+
+// Vrai montant d'une charge fixe pour un mois (mois = AAAA-MM-01).
+export type Reel = { categorie_id: string; mois: string; montant: number }
 
 // « commun », ou l'id de la personne dont on regarde les frais perso.
 export type Portee = string
@@ -51,16 +55,54 @@ export function prelevee(c: Categorie, m: number, aujourdhui: Date) {
   return c.periodicite === 'annuel' || (c.jour ?? 1) <= aujourdhui.getDate()
 }
 
-export function depenseCategorie(c: Categorie, deps: Depense[], m: number, aujourdhui: Date) {
-  if (c.genre === 'fixe') return prelevee(c, m, aujourdhui) ? budgetMensuel(c) : 0
+// Charge fixe : le vrai montant du mois s'il est saisi, sinon l'estimation une fois prélevée.
+// Une charge annuelle dont un vrai montant est saisi dans l'année ne compte plus que ses vrais montants.
+export function depenseCategorie(c: Categorie, deps: Depense[], m: number, aujourdhui: Date, reels: Reel[] = []) {
+  if (c.genre === 'fixe') {
+    const siens = reels.filter((r) => r.categorie_id === c.id)
+    const r = siens.find((x) => moisDe(x.mois) === m)
+    if (r) return r.montant
+    if (c.periodicite === 'annuel' && siens.some((x) => Math.floor(moisDe(x.mois) / 12) === Math.floor(m / 12))) return 0
+    return prelevee(c, m, aujourdhui) ? budgetMensuel(c) : 0
+  }
   return deps.filter((d) => d.categorie_id === c.id && moisDe(d.le) === m).reduce((s, d) => s + d.montant, 0)
 }
 
-export function resume(cats: Categorie[], deps: Depense[], p: Portee, m: number, aujourdhui: Date) {
-  const vis = cats.filter((c) => !c.archivee && c.genre !== 'cagnotte' && dansPortee(c, p))
+const suivies = (cats: Categorie[], p: Portee) => cats.filter((c) => !c.archivee && c.genre !== 'cagnotte' && dansPortee(c, p))
+
+export function resume(cats: Categorie[], deps: Depense[], p: Portee, m: number, aujourdhui: Date, reels: Reel[] = []) {
+  const vis = suivies(cats, p)
   const budget = vis.reduce((s, c) => s + budgetMensuel(c), 0)
-  const depense = vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui), 0)
+  const depense = vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui, reels), 0)
   return { budget: arrondi(budget), depense: arrondi(depense), reste: arrondi(budget - depense) }
+}
+
+// Ce que la catégorie est prévue coûter sur une année (les cagnottes n'en font pas partie).
+export const prevuAnnuel = (c: Categorie) =>
+  c.genre === 'cagnotte' ? 0 : c.genre === 'fixe' && c.periodicite === 'annuel' ? c.montant : c.montant * 12
+
+// Vue de l'année civile : prévu (et lissé sur 12 mois), réel mois par mois, répartition par thème.
+export function annee(cats: Categorie[], deps: Depense[], reels: Reel[], p: Portee, an: number, aujourdhui: Date) {
+  const vis = suivies(cats, p)
+  const courant = mois(aujourdhui)
+  const prevu = arrondi(vis.reduce((s, c) => s + prevuAnnuel(c), 0))
+  const mensuel = Array.from({ length: 12 }, (_, i) => {
+    const m = an * 12 + i
+    const reel = arrondi(vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui, reels), 0))
+    return { m, reel, futur: m > courant }
+  })
+  const parTheme = new Map<string, { theme: string; prevu: number; reel: number }>()
+  for (const c of vis) {
+    const t = parTheme.get(c.theme) ?? { theme: c.theme, prevu: 0, reel: 0 }
+    t.prevu += prevuAnnuel(c)
+    t.reel += mensuel.reduce((s, x) => s + depenseCategorie(c, deps, x.m, aujourdhui, reels), 0)
+    parTheme.set(c.theme, t)
+  }
+  const themes = [...parTheme.values()].map((t) => ({ ...t, prevu: arrondi(t.prevu), reel: arrondi(t.reel) }))
+    .sort((a, b) => b.prevu - a.prevu)
+  const ecoules = mensuel.filter((x) => !x.futur)
+  const reelADate = arrondi(ecoules.reduce((s, x) => s + x.reel, 0))
+  return { prevu, lisse: arrondi(prevu / 12), mensuel, themes, reelADate, prevuADate: arrondi((prevu / 12) * ecoules.length) }
 }
 
 export const arrondi = (n: number) => Math.round(n * 100) / 100

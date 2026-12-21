@@ -42,6 +42,8 @@ insert into public.homy_depenses (foyer_id, categorie_id, montant, paye_par) val
 insert into public.homy_categories (foyer_id, nom, portee, personne, genre, montant, jour)
   values (:'f', 'Téléphone', 'perso', test.id('partenaire'), 'fixe', 19.99, 5);
 select test.egal(test.lignes(format($$update public.homy_categories set montant = 450 where id = %L$$, :'c')), 1, 'partage : budget modifiable');
+insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (:'f', :'c', '2026-12-01', 92);
+select test.refuse(format($$insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (%L, %L, '2026-12-15', 1)$$, :'f', :'c'), 'réel : le mois commence le 1er');
 select test.egal(test.lignes(format($$update public.homy_foyers set nom = 'À moi' where id = %L$$, :'f')), 0, 'seule la propriétaire renomme le foyer');
 select test.egal(test.lignes(format($$delete from public.homy_foyers where id = %L$$, :'f')), 0, 'seule la propriétaire supprime le foyer');
 select test.refuse(format($$update public.homy_depenses set user_id = test.id('lea') where foyer_id = %L$$, :'f'), 'l''auteur d''une dépense ne se change pas');
@@ -52,6 +54,8 @@ select test.en_tant_que('intrus');
 select test.egal((select count(*) from public.homy_foyers), 0::bigint, 'intrus : aucun foyer');
 select test.egal((select count(*) from public.homy_categories), 0::bigint, 'intrus : aucune catégorie');
 select test.egal((select count(*) from public.homy_depenses), 0::bigint, 'intrus : aucune dépense');
+select test.egal((select count(*) from public.homy_reels), 0::bigint, 'intrus : aucun vrai montant');
+select test.refuse(format($$insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (%L, %L, '2026-11-01', 1)$$, :'f', :'c'), 'intrus : pas de vrai montant');
 select test.egal(test.lignes($$update public.homy_depenses set montant = 1$$), 0, 'intrus : rien à modifier');
 select test.egal(test.lignes($$delete from public.homy_categories$$), 0, 'intrus : rien à supprimer');
 select test.refuse(format($$insert into public.homy_depenses (foyer_id, categorie_id, montant) values (%L, %L, 10)$$, :'f', :'c'), 'intrus : pas d''ajout');
@@ -69,6 +73,7 @@ select public.core_revoquer_partage(:'p');
 reset role;
 select test.en_tant_que('partenaire');
 select test.egal((select count(*) from public.homy_depenses), 0::bigint, 'révocation : plus rien de visible');
+select test.egal((select count(*) from public.homy_reels), 0::bigint, 'révocation : vrais montants invisibles');
 reset role;
 
 \echo 'Tous les tests de Homy sont passés.'

@@ -2,10 +2,11 @@ import type { Depense, Portee } from './lib/budget'
 import type { Etat, Membre } from './lib/donnees'
 
 export type Ecran =
-  | { nom: 'accueil' }
+  | { nom: 'maison' }
+  | { nom: 'budget' }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
-  | { nom: 'cagnottes' }
+  | { nom: 'reels'; id: string; an: number }
   | { nom: 'reglages' }
   | { nom: 'editer'; id?: string; portee: Portee }
 

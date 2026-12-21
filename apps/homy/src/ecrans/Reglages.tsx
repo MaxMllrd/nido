@@ -4,6 +4,7 @@ import { euros, lireMontant, type Categorie, type Genre, type Portee } from '../
 import { enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { COULEURS, ICONES, Icone } from '../icones'
 import { type Ctx } from '../contexte'
+import { THEMES } from '../themes'
 
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
 
@@ -26,7 +27,12 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
   const partageNom = groupes.find((g) => g.id === etat.partageGroupe)?.nom
 
   return (
-    <main className="page">
+    <main className="page etroite">
+      <div className="ligne">
+        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
+        <span className="muted">Budget</span>
+        <span style={{ width: 40 }} />
+      </div>
       <h1 className="titre">Réglages</h1>
 
       <h2 className="h2">Foyer</h2>
@@ -81,7 +87,7 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
 export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id?: string; pour: Portee }) {
   const c = etat.categories.find((x) => x.id === id)
   const [f, setF] = useState<Partial<Categorie>>(c ?? {
-    nom: '', genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle',
+    nom: '', genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle', theme: 'autres',
     portee: pour === 'commun' ? 'commun' : 'perso', personne: pour === 'commun' ? null : pour, archivee: false,
     ordre: etat.categories.length,
   })
@@ -97,17 +103,17 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
     const n = montant.trim() === '' ? 0 : lireMontant(montant)
     if (n === null) return setErreur('Montant invalide, par exemple 400 ou 29,99.')
     if (f.genre === 'fixe' && f.periodicite === 'mensuel' && f.jour != null && (f.jour < 1 || f.jour > 31)) return setErreur('Le jour va de 1 à 31.')
-    const { nom, portee, personne, genre, periodicite, jour, couleur, icone, ordre, archivee } = f
+    const { nom, portee, personne, genre, periodicite, jour, couleur, icone, theme, ordre, archivee } = f
     try {
       await enregistrerCategorie({ id: c?.id, foyer_id: etat.foyer.id, nom: nom.trim(), portee, personne, genre, montant: n,
-        periodicite, jour: genre === 'fixe' && periodicite === 'mensuel' ? jour : null, couleur, icone, ordre, archivee })
+        periodicite, jour: genre === 'fixe' && periodicite === 'mensuel' ? jour : null, couleur, icone, theme, ordre, archivee })
       await recharger()
       aller({ nom: 'reglages' })
     } catch (e) { setErreur((e as Error).message) }
   }
 
   return (
-    <main className="page">
+    <main className="page etroite">
       <div className="ligne">
         <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'reglages' })}><IconArrowLeft size={18} /></button>
         <span className="muted">{c ? 'Modifier' : 'Nouvelle catégorie'}</span>
@@ -142,6 +148,13 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
           <input type="number" min={1} max={31} value={f.jour ?? ''} onChange={(e) => maj({ jour: e.target.value ? Number(e.target.value) : null })} />
         </label>
       )}
+      <div className="champ">Thème (pour la répartition de l'année)
+        <div className="pills">
+          {Object.entries(THEMES).map(([k, t]) => (
+            <button key={k} className="pill" aria-pressed={f.theme === k} onClick={() => maj({ theme: k })}>{t.nom}</button>
+          ))}
+        </div>
+      </div>
       <div className="champ">Couleur
         <div className="pills">
           {COULEURS.map((k) => (

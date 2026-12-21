@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { budgetMensuel, euros, lireMontant, mois, resume, type Categorie, type Depense } from './budget.ts'
+import { annee, budgetMensuel, euros, lireMontant, mois, resume, type Categorie, type Depense, type Reel } from './budget.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
   id: 'x', foyer_id: 'f', nom: 'x', portee: 'commun', personne: null, genre: 'variable', montant: 0,
-  periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle', ordre: 0, archivee: false, ...o,
+  periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle', theme: 'autres', ordre: 0, archivee: false, ...o,
 })
 const dep = (categorie_id: string, montant: number, le: string): Depense =>
   ({ id: le + montant, foyer_id: 'f', categorie_id, montant, le, paye_par: null, note: null })
@@ -47,4 +47,27 @@ test('lecture des montants', () => {
 test('affichage des euros', () => {
   assert.equal(euros(400).replace(/\s/g, ' '), '400 €')
   assert.equal(euros(129.5).replace(/\s/g, ' '), '129,50 €')
+})
+
+test('vrai montant du mois à la place de l’estimation', () => {
+  const reels: Reel[] = [{ categorie_id: 'elec', mois: '2026-11-01', montant: 92 }]
+  // Novembre : 78 d'électricité estimés deviennent 92.
+  assert.equal(resume(cats, deps, 'commun', dec - 1, le18dec, reels).depense, 522)
+})
+
+test('taxe annuelle : un vrai montant remplace les provisions de l’année', () => {
+  const reels: Reel[] = [{ categorie_id: 'taxe', mois: '2026-10-01', montant: 1150 }]
+  const a = annee([cats[3]], [], reels, 'commun', 2026, le18dec)
+  assert.equal(a.reelADate, 1150)
+  assert.equal(a.prevu, 1200)
+})
+
+test('année : prévu lissé, réel à date et répartition par thème', () => {
+  const l = [cat({ id: 'courses', montant: 400, theme: 'alimentation' }), cat({ id: 'internet', genre: 'fixe', montant: 30, jour: 5, theme: 'abonnements' })]
+  const a = annee(l, deps, [], 'commun', 2026, le18dec)
+  assert.equal(a.prevu, 5160)
+  assert.equal(a.lisse, 430)
+  assert.equal(a.prevuADate, 5160)  // décembre en cours : les 12 mois sont entamés
+  assert.equal(a.reelADate, 300 + 87.7 + 12 * 30)  // courses de nov. et déc. + internet prélevé chaque mois
+  assert.deepEqual(a.themes.map((t) => [t.theme, t.prevu]), [['alimentation', 4800], ['abonnements', 360]])
 })

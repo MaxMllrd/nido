@@ -22,7 +22,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
 
   // Les charges fixes se comptent toutes seules : on ne saisit que les dépenses variables et les versements en cagnotte.
   const choix = etat.categories.filter((c) => !c.archivee && c.genre !== 'fixe' && dansPortee(c, portee))
-  const retour = () => aller(depense || categorie ? { nom: 'categorie', id: depart!.id } : { nom: 'accueil' })
+  const retour = () => aller(depense || categorie ? { nom: 'categorie', id: depart!.id } : { nom: 'budget' })
 
   const valider = async () => {
     const n = lireMontant(montant)
@@ -36,7 +36,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
         paye_par: portee === 'commun' ? payePar : portee, note: note.trim() || null,
       })
       await recharger()
-      aller(depense ? { nom: 'categorie', id: cat } : { nom: 'accueil' })
+      aller(depense ? { nom: 'categorie', id: cat } : { nom: 'budget' })
     } catch (e) {
       setErreur(`Pas enregistré : ${(e as Error).message}`)
       setEnCours(false)
@@ -51,7 +51,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
   }
 
   return (
-    <main className="page">
+    <main className="page etroite">
       <div className="ligne">
         <span className="muted">{depense ? 'Modifier la dépense' : 'Nouvelle dépense'}</span>
         <button className="retour" aria-label="Fermer" onClick={retour}><IconX size={18} /></button>

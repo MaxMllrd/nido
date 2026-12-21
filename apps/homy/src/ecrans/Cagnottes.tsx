@@ -1,28 +1,29 @@
-import { euros } from '../lib/budget'
+import { dansPortee, euros, type Portee } from '../lib/budget'
+import type { Etat } from '../lib/donnees'
 import { Icone } from '../icones'
-import { nomMembre, type Ctx } from '../contexte'
+import type { Ecran } from '../contexte'
 
 // Épargne et projets : chaque versement (saisi comme une dépense) remplit la cagnotte vers son objectif.
-export function Cagnottes({ etat, aller }: Ctx) {
-  const l = etat.categories.filter((c) => c.genre === 'cagnotte' && !c.archivee)
+export function SectionCagnottes({ etat, portee, aller }: { etat: Etat; portee: Portee; aller(e: Ecran): void }) {
+  const l = etat.categories.filter((c) => c.genre === 'cagnotte' && !c.archivee && dansPortee(c, portee))
+  if (l.length === 0) return null
   return (
-    <main className="page">
-      <div className="muted">Épargne</div>
-      <h1 className="titre">Cagnottes</h1>
-      {l.length === 0 && <p className="muted">Aucune cagnotte : crée une catégorie « Cagnotte » dans les réglages.</p>}
-      {l.map((c) => {
-        const verse = etat.cagnottes[c.id] ?? 0
-        return (
-          <button key={c.id} className={`carte c-${c.couleur}`} style={{ flex: 'none', minHeight: 0 }} onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
-            <span className="ligne"><span className="rond"><Icone nom={c.icone} /></span>
-              <small>{c.portee === 'commun' ? 'Commun' : nomMembre(etat, c.personne)}</small></span>
-            <span className="nom">{c.nom}</span>
-            <span className="montant">{euros(verse)}{c.montant > 0 && <small> / {euros(c.montant)}</small>}</span>
-            {c.montant > 0 && <span className="barre"><i style={{ width: `${Math.min(100, (verse / c.montant) * 100)}%` }} /></span>}
-            <small>Ajouter un versement</small>
-          </button>
-        )
-      })}
-    </main>
+    <section className="pile">
+      <h2 className="h2">Cagnottes</h2>
+      <div className="grille-cartes">
+        {l.map((c) => {
+          const verse = etat.cagnottes[c.id] ?? 0
+          return (
+            <button key={c.id} className={`carte c-${c.couleur}`} style={{ flex: 'none', minHeight: 0 }} onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
+              <span className="rond"><Icone nom={c.icone} /></span>
+              <span className="nom">{c.nom}</span>
+              <span className="montant">{euros(verse)}{c.montant > 0 && <small> / {euros(c.montant)}</small>}</span>
+              {c.montant > 0 && <span className="barre"><i style={{ width: `${Math.min(100, (verse / c.montant) * 100)}%` }} /></span>}
+              <small>Ajouter un versement</small>
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }

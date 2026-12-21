@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { IconHome, IconPigMoney, IconPlus, IconSettings } from '@tabler/icons-react'
+import { IconHome, IconPlus } from '@tabler/icons-react'
 import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
 import type { Ctx, Ecran } from './contexte'
 import { Accueil } from './ecrans/Accueil'
+import { Maison } from './ecrans/Maison'
+import { Reels } from './ecrans/Reels'
 import { Bienvenue } from './ecrans/Bienvenue'
-import { Cagnottes } from './ecrans/Cagnottes'
 import { Categorie } from './ecrans/Categorie'
 import { Saisie } from './ecrans/Saisie'
 import { EditerCategorie, Reglages } from './ecrans/Reglages'
@@ -19,7 +20,7 @@ export function App() {
   const [foyer, setFoyer] = useState<Foyer | null | undefined>(undefined)
   const [etat, setEtat] = useState<Etat | null>(null)
   const [erreur, setErreur] = useState('')
-  const [ecran, setEcran] = useState<Ecran>({ nom: 'accueil' })
+  const [ecran, setEcran] = useState<Ecran>({ nom: 'maison' })
   const [portee, setPortee] = useState<Portee>('commun')
   const [mois, setMois] = useState(() => moisDe(new Date()))
 
@@ -67,23 +68,22 @@ export function App() {
   const ctx: Ctx = { etat, moi, portee, setPortee, mois, setMois, aller, recharger }
   const nav = (
     <nav className="nav" aria-label="Navigation">
-      <button aria-label="Accueil" aria-current={ecran.nom === 'accueil' ? 'page' : undefined} onClick={() => aller({ nom: 'accueil' })}><IconHome size={22} stroke={1.6} /></button>
+      <button aria-label="Accueil de Homy" onClick={() => aller({ nom: 'maison' })}><IconHome size={22} stroke={1.6} /></button>
       <button className="plus" aria-label="Ajouter une dépense" onClick={() => aller({ nom: 'saisie' })}><IconPlus size={24} stroke={2} /></button>
-      <button aria-label="Cagnottes" aria-current={ecran.nom === 'cagnottes' ? 'page' : undefined} onClick={() => aller({ nom: 'cagnottes' })}><IconPigMoney size={22} stroke={1.6} /></button>
-      <button aria-label="Réglages" aria-current={ecran.nom === 'reglages' || ecran.nom === 'editer' ? 'page' : undefined} onClick={() => aller({ nom: 'reglages' })}><IconSettings size={22} stroke={1.6} /></button>
     </nav>
   )
 
   return (
     <>
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
-      {ecran.nom === 'accueil' && <Accueil {...ctx} />}
+      {ecran.nom === 'maison' && <Maison {...ctx} />}
+      {ecran.nom === 'budget' && <Accueil {...ctx} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
-      {ecran.nom === 'cagnottes' && <Cagnottes {...ctx} />}
+      {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}
-      {ecran.nom !== 'saisie' && nav}
+      {ecran.nom !== 'saisie' && ecran.nom !== 'maison' && nav}
     </>
   )
 }
