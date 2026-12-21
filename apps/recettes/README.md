@@ -1,0 +1,37 @@
+# Nido Recettes
+
+On colle le lien d'un TikTok, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
+puis on la télécharge en PDF ou on la range dans les Documents Nido. Si la vidéo n'est pas une recette, l'IA dit ce
+que c'est et en fait un résumé. Adresse prévue : `/recettes/`.
+
+## Comment ça marche
+
+1. **Lecture du TikTok** : Edge Function `supabase/functions/recettes-tiktok` (TikTok refuse les appels du navigateur).
+   Elle lit la page publique de la vidéo : description, auteur et, quand TikTok en fournit, les **sous-titres
+   automatiques** (ce qui est dit dans la vidéo). Seules les adresses TikTok sont ouvertes. Pas d'accès officiel :
+   si TikTok change sa page, on garde au moins la description (oEmbed), et la personne peut coller du texte à la main.
+2. **IA** : la clé rangée dans Nido (Gemini, Mistral, OpenAI ou Anthropic) via l'Edge Function `ia-relais` (la clé
+   ne quitte jamais le serveur), ou l'IA locale choisie dans l'onglet IA du portail (Ollama, LM Studio).
+   Consigne et lecture de la réponse : `src/lib/recette.ts`.
+3. **PDF** : fabriqué dans le navigateur avec jsPDF (`src/lib/pdf.ts`), chargé seulement au premier PDF.
+4. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
+   serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
+   dossier « Recettes »).
+
+Raccourci : `/recettes/?url=<lien TikTok>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
+
+## Lancer et tester
+
+```bash
+npm install
+npm run dev     # http://localhost:5173/recettes/
+npm test        # lecture de la réponse de l'IA, liens, PDF
+deno test supabase/functions/recettes-tiktok   # depuis la racine du dépôt
+```
+
+## Mise en ligne (après la fusion, par Max)
+
+1. Appliquer la migration `20261221140000_recettes_fiches.sql`.
+2. Déployer l'Edge Function `recettes-tiktok` (vérification JWT activée).
+3. Créer le projet Vercel `recettes` (Root Directory `apps/recettes`, « Vercel Authentication » désactivée),
+   puis ajouter `/recettes` dans `apps/portail/vercel.json` et la ligne dans `portail_apps` (catégorie `maison`).

@@ -12,6 +12,7 @@ Site : https://diay-ten.vercel.app
 | [`apps/portail`](apps/portail) | Portail Nido + menuiserie dIAy, kit commun `/ateliers/` | Vite + React | `/` et `/#menuiserie` |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg, diagnostic auto (OBD) | Flutter | `/mecanique/` |
 | [`apps/parley`](apps/parley) | Parley, enquêtes pour pratiquer l'anglais | Vite + React | `/anglais/` |
+| [`apps/recettes`](apps/recettes) | Nido Recettes : un TikTok → une recette en PDF | Vite + React | `/recettes/` (à venir) |
 | [`apps/appli-mere`](apps/appli-mere) | Appli Nido pour Windows, Mac et Linux | Tauri | installeurs dans Releases |
 | [`apps/_modele`](apps/_modele) | Point de départ pour créer une nouvelle appli | Vite + React | — |
 

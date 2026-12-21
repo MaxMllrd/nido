@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import type { Recette, Source } from '../lib/recette'
+import { nomFichier } from '../lib/recette'
+import { rangerDansDocuments, SUJET } from '../lib/fiches'
+import { apresEcriture } from '../lib/serveur'
+
+type Props = {
+  recette: Recette
+  source: Source
+  ficheId: string | null
+  documentId: string | null
+  /** Pour « Mes recettes » : supprimer la fiche. */
+  onSupprimer?: () => void
+}
+
+export function FicheRecette({ recette: r, source: s, ficheId, documentId, onSupprimer }: Props) {
+  const [rangement, setRangement] = useState<'' | 'en-cours' | 'fait'>(documentId ? 'fait' : '')
+  const [erreur, setErreur] = useState('')
+  const [coches, setCoches] = useState<Set<number>>(new Set())
+  const auteur = s.auteur || (s.pseudo ? '@' + s.pseudo : '')
+
+  // jsPDF est chargé seulement au premier PDF (il est lourd).
+  const pdf = async () => (await import('../lib/pdf')).fabriquerPdf(r, s)
+  const telecharger = async () => (await pdf()).save(nomFichier(r.titre))
+  const ranger = async () => {
+    setErreur('')
+    setRangement('en-cours')
+    try {
+      const fichier = (await pdf()).output('blob')
+      await apresEcriture(() => rangerDansDocuments(fichier, r.titre, ficheId), SUJET)
+      setRangement('fait')
+    } catch (e) {
+      setErreur((e as Error).message)
+      setRangement('')
+    }
+  }
+  const cocher = (i: number) =>
+    setCoches((c) => {
+      const n = new Set(c)
+      if (n.has(i)) n.delete(i)
+      else n.add(i)
+      return n
+    })
+
+  return (
+    <article className="fiche">
+      <header className="fiche-tete">
+        <span className={`pastille ${r.genre}`}>{r.genre === 'recette' ? '🍳 Recette' : `📌 ${r.categorie}`}</span>
+        <h2>{r.titre}</h2>
+        {r.resume && <p className="resume">{r.resume}</p>}
+        <div className="infos">
+          {r.portions && <span>👥 {r.portions}</span>}
+          {r.preparation && <span>🔪 {r.preparation}</span>}
+          {r.cuisson && <span>🔥 {r.cuisson}</span>}
+        </div>
+        <p className="discret">
+          D'après{' '}
+          <a href={s.lien} target="_blank" rel="noopener noreferrer">
+            {auteur ? `la vidéo de ${auteur}` : 'la vidéo TikTok'}
+          </a>
+        </p>
+      </header>
+
+      {r.genre === 'recette' ? (
+        <div className="fiche-corps">
+          {r.ingredients.length > 0 && (
+            <section>
+              <h3>Ingrédients <small>{r.ingredients.length}</small></h3>
+              <ul className="ingredients">
+                {r.ingredients.map((i, k) => (
+                  <li key={k} className={coches.has(k) ? 'coche' : ''}>
+                    <label>
+                      <input type="checkbox" checked={coches.has(k)} onChange={() => cocher(k)} />
+                      {i.quantite && <b>{i.quantite}</b>} <span>{i.nom}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {r.etapes.length > 0 && (
+            <section>
+              <h3>Étapes</h3>
+              <ol className="etapes">
+                {r.etapes.map((e, k) => (
+                  <li key={k}>{e}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {r.astuces.length > 0 && (
+            <section className="astuces">
+              <h3>Astuces</h3>
+              <ul>{r.astuces.map((a, k) => <li key={k}>{a}</li>)}</ul>
+            </section>
+          )}
+        </div>
+      ) : (
+        r.points.length > 0 && (
+          <section className="fiche-corps">
+            <h3>À retenir</h3>
+            <ul>{r.points.map((p, k) => <li key={k}>{p}</li>)}</ul>
+          </section>
+        )
+      )}
+      {r.manques && <p className="a-verifier">⚠️ À vérifier : {r.manques}</p>}
+
+      <footer className="actions">
+        <button className="principal" onClick={telecharger}>⬇️ Télécharger le PDF</button>
+        <button onClick={ranger} disabled={rangement !== ''}>
+          {rangement === 'fait' ? '✓ Rangé dans Documents' : rangement === 'en-cours' ? 'Rangement…' : '🗂️ Ranger dans mes documents'}
+        </button>
+        {onSupprimer && <button className="lien danger" onClick={onSupprimer}>Supprimer</button>}
+      </footer>
+      {erreur && <p className="erreur">{erreur}</p>}
+    </article>
+  )
+}
