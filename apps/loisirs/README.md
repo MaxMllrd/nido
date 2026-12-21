@@ -7,7 +7,7 @@ Découvrir des activités et préparer des balades à moto. Adresse : `/loisirs/
 
 | Onglet | Fonctions |
 | --- | --- |
-| 🏍️ Balade moto | **Boucle** (départ = arrivée, 30 à 400 km, direction au choix ou au hasard) ou **trajet** A → B avec étapes posées sur la carte. 3 propositions classées de la plus sinueuse à la moins sinueuse (note « virages » de 1 à 5). Réglages : éviter autoroutes, péages, chemins non goudronnés, contourner les villes, style petites routes / équilibré / plus direct. Enregistrer, exporter en GPX, chercher les arrêts le long de la route (points de vue, cols, stations-service, cafés et restos). |
+| 🏍️ Balade moto | **Boucle** (départ = arrivée, 30 à 400 km, direction au choix ou au hasard) ou **trajet** A → B avec étapes posées sur la carte. Profil BRouter « balade moto » (départementales et communales, villes contournées), étapes de boucle prises dans des villages calmes loin des zones denses, allers-retours en cul-de-sac retirés. 3 propositions classées par **note balade** (petites routes, virages, peu de ville), avec la part de petites routes, grandes routes et ville. Réglages : éviter autoroutes, péages, chemins non goudronnés, villes, style petites routes / équilibré / plus direct. Enregistrer, **rouler avec un GPS** (GPX, Google Maps, Waze), chercher les arrêts le long de la route. |
 | ⭐ Mes balades | Mes balades et celles partagées avec moi. Renommer, notes, GPX, arrêts, partage avec un groupe Nido (lecture seule), corbeille 30 jours, import d'un fichier GPX. |
 | 🧭 Découvrir | Lieux de loisirs autour de la zone affichée (à visiter, nature, sport, baignade, culture, points de vue), lien « Y aller à moto » qui prépare le trajet. |
 
@@ -30,18 +30,25 @@ Lancer en local : `npm install`, `npm run dev` (http://localhost:5173/loisirs/),
 
 | Service | Sert à | Licence | Coût / quotas | Limites et risques |
 | --- | --- | --- | --- | --- |
-| **BRouter** (brouter.de) | calcul des itinéraires, profil `car-vario` réglable | logiciel MIT, données OpenStreetMap (ODbL) | gratuit, serveur d'un bénévole, pas de quota publié | aucune garantie de disponibilité ; usage raisonnable attendu (l'appli fait 3 à 6 requêtes par clic, une par seconde). Pas de profil moto officiel : on règle le profil voiture. Les voies rapides (trunk) ne peuvent pas être évitées par réglage. **Auto-hébergeable** (Java + fichiers de données gratuits) si le serveur public ferme ou limite. |
-| **OSRM** (router.project-osrm.org) | secours si BRouter ne répond pas | BSD-2, données ODbL | gratuit, serveur de démonstration | réservé à un usage léger ; profil voiture sans dénivelé ni variantes (badge « secours » sur la proposition). |
+| **BRouter** (brouter.de) | calcul des itinéraires avec notre profil « balade moto » (`src/lib/profilMoto.ts`, dérivé de `car-vario`), envoyé au serveur une fois par session (`POST /brouter/profile`, identifiant `custom_…` temporaire, renvoyé s'il est oublié) | logiciel MIT, données OpenStreetMap (ODbL) | gratuit, serveur d'un bénévole, pas de quota publié | aucune garantie de disponibilité ; usage raisonnable attendu (3 à 6 requêtes par clic, une par seconde). Parfois saturé (« operation killed by thread-priority-watchdog ») : l'appli réessaie 3 fois. Si le profil est refusé, retour à `car-vario` réglé au mieux. **Auto-hébergeable** si le serveur public ferme ou limite. |
+| **OSRM** (router.project-osrm.org) | secours si BRouter ne répond pas | BSD-2, données ODbL | gratuit, serveur de démonstration | usage léger ; **refuse tout paramètre `exclude`** (vérifié le 21/12/2026) : l'itinéraire de secours peut passer par l'autoroute (badge « secours »). Sans dénivelé ni variantes. |
 | **Fond de carte OpenStreetMap** (tile.openstreetmap.org) | carte | données ODbL, attribution obligatoire (affichée) | gratuit, sans SLA | interdit : téléchargement hors ligne, préchargement, usage massif. Peut bloquer sans préavis en cas d'abus. Pour un usage hors ligne, il faudra une autre source (ex. tuiles auto-hébergées). |
 | **Nominatim** (nominatim.openstreetmap.org) | recherche d'adresse | ODbL | gratuit | 1 requête / seconde au plus, **pas d'autocomplétion** (recherche quand on valide), résultats gardés en mémoire. |
-| **Overpass API** (overpass-api.de) | lieux de loisirs, arrêts le long d'une balade | données ODbL | gratuit | ~10 000 requêtes / jour par adresse IP, saturé aux heures de pointe (message « réessaie dans une minute »). Pas d'avis ni de notes : OpenStreetMap n'en a pas. |
+| **Overpass API** (overpass-api.de) | villages-étapes des boucles (une requête par clic), lieux de loisirs, arrêts le long d'une balade | données ODbL | gratuit | ~10 000 requêtes / jour par adresse IP, saturé aux heures de pointe (message « réessaie dans une minute »). Pas d'avis ni de notes : OpenStreetMap n'en a pas. |
 | **Leaflet** (npm) | affichage de la carte | BSD-2 | gratuit | — |
 
 **Ce qui ne peut pas se faire gratuitement (ou pas bien)** : un vrai calcul « routes les plus sinueuses » comme
 Kurviger ou Calimoto (algorithmes propriétaires et payants) ; ici on s'en approche en favorisant les petites routes
 et en classant plusieurs propositions par sinuosité mesurée. Les avis et notes des lieux (Google, TripAdvisor) sont
-payants ou interdits de réutilisation. La navigation guidée pas à pas en roulant n'est pas prévue : on exporte le
-GPX vers l'appli GPS du téléphone (OsmAnd, gratuite et libre) ou le GPS moto.
+payants ou interdits de réutilisation. La navigation guidée pas à pas en roulant n'est pas dans l'appli : on envoie la balade à une appli GPS.
+
+## Rouler avec un GPS : ce que chaque option permet vraiment
+
+| Option | Ce qui se passe | Fidélité au tracé |
+| --- | --- | --- |
+| **GPX (tracé exact)** | Fichier avec le tracé complet + un point de route tous les 5 km. Sur téléphone, partage direct vers l'appli quand le navigateur le permet, sinon téléchargement. | **Exacte** avec OsmAnd (gratuit, Android et iPhone, « suivre la trace » avec guidage vocal), Calimoto, Kurviger, Scenic, GPS Garmin / TomTom. |
+| **Google Maps** | Liens « itinéraire » par parties d'environ 40 km : 3 points de guidage + une destination chacune (Google n'accepte que 3 étapes par lien sur téléphone), sans autoroute ni péage. On ouvre la partie suivante à la fin de chacune. | Proche : Google recalcule sa route entre les points, qui sont assez serrés (~10 km) pour le garder sur la balade. |
+| **Waze** | Un lien par point, tous les ~12 km, en mode moto sans autoroute ni péage. | Approximative : Waze n'accepte **qu'une destination, ni étapes ni tracé** (doc officielle des liens Waze). Entre deux points, il choisit sa propre route. |
 
 ## Après la fusion (fait par Max)
 
