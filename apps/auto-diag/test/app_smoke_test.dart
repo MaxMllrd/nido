@@ -28,9 +28,20 @@ void main() {
     await tester.pumpWidget(AutoDiagApp(state: state));
 
     // Six onglets principaux
-    for (final t in ['Mon garage', 'Diagnostic', 'Travaux', 'Boutique', 'Assistant IA', 'Historique', 'Paramètres']) {
+    for (final t in ['Introduction', 'Mon garage', 'Diagnostic', 'Travaux', 'Boutique', 'Assistant IA', 'Historique', 'Paramètres']) {
       expect(find.text(t), findsWidgets);
     }
+
+    // Introduction : conseils d'achat et tutos pour la voiture du garage
+    await tester.tap(find.text('Introduction'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ce qu\'il faut acheter'), findsOneWidget);
+    expect(find.text('Petits tutos'), findsOneWidget);
+    await tester.tap(find.text('Moto ou scooter'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Câble adaptateur moto'), findsOneWidget);
+    await tester.tap(find.text('Mon garage').first);
+    await tester.pumpAndSettle();
 
     // Connexion depuis la barre du haut
     expect(find.text('Se connecter'), findsOneWidget);
