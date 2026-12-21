@@ -3,8 +3,15 @@ import { createPortal } from 'react-dom';
 import { loadOverview, watchAdmin, type AdminOverview, type AdminSession, type App } from '../portail';
 import { ReglageDurees } from '../Conservation';
 import { Avatar, Segmented, Toggle, depuis, duree, fmtDate } from '../ui';
+import { AppsTab } from './AppsTab';
 import {
+  RAISONS,
   banIp,
+  csv,
+  exportUser,
+  fermerSession,
+  saveNote,
+  telecharger,
   loadAnnoncesAdmin,
   loadBans,
   loadJournal,
@@ -27,10 +34,11 @@ import {
  * (fiche, suspension, bannissement compte / IP, droits, accès aux applis),
  * annonces (fenêtre chez les utilisateurs) et sécurité (IP bannies, journal).
  */
-type Onglet = 'vue' | 'utilisateurs' | 'annonces' | 'securite';
+type Onglet = 'vue' | 'utilisateurs' | 'applis' | 'annonces' | 'securite';
 const ONGLETS: { v: Onglet; l: string }[] = [
   { v: 'vue', l: 'Vue d’ensemble' },
   { v: 'utilisateurs', l: 'Utilisateurs' },
+  { v: 'applis', l: 'Applis' },
   { v: 'annonces', l: 'Annonces' },
   { v: 'securite', l: 'Sécurité' },
 ];
@@ -53,6 +61,9 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
     <div className="p-page p-admin">
       <header className="p-page-head">
         <h1>Admin</h1>
+        <a className="p-btn small ghost" href="#analytics">
+          📊 Analytics
+        </a>
       </header>
       <nav className="p-admin-tabs" aria-label="Sections du panel admin">
         {ONGLETS.map((o) => (
@@ -72,6 +83,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
           onAnnonce={(ids) => (setCiblesAnnonce(ids), go('annonces'))}
         />
       )}
+      {onglet === 'applis' && <AppsTab />}
       {onglet === 'annonces' && <AnnoncesTab users={users ?? []} cibles={ciblesAnnonce} onCibles={setCiblesAnnonce} />}
       {onglet === 'securite' && <SecuriteTab onChanged={refreshUsers} />}
     </div>
@@ -118,6 +130,33 @@ function Overview({ apps }: { apps: App[] }) {
             { v: '30', l: '30 jours' },
           ]}
         />
+        {sessions.length > 0 && (
+          <button
+            className="p-btn small ghost"
+            onClick={() =>
+              telecharger(
+                `nido-connexions-${jours}j.csv`,
+                csv(
+                  sessions.map((s) => ({
+                    utilisateur: s.nom,
+                    email: s.email,
+                    debut: s.debut,
+                    fin: s.fin ?? '',
+                    secondes: s.secondes,
+                    fin_raison: s.en_ligne ? 'en_cours' : (s.raison ?? ''),
+                    plateforme: s.plateforme ?? '',
+                    appareil: s.appareil ?? '',
+                    ip: s.ip ?? '',
+                    applis: s.applis.map((a) => `${appName(a.app_id)} ${a.secondes}s`).join(', '),
+                  })),
+                ),
+                'text/csv',
+              )
+            }
+          >
+            ⬇︎ CSV
+          </button>
+        )}
         {data && data.utilisateurs.length > 1 && (
           <select className="p-select" value={userFilter} onChange={(e) => setUserFilter(e.target.value)} aria-label="Filtrer par utilisateur">
             <option value="">Tous les utilisateurs</option>
@@ -142,12 +181,12 @@ function Overview({ apps }: { apps: App[] }) {
         <section className="p-section">
           <div className="p-section-head">
             <h2>Connexions en cours</h2>
-            <p>Mis à jour en direct.</p>
+            <p>Mis à jour en direct. Une connexion se termine à la déconnexion, à la fermeture, en arrière-plan ou après 5 min sans action.</p>
           </div>
           <ul className="p-sessions">
             {live.length === 0 && <li className="p-muted">Personne pour l’instant.</li>}
             {live.map((s) => (
-              <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} />
+              <SessionRow key={s.id} s={s} appName={appName} appIcon={appIcon} onFermer={() => void fermerSession(s.id).then(refresh)} />
             ))}
           </ul>
         </section>
@@ -202,7 +241,17 @@ function Stat({ label, value, live }: { label: string; value: string; live?: boo
   );
 }
 
-function SessionRow({ s, appName, appIcon }: { s: AdminSession; appName: (id: string | null) => string; appIcon: (id: string | null) => string }) {
+function SessionRow({
+  s,
+  appName,
+  appIcon,
+  onFermer,
+}: {
+  s: AdminSession;
+  appName: (id: string | null) => string;
+  appIcon: (id: string | null) => string;
+  onFermer?: () => void;
+}) {
   return (
     <li className="p-session">
       <Avatar emoji={s.avatar ?? ''} name={s.nom} />
@@ -214,11 +263,18 @@ function SessionRow({ s, appName, appIcon }: { s: AdminSession; appName: (id: st
               <span className="p-dot on" aria-hidden /> {appIcon(s.app_courante)} {appName(s.app_courante)}
             </span>
           ) : (
-            <small className="p-muted">{depuis(s.dernier)}</small>
+            <small className="p-muted">{depuis(s.fin ?? s.dernier)}</small>
+          )}
+          {s.en_ligne && onFermer && (
+            <button className="p-btn small ghost" onClick={onFermer} title="Clore cette connexion dans les statistiques (ne déconnecte pas le compte)">
+              Clore
+            </button>
           )}
         </div>
         <small className="p-muted">
-          {fmtDate(s.debut)} · {duree(s.secondes)} · {PLATEFORMES[s.plateforme ?? ''] ?? s.plateforme ?? 'Navigateur'}
+          {fmtDate(s.debut)}
+          {s.fin ? ` → ${new Date(s.fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''} · {duree(s.secondes)}
+          {!s.en_ligne && s.raison ? ` · ${RAISONS[s.raison] ?? s.raison}` : ''} · {PLATEFORMES[s.plateforme ?? ''] ?? s.plateforme ?? 'Navigateur'}
           {s.appareil ? ` · ${s.appareil}` : ''}
         </small>
         {s.applis.length > 0 && (
@@ -334,8 +390,8 @@ function UsersTab({
                   {u.dernier_signe ? depuis(u.dernier_signe) : u.derniere_connexion ? depuis(u.derniere_connexion) : 'jamais'}
                 </span>
                 <span>
-                  <small>Temps total</small>
-                  {duree(u.secondes)}
+                  <small>Temps 7 j · total</small>
+                  {duree(u.secondes_7j ?? 0)} · {duree(u.secondes)}
                 </span>
                 <span>
                   <small>IP</small>
@@ -452,6 +508,14 @@ function UserSheet({
           <dd>{u.connexions}</dd>
           <dt>Temps total</dt>
           <dd>{duree(u.secondes)}</dd>
+          <dt>Temps sur 7 jours</dt>
+          <dd>{duree(u.secondes_7j ?? 0)}</dd>
+          <dt>Jours actifs (30 j)</dt>
+          <dd>{u.jours_actifs_30j ?? 0}</dd>
+          <dt>Appli favorite</dt>
+          <dd>{u.appli_favorite ? `${appIcon(u.appli_favorite)} ${appName(u.appli_favorite)}` : '–'}</dd>
+          <dt>Double authentification</dt>
+          <dd>{u.double_auth ? 'activée' : 'non'}</dd>
           <dt>Messages envoyés</dt>
           <dd>{u.messages}</dd>
           <dt>Adresses IP</dt>
@@ -462,11 +526,57 @@ function UserSheet({
 
         {msg && <p className={msg.ok ? 'p-ok' : 'p-error'}>{msg.t}</p>}
 
+        <NoteAdmin key={u.id} userId={u.id} initiale={detail?.note?.note ?? u.note ?? ''} modifie={detail?.note?.modifie_le ?? null} onSaved={() => (onChanged(), void refresh())} />
+
+        <Identite key={`id-${u.id}`} u={u} onSave={(p) => void run('renommer', p, 'Nom enregistré.')} />
+
         <h3>Actions</h3>
         <div className="p-actions">
           <button className="p-btn small ghost" onClick={onAnnonce}>
             📣 Lui envoyer une annonce
           </button>
+          <a className="p-btn small ghost" href={`#analytics?u=${u.id}`} onClick={onClose}>
+            📊 Son analytics
+          </a>
+          <button
+            className="p-btn small ghost"
+            onClick={async () => {
+              try {
+                const data = await exportUser(u.id);
+                telecharger(`nido-donnees-${u.email.split('@')[0]}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+                setMsg({ ok: true, t: 'Export téléchargé (tracé dans le journal).' });
+              } catch (e) {
+                setMsg({ ok: false, t: (e as Error).message });
+              }
+            }}
+          >
+            ⬇︎ Exporter ses données
+          </button>
+          {!u.confirme && (
+            <button className="p-btn small ghost" onClick={() => void run('confirmer_email', {}, 'Adresse e-mail confirmée.')}>
+              Confirmer son e-mail
+            </button>
+          )}
+          {u.en_ligne && (
+            <button className="p-btn small ghost" onClick={() => void run('fermer_connexions', {}, 'Connexions closes dans les statistiques.')}>
+              Clore ses connexions
+            </button>
+          )}
+          {!isMe && u.double_auth && (
+            <button
+              className="p-btn small ghost t-warn-text"
+              onClick={() =>
+                setConfirm({
+                  titre: `Réinitialiser la double authentification de ${u.nom} ?`,
+                  texte: 'À utiliser si son téléphone est perdu : ses codes actuels ne marcheront plus, il ou elle est déconnecté et devra en configurer de nouveaux.',
+                  bouton: 'Réinitialiser',
+                  run: () => run('reinitialiser_double_auth', {}, 'Double authentification réinitialisée.'),
+                })
+              }
+            >
+              Réinitialiser la double auth…
+            </button>
+          )}
           {!isMe && (
             <button className="p-btn small ghost" onClick={() => void run('deconnecter', {}, 'Déconnecté de tous ses appareils.')}>
               Déconnecter partout
@@ -583,9 +693,11 @@ function UserSheet({
         </div>
 
         <h3>Accès aux applis</h3>
+        <p className="p-muted p-small">L’interrupteur retire l’accès ; « Masquer » cache seulement l’appli de son accueil (il ou elle peut la réafficher).</p>
         <ul className="p-order">
           {apps.map((a) => {
             const bloquee = u.applis_bloquees.includes(a.id);
+            const masquee = u.applis_masquees.includes(a.id);
             return (
               <li key={a.id} className={bloquee ? 'off' : ''}>
                 <span className="p-order-icon" style={{ background: a.couleurClaire, color: a.couleur }} aria-hidden>
@@ -593,8 +705,16 @@ function UserSheet({
                 </span>
                 <span className="p-order-name">
                   <strong>{a.nom}</strong>
-                  <small>{bloquee ? 'Accès retiré' : 'Autorisée'}</small>
+                  <small>{bloquee ? 'Accès retiré' : masquee ? 'Autorisée, masquée de son accueil' : 'Autorisée'}</small>
                 </span>
+                {!bloquee && (
+                  <button
+                    className="p-btn small ghost"
+                    onClick={() => void run(masquee ? 'afficher_app' : 'masquer_app', { app_id: a.id }, masquee ? `${a.nom} réaffichée.` : `${a.nom} masquée.`)}
+                  >
+                    {masquee ? 'Réafficher' : 'Masquer'}
+                  </button>
+                )}
                 <Toggle
                   checked={!bloquee}
                   label={`Accès à ${a.nom}`}
@@ -609,7 +729,7 @@ function UserSheet({
         {detail?.applis.length ? (
           <ul className="p-session-apps">
             {detail.applis.map((a) => (
-              <li key={a.app_id} className="p-tag">
+              <li key={a.app_id} className="p-tag" title={a.derniere ? `Dernière utilisation : ${fmtDate(a.derniere)}` : undefined}>
                 {appIcon(a.app_id)} {appName(a.app_id)} · {duree(a.secondes)} · {a.ouvertures}×
               </li>
             ))}
@@ -628,17 +748,33 @@ function UserSheet({
                   <strong>{fmtDate(s.debut)}</strong>
                   {s.en_ligne ? (
                     <span className="p-live">
-                      <span className="p-dot on" aria-hidden /> en ligne
+                      <span className="p-dot on" aria-hidden /> en ligne · {duree(s.secondes)}
+                      <button className="p-btn small ghost" onClick={() => void fermerSession(s.id).then(refresh)}>
+                        Clore
+                      </button>
                     </span>
                   ) : (
-                    <small className="p-muted">{duree(s.secondes)}</small>
+                    <small className="p-muted">
+                      {duree(s.secondes)}
+                      {s.fin ? ` · jusqu’à ${new Date(s.fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                    </small>
                   )}
                 </div>
                 <small className="p-muted">
+                  {!s.en_ligne && s.raison ? `${RAISONS[s.raison] ?? s.raison} · ` : ''}
                   {PLAT[s.plateforme ?? ''] ?? s.plateforme ?? 'Navigateur'}
                   {s.appareil ? ` · ${s.appareil}` : ''}
                   {s.ip ? ` · IP ${s.ip}` : ''}
                 </small>
+                {s.applis && s.applis.length > 0 && (
+                  <div className="p-session-apps">
+                    {s.applis.map((a) => (
+                      <span key={a.app_id} className="p-tag">
+                        {appIcon(a.app_id)} {appName(a.app_id)} · {duree(a.secondes)}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </li>
           ))}
@@ -663,10 +799,89 @@ function UserSheet({
             </ul>
           </>
         )}
+
+        {detail?.journal && detail.journal.length > 0 && (
+          <>
+            <h3>Actions de l’admin sur ce compte</h3>
+            <ul className="p-sessions">
+              {detail.journal.map((j, i) => (
+                <li key={i} className="p-session compact">
+                  <div className="p-session-main">
+                    <strong>{j.action.replace(/_/g, ' ')}</strong>
+                    <small className="p-muted">{fmtDate(j.cree_le)}</small>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </aside>
       {confirm && <ConfirmDialog spec={confirm} onClose={() => setConfirm(null)} />}
     </div>,
     document.body,
+  );
+}
+
+/* ---------- Note privée et identité ---------- */
+
+function NoteAdmin({ userId, initiale, modifie, onSaved }: { userId: string; initiale: string; modifie: string | null; onSaved: () => void }) {
+  const [note, setNote] = useState(initiale);
+  const [etat, setEtat] = useState<'' | 'enregistre' | 'erreur'>('');
+  useEffect(() => setNote(initiale), [initiale]);
+  const changed = note !== initiale;
+  return (
+    <div className="p-note-admin">
+      <label>
+        <span>
+          Note privée <small className="p-muted">(visible par les admins seulement{modifie ? ` · modifiée ${depuis(modifie)}` : ''})</small>
+        </span>
+        <textarea rows={2} maxLength={4000} value={note} placeholder="Ex. : compte de test, a demandé l’accès à Parley…" onChange={(e) => (setNote(e.target.value), setEtat(''))} />
+      </label>
+      {(changed || etat) && (
+        <div className="p-note-actions">
+          {etat === 'enregistre' && <small className="p-ok">Enregistrée.</small>}
+          {etat === 'erreur' && <small className="p-error">Échec de l’enregistrement.</small>}
+          {changed && (
+            <button className="p-btn small" onClick={() => void saveNote(userId, note).then(() => (setEtat('enregistre'), onSaved()), () => setEtat('erreur'))}>
+              Enregistrer la note
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Identite({ u, onSave }: { u: AdminUser; onSave: (p: { prenom: string; nom: string; surnom: string }) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [prenom, setPrenom] = useState(u.prenom ?? '');
+  const [nom, setNom] = useState(u.nom_famille ?? '');
+  const [surnom, setSurnom] = useState(u.surnom ?? '');
+  if (!ouvert)
+    return (
+      <button className="p-link-btn" onClick={() => setOuvert(true)}>
+        ✏️ Modifier son nom affiché
+      </button>
+    );
+  return (
+    <form
+      className="p-identite"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ prenom, nom, surnom });
+        setOuvert(false);
+      }}
+    >
+      <input className="p-input" placeholder="Prénom" value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} />
+      <input className="p-input" placeholder="Nom" value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+      <input className="p-input" placeholder="Surnom" value={surnom} maxLength={40} onChange={(e) => setSurnom(e.target.value)} />
+      <button className="p-btn small" type="submit">
+        Enregistrer
+      </button>
+      <button className="p-btn small ghost" type="button" onClick={() => setOuvert(false)}>
+        Annuler
+      </button>
+    </form>
   );
 }
 

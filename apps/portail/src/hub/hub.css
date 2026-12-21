@@ -2313,3 +2313,344 @@
 .p-ia-option small {
   color: var(--p-muted);
 }
+
+/* ---------- Admin enrichi et Analytics ---------- */
+/* Menu en bas (mobile) : Analytics reste accessible depuis la console Admin. */
+.p-shell[data-menu='bas'] .p-nav li:has(> a[href='#analytics']) {
+  display: none;
+}
+@media (max-width: 860px) {
+  .p-shell[data-menu='auto'] .p-nav li:has(> a[href='#analytics']) {
+    display: none;
+  }
+}
+.p-page-head:has(> .p-btn) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.p-small {
+  font-size: 0.82rem;
+}
+.p-input {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.p-link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--p-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.p-identite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.p-identite .p-input {
+  flex: 1 1 120px;
+}
+.p-note-admin {
+  margin: 12px 0;
+}
+.p-note-admin label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.p-note-admin textarea {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--p-line);
+  background: color-mix(in srgb, #facc15 10%, var(--p-card-solid));
+  color: var(--p-ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.p-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.p-live .p-btn {
+  margin-left: 4px;
+}
+.p-apps-admin li {
+  flex-wrap: wrap;
+}
+.p-app-form {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  padding: 12px 0 4px;
+}
+.p-field-wide {
+  grid-column: 1 / -1;
+}
+
+/* Analytics */
+.p-analytics .p-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--p-gap);
+}
+.p-stats-wide {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.p-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+.p-stat-sub {
+  font-size: 0.78rem;
+}
+.p-delta {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
+}
+.p-delta.up {
+  color: #15803d;
+}
+.p-delta.down {
+  color: #b91c1c;
+}
+:root[data-theme='sombre'] .p-delta.up {
+  color: #4ade80;
+}
+:root[data-theme='sombre'] .p-delta.down {
+  color: #f87171;
+}
+.p-section-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.p-row-gap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.p-chart {
+  position: relative;
+  margin-top: 12px;
+}
+.p-chart svg {
+  width: 100%;
+  height: 220px;
+  display: block;
+  overflow: visible;
+}
+.p-grid-line {
+  stroke: var(--p-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.p-axis-line {
+  stroke: color-mix(in srgb, var(--p-ink) 25%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.p-axis-text {
+  fill: var(--p-muted);
+  font-size: 11px;
+}
+.p-bar-mark {
+  fill: var(--p-accent);
+  opacity: 0.85;
+  transition: opacity 0.15s;
+}
+.p-bar-mark.on {
+  opacity: 1;
+}
+.p-chart g:focus {
+  outline: none;
+}
+.p-chart-max {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  font-size: 0.75rem;
+  color: var(--p-muted);
+}
+.p-tooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--p-card-solid);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow-hi);
+  font-size: 0.8rem;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+.p-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 0.88rem;
+}
+.p-section:has(> .p-table) {
+  overflow-x: auto;
+}
+.p-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--p-muted);
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--p-line);
+  white-space: nowrap;
+}
+.p-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--p-line);
+  white-space: nowrap;
+}
+.p-table.compact td {
+  padding: 5px 10px;
+}
+.p-table .p-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.p-bar-cell {
+  width: 30%;
+  min-width: 80px;
+}
+.p-row-link {
+  cursor: pointer;
+}
+.p-row-link:hover td {
+  background: var(--p-fill);
+}
+.p-user-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.p-user-inline .p-avatar {
+  transform: scale(0.8);
+}
+.p-heatmap {
+  margin-top: 12px;
+}
+.p-heat-grid {
+  display: grid;
+  grid-template-columns: 34px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+}
+.p-heat-row {
+  display: contents;
+}
+.p-heat-h,
+.p-heat-d {
+  font-size: 0.68rem;
+  color: var(--p-muted);
+}
+.p-heat-c {
+  display: inline-block;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--p-fill);
+}
+.p-heat-c.n1 {
+  background: color-mix(in srgb, var(--p-accent) 25%, var(--p-card-solid));
+}
+.p-heat-c.n2 {
+  background: color-mix(in srgb, var(--p-accent) 50%, var(--p-card-solid));
+}
+.p-heat-c.n3 {
+  background: color-mix(in srgb, var(--p-accent) 75%, var(--p-card-solid));
+}
+.p-heat-c.n4 {
+  background: var(--p-accent);
+}
+.p-heat-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.p-heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.p-heat-legend i {
+  width: 10px;
+  min-height: 10px;
+}
+.p-grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.p-analytics-note {
+  margin: 8px 0 24px;
+  max-width: 760px;
+}
+.p-chart svg {
+  height: 190px;
+}
+.p-chart-x {
+  position: relative;
+  height: 20px;
+  margin-top: 4px;
+}
+.p-chart-x span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  color: var(--p-muted);
+  white-space: nowrap;
+}
+a.p-btn {
+  text-decoration: none;
+}
+.p-link-btn {
+  display: block;
+  text-align: left;
+}
+.p-apps-admin {
+  margin-top: 14px;
+}
+@media (max-width: 520px) {
+  .p-stats-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .p-stats-wide .p-stat {
+    padding: 14px;
+  }
+  .p-stats-wide .p-stat strong {
+    font-size: 1.4rem;
+  }
+}
