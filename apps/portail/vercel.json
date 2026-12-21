@@ -14,6 +14,16 @@
       "source": "/anglais",
       "destination": "/anglais/",
       "permanent": false
+    },
+    {
+      "source": "/homy",
+      "destination": "/homy/",
+      "permanent": false
+    },
+    {
+      "source": "/loisirs",
+      "destination": "/loisirs/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -32,6 +42,22 @@
     {
       "source": "/anglais/:path*",
       "destination": "https://you-can-do-what-you-want-to-do.vercel.app/anglais/:path*"
+    },
+    {
+      "source": "/homy/",
+      "destination": "https://homy-mx-m6.vercel.app/homy/"
+    },
+    {
+      "source": "/homy/:path*",
+      "destination": "https://homy-mx-m6.vercel.app/homy/:path*"
+    },
+    {
+      "source": "/loisirs/",
+      "destination": "https://loisirs-mx-m6.vercel.app/loisirs/"
+    },
+    {
+      "source": "/loisirs/:path*",
+      "destination": "https://loisirs-mx-m6.vercel.app/loisirs/:path*"
     }
   ],
   "headers": [

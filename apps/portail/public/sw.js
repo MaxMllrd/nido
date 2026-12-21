@@ -1,5 +1,5 @@
 // Service worker minimal : met en cache l'appli pour un usage hors connexion.
-const CACHE = 'diay-v2';
+const CACHE = 'diay-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
@@ -21,6 +21,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/mecanique')) return;
   // L'atelier anglais (Parley) a son propre service worker sous /anglais/.
   if (url.pathname.startsWith('/anglais')) return;
+  // Homy et Loisirs sont des applis à part, servies par leur propre projet Vercel.
+  if (url.pathname.startsWith('/homy') || url.pathname.startsWith('/loisirs')) return;
   event.respondWith(
     fetch(req)
       .then((res) => {

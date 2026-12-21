@@ -37,5 +37,16 @@
     "couleur": "#5b4bff",
     "couleurClaire": "#ece9ff",
     "miniature": "/miniatures/anglais.svg"
+  },
+  {
+    "id": "homy",
+    "nom": "Homy",
+    "atelier": "Maison",
+    "categorie": "maison",
+    "description": "La maison de Léa et Max : budget commun, frais perso, charges fixes et cagnottes.",
+    "adresse": "/homy/",
+    "icone": "🏠",
+    "couleur": "#e07a5f",
+    "couleurClaire": "#fbe9e3"
   }
 ]
