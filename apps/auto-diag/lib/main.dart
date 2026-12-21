@@ -14,6 +14,7 @@ import 'ui/maintenance_page.dart';
 import 'ui/settings_page.dart';
 import 'ui/shop_page.dart';
 import 'ui/sync_page.dart';
+import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,8 +44,8 @@ class AutoDiagApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       themeMode: look.mode,
-      theme: ThemeData(colorSchemeSeed: look.seed, useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: look.seed, brightness: Brightness.dark, useMaterial3: true),
+      theme: buildTheme(look.seed, Brightness.light),
+      darkTheme: buildTheme(look.seed, Brightness.dark),
       home: HomePage(state: state),
       ),
     );
@@ -154,7 +155,8 @@ class _HomePageState extends State<HomePage> {
             // « Nido » du site est déjà affichée au-dessus).
             leading: AppState.online && !PortalLook.hasPortalBar ? const AppsMenu() : null,
             // Le nom de l'appli est déjà dans la barre « Nido » du site.
-            title: PortalLook.hasPortalBar ? null : Text(narrow ? 'dIAg' : 'Auto dIAg'),
+            title: PortalLook.hasPortalBar ? null : Text(narrow ? 'dIAg' : 'Auto dIAg', maxLines: 1, softWrap: false),
+            titleSpacing: narrow ? 4 : null,
             actions: [
               _VehicleSelector(state: s, compact: narrow, onAdded: () => _go(AppTab.garage)),
               SizedBox(width: narrow ? 4 : 16),
@@ -180,6 +182,9 @@ class _HomePageState extends State<HomePage> {
             child: narrow
                 ? _page(s)
                 : Row(
+                    // Étirer les pages sur toute la hauteur (sinon une page courte
+                    // se retrouve centrée verticalement, avec un grand vide en haut).
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       NavigationRail(
                         selectedIndex: _tab.index,
@@ -248,7 +253,7 @@ class _VehicleSelector extends StatelessWidget {
                 DropdownMenuItem(
                   value: v.id,
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: compact ? 150 : 260),
+                    constraints: BoxConstraints(maxWidth: compact ? 112 : 260),
                     child: Text(
                       v.plate.isEmpty || compact ? v.label : '${v.label} · ${v.plate}',
                       overflow: TextOverflow.ellipsis,

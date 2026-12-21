@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
@@ -7,7 +6,7 @@ import '../data/car_look.dart';
 import '../data/car_photo.dart';
 import '../data/catalog.dart';
 import '../data/vehicle.dart';
-import 'car_picture.dart';
+import 'vehicle_photo.dart';
 
 /// Fiche « Mon véhicule » du véhicule sélectionné.
 class VehicleForm extends StatefulWidget {
@@ -22,8 +21,7 @@ class VehicleForm extends StatefulWidget {
 class _VehicleFormState extends State<VehicleForm> {
   late final Map<String, TextEditingController> _c;
   bool _readingVin = false;
-  File? _photo;
-  bool _photoLoading = false;
+  PhotoSource? _photoSource;
   String? _photoMsg;
   String? _message;
   late String _fuel;
@@ -51,28 +49,6 @@ class _VehicleFormState extends State<VehicleForm> {
     _fuel = _fuels.contains(v.fuel) ? v.fuel : '';
     _gearbox = _gearboxes.contains(v.gearbox) ? v.gearbox : '';
     _c['vin']!.addListener(() => setState(() {}));
-    CarPhotos().cached(v).then((f) {
-      if (mounted) setState(() => _photo = f);
-    });
-  }
-
-  Future<void> _loadPhoto() async {
-    final v = widget.vehicle;
-    setState(() {
-      _photoLoading = true;
-      _photoMsg = null;
-    });
-    final f = await CarPhotos().fetch(v);
-    if (!mounted) return;
-    setState(() {
-      _photoLoading = false;
-      _photo = f;
-      _photoMsg = f == null ? 'Pas de photo trouvée pour « ${v.make} ${v.model} » (ou pas d\'internet).' : null;
-    });
-    if (f != null && !v.showPhoto) {
-      v.showPhoto = true;
-      await widget.state.saveVehicle(v);
-    }
   }
 
   @override
@@ -181,7 +157,7 @@ class _VehicleFormState extends State<VehicleForm> {
         controller: controller,
         focusNode: focusNode,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.arrow_drop_down)),
+        decoration: InputDecoration(labelText: label, hintText: hint, suffixIcon: const Icon(Icons.arrow_drop_down)),
       ),
       optionsViewBuilder: (context, onSelected, opts) => Align(
         alignment: Alignment.topLeft,
@@ -210,161 +186,149 @@ class _VehicleFormState extends State<VehicleForm> {
           labelText: label,
           hintText: hint,
           helperText: helper,
-          border: const OutlineInputBorder(),
         ),
       );
 
-  /// Dessin de la voiture, couleur et silhouette (enregistrés tout de suite).
-  Widget _appearance(ThemeData theme, Vehicle v) {
-    if (v.isMoto) return _motoAppearance(theme, v);
-    final style = bodyStyleFor(v.bodyStyle, _c['make']!.text, _c['model']!.text);
-    final color = Color(v.color ?? defaultCarColor);
-    Future<void> save() async {
-      await widget.state.saveVehicle(v);
-      if (mounted) setState(() {});
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(
-            flex: 3,
-            child: Column(children: [
-              SizedBox(
-                height: 190,
-                child: Center(
-                  child: v.showPhoto && _photo != null
-                      ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(_photo!, fit: BoxFit.contain))
-                      : CarPicture(style: style, color: color, height: 190),
+  /// En-tête : grande photo du véhicule avec son nom, et la couleur.
+  Widget _hero(ThemeData theme, Vehicle v, bool narrow) {
+    final title = [v.make, v.model].where((e) => e.isNotEmpty).join(' ');
+    final facts = [
+      if (v.year.isNotEmpty) v.year,
+      if (v.plate.isNotEmpty) v.plate,
+      if (v.mileage != null) '${_thousands(v.mileage!)} km',
+      if (v.fuel.isNotEmpty) v.fuel,
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        height: narrow ? 200 : 280,
+        child: Stack(fit: StackFit.expand, children: [
+          VehiclePhoto(
+            vehicle: v,
+            radius: 24,
+            download: true,
+            iconAlignment: const Alignment(0, -0.45),
+            onLoaded: (src) {
+              if (mounted && src != _photoSource) setState(() => _photoSource = src);
+            },
+          ),
+          // Voile sombre en bas pour lire le texte sur la photo.
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.45, 1],
+                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.65)],
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, icon: Icon(Icons.brush), label: Text('Dessin')),
-                    ButtonSegment(value: true, icon: Icon(Icons.photo), label: Text('Photo')),
-                  ],
-                  selected: {v.showPhoto && _photo != null},
-                  onSelectionChanged: (sel) async {
-                    if (sel.first && _photo == null) {
-                      await _loadPhoto();
-                      return;
-                    }
-                    v.showPhoto = sel.first;
-                    await save();
-                  },
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 16,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                title.isEmpty ? (v.isMoto ? 'Ma moto' : 'Ma voiture') : title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (narrow ? theme.textTheme.headlineSmall : theme.textTheme.headlineMedium)
+                    ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+              if (facts.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [for (final f in facts) _GlassChip(f)]),
                 ),
-                if (_photoLoading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-              ]),
-              if (_photoMsg != null) Text(_photoMsg!, style: theme.textTheme.bodySmall),
-              if (v.showPhoto && _photo != null)
-                Text('Photo du modèle (Wikipédia, licence libre) : la couleur peut différer.', style: theme.textTheme.bodySmall),
             ]),
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            flex: 2,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Couleur : ${colorName(v.color)}', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (name, argb) in carColors)
-                  Tooltip(
-                    message: name,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () {
-                        v.color = argb;
-                        save();
-                      },
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Color(argb),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: (v.color ?? defaultCarColor) == argb ? theme.colorScheme.primary : Colors.black26,
-                            width: (v.color ?? defaultCarColor) == argb ? 3 : 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: v.bodyStyle,
-                decoration: const InputDecoration(labelText: 'Silhouette', border: OutlineInputBorder(), isDense: true),
-                items: [
-                  DropdownMenuItem(value: '', child: Text('Automatique (${bodyStyleFor('', _c['make']!.text, _c['model']!.text).label})')),
-                  for (final b in BodyStyle.values) DropdownMenuItem(value: b.name, child: Text(b.label)),
-                ],
-                onChanged: (b) {
-                  v.bodyStyle = b ?? '';
-                  save();
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'La couleur n\'est pas transmise par la prise OBD : choisis-la ici. '
-                'La silhouette est devinée d\'après le modèle.',
-                style: theme.textTheme.bodySmall,
+          Positioned(
+            top: 12,
+            right: 12,
+            child: Wrap(spacing: 8, children: [
+              if (_photoSource == PhotoSource.mine)
+                _GlassButton(icon: Icons.restart_alt, label: narrow ? null : 'Photo du modèle', tooltip: 'Revenir à la photo du modèle', onTap: _removeOwnPhoto),
+              _GlassButton(
+                icon: Icons.add_a_photo_outlined,
+                label: narrow ? null : (_photoSource == PhotoSource.mine ? 'Changer ma photo' : 'Ma photo'),
+                tooltip: 'Mettre ta propre photo du véhicule',
+                onTap: _pickPhoto,
               ),
             ]),
           ),
         ]),
       ),
-    );
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(
+          switch (_photoSource) {
+            PhotoSource.mine => 'Ta photo, gardée sur cet appareil.',
+            PhotoSource.model => 'Photo du modèle (Wikipédia, licence libre) : la couleur et les finitions peuvent différer. Mets ta propre photo avec « Ma photo ».',
+            null => v.make.isEmpty || v.model.isEmpty
+                ? 'Pas encore de photo : renseigne la marque et le modèle, ou mets ta propre photo avec « Ma photo ».'
+                : 'Pas de photo trouvée pour ce modèle pour l\'instant (il faut internet) : mets ta propre photo avec « Ma photo ».',
+          },
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ),
+      if (_photoMsg != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+          child: Text(_photoMsg!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+        ),
+      const SizedBox(height: 16),
+      Row(children: [
+        Text('Couleur', style: theme.textTheme.titleSmall),
+        const SizedBox(width: 8),
+        Text(colorName(v.color), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
+      const SizedBox(height: 8),
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (name, argb) in carColors)
+          Tooltip(
+            message: name,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () async {
+                v.color = argb;
+                await widget.state.saveVehicle(v);
+                if (mounted) setState(() {});
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: Color(argb),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: (v.color ?? defaultCarColor) == argb ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
+                    width: (v.color ?? defaultCarColor) == argb ? 3 : 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    ]);
   }
 
-  /// Moto : dessin de profil et couleur (pas de silhouette ni de photo).
-  Widget _motoAppearance(ThemeData theme, Vehicle v) {
-    final color = Color(v.color ?? defaultCarColor);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Expanded(flex: 3, child: SizedBox(height: 190, child: Center(child: MotoPicture(color: color, height: 190)))),
-          const SizedBox(width: 24),
-          Expanded(
-            flex: 2,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Couleur : ${colorName(v.color)}', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (name, argb) in carColors)
-                  Tooltip(
-                    message: name,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () async {
-                        v.color = argb;
-                        await widget.state.saveVehicle(v);
-                        if (mounted) setState(() {});
-                      },
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Color(argb),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: (v.color ?? defaultCarColor) == argb ? theme.colorScheme.primary : Colors.black26,
-                            width: (v.color ?? defaultCarColor) == argb ? 3 : 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
-            ]),
-          ),
-        ]),
-      ),
-    );
+  static String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202f');
+
+  Future<void> _pickPhoto() async {
+    final f = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(label: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'], mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], uniformTypeIdentifiers: ['public.image']),
+    ]);
+    if (f == null) return;
+    final err = await CarPhotos().saveOwn(widget.vehicle, await f.readAsBytes());
+    if (mounted) setState(() => _photoMsg = err);
+  }
+
+  Future<void> _removeOwnPhoto() async {
+    await CarPhotos().removeOwn(widget.vehicle);
+    if (mounted) setState(() => _photoMsg = null);
   }
 
   @override
@@ -375,41 +339,45 @@ class _VehicleFormState extends State<VehicleForm> {
     final connected = widget.state.conn == ConnState.connected;
     final v = widget.vehicle;
 
+    return LayoutBuilder(builder: (context, box) {
+    final narrow = box.maxWidth < 640;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(narrow ? 16 : 28),
       children: [
         Row(children: [
-          Expanded(child: Text('Mon véhicule', style: theme.textTheme.headlineSmall)),
-          TextButton.icon(onPressed: _delete, icon: const Icon(Icons.delete_outline), label: const Text('Supprimer')),
+          Expanded(child: Text('Mon véhicule', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+          if (narrow)
+            IconButton(tooltip: 'Supprimer ce véhicule', onPressed: _delete, icon: const Icon(Icons.delete_outline))
+          else
+            TextButton.icon(onPressed: _delete, icon: const Icon(Icons.delete_outline), label: const Text('Supprimer')),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        _hero(theme, v, narrow),
+        const SizedBox(height: 20),
         SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: '', icon: Icon(Icons.directions_car), label: Text('Voiture')),
+            ButtonSegment(value: '', icon: Icon(Icons.directions_car_outlined), label: Text('Voiture')),
             ButtonSegment(value: 'moto', icon: Icon(Icons.two_wheeler), label: Text('Moto ou scooter')),
           ],
           selected: {v.isMoto ? 'moto' : ''},
           onSelectionChanged: (sel) => _setKind(sel.first),
         ),
-        const SizedBox(height: 12),
-        _appearance(theme, v),
-        const SizedBox(height: 16),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: _field('plate', 'Plaque', hint: 'AB-123-CD')),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _field('mileage', 'Kilométrage actuel', hint: '125000', keyboard: TextInputType.number,
+        const SizedBox(height: 20),
+        _fields(narrow, [
+          _field('plate', 'Plaque', hint: 'AB-123-CD'),
+          _field('mileage', 'Kilométrage actuel', hint: '125000', keyboard: TextInputType.number,
                 helper: v.mileageDate == null
                     ? 'Sert au calcul de l\'entretien'
                     : 'Relevé le ${v.mileageDate!.day}/${v.mileageDate!.month}/${v.mileageDate!.year}'),
-          ),
         ]),
         const SizedBox(height: 16),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: _field('vin', 'VIN (17 caractères)', helper: 'Carte grise, case E')),
-          const SizedBox(width: 8),
+        Flex(direction: narrow ? Axis.vertical : Axis.horizontal, crossAxisAlignment: narrow ? CrossAxisAlignment.stretch : CrossAxisAlignment.start, children: [
+          if (narrow) _field('vin', 'VIN (17 caractères)', helper: 'Carte grise, case E')
+          else Expanded(child: _field('vin', 'VIN (17 caractères)', helper: 'Carte grise, case E')),
+          const SizedBox(width: 8, height: 8),
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: narrow ? 0 : 8),
             child: FilledButton.tonalIcon(
               onPressed: connected && !_readingVin ? _readVin : null,
               icon: _readingVin
@@ -434,46 +402,35 @@ class _VehicleFormState extends State<VehicleForm> {
         ],
         if (_message != null) ...[const SizedBox(height: 8), Text(_message!)],
         const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: _autoField('make', 'Marque', v.isMoto ? 'Yamaha' : 'Renault', (q) => matchMakes(q, moto: v.isMoto))),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _autoField('model', 'Modèle', v.isMoto ? 'MT-07' : 'Clio III', (q) {
+        _fields(narrow, [
+          _autoField('make', 'Marque', v.isMoto ? 'Yamaha' : 'Renault', (q) => matchMakes(q, moto: v.isMoto)),
+          _autoField('model', 'Modèle', v.isMoto ? 'MT-07' : 'Clio III', (q) {
               final models = modelsFor(_c['make']!.text, moto: v.isMoto);
               final t = q.toLowerCase().trim();
               return t.isEmpty ? models : models.where((m) => m.toLowerCase().contains(t));
             }),
-          ),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _field('engine', 'Motorisation', hint: v.isMoto ? '689 cm³ 73 ch' : '1.5 dCi 85')),
-          const SizedBox(width: 12),
-          Expanded(child: _field('engineCode', 'Code moteur', hint: v.isMoto ? 'CP2' : 'K9K')),
-          const SizedBox(width: 12),
-          Expanded(child: _field('year', 'Année', hint: '2008')),
+        _fields(narrow, [
+          _field('engine', 'Motorisation', hint: v.isMoto ? '689 cm³ 73 ch' : '1.5 dCi 85'),
+          _field('engineCode', 'Code moteur', hint: v.isMoto ? 'CP2' : 'K9K'),
+          _field('year', 'Année', hint: '2008'),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: DropdownButtonFormField<String>(
+        _fields(narrow, [
+          DropdownButtonFormField<String>(
               initialValue: _fuel,
-              decoration: const InputDecoration(labelText: 'Énergie', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Énergie'),
               items: [for (final f in _fuels) DropdownMenuItem(value: f, child: Text(f.isEmpty ? '—' : f))],
               onChanged: (f) => setState(() => _fuel = f ?? ''),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: DropdownButtonFormField<String>(
+          DropdownButtonFormField<String>(
               initialValue: _gearbox,
-              decoration: const InputDecoration(labelText: 'Boîte de vitesses', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Boîte de vitesses'),
               items: [for (final g in _gearboxes) DropdownMenuItem(value: g, child: Text(g.isEmpty ? '—' : g))],
               onChanged: (g) => setState(() => _gearbox = g ?? ''),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: _field('firstRegistration', '1re mise en circulation', hint: 'JJ/MM/AAAA')),
+          _field('firstRegistration', '1re mise en circulation', hint: 'JJ/MM/AAAA'),
         ]),
         const SizedBox(height: 12),
         _field('notes', 'Notes (bruits, symptômes, historique connu…)', maxLines: 3),
@@ -490,5 +447,64 @@ class _VehicleFormState extends State<VehicleForm> {
         ),
       ],
     );
+    });
   }
+
+  /// Champs côte à côte sur grand écran, les uns sous les autres sur téléphone.
+  Widget _fields(bool narrow, List<Widget> children) => narrow
+      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(height: 12), children[i]],
+        ])
+      : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: children[i])],
+        ]);
+}
+
+/// Pastille translucide posée sur la photo.
+class _GlassChip extends StatelessWidget {
+  const _GlassChip(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        ),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
+      );
+}
+
+/// Bouton translucide posé sur la photo.
+class _GlassButton extends StatelessWidget {
+  const _GlassButton({required this.icon, required this.tooltip, required this.onTap, this.label});
+  final IconData icon;
+  final String? label;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.35),
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 14, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 18, color: Colors.white),
+                if (label != null) ...[
+                  const SizedBox(width: 6),
+                  Text(label!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      );
 }

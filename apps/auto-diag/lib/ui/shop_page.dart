@@ -93,7 +93,7 @@ class _ShopPageState extends State<ShopPage> {
               child: TextField(
                 controller: _code,
                 onSubmitted: (_) => _addCode(),
-                decoration: const InputDecoration(labelText: 'Ajouter un code', hintText: 'P0299', border: OutlineInputBorder(), isDense: true),
+                decoration: const InputDecoration(labelText: 'Ajouter un code', hintText: 'P0299', isDense: true),
               ),
             ),
             const SizedBox(width: 8),

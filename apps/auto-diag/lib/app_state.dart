@@ -435,15 +435,7 @@ class AppState extends ChangeNotifier {
       // Photo du modèle, téléchargée une fois (Wikipédia) si internet est là.
       if (v.make.isNotEmpty && v.model.isNotEmpty) {
         unawaited(() async {
-          final photos = CarPhotos();
-          if (await photos.cached(v) != null) return;
-          final f = await photos.fetch(v);
-          if (f != null && !v.showPhoto) {
-            v.showPhoto = true;
-            await garage.update(v);
-            garageRevision++;
-            notifyListeners();
-          }
+          await CarPhotos().fetchModel(v);
         }());
       }
     } finally {
