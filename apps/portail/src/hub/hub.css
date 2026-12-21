@@ -1085,12 +1085,14 @@
   gap: 18px;
   margin-top: 24px;
 }
+/* Choix en pastilles (suggestion, genre de groupe). Limité aux radiogroup : la grille des catégories
+   d'applis s'appelle aussi .p-cats, et ses cartes ont un bouton invisible qui prenait ce fond blanc. */
 .p-cats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
 }
-.p-cats button {
+.p-cats[role='radiogroup'] button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1108,13 +1110,13 @@
     border-color 0.2s,
     transform 0.15s;
 }
-.p-cats button span {
+.p-cats[role='radiogroup'] button span {
   font-size: 24px;
 }
-.p-cats button:hover {
+.p-cats[role='radiogroup'] button:hover {
   transform: translateY(-2px);
 }
-.p-cats button.on {
+.p-cats[role='radiogroup'] button.on {
   border-color: var(--p-accent);
   box-shadow: 0 0 0 3px var(--p-accent-soft);
 }
