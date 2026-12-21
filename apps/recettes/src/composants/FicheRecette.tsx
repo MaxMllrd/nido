@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Recette, Source } from '../lib/recette'
 import { nomFichier, texteRecette } from '../lib/recette'
+import { ajusterRecette, personnesDe } from '../lib/portions'
 import { rangerDansDocuments, SUJET } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
 
@@ -15,7 +16,13 @@ type Props = {
   onSupprimer?: () => void
 }
 
-export function FicheRecette({ recette: r, source: s, ficheId, photo, documentId, onSupprimer }: Props) {
+export function FicheRecette({ recette: origine, source: s, ficheId, photo, documentId, onSupprimer }: Props) {
+  // Nombre de personnes : la recette affichée, le PDF et le texte copié sont recalculés (règle de 3 arrondie).
+  const connu = personnesDe(origine)
+  const base = connu ?? 2
+  const [cible, setCible] = useState(base)
+  const r = ajusterRecette(origine, base, cible)
+  const ajustee = cible !== base
   const [rangement, setRangement] = useState<'' | 'en-cours' | 'fait'>(documentId ? 'fait' : '')
   const [erreur, setErreur] = useState('')
   const [copie, setCopie] = useState(false)
@@ -62,7 +69,13 @@ export function FicheRecette({ recette: r, source: s, ficheId, photo, documentId
         <h2>{r.titre}</h2>
         {r.resume && <p className="resume">{r.resume}</p>}
         <div className="infos">
-          {r.portions && <span>👥 {r.portions}</span>}
+          {origine.genre === 'recette' ? (
+            <span className="personnes" aria-label="Nombre de personnes">
+              <button onClick={() => setCible((c) => Math.max(1, c - 1))} disabled={cible <= 1} aria-label="Une personne de moins">−</button>
+              👥 {cible} pers.
+              <button onClick={() => setCible((c) => Math.min(50, c + 1))} disabled={cible >= 50} aria-label="Une personne de plus">+</button>
+            </span>
+          ) : r.portions && <span>👥 {r.portions}</span>}
           {r.preparation && <span>🔪 {r.preparation}</span>}
           {r.cuisson && <span>🔥 {r.cuisson}</span>}
         </div>
@@ -78,7 +91,15 @@ export function FicheRecette({ recette: r, source: s, ficheId, photo, documentId
         <div className="fiche-corps">
           {r.ingredients.length > 0 && (
             <section>
-              <h3>Ingrédients <small>{r.ingredients.length}</small></h3>
+              <h3>
+                Ingrédients <small>{r.ingredients.length}</small>
+                {ajustee && (
+                  <small className="recalcul">
+                    {' '}· recalculés pour {cible} (recette pour {base}{connu ? '' : ', supposé'}){' '}
+                    <button className="lien" onClick={() => setCible(base)}>revenir</button>
+                  </small>
+                )}
+              </h3>
               <ul className="ingredients">
                 {r.ingredients.map((i, k) => (
                   <li key={k} className={coches.has(k) ? 'coche' : ''}>

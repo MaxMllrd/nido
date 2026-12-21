@@ -92,6 +92,10 @@ input[type='checkbox'] { width: auto; accent-color: var(--cuisine); }
 .pastille.autre { background: var(--a-ink-2, #3a3a48); }
 .infos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .infos span { background: var(--a-surface, #fff); border: 1px solid var(--a-line, rgba(17, 17, 24, 0.09)); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
+.infos .personnes { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; font-weight: 600; }
+.infos .personnes button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: none; background: var(--cuisine-doux); color: var(--cuisine); font-weight: 700; font-size: 16px; line-height: 1; }
+.recalcul { color: var(--cuisine) !important; font-weight: 500; }
+.recalcul .lien { font-size: 13px; padding: 0; }
 .fiche-corps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 28px; padding: 8px 22px 12px; }
 .fiche-corps h3 { font-size: 16px; margin: 12px 0 10px; }
 .fiche-corps h3 small { font-weight: 500; color: var(--a-muted, #6b6b7b); }

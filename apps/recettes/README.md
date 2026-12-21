@@ -20,6 +20,9 @@ que c'est et en fait un résumé. Adresse prévue : `/recettes/`.
    Consigne et lecture de la réponse : `src/lib/recette.ts`.
 4. **Document** : PDF fabriqué dans le navigateur avec jsPDF (`src/lib/pdf.ts`), chargé seulement au premier PDF : titre et photo, puis les
    ingrédients, puis les étapes. Bouton « Copier le texte » pour la même chose en texte simple.
+6. **Nombre de personnes** (`src/lib/portions.ts`) : règle de 3 avec arrondis de cuisine. Ce qui se coupe au quart
+   près (¼, ½, ¾, 1…), jamais 0 ; œufs, pincées, sachets à l’unité ; poids et volumes proportionnels aux arrondis
+   des ingrédients qui se coupent (bornés à ±25 % de la règle de 3), puis arrondis (5 g, 10 g, 0,5 cl…).
 5. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
    serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
    dossier « Recettes »).

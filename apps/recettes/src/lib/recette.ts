@@ -9,6 +9,8 @@ export type Recette = {
   titre: string
   resume: string
   portions: string
+  /** Nombre de personnes (pour recalculer les quantités) ; 0 = inconnu. */
+  personnes: number
   preparation: string
   cuisson: string
   ingredients: Ingredient[]
@@ -46,6 +48,7 @@ numérotées tirées de la vidéo, dans l'ordre. Sers-toi des images : ingrédie
 Réponds en français, même si la vidéo est dans une autre langue.
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de cette forme :
 {"genre":"recette" ou "autre","categorie":"…","titre":"…","resume":"une ou deux phrases","portions":"4 personnes" ou "",
+"personnes": nombre de personnes (estime-le si la vidéo ne le dit pas, 0 si ce n'est pas une recette),
 "preparation":"15 min" ou "","cuisson":"20 min" ou "","ingredients":[{"nom":"farine","quantite":"200 g"}],
 "etapes":["…"],"astuces":["…"],"points":["…"],"manques":"ce qui était flou ou estimé, ou \\"\\"",
 "image": numéro de l'image qui montre le mieux le plat fini (appétissant, net), ou 0 s'il n'y a pas d'image ou aucune ne convient}`
@@ -104,6 +107,7 @@ export function lireRecette(texte: string): Recette {
     titre,
     resume: chaine(o.resume, 1000),
     portions: chaine(o.portions, 60),
+    personnes: Number.isInteger(Number(o.personnes)) && Number(o.personnes) > 0 && Number(o.personnes) <= 100 ? Number(o.personnes) : 0,
     preparation: chaine(o.preparation, 60),
     cuisson: chaine(o.cuisson, 60),
     ingredients,
