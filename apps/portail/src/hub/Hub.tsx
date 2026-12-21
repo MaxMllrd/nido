@@ -1094,16 +1094,16 @@ function Login() {
       <section className="p-auth-hero">
         <Logo big />
         <h1>
-          Toutes tes applis,
+          Nido,
           <br />
-          <span className="p-grad">un seul endroit.</span>
+          <span className="p-grad">tout ton monde bien au chaud.</span>
         </h1>
-        <p>Un compte, tes réglages partout : sur ton téléphone, ton PC et ton Mac.</p>
+        <p>Ta maison, tes projets, tes sorties et tes proches. Un seul compte, sur ton téléphone, ton PC et ton Mac.</p>
         <div className="p-floating" aria-hidden>
+          <span>🏡</span>
           <span>🔧</span>
-          <span>🪚</span>
+          <span>🏍️</span>
           <span>🗣️</span>
-          <span>✨</span>
         </div>
       </section>
       <form className="p-auth-card" onSubmit={submit}>

@@ -1,7 +1,7 @@
 {
   "name": "Nido",
   "short_name": "Ateliers",
-  "description": "Toutes tes applis au même endroit : Auto dIAg, dIAy menuiserie, Parley…",
+  "description": "Tout ton monde bien au chaud : ta maison, tes projets, tes sorties et tes proches.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
