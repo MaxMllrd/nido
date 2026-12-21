@@ -46,6 +46,7 @@ import {
   type Preferences,
   type Profile,
 } from './portail';
+import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur';
 import './hub.css';
 
 /**
@@ -164,23 +165,35 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const [unread, setUnread] = useState(0);
   const lastLocalWrite = useRef(0);
   const saveTimer = useRef<number | undefined>(undefined);
+  const profileWrites = useRef(0);
+  const appWrites = useRef(0);
 
   const refreshProfile = useCallback(() => loadProfile().then((p) => (setProfile(p), applyPrefs(p.preferences))), []);
   const refreshAppPrefs = useCallback(() => loadAppPrefs().then(setAppPrefs), []);
   const refreshKeys = useCallback(() => loadApiKeys().then((k) => (setKeys(k), setKeysLoaded(true))), []);
 
   useEffect(() => {
-    void loadApps().then(setApps);
     void refreshProfile().catch(() => setProfile({ prenom: '', nom: '', surnom: '', avatar: '', preferences: cachedPrefs() }));
-    void refreshAppPrefs().catch(() => {});
-    void refreshKeys().catch(() => {});
     // Un changement fait sur un autre appareil arrive ici en direct.
-    return watch(userId, (t) => {
+    const stop = watch(userId, (t) => {
       if (Date.now() - lastLocalWrite.current < 2500) return;
       if (t === 'profil') void refreshProfile();
       if (t === 'applis') void refreshAppPrefs();
       if (t === 'cles') void refreshKeys();
     });
+    // Le serveur a raison : relecture complète au retour sur l'appli et toutes les 10 min (rattrape un direct coupé).
+    let premiere = true;
+    const s = surveiller(
+      async () => {
+        const tout = [loadApps().then(setApps), refreshAppPrefs(), refreshKeys()];
+        // Pas de relecture du profil pendant une saisie pas encore enregistrée.
+        if (!premiere && Date.now() - lastLocalWrite.current > 2500 && saveTimer.current === undefined) tout.push(refreshProfile());
+        premiere = false;
+        await Promise.allSettled(tout);
+      },
+      { periode: PERIODE_AVEC_DIRECT, sujets: ['portail.profil', 'portail.applis', 'portail.cles'] },
+    );
+    return () => (stop(), s.arreter());
   }, [userId, refreshProfile, refreshAppPrefs, refreshKeys]);
 
   // Administrateur : onglets Messages et Admin, avec le nombre de messages non lus.
@@ -209,11 +222,19 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       window.clearTimeout(saveTimer.current);
       setSaved('saving');
       saveTimer.current = window.setTimeout(() => {
+        saveTimer.current = undefined;
         lastLocalWrite.current = Date.now();
-        saveProfile(userId, next).then(
-          () => setSaved('ok'),
-          () => setSaved('error'),
-        );
+        const envoi = ++profileWrites.current;
+        saveProfile(userId, next)
+          .then(
+            () => setSaved('ok'),
+            () => setSaved('error'),
+          )
+          // Puis on affiche ce que le serveur a vraiment gardé (sauf si une autre saisie a commencé entre-temps).
+          .then(() => {
+            if (envoi === profileWrites.current && saveTimer.current === undefined) return refreshProfile();
+          })
+          .catch(() => {});
       }, 500);
       return next;
     });
@@ -225,7 +246,12 @@ function Shell({ session, page }: { session: Session; page: Page }) {
     for (const c of changes) merged.set(c.app_id, c);
     setAppPrefs([...merged.values()]);
     lastLocalWrite.current = Date.now();
-    void saveAppPrefs(userId, changes).catch(() => setSaved('error'));
+    // Enregistre puis relit : en cas de refus, l'écran revient à la vraie valeur.
+    const envoi = ++appWrites.current;
+    void saveAppPrefs(userId, changes)
+      .catch(() => setSaved('error'))
+      .then(() => (envoi === appWrites.current ? refreshAppPrefs() : undefined))
+      .catch(() => {});
   };
 
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
@@ -861,8 +887,14 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
     [onUnread],
   );
   useEffect(() => {
-    void refresh().catch(() => setList([]));
-    return watchAdmin((w) => w === 'messages' && void refresh());
+    let premiere = true;
+    const s = surveiller(() =>
+      refresh().catch(() => {
+        if (premiere) setList([]);
+      }).finally(() => (premiere = false)),
+    );
+    const stop = watchAdmin((w) => w === 'messages' && void s.recharger());
+    return () => (s.arreter(), stop());
   }, [refresh]);
 
   const toggleRead = async (m: Message, lu: boolean) => {

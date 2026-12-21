@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import type { Lieu } from '../lib/geocodage'
 import { genererBoucles, type Direction, type Proposition } from '../lib/boucle'
-import { REGLAGES_DEFAUT, variantesTrajet, type Reglages } from '../lib/routage'
-import { versGpx, nomFichier } from '../lib/gpx'
+import { messageIle, noteBalade, REGLAGES_DEFAUT, variantesTrajet, type Reglages, type Routes } from '../lib/routage'
 import { enregistrer, type BaladeEnregistree } from '../lib/balades'
 import { ChampLieu } from './ChampLieu'
-import { Etoiles, Stats, telecharger } from './Stats'
+import { Etoiles, Stats } from './Stats'
+import { EnvoyerGps } from './EnvoyerGps'
 import { formatDistance } from '../lib/geo'
 
 export type Visee = 'depart' | 'arrivee' | 'etape' | null
@@ -62,7 +62,9 @@ export function Generateur(p: Props) {
       } else {
         setOccupe('Recherche d’itinéraires…')
         const pts: [number, number][] = [p.depart, ...p.etapes, p.arrivee!].map((l) => [l.lon, l.lat])
-        res = (await variantesTrajet(pts, reglages, { signal: ac.signal })).map((it) => ({ ...it, points: pts, cap: 0 }))
+        const noms = ['Le départ', ...p.etapes.map((e, i) => `L’étape ${i + 1}`), 'L’arrivée']
+        res = (await variantesTrajet(pts, reglages, { signal: ac.signal }).catch((e) => { throw messageIle(e, noms) }))
+          .map((it) => ({ ...it, points: pts, cap: 0 }))
       }
       p.setPropositions(res)
       p.setChoisie(0)
@@ -140,7 +142,7 @@ export function Generateur(p: Props) {
         <label><input type="checkbox" checked={reglages.eviterAutoroutes} onChange={(e) => setReglages({ ...reglages, eviterAutoroutes: e.target.checked })} /> Éviter les autoroutes</label>
         <label><input type="checkbox" checked={reglages.eviterPeages} onChange={(e) => setReglages({ ...reglages, eviterPeages: e.target.checked })} /> Éviter les péages</label>
         <label><input type="checkbox" checked={reglages.eviterNonRevetu} onChange={(e) => setReglages({ ...reglages, eviterNonRevetu: e.target.checked })} /> Éviter les chemins non goudronnés</label>
-        <label><input type="checkbox" checked={reglages.contournerVilles} onChange={(e) => setReglages({ ...reglages, contournerVilles: e.target.checked })} /> Contourner les villes</label>
+        <label><input type="checkbox" checked={reglages.contournerVilles} onChange={(e) => setReglages({ ...reglages, contournerVilles: e.target.checked })} /> Éviter les villes et les banlieues</label>
         <span className="etiquette">Style</span>
         <div className="segments petits">
           {([['tranquille', '🌿 Petites routes'], ['equilibre', '⚖️ Équilibré'], ['rapide', '💨 Plus direct']] as const).map(([v, t]) => (
@@ -157,15 +159,16 @@ export function Generateur(p: Props) {
 
       {p.propositions.length > 0 && (
         <>
-          <h3>Propositions <small>(de la plus sinueuse à la moins sinueuse)</small></h3>
+          <h3>Propositions <small>(la meilleure balade d’abord)</small></h3>
           <ul className="cartes-balades">
             {p.propositions.map((it, i) => (
               <li key={i}>
                 <button className={i === p.choisie ? 'actif' : ''} onClick={() => p.setChoisie(i)}>
                   <strong>{formatDistance(it.distance_m)}</strong>
                   <Etoiles sinuosite={it.sinuosite} />
+                  {it.routes && <span className="discret">🌿 {Math.round(it.routes.petites * 100)} % petites routes</span>}
                   {it.denivele_m > 0 && <span className="discret">↗ {it.denivele_m} m</span>}
-                  {it.source === 'osrm' && <span className="badge" title="BRouter n'a pas répondu : itinéraire calculé par OSRM, moins adapté à la moto">secours</span>}
+                  {it.source === 'osrm' && <span className="badge" title="BRouter n'a pas répondu : itinéraire de secours calculé par OSRM, qui peut passer par l'autoroute et les grandes routes">secours</span>}
                 </button>
               </li>
             ))}
@@ -173,6 +176,8 @@ export function Generateur(p: Props) {
           {choisie && (
             <div className="detail">
               <Stats {...choisie} />
+              {choisie.routes && <DetailRoutes routes={choisie.routes} note={noteBalade(choisie)} />}
+              {!!choisie.etapes?.length && <p className="etapes-boucle">Par {choisie.etapes.filter((e) => e !== 'Point de passage').join(', ') || 'des points de passage'}</p>}
               <label className="champ">
                 <span className="etiquette">Nom</span>
                 <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={120} />
@@ -181,14 +186,26 @@ export function Generateur(p: Props) {
                 <button className="principal" onClick={sauver} disabled={enreg !== 'non'}>
                   {enreg === 'ok' ? '✓ Enregistrée' : enreg === 'en cours' ? 'Enregistrement…' : '💾 Enregistrer'}
                 </button>
-                <button onClick={() => telecharger(nomFichier(nom), versGpx({ nom: nom || 'Balade', points: choisie.points, trace: choisie.trace }))}>⬇️ GPX</button>
                 <button onClick={() => p.onArrets(choisie)}>⛽ Arrêts sur la route</button>
               </div>
+              <EnvoyerGps nom={nom} trace={choisie.trace} />
             </div>
           )}
         </>
       )}
     </div>
+  )
+}
+
+function DetailRoutes({ routes, note }: { routes: Routes; note: number }) {
+  const pc = (x: number) => `${Math.round(x * 100)} %`
+  return (
+    <p className="routes" title="Part de la distance, d’après les données OpenStreetMap">
+      <span>Note balade <strong>{note}/100</strong></span>
+      <span>🌿 Petites routes {pc(routes.petites)}</span>
+      <span>🛣️ Grandes routes {pc(routes.grandes)}</span>
+      <span>🏙️ En ville {pc(routes.urbain)}</span>
+    </p>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur';
 import { loadUnreadAnnonces, markAnnonceSeen, watchAnnonces, type Annonce } from './admin/data';
 
 /**
@@ -18,8 +19,10 @@ export function Annonces({ userId }: { userId: string }) {
 
   const refresh = useCallback(() => loadUnreadAnnonces(userId).then(setQueue, () => {}), [userId]);
   useEffect(() => {
-    void refresh();
-    return watchAnnonces(() => void refresh());
+    // En direct, et relu au retour sur l'appli (une annonce envoyée pendant que l'onglet dormait).
+    const s = surveiller(refresh, { periode: PERIODE_AVEC_DIRECT });
+    const stop = watchAnnonces(() => void s.recharger());
+    return () => (s.arreter(), stop());
   }, [refresh]);
 
   const current = queue[0];

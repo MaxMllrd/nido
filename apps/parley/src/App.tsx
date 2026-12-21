@@ -18,6 +18,7 @@ import ReviewScreen from './screens/Review'
 import Interrogation from './games/Interrogation'
 import Saboteur from './games/Saboteur'
 import Survival from './games/Survival'
+import { surveiller } from './lib/serveur'
 
 const TABS: { name: 'home' | 'play' | 'lexicon' | 'progress'; label: string; ico: IconName }[] = [
   { name: 'home', label: 'Accueil', ico: 'home' },
@@ -55,6 +56,22 @@ export default function App() {
     }
     load()
   }, [auth?.user.id])
+
+  // Le serveur a raison : le profil (XP, série, niveau) est relu au retour sur l'appli, toutes les 3 min
+  // et après une partie, pour afficher la vraie valeur même si elle a changé sur un autre appareil.
+  const userId = auth?.user.id
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    let premiere = true
+    const s = surveiller(async () => {
+      if (premiere) { premiere = false; return } // la première lecture est faite par load() ci-dessus
+      const { data, error } = await supabase.from('parley_profiles').select('*').eq('id', userId).maybeSingle()
+      if (error) throw error
+      if (alive && data) setProfile((old) => (old && JSON.stringify(old) === JSON.stringify(data) ? old : (data as Profile)))
+    }, { sujets: ['parley.profil'] })
+    return () => { alive = false; s.arreter() }
+  }, [userId])
 
   // Prénom et avatar choisis dans les réglages de « Nido » : on les reprend
   // (et on met à jour le nom du classement) à l'ouverture et à chaque changement.

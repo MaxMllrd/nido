@@ -5,6 +5,7 @@ import { levelSuggestion } from '../lib/progress'
 import type { Profile, Level, GameType } from '../lib/types'
 import { GAMES } from './Play'
 import { KeyNotice } from '../components/ui'
+import { apresEcriture, surveiller } from '../lib/serveur'
 
 export default function Home() {
   const { profile, setProfile, go, flash, avatar } = useStore()
@@ -14,13 +15,24 @@ export default function Home() {
   const [suggest, setSuggest] = useState<{ dir: 'up' | 'down'; to: Level } | null>(null)
 
   useEffect(() => {
-    supabase.from('parley_lexicon').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).lte('due_at', new Date().toISOString())
-      .then(({ count }) => setDue(count ?? 0))
-    supabase.from('parley_profiles').select('*').order('xp', { ascending: false }).limit(6).then(({ data }) => setDuo((data as Profile[]) ?? []))
-    const since = new Date(Date.now() - 48 * 3600e3).toISOString()
-    supabase.from('parley_games').select('*').eq('user_id', profile.id).eq('status', 'active').gte('started_at', since)
-      .order('started_at', { ascending: false }).limit(1).then(({ data }) => setActive(data?.[0] ?? null))
     if (!sessionStorage.getItem('level-suggest-dismissed')) levelSuggestion(profile).then(setSuggest)
+  }, [profile.id])
+
+  // Le serveur a raison : relu au retour sur l'appli, toutes les 3 min et après chaque changement.
+  useEffect(() => {
+    const s = surveiller(async () => {
+      const since = new Date(Date.now() - 48 * 3600e3).toISOString()
+      const [d, c, a] = await Promise.all([
+        supabase.from('parley_lexicon').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).lte('due_at', new Date().toISOString()),
+        supabase.from('parley_profiles').select('*').order('xp', { ascending: false }).limit(6),
+        supabase.from('parley_games').select('*').eq('user_id', profile.id).eq('status', 'active').gte('started_at', since)
+          .order('started_at', { ascending: false }).limit(1),
+      ])
+      if (!d.error) setDue(d.count ?? 0)
+      if (!c.error) setDuo((c.data as Profile[]) ?? [])
+      if (!a.error) setActive(a.data?.[0] ?? null)
+    }, { sujets: ['parley.lexique', 'parley.parties', 'parley.profil'] })
+    return () => s.arreter()
   }, [profile.id])
 
   const changeLevel = async (to: Level) => {
@@ -30,7 +42,7 @@ export default function Home() {
   }
 
   const resume = () => go({ name: 'game', game: active.game_type as GameType, session: { level: active.level, domains: active.domains }, resume: active })
-  const abandon = async () => { await supabase.from('parley_games').update({ status: 'abandoned' }).eq('id', active.id); setActive(null) }
+  const abandon = async () => { setActive(null); await apresEcriture(supabase.from('parley_games').update({ status: 'abandoned' }).eq('id', active.id), 'parley.parties') }
 
   const today = new Date().toISOString().slice(0, 10)
   const playedToday = profile.last_active_date === today

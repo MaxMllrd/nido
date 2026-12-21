@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
+import { PERIODE_SANS_DIRECT, surveiller, type Surveillance } from '../lib/serveur';
 
 /**
  * Documents (Nido Core) : un seul endroit pour les fichiers de toutes les applis.
@@ -129,10 +130,20 @@ export function DocumentsPage({ userId }: { userId: string }) {
     })();
   }, []);
 
+  // Le serveur a raison : relu au retour sur l'appli, toutes les 3 min, et en direct quand un partage change.
   useEffect(() => {
-    const t = setTimeout(() => void relire().catch((e: Error) => setErr(messageErreur(e.message))), 250);
-    return () => clearTimeout(t);
-  }, [relire]);
+    let s: Surveillance | undefined;
+    const t = setTimeout(() => {
+      s = surveiller(() => relire().catch((e: Error) => setErr(messageErreur(e.message))), {
+        client: hub(),
+        // core_documents n'est pas publiée en temps réel : relecture périodique pour elle.
+        ecoutes: [{ table: 'core_partages', filtre: `proprietaire=eq.${userId}` }],
+        periode: PERIODE_SANS_DIRECT,
+        sujets: ['core.documents'],
+      });
+    }, 250);
+    return () => (clearTimeout(t), s?.arreter());
+  }, [relire, userId]);
 
   const agir = async (f: () => Promise<unknown>) => {
     setErr(null);

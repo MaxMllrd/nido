@@ -35,6 +35,11 @@ On les garde pour ce qui est fini.
 - Pas d'adresse e-mail personnelle dans le code. Dans GitHub, réglages > Emails : cocher
   « Keep my email addresses private » et « Block command line pushes that expose my email ».
 
+## Le serveur a raison
+
+Supabase est la source de vérité : ce qui est affiché est relu sur le serveur régulièrement et après chaque écriture.
+Utiliser l'outil commun `src/lib/serveur.ts` (copie de `apps/_modele/src/lib/serveur.ts`) : voir [docs/serveur-verite.md](docs/serveur-verite.md).
+
 ## Ajouter une appli
 
 1. Créer la branche `<appli>/premiere-version`.

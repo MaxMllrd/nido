@@ -63,7 +63,9 @@ export class CloudSync {
   ) {
     window.addEventListener('online', () => this.schedule(0));
     window.addEventListener('focus', () => this.schedule(0));
-    setInterval(() => this.schedule(0), 60_000);
+    // Retour sur l'onglet : on relit le serveur (la vérité). En arrière-plan, pas de relecture (limites gratuites).
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.schedule(0));
+    setInterval(() => document.visibilityState === 'visible' && this.schedule(0), 60_000);
     const cfg = loadCloudConfig();
     if (cfg) void this.configure(cfg, false);
   }

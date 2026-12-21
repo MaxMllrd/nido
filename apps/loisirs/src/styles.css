@@ -142,3 +142,9 @@ input[type='checkbox'] { width: auto; accent-color: var(--a-accent, #6d5efc); }
   .panneau h1 { display: none; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+.envoyer { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--a-line, #ddd); padding-top: 10px; }
+.envoyer button[aria-pressed='true'] { background: var(--a-accent-soft, rgba(109, 94, 252, 0.14)); border-color: var(--a-accent, #6d5efc); }
+.puce { border: 1px solid var(--a-line, #ddd); border-radius: 999px; font-size: 13px; padding: 6px 10px; text-decoration: none; }
+.routes { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--a-ink-2, #3a3a48); margin: 0; }
+.etapes-boucle { font-size: 13px; color: var(--a-muted, #6b6b7b); margin: 0; }
