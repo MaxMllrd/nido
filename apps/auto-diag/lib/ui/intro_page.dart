@@ -95,7 +95,7 @@ class _IntroPageState extends State<IntroPage> {
                 controller: _year,
                 keyboardType: TextInputType.number,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Année', hintText: '2012', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Année', hintText: '2012'),
               ),
             ),
             if (!_moto)
@@ -105,7 +105,7 @@ class _IntroPageState extends State<IntroPage> {
                   key: ValueKey('fuel$_fuel'),
                   isExpanded: true,
                   initialValue: _fuel,
-                  decoration: const InputDecoration(labelText: 'Énergie', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Énergie'),
                   items: [for (final f in _fuels) DropdownMenuItem(value: f, child: Text(f.isEmpty ? '—' : f))],
                   onChanged: (f) => setState(() => _fuel = f ?? ''),
                 ),
@@ -256,7 +256,7 @@ class _IntroPageState extends State<IntroPage> {
         controller: controller,
         focusNode: focusNode,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.arrow_drop_down)),
+        decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.arrow_drop_down)),
       ),
       optionsViewBuilder: (context, onSelected, opts) => Align(
         alignment: Alignment.topLeft,

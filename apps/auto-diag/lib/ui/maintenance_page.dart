@@ -223,13 +223,13 @@ class MaintenancePage extends StatelessWidget {
             TextField(
               controller: km,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Tous les … km', helperText: 'Laisse vide pour ne pas suivre les km', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Tous les … km', helperText: 'Laisse vide pour ne pas suivre les km'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: months,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Tous les … mois', helperText: 'Laisse vide pour ne pas suivre la durée', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Tous les … mois', helperText: 'Laisse vide pour ne pas suivre la durée'),
             ),
           ]),
         ),

@@ -29,7 +29,7 @@ class ConnectionPage extends StatelessWidget {
         DropdownButtonFormField<CableType>(
           initialValue: s.cable,
           isExpanded: true,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: const InputDecoration(),
           items: [
             for (final c in CableType.values)
               DropdownMenuItem(
@@ -64,7 +64,7 @@ class ConnectionPage extends StatelessWidget {
                   key: ValueKey(s.ports.map((p) => p.name).join(',')),
                   initialValue: s.portName,
                   isExpanded: true,
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(),
                   hint: const Text('Aucun port trouvé'),
                   items: [
                     for (final p in s.ports)
@@ -95,7 +95,7 @@ class ConnectionPage extends StatelessWidget {
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: s.baud,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
             items: [
               const DropdownMenuItem(value: 0, child: Text('Automatique (recommandé)')),
               for (final b in autoBaudRates) DropdownMenuItem(value: b, child: Text('$b bauds')),

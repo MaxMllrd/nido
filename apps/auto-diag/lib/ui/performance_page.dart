@@ -121,7 +121,6 @@ class _PerformancePageState extends State<PerformancePage> {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: 'Masse avec occupants (kg)',
-                border: OutlineInputBorder(),
               ),
             ),
           ),

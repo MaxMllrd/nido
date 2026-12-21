@@ -33,7 +33,7 @@ class _HistoryPageState extends State<HistoryPage> {
           Expanded(
             child: DropdownButtonFormField<String?>(
               initialValue: key,
-              decoration: const InputDecoration(labelText: 'Véhicule', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Véhicule'),
               items: [
                 const DropdownMenuItem(value: null, child: Text('Tous les véhicules')),
                 for (final v in vehicles.entries) DropdownMenuItem(value: v.key, child: Text(v.value)),

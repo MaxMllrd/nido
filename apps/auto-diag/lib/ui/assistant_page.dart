@@ -199,7 +199,6 @@ class _AssistantPageState extends State<AssistantPage> {
               onSubmitted: (_) => _send(),
               decoration: const InputDecoration(
                 hintText: 'Ex. : J\'ai le code P0299, que dois-je vérifier ?',
-                border: OutlineInputBorder(),
               ),
             ),
           ),
@@ -226,7 +225,7 @@ class _AssistantPageState extends State<AssistantPage> {
         DropdownButtonFormField<String>(
           initialValue: _models.contains(s.ai.model) ? s.ai.model : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Modèle', border: OutlineInputBorder(), isDense: true),
+          decoration: const InputDecoration(labelText: 'Modèle', isDense: true),
           items: [for (final m in _models) DropdownMenuItem(value: m, child: Text(m, overflow: TextOverflow.ellipsis))],
           onChanged: (m) {
             if (m == null) return;

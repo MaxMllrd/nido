@@ -193,14 +193,14 @@ class _AiSettingsViewState extends State<AiSettingsView> {
         DropdownButtonFormField<ProviderKind>(
           initialValue: _ai.kind,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Fournisseur', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Fournisseur'),
           items: [for (final k in ProviderKind.values) DropdownMenuItem(value: k, child: Text(k.label))],
           onChanged: (k) => k == null ? null : _switch(k),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _url,
-          decoration: const InputDecoration(labelText: 'Adresse du service', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Adresse du service'),
         ),
         if (_ai.kind.needsKey || _ai.kind == ProviderKind.custom) ...[
           const SizedBox(height: 12),
@@ -216,7 +216,6 @@ class _AiSettingsViewState extends State<AiSettingsView> {
                       ? 'Enregistrée sur cet appareil. Astuce : mets-la dans Nido › Réglages pour l\'avoir partout.'
                       : 'Enregistrée uniquement sur cet appareil.',
               helperMaxLines: 2,
-              border: const OutlineInputBorder(),
               suffixIcon: _ai.fromPortal ? null : IconButton(
                 icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _showKey = !_showKey),
@@ -230,7 +229,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
             key: ValueKey(_models.join(',')),
             initialValue: _models.contains(_model.text) ? _model.text : null,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Modèle', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Modèle'),
             items: [for (final m in _models) DropdownMenuItem(value: m, child: Text(m, overflow: TextOverflow.ellipsis))],
             onChanged: (m) => setState(() => _model.text = m ?? ''),
           )
@@ -240,7 +239,6 @@ class _AiSettingsViewState extends State<AiSettingsView> {
             decoration: const InputDecoration(
               labelText: 'Modèle',
               helperText: 'Clique sur « Tester » pour voir la liste des modèles disponibles.',
-              border: OutlineInputBorder(),
             ),
           ),
         if (modelAdvice(_model.text) != null) ...[
@@ -320,7 +318,6 @@ class _MailBudgetViewState extends State<_MailBudgetView> {
             decoration: const InputDecoration(
               labelText: 'Destinataire par défaut',
               hintText: 'adresse@exemple.fr',
-              border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 8),
@@ -339,7 +336,6 @@ class _MailBudgetViewState extends State<_MailBudgetView> {
             decoration: const InputDecoration(
               labelText: 'Taux horaire d\'un garage (€/h)',
               helperText: 'Sert à estimer la main-d\'œuvre si tu ne fais pas la réparation toi-même.',
-              border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 8),
