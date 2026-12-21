@@ -24,6 +24,11 @@
       "source": "/loisirs",
       "destination": "/loisirs/",
       "permanent": false
+    },
+    {
+      "source": "/recettes",
+      "destination": "/recettes/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -58,6 +63,14 @@
     {
       "source": "/loisirs/:path*",
       "destination": "https://loisirs-mx-m6.vercel.app/loisirs/:path*"
+    },
+    {
+      "source": "/recettes/",
+      "destination": "https://recettes-mx-m6.vercel.app/recettes/"
+    },
+    {
+      "source": "/recettes/:path*",
+      "destination": "https://recettes-mx-m6.vercel.app/recettes/:path*"
     }
   ],
   "headers": [
