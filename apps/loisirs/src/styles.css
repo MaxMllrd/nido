@@ -115,7 +115,10 @@ input[type='checkbox'] { width: auto; accent-color: var(--a-accent, #6d5efc); }
 .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lieux li { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--a-line, #eee); }
 .lieu { display: flex; justify-content: space-between; gap: 8px; border: none; background: none; padding: 4px 0; text-align: left; }
-.info-arrets { margin: 0 16px; padding: 8px 10px; background: var(--a-accent-soft, rgba(109, 94, 252, 0.12)); border-radius: var(--a-r-sm, 10px); font-size: 13px; }
+.info-arrets {
+  position: absolute; left: 12px; right: 12px; bottom: 28px; z-index: 500; margin: 0 auto; max-width: 560px; text-align: center;
+  padding: 8px 12px; background: var(--a-surface, #fff); border-radius: var(--a-r, 14px); font-size: 13px; box-shadow: var(--a-shadow, 0 8px 24px -8px rgba(0, 0, 0, 0.3));
+}
 .source { margin-top: 8px; }
 
 /* Repères sur la carte */

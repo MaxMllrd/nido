@@ -123,7 +123,6 @@ function Loisirs({ moi }: { moi: string }) {
             <button role="tab" aria-selected={onglet === 'decouvrir'} onClick={() => changerOnglet('decouvrir')}>🧭 Découvrir</button>
           </nav>
         </header>
-        {infoArrets && <p className="info-arrets">{infoArrets}</p>}
         {onglet === 'balade' && (
           <Generateur
             depart={depart} setDepart={(l) => { setDepart(l); setPropositions([]); if (l) recadrer() }}
@@ -160,6 +159,7 @@ function Loisirs({ moi }: { moi: string }) {
           }}
           onBouge={(c, r) => { setCentre(c); setRayon(r) }} focus={focus}
           onRepere={(id) => { const l = lieux.find((x) => x.id === id); if (l) setFocus({ lon: l.lon, lat: l.lat, n: Date.now() }) }} />
+        {infoArrets && <div className="info-arrets" role="status">{infoArrets}</div>}
         {visee && <div className="bandeau-visee">👆 Clique sur la carte pour placer {visee === 'depart' ? 'le départ' : visee === 'arrivee' ? 'l’arrivée' : 'une étape'}</div>}
         {onglet === 'balade' && depart && !propositions.length && mode === 'trajet' && arrivee && (
           <div className="bandeau-visee discret-bas">{court(depart.nom)} → {court(arrivee.nom)} : clique sur « Générer »</div>

@@ -66,9 +66,10 @@ export function Generateur(p: Props) {
       }
       p.setPropositions(res)
       p.setChoisie(0)
+      const a = nomDe(p.depart)
       setNom(p.mode === 'boucle'
-        ? `Boucle de ${court(p.depart.nom)} · ${Math.round(res[0].distance_m / 1000)} km`
-        : `${court(p.depart.nom)} → ${court(p.arrivee!.nom)}`)
+        ? `${a ? `Boucle de ${a}` : 'Ma boucle'} · ${Math.round(res[0].distance_m / 1000)} km`
+        : `${a ?? 'Départ'} → ${nomDe(p.arrivee!) ?? 'arrivée'}`)
     } catch (e) {
       if (!ac.signal.aborted) setErreur((e as Error).message)
     } finally {
@@ -192,3 +193,8 @@ export function Generateur(p: Props) {
 }
 
 export const court = (nom: string) => nom.split(',')[0].trim().slice(0, 40)
+
+/** Nom proposé : « Boucle de Grenoble · 120 km », ou « Ma boucle · 120 km » depuis sa position ou un clic sur la carte. */
+function nomDe(l: Lieu) {
+  return l.nom === 'Ma position' || l.nom.startsWith('Point ') ? null : court(l.nom)
+}
