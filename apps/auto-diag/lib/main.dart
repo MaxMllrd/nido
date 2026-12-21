@@ -9,6 +9,7 @@ import 'ui/assistant_page.dart';
 import 'ui/diagnostic_page.dart';
 import 'ui/garage_page.dart';
 import 'ui/history_page.dart';
+import 'ui/intro_page.dart';
 import 'ui/maintenance_page.dart';
 import 'ui/settings_page.dart';
 import 'ui/shop_page.dart';
@@ -50,9 +51,9 @@ class AutoDiagApp extends StatelessWidget {
   }
 }
 
-/// Sept onglets seulement : les réglages sont rangés dans « Paramètres » et
+/// Huit onglets seulement : les réglages sont rangés dans « Paramètres » et
 /// les écrans de mesure dans « Diagnostic ».
-enum AppTab { garage, diagnostic, maintenance, shop, assistant, history, settings }
+enum AppTab { intro, garage, diagnostic, maintenance, shop, assistant, history, settings }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.state});
@@ -68,9 +69,10 @@ class _HomePageState extends State<HomePage> {
 
   /// Téléphone : 4 onglets avec leur nom, le reste dans « Plus ».
   static const _phoneTabs = [AppTab.garage, AppTab.diagnostic, AppTab.maintenance, AppTab.assistant];
-  static const _moreTabs = [AppTab.shop, AppTab.history, AppTab.settings];
+  static const _moreTabs = [AppTab.intro, AppTab.shop, AppTab.history, AppTab.settings];
 
   static const _destinations = [
+    (Icons.school, 'Introduction'),
     (Icons.garage, 'Mon garage'),
     (Icons.troubleshoot, 'Diagnostic'),
     (Icons.build, 'Travaux'),
@@ -121,6 +123,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _page(AppState s) => switch (_tab) {
+    AppTab.intro => IntroPage(key: ValueKey(s.garage.selected?.id), state: s),
     AppTab.garage => GaragePage(state: s),
     AppTab.diagnostic => DiagnosticPage(
       state: s,
@@ -233,7 +236,7 @@ class _VehicleSelector extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!compact) ...[const Icon(Icons.directions_car, size: 20), const SizedBox(width: 8)],
+        if (!compact) ...[Icon(g.selected?.isMoto == true ? Icons.two_wheeler : Icons.directions_car, size: 20), const SizedBox(width: 8)],
         if (g.vehicles.isEmpty)
           const Text('Aucun véhicule')
         else

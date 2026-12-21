@@ -232,3 +232,141 @@ class _CarPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CarPainter old) => old.style != style || old.color != color;
 }
+
+/// Dessin de profil d'une moto, à la couleur choisie (réservoir et carénage).
+class MotoPicture extends StatelessWidget {
+  const MotoPicture({super.key, required this.color, this.height = 160});
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: AspectRatio(
+        aspectRatio: 1 / 0.6,
+        child: CustomPaint(painter: _MotoPainter(color)),
+      ),
+    );
+  }
+}
+
+class _MotoPainter extends CustomPainter {
+  _MotoPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    Offset p(double x, double y) => Offset(x * w, y * w);
+    final r = 0.15 * w;
+    final front = p(0.80, 0.42);
+    final rear = p(0.20, 0.42);
+
+    // Ombre au sol.
+    canvas.drawOval(
+      Rect.fromCenter(center: p(0.5, 0.575), width: 0.92 * w, height: 0.03 * w),
+      Paint()..color = Colors.black.withValues(alpha: 0.15),
+    );
+
+    // Bras oscillant et cadre.
+    final frame = Paint()
+      ..color = const Color(0xFF3A3D42)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.022 * w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawLine(rear, p(0.45, 0.36), frame);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0.45 * w, 0.36 * w)
+        ..lineTo(0.66 * w, 0.17 * w)
+        ..moveTo(0.45 * w, 0.36 * w)
+        ..lineTo(0.38 * w, 0.20 * w),
+      frame,
+    );
+
+    // Fourche.
+    canvas.drawLine(p(0.66, 0.15), front, Paint()
+      ..color = const Color(0xFF8A8F96)
+      ..strokeWidth = 0.025 * w
+      ..strokeCap = StrokeCap.round);
+
+    // Moteur.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(0.40 * w, 0.26 * w, 0.17 * w, 0.13 * w), Radius.circular(0.02 * w)),
+      Paint()..color = const Color(0xFF55595F),
+    );
+
+    // Échappement.
+    canvas.drawPath(
+      Path()
+        ..moveTo(0.48 * w, 0.38 * w)
+        ..quadraticBezierTo(0.35 * w, 0.43 * w, 0.22 * w, 0.32 * w),
+      Paint()
+        ..color = const Color(0xFFB8BCC2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.028 * w
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Réservoir, selle et coque arrière.
+    final body = Path()
+      ..moveTo(0.36 * w, 0.20 * w)
+      ..quadraticBezierTo(0.46 * w, 0.11 * w, 0.62 * w, 0.14 * w)
+      ..lineTo(0.64 * w, 0.20 * w)
+      ..quadraticBezierTo(0.52 * w, 0.27 * w, 0.40 * w, 0.24 * w)
+      ..close();
+    canvas.drawPath(body, Paint()..color = color);
+    canvas.drawPath(body, Paint()
+      ..color = _shade(color, -0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.004 * w);
+    final tail = Path()
+      ..moveTo(0.37 * w, 0.20 * w)
+      ..lineTo(0.14 * w, 0.15 * w)
+      ..lineTo(0.17 * w, 0.20 * w)
+      ..lineTo(0.38 * w, 0.25 * w)
+      ..close();
+    canvas.drawPath(tail, Paint()..color = _shade(color, -0.1));
+    // Selle.
+    canvas.drawPath(
+      Path()
+        ..moveTo(0.38 * w, 0.195 * w)
+        ..quadraticBezierTo(0.30 * w, 0.16 * w, 0.20 * w, 0.155 * w),
+      Paint()
+        ..color = const Color(0xFF1E1F22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.03 * w
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Guidon et phare.
+    canvas.drawLine(p(0.66, 0.15), p(0.60, 0.09), Paint()
+      ..color = const Color(0xFF1E1F22)
+      ..strokeWidth = 0.016 * w
+      ..strokeCap = StrokeCap.round);
+    canvas.drawCircle(p(0.70, 0.17), 0.03 * w, Paint()..color = const Color(0xFFF7F3D9));
+    // Garde-boue avant.
+    canvas.drawArc(Rect.fromCircle(center: front, radius: r * 1.12), -2.6, 1.5, false, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.014 * w);
+
+    // Roues.
+    for (final c in [rear, front]) {
+      canvas.drawCircle(c, r, Paint()..color = const Color(0xFF141518));
+      canvas.drawCircle(c, r * 0.72, Paint()..color = const Color(0xFF3A3D42));
+      canvas.drawCircle(c, r * 0.60, Paint()..color = const Color(0xFFB8BCC2));
+      canvas.drawCircle(c, r * 0.18, Paint()..color = const Color(0xFF55595F));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MotoPainter old) => old.color != color;
+}
+
+Color _shade(Color c, double amount) {
+  final hsl = HSLColor.fromColor(c);
+  return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
+}

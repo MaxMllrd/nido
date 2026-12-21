@@ -69,7 +69,7 @@ class _AssistantPageState extends State<AssistantPage> {
       vehicle: v,
       scan: s.scan,
       tracks: v == null ? const [] : s.history.tracks.where((t) => t.vehicleKey == HistoryEntry.keyFor(v)).toList(),
-      due: v == null ? const [] : computeDue(v, s.maintenance.planFor(v.id), s.maintenance.jobsFor(v.id)),
+      due: v == null ? const [] : computeDue(v, s.maintenance.planFor(v.id, moto: v.isMoto), s.maintenance.jobsFor(v.id)),
       jobs: v == null ? const [] : s.maintenance.jobsFor(v.id),
       liveValues: live,
       liveHistory: s.live.running ? s.live.history : s.healthHistory,

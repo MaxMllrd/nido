@@ -62,6 +62,24 @@ List<PlanItem> defaultPlan() => [
       PlanItem(id: 'ct', name: 'Contrôle technique', intervalMonths: 24),
     ];
 
+/// Plan d'entretien indicatif d'une moto : vidanges plus rapprochées, chaîne,
+/// jeu aux soupapes, fourche. À adapter selon le carnet d'entretien.
+List<PlanItem> defaultMotoPlan() => [
+      PlanItem(id: 'vidange', name: 'Vidange huile moteur + filtre à huile', intervalKm: 6000, intervalMonths: 12, parts: ['Huile moteur moto 4T', 'Filtre à huile', 'Joint de bouchon de vidange']),
+      PlanItem(id: 'chaine', name: 'Nettoyage, graissage et tension de la chaîne', intervalKm: 1000, intervalMonths: 1, parts: ['Graisse chaîne', 'Nettoyant chaîne']),
+      PlanItem(id: 'kit_chaine', name: 'Kit chaîne (chaîne, pignon, couronne)', intervalKm: 25000, intervalMonths: 60, parts: ['Kit chaîne']),
+      PlanItem(id: 'filtre_air', name: 'Filtre à air', intervalKm: 12000, intervalMonths: 24, parts: ['Filtre à air']),
+      PlanItem(id: 'bougies', name: 'Bougies d\'allumage', intervalKm: 12000, intervalMonths: 24, fuel: 'Essence', parts: ['Bougies d\'allumage']),
+      PlanItem(id: 'soupapes', name: 'Contrôle du jeu aux soupapes', intervalKm: 24000, intervalMonths: 48, parts: ['Joint de couvre-culasse']),
+      PlanItem(id: 'liquide_frein', name: 'Purge du liquide de frein (et d\'embrayage si hydraulique)', intervalMonths: 24, parts: ['Liquide de frein DOT 4']),
+      PlanItem(id: 'liquide_refroidissement', name: 'Liquide de refroidissement (moteur à eau)', intervalKm: 24000, intervalMonths: 36, parts: ['Liquide de refroidissement']),
+      PlanItem(id: 'plaquettes', name: 'Contrôle plaquettes et disques', intervalKm: 6000, intervalMonths: 12, parts: ['Plaquettes de frein', 'Disques de frein']),
+      PlanItem(id: 'pneus', name: 'Contrôle des pneus (usure, pression)', intervalKm: 1000, intervalMonths: 1, parts: ['Pneus']),
+      PlanItem(id: 'fourche', name: 'Vidange de fourche et joints spi', intervalKm: 30000, intervalMonths: 36, parts: ['Huile de fourche', 'Joints spi de fourche']),
+      PlanItem(id: 'batterie', name: 'Contrôle de la batterie (chargeur d\'entretien l\'hiver)', intervalMonths: 12, parts: ['Batterie']),
+      PlanItem(id: 'ct', name: 'Contrôle technique (1er à 5 ans, puis tous les 3 ans)', intervalMonths: 36),
+    ];
+
 /// Une intervention : prévue ou réalisée.
 class Job {
   Job({
@@ -243,11 +261,14 @@ List<DueItem> computeDue(Vehicle v, List<PlanItem> plan, List<Job> jobs, {DateTi
     final states = <DueState>[];
     if (dueKm != null && v.mileage != null) {
       final left = dueKm - v.mileage!;
-      states.add(left < 0 ? DueState.overdue : (left <= 1500 ? DueState.soon : DueState.ok));
+      // « Bientôt » : 1 500 km, ou un cinquième de l'intervalle s'il est court (chaîne de moto).
+      final soonKm = item.intervalKm! < 7500 ? item.intervalKm! ~/ 5 : 1500;
+      states.add(left < 0 ? DueState.overdue : (left <= soonKm ? DueState.soon : DueState.ok));
     }
     if (dueDate != null) {
       final left = dueDate.difference(today).inDays;
-      states.add(left < 0 ? DueState.overdue : (left <= 31 ? DueState.soon : DueState.ok));
+      final soonDays = item.intervalMonths! < 6 ? item.intervalMonths! * 6 : 31;
+      states.add(left < 0 ? DueState.overdue : (left <= soonDays ? DueState.soon : DueState.ok));
     }
     if (states.contains(DueState.overdue)) {
       state = DueState.overdue;
@@ -270,7 +291,7 @@ class MaintenanceStore {
   final Map<String, List<PlanItem>> plans = {};
   List<Job> jobs = [];
 
-  List<PlanItem> planFor(String vehicleId) => plans[vehicleId] ?? defaultPlan();
+  List<PlanItem> planFor(String vehicleId, {bool moto = false}) => plans[vehicleId] ?? (moto ? defaultMotoPlan() : defaultPlan());
 
   List<Job> jobsFor(String vehicleId) =>
       jobs.where((j) => j.vehicleId == vehicleId).toList()..sort((a, b) => b.date.compareTo(a.date));

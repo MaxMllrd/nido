@@ -51,11 +51,13 @@ class GaragePage extends StatelessWidget {
                               selectedTileColor: theme.colorScheme.secondaryContainer,
                               leading: SizedBox(
                                 width: 64,
-                                child: CarPicture(
-                                  style: bodyStyleFor(v.bodyStyle, v.make, v.model),
-                                  color: Color(v.color ?? defaultCarColor),
-                                  height: 28,
-                                ),
+                                child: v.isMoto
+                                    ? MotoPicture(color: Color(v.color ?? defaultCarColor), height: 32)
+                                    : CarPicture(
+                                        style: bodyStyleFor(v.bodyStyle, v.make, v.model),
+                                        color: Color(v.color ?? defaultCarColor),
+                                        height: 28,
+                                      ),
                               ),
                               title: Text(v.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(

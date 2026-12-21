@@ -79,7 +79,7 @@ class _JobDialogState extends State<_JobDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final plan = widget.state.maintenance.planFor(widget.state.vehicle.id);
+    final plan = widget.state.maintenance.planFor(widget.state.vehicle.id, moto: widget.state.vehicle.isMoto);
     return AlertDialog(
       title: Text(widget.finishing ? 'Terminer l\'intervention' : 'Intervention'),
       content: SizedBox(
@@ -140,7 +140,7 @@ class _JobDialogState extends State<_JobDialog> {
 Future<void> showJobEmailDialog(BuildContext context, AppState state, Job job) async {
   final prefs = await SharedPreferences.getInstance();
   final mail = buildJobEmail(job, state.vehicle,
-      history: state.history.entries, plan: state.maintenance.planFor(state.vehicle.id));
+      history: state.history.entries, plan: state.maintenance.planFor(state.vehicle.id, moto: state.vehicle.isMoto));
   if (!context.mounted) return;
   final to = TextEditingController(text: prefs.getString('mailTo') ?? '');
   var attachPdf = true;
@@ -211,7 +211,7 @@ Future<void> sendJobEmail(AppState state, Job job, String to, {bool pdf = true})
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('mailTo', to.trim());
   final mail = buildJobEmail(job, state.vehicle,
-      history: state.history.entries, plan: state.maintenance.planFor(state.vehicle.id));
+      history: state.history.entries, plan: state.maintenance.planFor(state.vehicle.id, moto: state.vehicle.isMoto));
   if (pdf) {
     final path = await savePdf(await buildJobPdf(mail), 'intervention');
     if (path.isNotEmpty) await launchUrl(Uri.file(File(path).parent.path));
