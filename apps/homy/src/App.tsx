@@ -13,6 +13,7 @@ import { Bienvenue } from './ecrans/Bienvenue'
 import { Categorie } from './ecrans/Categorie'
 import { Saisie } from './ecrans/Saisie'
 import { EditerCategorie, Reglages } from './ecrans/Reglages'
+import { MonGroupe } from './ecrans/Groupe'
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -82,6 +83,7 @@ export function App() {
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
+      {ecran.nom === 'groupe' && <MonGroupe {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}
       {ecran.nom !== 'saisie' && ecran.nom !== 'maison' && nav}
     </>

@@ -8,6 +8,7 @@ export type Ecran =
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'reglages' }
+  | { nom: 'groupe' }
   | { nom: 'editer'; id?: string; portee: Portee }
 
 // Ce que chaque écran reçoit de App.

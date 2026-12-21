@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft, IconPlus } from '@tabler/icons-react'
+import { IconArrowLeft, IconChevronRight, IconPlus, IconUsers } from '@tabler/icons-react'
 import { euros, lireMontant, type Categorie, type Genre, type Portee } from '../lib/budget'
 import { enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { COULEURS, ICONES, Icone } from '../icones'
@@ -54,11 +54,18 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
               <button className="bouton" onClick={() => agir(() => partager(etat.foyer.id, groupe), 'Foyer partagé')}>Partager le foyer</button>
             </div>
           ) : (
-            <p className="muted">Pour partager le budget, crée d'abord un groupe dans <a href="/#groupes">Nido › Groupes</a> et invite-y l'autre personne.</p>
+            <p className="muted">Pour partager le budget, crée d'abord un groupe dans <b>Mon groupe</b> ci-dessous et invite-y l'autre personne.</p>
           )}
         </>
       ) : <p className="muted">« {etat.foyer.nom} », partagé avec toi.</p>}
       {message && <p className="muted" role="status">{message}</p>}
+      <div className="liste groupe">
+        <button className="item" onClick={() => aller({ nom: 'groupe' })}>
+          <span className="rond"><IconUsers size={16} /></span>
+          <span className="nom">Mon groupe<br /><span className="muted" style={{ fontSize: 13 }}>Membres, invitations, quitter le groupe</span></span>
+          <IconChevronRight size={18} className="chevron" />
+        </button>
+      </div>
 
       {sections.map((s) => {
         const l = etat.categories.filter((c) => (s.portee === 'commun' ? c.portee === 'commun' : c.personne === s.portee))
