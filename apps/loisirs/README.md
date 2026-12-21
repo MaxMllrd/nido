@@ -1,5 +1,7 @@
 # Nido Loisirs
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-loisirs-les-balades-à-moto). Ici : le détail de Nido Loisirs. Tâches : [docs/taches/loisirs.md](../../docs/taches/loisirs.md).
+
 Découvrir des activités et préparer des balades à moto. Adresse : `/loisirs/`. Nido Moto n'est pas une appli
 à part : c'est l'onglet « Balade moto » de Nido Loisirs (architecture Nido Core).
 
@@ -50,7 +52,7 @@ payants ou interdits de réutilisation. La navigation guidée pas à pas en roul
 | **Google Maps** | Liens « itinéraire » par parties d'environ 40 km : 3 points de guidage + une destination chacune (Google n'accepte que 3 étapes par lien sur téléphone), sans autoroute ni péage. On ouvre la partie suivante à la fin de chacune. | Proche : Google recalcule sa route entre les points, qui sont assez serrés (~10 km) pour le garder sur la balade. |
 | **Waze** | Un lien par point, tous les ~12 km, en mode moto sans autoroute ni péage. | Approximative : Waze n'accepte **qu'une destination, ni étapes ni tracé** (doc officielle des liens Waze). Entre deux points, il choisit sa propre route. |
 
-## Après la fusion (fait par Max)
+## Mise en ligne (faite le 21/12/2026)
 
 1. Appliquer la migration `20261221110000_loisirs_itineraires` **après** `20261221000000_parley_profils_et_projets` et `20261221100000_homy_budget` (Homy)
    (elle reprend sa version de `core_proprietaire_ressource` et y ajoute les balades).

@@ -1,0 +1,42 @@
+# dIAy (menuiserie)
+
+> Tâches de Nido, reprises dans le [README](../../README.md#tâches-en-cours-et-à-venir). Mode d’emploi : [LISEZMOI.md](LISEZMOI.md).
+
+## En cours
+
+_(rien)_
+
+## Mise en prod
+
+_(rien)_
+
+## À faire
+
+- Plans cotés pièce par pièce, et perçages au système 32
+- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
+- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
+- Bois massif (et pas seulement des panneaux)
+- Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
+- Photo d'un meuble → modèle et feuille de route par l'IA
+- Créer un meuble en discutant avec l'IA
+- Vrai export PDF (aujourd'hui : impression du navigateur)
+- Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
+
+## Terminé
+
+- Version de base : meuble aux cotes ou niche entre deux murs, caisson paramétrique, contrôles (flèche, fixation murale…)
+- Plan 2D coté imprimable et guide de fabrication étape par étape
+- Liste de débit (export CSV), calepinage sur panneaux, liste d'achat avec taux de perte
+- Matériau et épaisseur séparés, étagères avec leur propre matériau
+- Atelier : matériaux, formats et prix modifiables, bouton de recherche Leroy Merlin
+- Projets multiples, variantes, export et import `.diay.json`
+- Stock de l'atelier (panneaux, chutes, quincaillerie), utilisé en priorité par le calepinage
+- Synchronisation entre appareils (Supabase), qui marche aussi sans réseau
+- Logiciel Windows (installateur généré par GitHub)
+- Version en ligne pour iPhone, et mode compagnon sur téléphone (Projets, Stock, Courses, Réglages)
+- Formes créatives (côtés inclinés ou arrondis, étagères galbées, pieds…)
+- Aperçu 3D, vue éclatée, export STL pour SketchUp
+- Intégré au portail Nido, dans la catégorie Bricolage
+- Partage des projets en lecture avec le groupe (étape 4 de Nido Core)

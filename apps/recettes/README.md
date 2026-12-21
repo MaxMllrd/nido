@@ -1,8 +1,10 @@
 # Nido Recettes
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-recettes-de-tiktok-à-lassiette). Ici : le détail de Nido Recettes. Tâches : [docs/taches/recettes.md](../../docs/taches/recettes.md).
+
 On colle le lien d'un TikTok, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
 puis on la télécharge en PDF ou on la range dans les Documents Nido. Si la vidéo n'est pas une recette, l'IA dit ce
-que c'est et en fait un résumé. Adresse prévue : `/recettes/`.
+que c'est et en fait un résumé. Adresse : `/recettes/`.
 
 ## Comment ça marche
 
@@ -38,9 +40,11 @@ npm test        # lecture de la réponse de l'IA, liens, PDF
 deno test supabase/functions/recettes-tiktok   # depuis la racine du dépôt
 ```
 
-## Mise en ligne (après la fusion, par Max)
+## Mise en ligne (faite le 21/12/2026)
 
 1. Appliquer la migration `20261221140000_recettes_fiches.sql`.
 2. Déployer l'Edge Function `recettes-tiktok` (vérification JWT activée).
 3. Créer le projet Vercel `recettes` (Root Directory `apps/recettes`, « Vercel Authentication » désactivée),
    puis ajouter `/recettes` dans `apps/portail/vercel.json` et la ligne dans `portail_apps` (catégorie `maison`).
+
+Le portail sert l'appli depuis `recettes-mx-m6.vercel.app`.

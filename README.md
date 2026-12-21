@@ -1,47 +1,403 @@
-# Nido
+<p align="center">
+  <img src="docs/images/logo-nido.svg" alt="Logo de Nido : un nid et deux œufs" width="120">
+</p>
 
-Le nid de nos petites applis : un portail web et une appli pour ordinateur qui les regroupent,
-avec une seule connexion, des réglages partagés (thème, profil, clés API) et un bouton d'accueil commun.
+<h1 align="center">Nido</h1>
 
-Site : https://diay-ten.vercel.app
+<p align="center">
+  <b>Tout ton monde bien au chaud.</b><br>
+  Le nid de nos petites applis : une seule connexion, un seul profil, les mêmes réglages partout.
+</p>
+
+<p align="center">
+  <a href="https://diay-ten.vercel.app"><b>Ouvrir Nido</b></a> ·
+  <a href="#les-applis">Les applis</a> ·
+  <a href="#tâches-en-cours-et-à-venir">Les tâches</a> ·
+  <a href="#où-est-rangé-quoi">Où est rangé quoi</a> ·
+  <a href="CONTRIBUTING.md">Travailler sur Nido</a>
+</p>
+
+![Accueil de Nido : les applis rangées par catégorie](docs/images/accueil.webp)
+
+> **Ce README est le point d’entrée de toute la documentation.** Il décrit tout ce que fait Nido, ce qui est en cours et ce
+> qui est prévu. Les autres documents donnent le détail d’un sujet et renvoient ici.
+> Tu es un assistant IA (Claude ou autre) ? Lis ce fichier, puis [CONTRIBUTING.md](CONTRIBUTING.md), avant de toucher au code.
+
+## Sommaire
+
+- [Les applis](#les-applis)
+- [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
+- [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
+- [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
 
 ## Les applis
 
-| Dossier | Appli | Techno | En ligne |
-| --- | --- | --- | --- |
-| [`apps/portail`](apps/portail) | Portail Nido + menuiserie dIAy, kit commun `/ateliers/` | Vite + React | `/` et `/#menuiserie` |
-| [`apps/auto-diag`](apps/auto-diag) | Auto dIAg, diagnostic auto (OBD) | Flutter | `/mecanique/` |
-| [`apps/parley`](apps/parley) | Parley, enquêtes pour pratiquer l'anglais | Vite + React | `/anglais/` |
-| [`apps/recettes`](apps/recettes) | Nido Recettes : un TikTok → une recette en PDF | Vite + React | `/recettes/` (à venir) |
-| [`apps/appli-mere`](apps/appli-mere) | Appli Nido pour Windows, Mac et Linux | Tauri | installeurs dans Releases |
-| [`apps/_modele`](apps/_modele) | Point de départ pour créer une nouvelle appli | Vite + React | — |
+| | Appli | Catégorie | Ce qu’elle fait | Adresse | Code |
+| :-: | --- | --- | --- | --- | --- |
+| 🏠 | **Portail Nido** | — | Accueil, documents, social, IA, réglages, administration | [`/`](https://diay-ten.vercel.app) | [`apps/portail`](apps/portail) |
+| 🪚 | **dIAy** | Bricolage | Concevoir et fabriquer ses meubles | [`/#menuiserie`](https://diay-ten.vercel.app/#menuiserie) | [`apps/portail`](apps/portail) |
+| 🔧 | **Auto dIAg** | Bricolage | Diagnostic et entretien, voitures et motos | [`/mecanique/`](https://diay-ten.vercel.app/mecanique/) | [`apps/auto-diag`](apps/auto-diag) |
+| 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
+| 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
+| 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
+| 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
-## Le reste du dépôt
+Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
 
-- [`supabase/`](supabase) : la base partagée par toutes les applis (projet `xekskwmyyafnjuumunqc`).
-  `migrations/` = tout le schéma, une migration datée par changement (identique à ce qui est appliqué en production),
-  `functions/` = Edge Functions, `sauvegarde/` = restauration de la base.
-- [`.github/workflows/`](.github/workflows) : un workflow par appli, lancé seulement quand son dossier change,
-  plus le ping quotidien qui garde Supabase actif et la sauvegarde nocturne.
+| | |
+| :-: | :-: |
+| ![dIAy : un meuble et son plan coté](docs/images/diay.webp) **dIAy** | ![Auto dIAg : la fiche d’une moto](docs/images/auto-diag.webp) **Auto dIAg** |
+| ![Parley : l’interrogatoire d’un suspect](docs/images/parley.webp) **Parley** | ![Social : une discussion entre amis](docs/images/social.webp) **Social** |
 
-## Comment c'est mis en ligne
+_Captures faites avec des données d’exemple._
 
-Chaque appli web a son projet Vercel, dont le « Root Directory » pointe sur son dossier :
+## Le portail
 
-| Projet Vercel | Root Directory |
+La porte d’entrée : on se connecte une fois, et toutes les applis s’ouvrent avec le même compte. Menu à gauche sur
+ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau.
+
+### Mes applis
+- Applis rangées par **catégorie** (Bricolage, Learning, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+- Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
+- Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
+
+### Documents
+- Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
+- Dossiers, étiquettes, notes, recherche en français, **versions** successives d’un même document.
+- Partage d’un document précis avec un groupe, en lecture ou en écriture. Corbeille de 30 jours.
+
+### Social
+- **Amis** : on s’ajoute avec un code ami, ou parce qu’on partage un groupe. Il n’y a pas d’annuaire.
+- **Discussions privées en direct**, avec messages non lus et accusés de lecture.
+- **Blocage** et **signalement**. L’admin voit seulement le message signalé, jamais la discussion.
+- **Trophées**, attribués par le serveur : premier ami, bien entouré, premier mot, et ceux de Parley (première enquête,
+  coupable démasqué, moins de 10 questions, 5 questions ou moins, 10 enquêtes réussies, 7 jours de suite).
+- **Groupes** (couple, famille, amis, motards, projet…) : invitations par e-mail, rôles propriétaire, responsable, membre ou lecteur.
+
+### IA
+Deux façons de donner une IA aux applis, au choix de chacun :
+- **IA locale**, gratuite et privée : guide d’installation d’Ollama ou de LM Studio, modèle conseillé selon la machine
+  (Mac, PC avec ou sans carte graphique, mémoire), test, et règles de sécurité.
+- **Clé API** personnelle : Gemini, Mistral, OpenAI ou Anthropic. L’onglet explique comment en obtenir une ; elle est
+  rangée dans un coffre-fort côté serveur.
+
+Tant que rien n’est configuré, une petite fenêtre le propose à la connexion.
+
+### Suggestion et Messages
+Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin la reçoit dans **Messages**, avec le nom, l’heure et l’appareil.
+
+### Réglages
+- **Profil** : prénom, nom, surnom, avatar. **Apparence** : thème clair, sombre ou automatique, couleur, densité, animations.
+- **Mes applis**, **clés API**, mot de passe, **double authentification**.
+- **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
+
+Tout suit sur tous les appareils, en direct, et les applis reprennent le thème et le profil.
+
+### Admin
+Réservé aux administrateurs, avec un code de double authentification.
+- **Vue d’ensemble** : qui est en ligne, connexions passées, temps par appli.
+- **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
+  authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
+- **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
+- **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
+- **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
+
+### Analytics
+
+![Page Analytics : chiffres clés et activité jour par jour](docs/images/analytics.webp)
+
+Utilisateurs actifs, temps en ligne exact, connexions et leur durée, nouveaux inscrits, jours et heures d’usage,
+classement des applis et des utilisateurs, plateformes, systèmes, navigateurs, fidélité, lecture des annonces, contenus
+créés. Sur 24 h, 7, 30 ou 90 jours, comparé à la période d’avant, pour tous ou pour une personne, avec export CSV.
+
+Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
+
+## dIAy, la menuiserie
+
+On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
+- **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
+  chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
+- **Plan coté** de face et de profil, **vue 3D** et vue éclatée, export STL pour SketchUp.
+- **Guide de fabrication** étape par étape, avec l’outillage.
+- **Débit** (export CSV) et **calepinage** des pièces sur les panneaux, trait de scie compris.
+- **Achats** avec quantités, pertes et coût estimé. **Stock** de panneaux, chutes et quincaillerie, utilisé en premier.
+- Plusieurs projets et variantes, fichiers `.diay.json`, travail sans réseau, synchronisation, partage en lecture avec un groupe.
+- Version **compagnon sur téléphone** : projets, stock, courses, réglages. **Logiciel Windows et Mac**.
+
+Détail : [dIAy](apps/portail/README.md) · [architecture du moteur](apps/portail/docs/ARCHITECTURE.md) · [installation et synchro](apps/portail/docs/SYNCHRO.md).
+
+## Auto dIAg, l’auto et la moto
+
+Diagnostic multimarque avec un adaptateur ELM327, et carnet d’entretien complet.
+- **Introduction** : dit si le véhicule est lisible, quoi acheter, et propose de petits tutos.
+- **Mon garage** : voitures, motos et scooters (36 marques de motos), avec photo, plaque, VIN et kilométrage.
+- **Diagnostic** : lecture et effacement des codes défaut, expliqués en français simple avec les pièces à vérifier et leur
+  prix indicatif ; état pour le contrôle technique ; mesures en direct avec courbes ; performances.
+- **Travaux** : entretien à prévoir selon l’âge et les kilomètres, réparations, assistant d’intervention, compte rendu par mail.
+- **Boutique** : pièces recherchées avec le bon véhicule. **Historique** par véhicule, avec export PDF et CSV.
+- **Assistant IA** : un mécanicien virtuel qui connaît le véhicule et ses défauts.
+- **Simulateur** pour essayer sans voiture.
+
+Le branchement au véhicule demande le **logiciel** Windows ou Mac, ou l’appli Nido pour ordinateur : un navigateur seul ne suffit pas.
+
+Détail : [Auto dIAg](apps/auto-diag/README.md).
+
+## Parley, l’anglais
+
+Apprendre l’anglais américain en jouant avec une IA. Chacun utilise sa propre clé Gemini.
+- **L’Interrogatoire** : trois suspects à questionner en anglais, 20 questions au plus. Une phrase mal écrite peut lancer une
+  fausse piste. La mission reste affichée en anglais et en français, et l’adjoint, Sergeant Parker, résume ce qu’ont dit les suspects.
+- **Le Traducteur saboteur** : trouver les erreurs glissées dans une traduction.
+- **Survie** : atteindre un objectif, contre le chrono et la patience de l’interlocuteur.
+- Test de niveau, bilan de chaque partie, **lexique avec révision espacée**, progrès par compétence, XP et séries,
+  classement « Le duo » entre membres d’un même groupe, scénarios créés par l’IA à partir d’une idée, lecture à voix haute.
+
+Détail : [Parley](apps/parley/README.md).
+
+## Nido Loisirs, les balades à moto
+
+- **Balade moto** : une boucle de 30 à 400 km, ou un trajet avec étapes. Trois propositions notées selon les petites routes,
+  les virages et le peu de ville. On peut éviter autoroutes, péages, chemins et villes.
+- **Rouler avec un GPS** : tracé exact en GPX, ou liens vers Google Maps et Waze.
+- **Mes balades** : enregistrer, annoter, importer un GPX, partager avec un groupe en lecture.
+- **Découvrir** : visites, nature, sport, baignade, culture et points de vue autour de la carte.
+
+Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/README.md).
+
+## Nido Recettes, de TikTok à l’assiette
+
+- On colle le lien d’un TikTok : l’IA lit la description, les sous-titres et des images de la vidéo, puis écrit la recette
+  (ingrédients, quantités, étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
+- **Nombre de personnes réglable**, avec des arrondis de cuisine.
+- **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
+
+Détail : [Nido Recettes](apps/recettes/README.md).
+
+## Homy, la maison
+
+L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
+avec un groupe. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+**On ne modifie pas Homy sans l’accord de Léa.**
+
+## L’appli Nido pour ordinateur
+
+Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait pas faire :
+- brancher un **adaptateur auto** (Bluetooth, USB, Wi-Fi, câble KKL) pour Auto dIAg ;
+- parler à une **IA locale** sans blocage ;
+- installer, ouvrir et mettre à jour les **logiciels complets** ;
+- enregistrer des fichiers où l’on veut.
+
+Chaque page n’a que les droits dont elle a besoin. Aucun installeur n’est encore publié, et la version Android est en pause.
+
+Détail : [appli mère](apps/appli-mere/README.md).
+
+## Le socle commun, Nido Core
+
+Ce que toutes les applis partagent, dans une seule base Supabase (PostgreSQL) :
+
+| Brique | Rôle |
 | --- | --- |
-| `diay` (site principal, diay-ten.vercel.app) | `apps/portail` |
+| Compte et session | une connexion pour tout le site |
+| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis |
+| Groupes et partages | ouvrir **une** ressource à une personne ou un groupe ; être dans un groupe ne partage rien tout seul |
+| Documents | un service de fichiers pour toutes les applis |
+| Relais d’IA | `ia-relais` appelle l’IA avec la clé de la personne, sans jamais la montrer au navigateur |
+| Synchronisation | **le serveur a raison** : l’affichage est relu régulièrement et après chaque écriture |
+
+Détail : [architecture](docs/nido-core/architecture.md) · [audit et risques](docs/nido-core/audit.md) · [le serveur a raison](docs/serveur-verite.md).
+
+## Sécurité et vie privée
+
+- Chaque table a ses règles d’accès (RLS), et des [tests d’isolation](supabase/tests) vérifient que personne ne lit les données d’un autre.
+- Double authentification pour tous, **obligatoire pour administrer**.
+- Clés d’IA dans un coffre-fort côté serveur ; un navigateur ne peut pas les relire.
+- Journaux effacés après une durée réglable. Export et suppression du compte par chacun.
+- Le dépôt est **public** : aucun secret, mot de passe ou e-mail perso dans le code.
+
+Ce n’est **pas** du chiffrement de bout en bout : le serveur peut techniquement lire les données. Les limites connues sont dans [l’audit](docs/nido-core/audit.md).
+
+## Sauvegardes
+
+- **La base** : copie chiffrée chaque nuit, restaurée dans une base vide pour vérifier qu’elle marche, gardée 30 jours.
+  Les fichiers déposés dans Documents n’y sont pas. Mode d’emploi : [restaurer](supabase/sauvegarde/restaurer.md).
+- **Le code** : branche `sauvegarde` et une étiquette par semaine, seulement quand tous les contrôles de `main` sont verts.
+
+## Tâches en cours et à venir
+
+Cette partie est recopiée depuis [`docs/taches/`](docs/taches/LISEZMOI.md) : **on modifie les listes là-bas, pas ici**.
+Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https://github.com/Nido-LM/nido/pulls).
+
+<!-- taches:debut (généré par scripts/taches.mjs, ne pas modifier à la main) -->
+
+| Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
+| --- | :-: | :-: | :-: | :-: |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 11 | 14 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
+| [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
+| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
+| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
+| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
+| [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
+| **Total** | **0** | **0** | **45** | **57** |
+
+### 🔨 En cours
+
+_Rien pour l’instant._
+
+### 🚀 Mise en prod
+
+_Rien pour l’instant._
+
+### 📋 À faire
+
+<details>
+<summary><b>Portail et Nido Core</b> · 5</summary>
+
+- **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
+- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
+- **Nido Core, suite** :
+  - lib local-first commune aux applis ;
+  - OCR local des documents (Tesseract.js) ;
+  - documents du véhicule d'Auto dIAg dans le service Documents ;
+  - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
+  - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
+  - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).
+
+</details>
+
+<details>
+<summary><b>dIAy (menuiserie)</b> · 11</summary>
+
+- Plans cotés pièce par pièce, et perçages au système 32
+- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
+- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
+- Bois massif (et pas seulement des panneaux)
+- Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
+- Photo d'un meuble → modèle et feuille de route par l'IA
+- Créer un meuble en discutant avec l'IA
+- Vrai export PDF (aujourd'hui : impression du navigateur)
+- Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
+
+</details>
+
+<details>
+<summary><b>Auto dIAg (auto et moto)</b> · 4</summary>
+
+- **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
+- **Synchroniser la photo du véhicule** entre le PC et la version en ligne (elle reste aujourd'hui sur l'appareil).
+- **Documents du véhicule** : ranger carte grise, factures, contrôles techniques… de chaque véhicule dans le service Documents de Nido (coffre privé, 150 Mo par personne), visibles depuis la fiche du véhicule.
+- **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
+
+</details>
+
+<details>
+<summary><b>Parley (anglais)</b> · 4</summary>
+
+- Trouver un nouveau nom pour Parley (Max choisit), puis renommer l'appli, sa tuile dans le portail et son adresse.
+- XP calculée côté serveur (S8 de Nido Core) : aujourd'hui le navigateur envoie lui-même l'XP gagnée à `parley_award_game`, le serveur devrait la recalculer à partir de la partie.
+- Supprimer la branche GitHub en trop `parley/enquetes-mission-adjoint` (copie de la PR 13, déjà fusionnée).
+- Supprimer l'ancien secret Vault `parley_gemini_api_key` et la fonction `parley_get_gemini_key` s'ils existent encore en base (seulement avec l'accord de Max).
+
+</details>
+
+<details>
+<summary><b>Nido Loisirs (balades moto)</b> · 4</summary>
+
+- **Points d'arrêt dans les balades moto** (idée de Max, 21/12) : pouvoir choisir des arrêts (essence, nourriture,
+  café, point de vue…) et les intégrer à la balade. Les lieux choisis sont gardés dans un stockage commun et
+  réutilisable, pour servir plus tard aux applis Sorties et Resto (cartographier des lieux sympas).
+  Aujourd'hui, le bouton « ⛽ Arrêts sur la route » montre seulement les lieux le long du tracé, sans les ajouter.
+- **Fiabiliser le routage** : BRouter (serveur bénévole) coupe parfois (« thread-priority-watchdog ») ; notre profil
+  « balade moto » y est temporaire (identifiant `custom_…` oublié par le serveur). Piste : auto-héberger BRouter
+  (voir l'étude serveur maison).
+- **Futur module Sorties** (vision Nido Core).
+- **Futur module Resto** (vision Nido Core), qui réutilisera les points d'intérêt.
+
+</details>
+
+<details>
+<summary><b>Nido Recettes (TikTok)</b> · 7</summary>
+
+- **Vérifier depuis les serveurs Supabase** : la lecture TikTok (page, sous-titres, vidéo) marche en local, et la
+  fonction est déployée ; reste à l'essayer en ligne avec un vrai TikTok (TikTok peut bloquer certains serveurs).
+- **Carrousels photo** : envoyer les photos du carrousel à l'IA (aujourd'hui seulement leur texte).
+- **Transcrire l'audio quand TikTok ne fournit pas de sous-titres** : télécharger le son et le faire écouter
+  à l'IA (Gemini accepte l'audio). Plus fragile et plus lourd : à faire après le premier essai réel.
+- **Partager depuis l'iPhone** : raccourci iOS « Envoyer à Nido Recettes » (une appli web n'a pas de bouton Partager).
+- **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
+  (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
+  connecteur Carrefour de Claude remplit le panier depuis la conversation.
+- **Liste de courses** : cocher les ingrédients et les envoyer dans une liste partagée du foyer.
+- **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
+
+</details>
+
+<details>
+<summary><b>Appli mère (Windows, Mac, Linux)</b> · 5</summary>
+
+- **Installeurs signés** (risque S7 de Nido Core) : signature Windows et Mac pour éviter les alertes « éditeur inconnu ». À étudier : solution gratuite possible ou non.
+- **Mises à jour automatiques** de l'appli mère (module updater de Tauri, absent pour l'instant) : l'appli se met à jour seule depuis les Releases GitHub.
+- **Premier vrai build 0.3** : aucun installeur Nido n'a encore été publié dans les Releases de Nido-LM/nido (les minutes GitHub Actions étaient épuisées). Le dépôt est maintenant public et les workflows tournent de nouveau (vérifié le 21/12) : à lancer depuis Actions › « Appli mère « Nido » » › Run workflow.
+- **Android** (en pause) : APK avec clé de signature fixe (secrets `ANDROID_KEYSTORE` à créer) ; le dongle OBD n'y marche pas encore (module natif à écrire).
+- **Écran d'ouverture aux couleurs actuelles** : l'écran « Ouverture… / Pas de connexion » est encore marron alors que le portail est violet.
+
+</details>
+
+<details>
+<summary><b>Futures applis</b> · 5</summary>
+
+- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs.
+- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto).
+- **Nido Énergie** : suivi de la consommation du foyer.
+- **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
+- **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).
+
+</details>
+
+<!-- taches:fin -->
+
+## Où est rangé quoi
+
+| Dossier | Contenu |
+| --- | --- |
+| [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
+| [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
+| [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
+| [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
+| [`supabase/functions`](supabase/functions) | `ia-relais`, `parley-ai`, `recettes-tiktok`, `publier-logiciel` |
+| [`supabase/tests`](supabase/tests) | tests d’isolation |
+| [`docs/taches`](docs/taches) | les tâches de chaque appli |
+| [`docs/nido-core`](docs/nido-core) | architecture et audit du socle |
+| [`.github/workflows`](.github/workflows) | tests, logiciels, sauvegardes, réveil quotidien de Supabase |
+
+## Mise en ligne
+
+Une fusion dans `main` met en ligne. Les branches ne déploient rien. Chaque appli web a son projet Vercel, et le portail les
+sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
+
+| Projet Vercel | Dossier |
+| --- | --- |
+| `diay` (site principal) | `apps/portail` |
 | `auto-diag-x798` | `apps/auto-diag` |
 | `you-can-do-what-you-want-to-do` | `apps/parley` |
+| `loisirs` | `apps/loisirs` |
+| `homy` | `apps/homy` |
+| projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 
-Le portail sert les autres sous son adresse (voir `apps/portail/vercel.json`).
-Une pull request reçoit un aperçu en ligne ; une fusion dans `main` met en ligne.
-
-## Sauvegarde
-
-- Branche `sauvegarde` : mise à jour chaque nuit avec `main`, seulement si tous les contrôles sont verts.
-- Étiquettes `sauvegarde-AAAA-MM-JJ` : une par semaine, les 8 dernières sont gardées.
+Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 
 ## Travailler sur Nido
 
-Lis [CONTRIBUTING.md](CONTRIBUTING.md) : branches, pull requests, et comment ajouter une appli.
+[CONTRIBUTING.md](CONTRIBUTING.md) explique les branches, les pull requests, la mise en production et comment ajouter une appli.
+En résumé : une branche par tâche, on ne touche qu’à son appli, on vérifie en local, et on met à jour les tâches **et** ce
+README dans la même pull request.

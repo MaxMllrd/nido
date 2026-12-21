@@ -1,5 +1,7 @@
 # Portail « Nido » : données partagées
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../../README.md#le-portail). Ici : les données et fonctions du portail. Tâches : [docs/taches/portail.md](../../../docs/taches/portail.md).
+
 Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / Mac, sous-applis) lisent les mêmes données dans le projet Supabase partagé `xekskwmyyafnjuumunqc`. Schéma complet : [supabase/migrations/20261220123724_portail_init.sql](../../../supabase/migrations/20261220123724_portail_init.sql).
 
 ## Connexion
@@ -18,12 +20,12 @@ Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / 
 | `portail_sessions` | Une connexion = un onglet ou une fenêtre : début, dernier signe de vie, fin, plateforme, appareil, appli en cours. |
 | `portail_app_usage` | Temps passé par appli dans chaque connexion (début, fin). |
 
-`preferences` : `{ theme: 'systeme'|'clair'|'sombre', accent: '#rrggbb', menu: 'auto'|'lateral'|'bas', densite: 'confort'|'compact', animations: boolean, ia_locale?: { outil: 'ollama'|'lmstudio', url, modele } }`. `ia_locale` est choisi dans l'onglet Tutoriel. Une appli peut y ajouter ses propres clés sans rien casser.
+`preferences` : `{ theme: 'systeme'|'clair'|'sombre', accent: '#rrggbb', menu: 'auto'|'lateral'|'bas', densite: 'confort'|'compact', animations: boolean, ia_locale?: { outil: 'ollama'|'lmstudio', url, modele } }`. `ia_locale` est choisi dans l'onglet IA. `menu` n'est plus réglable : menu à gauche sur ordinateur, bouton ☰ sur téléphone. Une appli peut y ajouter ses propres clés sans rien casser.
 
 ## Fonctions (RPC)
 - `portail_set_api_key(p_fournisseur, p_cle, p_libelle)` : enregistre ou remplace une clé (gemini, anthropic, openai, mistral…).
 - `portail_delete_api_key(p_fournisseur)`.
-- `portail_get_api_key(p_fournisseur)` → texte : la clé en clair de l'utilisateur connecté. C'est ce qu'appelle une sous-appli pour utiliser la clé.
+- `portail_get_api_key(p_fournisseur)` → texte : **plus appelable depuis un navigateur** (migration `cles_api_cote_serveur`). Une sous-appli passe par la fonction `ia-relais` : voir [architecture.md](../../../docs/nido-core/architecture.md).
 - `portail_get_api_key_for(p_user, p_fournisseur)` : réservé au service_role (Edge Functions).
 
 - `portail_is_admin()` → booléen.
@@ -31,7 +33,7 @@ Le portail (src/hub) et toutes les applis (site, appli mère mobile / Windows / 
 - `portail_admin_overview(p_jours)` → JSON (utilisateurs, connexions avec applis et durées, totaux par appli). Réservé à l'admin.
 
 ## Présence (onglet Admin)
-Le script même origine `/portail-presence.js` envoie un signe de vie chaque minute tant que la page est visible. Dans une sous-appli : une balise script `src="/portail-presence.js"` avec `data-app="anglais"` (id de `portail_apps`) et `defer`, ou `window.portailPresence.start('anglais')`. L'id de connexion est gardé dans `sessionStorage['portail.session']`, donc passer du portail à une sous-appli dans le même onglet reste la même connexion. Une connexion est « en cours » si son dernier signe de vie a moins de 2 min 30.
+Le script même origine `/portail-presence.js` envoie un signe de vie toutes les 30 s tant que la page est visible et la personne active (connexion close après 5 min sans action, onglet caché ou page quittée). Dans une sous-appli : une balise script `src="/portail-presence.js"` avec `data-app="anglais"` (id de `portail_apps`) et `defer`, ou `window.portailPresence.start('anglais')`. L'id de connexion est gardé dans `sessionStorage['portail.session']`, donc passer du portail à une sous-appli dans le même onglet reste la même connexion. Une connexion est « en cours » si son dernier signe de vie a moins de 90 s.
 
 ## Synchronisation en direct
 `portail_profiles`, `portail_app_prefs` et `portail_api_keys` sont dans la publication `supabase_realtime` : s'abonner à `postgres_changes` filtré sur `user_id=eq.<id>`. Le thème choisi sur un appareil s'applique tout de suite sur les autres.

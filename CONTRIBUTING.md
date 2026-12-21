@@ -1,5 +1,7 @@
 # Travailler sur Nido
 
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](README.md). Ici : la façon de travailler sur le dépôt.
+
 Ce guide est écrit pour les personnes **et** pour leur assistant IA (Claude ou autre) :
 il doit pouvoir le suivre tel quel.
 
@@ -13,10 +15,22 @@ il doit pouvoir le suivre tel quel.
 5. **Messages de commit** avec l'appli en préfixe : `parley: affiche la mission en permanence`.
 6. **On ne touche qu'au dossier de son appli.** Si un changement concerne plusieurs applis ou le kit commun
    (`apps/portail/public/ateliers/`), on le dit clairement dans la PR.
+   **L'appli de quelqu'un d'autre** (Homy est celle de Léa) : on définit la modification avec cette personne et on attend
+   son accord avant d'y toucher. Une demande générale (« améliore tout ») ne suffit pas.
+
+## Tenir le README et les tâches à jour
+
+Le [README](README.md) décrit **tout** ce que fait Nido et porte toutes les tâches. Chaque pull request le garde juste :
+
+1. **Tâches** : déplacer la tâche dans `docs/taches/<appli>.md` (« Terminé » avec le numéro de la PR si la fusion suffit à la
+   mettre en ligne), y noter ce qui reste à faire, puis lancer `node scripts/taches.mjs`. Règles : [docs/taches/LISEZMOI.md](docs/taches/LISEZMOI.md).
+2. **Fonctions** : si l'appli gagne, change ou perd une possibilité, corriger sa partie du README (en quelques mots, le détail
+   va dans le README de l'appli).
+3. Une fois par copie du dépôt, `node scripts/taches.mjs --installer` : la recopie des tâches se fait alors toute seule à chaque commit.
 
 ## Mise en production (Vercel)
 
-Vercel gratuit = **100 mises en ligne par jour pour tout le compte**, et chaque fusion peut en coûter jusqu'à 3.
+Vercel gratuit = **100 mises en ligne par jour pour tout le compte**, et chaque fusion peut en coûter une par appli modifiée.
 On les garde pour ce qui est fini.
 
 1. **On développe et on vérifie en local** (`npm run dev`, tests, build : voir « Lancer une appli sur son ordi »).
@@ -24,7 +38,7 @@ On les garde pour ce qui est fini.
    mais **ne déploie rien** (les `vercel.json` n'autorisent le déploiement que depuis `main`, pas d'aperçu Vercel).
 3. **On fusionne dans `main` = on met en prod**, et seulement quand le sujet est fini et testé,
    ou quand Max ou Léa le demandent expressément. On regroupe plusieurs petites corrections dans une même fusion.
-4. Une fusion qui ne touche que la doc, la base ou les workflows ne redéploie aucun site (`ignoreCommand`).
+4. Une fusion qui ne touche que `docs/`, le README principal, la base ou les workflows ne redéploie aucun site (`ignoreCommand`).
 
 ## Sécurité
 
@@ -49,8 +63,9 @@ Utiliser l'outil commun `src/lib/serveur.ts` (copie de `apps/_modele/src/lib/ser
    `supabase/migrations/AAAAMMJJHHMMSS_<appli>_<sujet>.sql` (même numéro que la version appliquée par Supabase). Ne jamais modifier les tables d'une autre appli.
 5. Optionnel : un workflow `.github/workflows/<appli>-ci.yml` sur le modèle de `parley-ci.yml`
    (avec `paths: ['apps/<appli>/**']` pour ne tourner que si l'appli change).
-6. Ouvrir la pull request.
-7. Après la fusion (fait par Max) : créer le projet Vercel (Root Directory `apps/<appli>`),
+6. Créer sa liste `docs/taches/<appli>.md`, et l'ajouter dans le README (tableau des applis et description).
+7. Ouvrir la pull request.
+8. Après la fusion (fait par Max) : créer le projet Vercel (Root Directory `apps/<appli>`),
    ajouter la redirection dans `apps/portail/vercel.json`, appliquer la migration, et ajouter l'appli
    dans la table `portail_apps` pour qu'elle apparaisse dans le portail.
 
@@ -58,7 +73,7 @@ Utiliser l'outil commun `src/lib/serveur.ts` (copie de `apps/_modele/src/lib/ser
 
 | Appli | Commandes (depuis son dossier) |
 | --- | --- |
-| portail, parley, modèle | `npm install` puis `npm run dev` |
+| portail, parley, loisirs, recettes, homy, modèle | `npm install` puis `npm run dev` |
 | auto-diag | `flutter pub get` puis `flutter run -d chrome` |
 | appli-mere | `npm install` puis `npx tauri dev` |
 
