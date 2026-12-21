@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { loadOverview, watchAdmin, type AdminOverview, type AdminSession, type App } from '../portail';
+import { ReglageDurees } from '../Conservation';
 import { Avatar, Segmented, Toggle, depuis, duree, fmtDate } from '../ui';
 import {
   banIp,
@@ -991,6 +992,7 @@ function SecuriteTab({ onChanged }: { onChanged: () => void }) {
             </details>
           )}
         </section>
+        <ReglageDurees />
       </div>
 
       <section className="p-section">

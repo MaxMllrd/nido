@@ -18,13 +18,13 @@ Ce fichier garde la liste des risques et l'avancement du plan, à jour à chaque
 | --- | --- | --- | --- |
 | S1 | élevée | Appli mère : le site entier avait accès aux fichiers du dossier personnel, à tout service local, à l'installation de logiciels | corrigé en 0.3.0 : droits par page, fichiers limités à « Enregistrer sous », relais limité aux ports d'IA, CSP ; reste : une faille XSS sur l'accueil du portail garde les droits de l'accueil |
 | S2 | élevée | Aucune sauvegarde de la base | corrigé : `sauvegarde-base.yml`, restauration d'essai chaque nuit ; actif dès que les deux secrets sont créés |
-| S3 | moyenne | Clés API rendues en clair au navigateur ; Auto dIAg les garde aussi en clair en local | à faire (relais serveur) |
+| S3 | moyenne | Clés API rendues en clair au navigateur ; Auto dIAg les garde aussi en clair en local | relais `ia-relais` écrit (PR S3) ; la clé du portail ne sort plus du serveur après la migration `cles_api_cote_serveur`. Une clé saisie seulement sur l'appareil y reste (choix de l'utilisateur) |
 | S4 | moyenne | Inscription ouverte ; tables Parley lisibles par tout inscrit | progression Parley privée ; profils Parley restent visibles (classement duo) jusqu'aux groupes |
 | S5 | moyenne | Bannissement IP appliqué par le client seulement | documenté ; le blocage réel reste `banned_until` |
 | S6 | moyenne | Mot de passe 6 caractères, pas de protection fuites, pas de MFA | double authentification TOTP disponible pour tous, exigée pour administrer ; 10 caractères demandés par le portail ; reste à Max : protection fuites et minimum 10 côté Supabase |
 | S7 | moyenne | Installeurs non signés | à faire |
 | S8 | faible | Triche Parley (XP modifiable) | à faire avant les trophées |
-| S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | à faire |
+| S9 | faible | IP et sessions gardées sans limite, pas de page confidentialité | durées réglables + purge nocturne pg_cron (PR S9) ; page Confidentialité (export, suppression, partages, durées) |
 | S10 | faible | Ancienne clé Gemini commune encore dans le Vault | à supprimer avec l'accord de Max (suppression de donnée) |
 | S11 | info | Fonctions de déclencheurs appelables par l'API | corrigé (`20261220211159_securite_etape1.sql`) |
 

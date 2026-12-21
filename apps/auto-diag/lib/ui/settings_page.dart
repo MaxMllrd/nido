@@ -71,9 +71,11 @@ class _AiSettingsViewState extends State<AiSettingsView> {
   void initState() {
     super.initState();
     final a = widget.state.ai;
-    _ai = AiSettings(kind: a.kind, baseUrl: a.baseUrl, apiKey: a.apiKey, model: a.model)..fromPortal = a.fromPortal;
+    _ai = AiSettings(kind: a.kind, baseUrl: a.baseUrl, apiKey: a.apiKey, model: a.model)
+      ..fromPortal = a.fromPortal
+      ..portalPreview = a.portalPreview;
     _url = TextEditingController(text: _ai.baseUrl);
-    _key = TextEditingController(text: _ai.apiKey);
+    _key = TextEditingController(text: _ai.fromPortal ? '•••• ${_ai.portalPreview}' : _ai.apiKey);
     _model = TextEditingController(text: _ai.model);
     _detect();
   }
@@ -97,7 +99,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
     setState(() {
       _ai = a;
       _url.text = a.baseUrl;
-      _key.text = a.apiKey;
+      _key.text = a.fromPortal ? '•••• ${a.portalPreview}' : a.apiKey;
       _model.text = a.model;
       _models = [];
       _status = null;
@@ -107,7 +109,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
   void _apply() {
     _ai
       ..baseUrl = _url.text.trim()
-      ..apiKey = _key.text.trim()
+      ..apiKey = _ai.fromPortal ? '' : _key.text.trim()
       ..model = _model.text.trim();
   }
 
@@ -204,18 +206,18 @@ class _AiSettingsViewState extends State<AiSettingsView> {
           const SizedBox(height: 12),
           TextField(
             controller: _key,
-            obscureText: !_showKey,
+            obscureText: !_showKey && !_ai.fromPortal,
             readOnly: _ai.fromPortal,
             decoration: InputDecoration(
               labelText: _ai.kind.needsKey ? 'Clé API' : 'Clé API (si nécessaire)',
               helperText: _ai.fromPortal
-                  ? 'Reprise de Nido › Réglages › Clés API, la même sur tous tes appareils.'
+                  ? 'Rangée dans Nido › Réglages › Clés API : elle reste sur le serveur, l\'appli passe par Nido.'
                   : AiSettings.portalProviders.contains(_ai.kind.name)
                       ? 'Enregistrée sur cet appareil. Astuce : mets-la dans Nido › Réglages pour l\'avoir partout.'
                       : 'Enregistrée uniquement sur cet appareil.',
               helperMaxLines: 2,
               border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
+              suffixIcon: _ai.fromPortal ? null : IconButton(
                 icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _showKey = !_showKey),
               ),

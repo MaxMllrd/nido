@@ -25,7 +25,8 @@ select test.egal((select count(*) from public.portail_admin_journal), 0::bigint,
 select test.refuse('select * from vault.decrypted_secrets', 'coffre (Vault) inaccessible');
 
 -- 2. Clés API : sa clé seulement, et jamais celle d'un autre par la fonction réservée au serveur.
-select test.egal(public.portail_get_api_key('gemini'), 'cle-secrete-de-alice', 'sa propre clé lisible');
+select test.refuse($$select public.portail_get_api_key('gemini')$$, 'sa propre clé illisible depuis le navigateur (S3)');
+select test.egal((select apercu from public.portail_api_keys where fournisseur = 'gemini'), 'lice', 'aperçu de sa clé (4 derniers caractères)');
 select test.refuse($$select public.portail_get_api_key_for('00000000-0000-0000-0000-00000000000b', 'gemini')$$, 'clé de bob via la fonction serveur');
 
 -- 3. Modification par identifiant (IDOR) : aucune ligne de bob ne bouge.

@@ -69,13 +69,33 @@ class CloudSync extends ChangeNotifier {
 
   String? get email => _client?.auth.currentUser?.email;
 
-  /// Clé API enregistrée dans « Nido › Réglages › Clés API » pour ce
-  /// fournisseur (gemini, anthropic, openai, mistral), ou null.
-  Future<String?> portalApiKey(String fournisseur) async {
+  /// Les 4 derniers caractères de la clé API enregistrée dans « Nido › Réglages ›
+  /// Clés API » pour ce fournisseur, ou null. La clé elle-même ne quitte pas le
+  /// serveur : l'IA passe par le relais ia-relais (voir [relayUrl]).
+  Future<String?> portalKeyPreview(String fournisseur) async {
     if (!signedIn) return null;
-    final r = await _db.rpc('portail_get_api_key', params: {'p_fournisseur': fournisseur});
-    return r is String && r.isNotEmpty ? r : null;
+    final r = await _db
+        .from('portail_api_keys')
+        .select('apercu')
+        .eq('fournisseur', fournisseur)
+        .maybeSingle();
+    final apercu = r?['apercu'];
+    return apercu is String ? apercu : null;
   }
+
+  /// Jeton de session à jour (rafraîchi s'il expire dans moins d'une minute).
+  Future<String?> accessToken() async {
+    var s = _client?.auth.currentSession;
+    if (s == null) return null;
+    final exp = s.expiresAt;
+    if (exp != null && DateTime.fromMillisecondsSinceEpoch(exp * 1000).difference(DateTime.now()).inSeconds < 60) {
+      s = (await _db.auth.refreshSession()).session ?? s;
+    }
+    return s.accessToken;
+  }
+
+  static const relayUrl = '$supabaseUrl/functions/v1/ia-relais';
+  static const relayHeaders = {'apikey': supabaseKey};
   bool get signedIn => _client?.auth.currentSession != null;
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();

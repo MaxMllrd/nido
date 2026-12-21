@@ -95,6 +95,25 @@ Un seul service de fichiers pour toutes les applis (notices de Nido Home, factur
 - Double authentification TOTP pour tous, exigée pour administrer (`portail_is_admin()` demande une session `aal2`).
 - Passkeys : pas encore proposées par Supabase Auth en standard ; à revoir.
 
+## Clés d'IA (relais `ia-relais`)
+
+- La clé d'un fournisseur (Gemini, OpenAI, Anthropic, Mistral) est rangée par le portail dans Vault.
+  La table `portail_api_keys` n'expose que le fournisseur et les 4 derniers caractères (`apercu`).
+- Les applis n'en lisent jamais la valeur : Parley passe par `parley-ai`, Auto dIAg par `ia-relais`
+  (`/functions/v1/ia-relais/<fournisseur>/<chemin>`, avec le jeton de session). La fonction vérifie la session,
+  lit la clé avec `portail_get_api_key_for` (service_role), et relaie la requête vers une liste fermée
+  de fournisseurs et de chemins (`models`, `chat/completions`, `messages`), réponse en streaming comprise.
+- Limites : 1 Mo par demande, 30 demandes par minute et par utilisateur (par instance de la fonction).
+- Depuis la migration `cles_api_cote_serveur`, `portail_get_api_key` n'est plus exécutable par un navigateur.
+- Une IA locale (Ollama, LM Studio) reste appelée directement depuis l'appareil, sans passer par Nido.
+## Conservation des journaux (migration `core_conservation`)
+
+- `core_conservation` : une durée par journal (sessions 90 j, usage des applis 180 j, historique de sécurité 1 an,
+  journal admin 2 ans, annonces expirées 90 j). Lisible par tous (Confidentialité), réglable par l'admin
+  (`core_regler_conservation`, 30 j à 10 ans, tracé dans le journal admin).
+- `core_appliquer_conservation()` purge ce qui dépasse, chaque nuit à 3 h 30 UTC via pg_cron (gratuit) ;
+  `core_purger_maintenant()` la lance à la main (admin). Les contenus (projets, documents, réglages) ne sont jamais visés.
+
 ## Local-first et synchronisation (à venir)
 
 Aujourd'hui : dIAy et Auto dIAg gardent leurs données sur l'appareil et synchronisent (le plus récent gagne,
