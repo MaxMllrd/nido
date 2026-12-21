@@ -1,0 +1,31 @@
+/* Pastille de notification (voir Pastille.tsx). Tout son style est ici. */
+.nido-pastille {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: middle;
+  animation: nido-pastille-arrivee 0.25s ease both;
+}
+.nido-pastille--a-cote {
+  margin-left: 6px;
+}
+.nido-pastille--coin {
+  position: absolute;
+  top: -7px;
+  right: -10px;
+  box-shadow: 0 0 0 2px var(--p-bg, #fff);
+}
+@keyframes nido-pastille-arrivee {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}

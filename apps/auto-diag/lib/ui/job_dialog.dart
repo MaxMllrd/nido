@@ -75,7 +75,7 @@ class _JobDialogState extends State<_JobDialog> {
   }
 
   InputDecoration _dec(String label, {String? hint, String? helper}) =>
-      InputDecoration(labelText: label, hintText: hint, helperText: helper, border: const OutlineInputBorder());
+      InputDecoration(labelText: label, hintText: hint, helperText: helper);
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +157,6 @@ Future<void> showJobEmailDialog(BuildContext context, AppState state, Job job) a
               decoration: const InputDecoration(
                 labelText: 'Destinataire',
                 hintText: 'adresse@exemple.fr',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),

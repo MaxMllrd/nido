@@ -85,7 +85,6 @@ class _OptionsPageState extends State<OptionsPage> {
               hintText: 'F40C',
               helperText: 'F400 à F4FF : mêmes valeurs que le service 01 (F40C = régime). Autres : propres au calculateur.',
               helperMaxLines: 3,
-              border: OutlineInputBorder(),
             ),
           ),
         ),

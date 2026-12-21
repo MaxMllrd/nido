@@ -1,29 +1,46 @@
-// Photo du modèle téléchargée gratuitement sur Wikipédia (images libres de
-// Wikimedia Commons), puis gardée sur le PC.
+// Photo du véhicule : la photo de l'utilisateur s'il en a choisi une, sinon
+// la photo du modèle trouvée gratuitement sur Wikipédia (images libres de
+// Wikimedia Commons). Les deux sont gardées sur l'appareil : fichiers dans
+// Documents\AutoDiag\photos sur le PC, stockage du navigateur en ligne.
 
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'storage.dart';
 import 'vehicle.dart';
 
-class CarPhotos {
-  CarPhotos({HttpClient? http}) : _custom = http;
-  final HttpClient? _custom;
-  HttpClient? _default;
+/// D'où vient la photo affichée.
+enum PhotoSource { mine, model }
 
-  /// Créé seulement au besoin : HttpClient n'existe pas dans le navigateur.
-  HttpClient get _http => _custom ?? (_default ??= HttpClient());
+class VehiclePhotoData {
+  const VehiclePhotoData(this.bytes, this.source);
+  final Uint8List bytes;
+  final PhotoSource source;
+}
+
+class CarPhotos {
+  CarPhotos({http.Client? client}) : _client = client ?? http.Client();
+  final http.Client _client;
 
   static const _ua = 'AutoDiag/1.0 (logiciel de diagnostic automobile personnel)';
 
-  /// Nom du fichier en cache pour un véhicule (marque + modèle).
+  /// Taille maximale d'une photo gardée (le navigateur a peu de place).
+  static const maxBytes = kIsWeb ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
+
+  /// Prévient les écrans quand une photo change (numéro qui augmente).
+  static final ValueNotifier<int> revision = ValueNotifier(0);
+
+  /// Nom de la photo du modèle (marque + modèle), partagée entre véhicules.
   static String cacheName(Vehicle v) {
     final key = '${v.make} ${v.model}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_|_$'), '');
     return 'photos/$key.jpg';
   }
+
+  /// Nom de la photo choisie par l'utilisateur pour ce véhicule.
+  static String ownName(Vehicle v) => 'photos/perso_${v.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}.img';
 
   /// Recherches à essayer, de la plus précise à la plus large
   /// (« Renault Clio III » puis « Renault Clio »).
@@ -38,21 +55,94 @@ class CarPhotos {
     return out;
   }
 
-  /// Photo déjà téléchargée, ou null.
-  Future<File?> cached(Vehicle v) async {
-    if (kIsWeb) return null; // version en ligne : pas de fichiers
-    if (v.make.isEmpty || v.model.isEmpty) return null;
-    final f = await AppStorage.file(cacheName(v));
-    return await f.exists() && await f.length() > 1000 ? f : null;
+  // ---------------------------------------------------------------- stockage
+
+  static Future<Uint8List?> _read(String name) async {
+    try {
+      if (kIsWeb) {
+        final raw = (await SharedPreferences.getInstance()).getString('photo:$name');
+        return raw == null ? null : base64Decode(raw);
+      }
+      final f = await AppStorage.file(name);
+      if (!await f.exists()) return null;
+      final b = await f.readAsBytes();
+      return b.length > 1000 ? b : null;
+    } catch (_) {
+      return null;
+    }
   }
 
+  static Future<bool> _write(String name, Uint8List bytes) async {
+    try {
+      if (kIsWeb) {
+        return await (await SharedPreferences.getInstance()).setString('photo:$name', base64Encode(bytes));
+      }
+      final f = await AppStorage.file(name);
+      await f.parent.create(recursive: true);
+      await f.writeAsBytes(bytes);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _delete(String name) async {
+    try {
+      if (kIsWeb) {
+        await (await SharedPreferences.getInstance()).remove('photo:$name');
+        return;
+      }
+      final f = await AppStorage.file(name);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+
+  // ----------------------------------------------------------------- lecture
+
+  /// Photo à afficher, déjà sur l'appareil : la sienne d'abord, sinon celle
+  /// du modèle. Ne va pas sur internet.
+  Future<VehiclePhotoData?> stored(Vehicle v) async {
+    final mine = await _read(ownName(v));
+    if (mine != null) return VehiclePhotoData(mine, PhotoSource.mine);
+    if (v.make.isEmpty || v.model.isEmpty) return null;
+    final model = await _read(cacheName(v));
+    return model == null ? null : VehiclePhotoData(model, PhotoSource.model);
+  }
+
+  /// Photo à afficher ; télécharge celle du modèle si besoin (une seule fois).
+  Future<VehiclePhotoData?> load(Vehicle v) async {
+    final have = await stored(v);
+    if (have != null) return have;
+    final bytes = await fetchModel(v);
+    return bytes == null ? null : VehiclePhotoData(bytes, PhotoSource.model);
+  }
+
+  // ------------------------------------------------------------- écriture
+
+  /// Garde la photo choisie par l'utilisateur. Renvoie un message d'erreur
+  /// en français, ou null si tout va bien.
+  Future<String?> saveOwn(Vehicle v, Uint8List bytes) async {
+    if (bytes.length > maxBytes) {
+      return 'Photo trop lourde (${(bytes.length / 1048576).toStringAsFixed(1)} Mo) : '
+          '${maxBytes ~/ 1048576} Mo au plus. Réduis-la ou prends-en une autre.';
+    }
+    if (!await _write(ownName(v), bytes)) return 'Impossible d\'enregistrer la photo sur cet appareil.';
+    revision.value++;
+    return null;
+  }
+
+  /// Revient à la photo du modèle.
+  Future<void> removeOwn(Vehicle v) async {
+    await _delete(ownName(v));
+    revision.value++;
+  }
+
+  // --------------------------------------------------------------- internet
+
   Future<dynamic> _json(Uri u) async {
-    final req = await _http.getUrl(u);
-    req.headers.set(HttpHeaders.userAgentHeader, _ua);
-    final res = await req.close().timeout(const Duration(seconds: 10));
-    final body = await res.transform(utf8.decoder).join();
+    final res = await _client.get(u, headers: kIsWeb ? null : {'User-Agent': _ua}).timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) return null;
-    return jsonDecode(body);
+    return jsonDecode(utf8.decode(res.bodyBytes));
   }
 
   /// Cherche la page Wikipédia du modèle et renvoie l'adresse de sa photo.
@@ -67,35 +157,29 @@ class CarPhotos {
           if (key == null || !title.contains(v.model.toLowerCase().split(' ').first)) continue;
           final sum = await _json(Uri.https('$lang.wikipedia.org', '/api/rest_v1/page/summary/$key'));
           final thumb = sum is Map ? ((sum['thumbnail'] as Map?)?['source'] as String?) : null;
-          if (thumb != null) return thumb.replaceFirst(RegExp(r'/\d+px-'), '/800px-');
+          if (thumb != null) return thumb.replaceFirst(RegExp(r'/\d+px-'), '/960px-');
         }
       }
     }
     return null;
   }
 
-  /// Télécharge la photo du modèle (si pas déjà en cache). Renvoie le
-  /// fichier, ou null si aucune photo n'a été trouvée ou sans internet.
-  Future<File?> fetch(Vehicle v) async {
-    if (kIsWeb) return null;
-    final have = await cached(v);
+  /// Télécharge la photo du modèle (si pas déjà là). Renvoie ses octets, ou
+  /// null si aucune photo n'a été trouvée ou sans internet.
+  Future<Uint8List?> fetchModel(Vehicle v) async {
+    if (v.make.isEmpty || v.model.isEmpty) return null;
+    final have = await _read(cacheName(v));
     if (have != null) return have;
     try {
       final url = await findImageUrl(v);
       if (url == null) return null;
-      final req = await _http.getUrl(Uri.parse(url));
-      req.headers.set(HttpHeaders.userAgentHeader, _ua);
-      final res = await req.close().timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) return null;
-      final bytes = <int>[];
-      await for (final chunk in res) {
-        bytes.addAll(chunk);
-        if (bytes.length > 5 * 1024 * 1024) return null; // 5 Mo maximum
-      }
-      final f = await AppStorage.file(cacheName(v));
-      await f.parent.create(recursive: true);
-      await f.writeAsBytes(bytes);
-      return f;
+      final res = await _client
+          .get(Uri.parse(url), headers: kIsWeb ? null : {'User-Agent': _ua})
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200 || res.bodyBytes.length < 1000 || res.bodyBytes.length > maxBytes) return null;
+      await _write(cacheName(v), res.bodyBytes);
+      revision.value++;
+      return res.bodyBytes;
     } catch (_) {
       return null;
     }

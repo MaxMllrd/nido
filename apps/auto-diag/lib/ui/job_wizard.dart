@@ -302,7 +302,7 @@ class _JobWizardState extends State<_JobWizard> {
   Widget _summary(ThemeData theme) {
     final budget = budgetFor(_split(_parts.text), vehicle: widget.state.vehicle);
     final priced = budget.items.where((i) => i.$2 != null).toList();
-    InputDecoration dec(String l, {String? hint}) => InputDecoration(labelText: l, hintText: hint, border: const OutlineInputBorder());
+    InputDecoration dec(String l, {String? hint}) => InputDecoration(labelText: l, hintText: hint);
     return ListView(padding: const EdgeInsets.only(top: 8), children: [
       TextField(controller: _title, decoration: dec('Travaux')),
       const SizedBox(height: 12),

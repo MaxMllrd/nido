@@ -8,7 +8,8 @@ import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
-import { BandeauTrophee, SocialPage, useBadgeSocial, type OngletSocial } from './Social';
+import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
+import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
@@ -150,7 +151,7 @@ export function Hub() {
 }
 
 /* =========================================================================
-   Coquille : menu adaptatif (latéral sur grand écran, en bas sur mobile)
+   Coquille : menu adaptatif (latéral sur grand écran, menu burger sur mobile)
    ========================================================================= */
 
 function Shell({ session, page }: { session: Session; page: Page }) {
@@ -256,7 +257,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       .catch(() => {});
   };
 
-  const badgeSocial = useBadgeSocial(userId);
+  const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
@@ -272,7 +273,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={badgeSocial} />
+      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
       <BandeauTrophee userId={userId} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
@@ -301,7 +302,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -324,37 +325,83 @@ const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
 ];
 
 function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number; social: number }) {
+  // Sur mobile, le menu est caché derrière le bouton ☰ (en haut à droite) ; sur grand écran, il reste à gauche.
+  const [ouvert, setOuvert] = useState(false);
+  const fermer = () => setOuvert(false);
+
+  // Ferme le menu quand on change de page, avec Échap, ou si l'écran repasse en grand.
+  useEffect(() => setOuvert(false), [page]);
+  useEffect(() => {
+    if (!ouvert) return;
+    const touche = (e: KeyboardEvent) => e.key === 'Escape' && setOuvert(false);
+    const grand = window.matchMedia('(min-width: 861px)');
+    const surGrand = () => grand.matches && setOuvert(false);
+    window.addEventListener('keydown', touche);
+    grand.addEventListener('change', surGrand);
+    document.documentElement.classList.add('p-menu-ouvert');
+    return () => {
+      window.removeEventListener('keydown', touche);
+      grand.removeEventListener('change', surGrand);
+      document.documentElement.classList.remove('p-menu-ouvert');
+    };
+  }, [ouvert]);
+
+  const total = social + (isAdmin ? unread : 0);
+  const items = NAV.filter((n) => !n.admin || isAdmin);
+
   return (
-    <nav className="p-nav" aria-label="Menu principal">
-      <a className="p-brand" href="#">
-        <Logo />
-        <span>Nido</span>
-      </a>
-      <ul>
-        {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
-          <li key={n.id} className={n.admin ? 'p-nav-admin' : undefined}>
-            <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined}>
-              <span className="p-nav-icon">
-                {n.icon}
-                {n.id === 'messages' && unread > 0 && <span className="p-badge">{unread > 99 ? '99+' : unread}</span>}
-                {n.id === 'social' && social > 0 && <span className="p-badge">{social > 99 ? '99+' : social}</span>}
-              </span>
-              <span>{n.label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <div className="p-me">
-        <Avatar emoji={avatar} name={name} />
-        <div className="p-me-text">
-          <strong>{name}</strong>
-          <small>{email}</small>
+    <>
+      <nav className="p-nav" data-ouvert={ouvert || undefined} aria-label="Menu principal">
+        <div className="p-nav-haut">
+          <a className="p-brand" href="#" onClick={fermer}>
+            <Logo />
+            <span>Nido</span>
+          </a>
+          <button
+            type="button"
+            className="p-burger"
+            onClick={() => setOuvert((o) => !o)}
+            aria-expanded={ouvert}
+            aria-controls="p-nav-panneau"
+            aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}
+          >
+            <span className="p-burger-traits" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+            {!ouvert && <Pastille nombre={total} position="coin" titre="Nouveautés dans le menu" />}
+          </button>
         </div>
-        <button className="p-icon-btn" onClick={() => void signOut()} title="Se déconnecter" aria-label="Se déconnecter">
-          <IconLogout />
-        </button>
-      </div>
-    </nav>
+        <div className="p-nav-panneau" id="p-nav-panneau">
+          <ul>
+            {items.map((n, i) => (
+              <li key={n.id} className={n.admin ? 'p-nav-admin' : undefined} style={{ '--i': i } as CSSProperties}>
+                <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={fermer}>
+                  <span className="p-nav-icon">
+                    {n.icon}
+                    {n.id === 'messages' && <Pastille nombre={unread} position="coin" titre="Messages non lus" />}
+                    {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
+                  </span>
+                  <span>{n.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="p-me">
+            <Avatar emoji={avatar} name={name} />
+            <div className="p-me-text">
+              <strong>{name}</strong>
+              <small>{email}</small>
+            </div>
+            <button className="p-icon-btn" onClick={() => void signOut()} title="Se déconnecter" aria-label="Se déconnecter">
+              <IconLogout />
+            </button>
+          </div>
+        </div>
+      </nav>
+      <div className="p-nav-voile" data-ouvert={ouvert || undefined} onClick={fermer} aria-hidden />
+    </>
   );
 }
 
@@ -1047,16 +1094,16 @@ function Login() {
       <section className="p-auth-hero">
         <Logo big />
         <h1>
-          Toutes tes applis,
+          Nido,
           <br />
-          <span className="p-grad">un seul endroit.</span>
+          <span className="p-grad">tout ton monde bien au chaud.</span>
         </h1>
-        <p>Un compte, tes réglages partout : sur ton téléphone, ton PC et ton Mac.</p>
+        <p>Ta maison, tes projets, tes sorties et tes proches. Un seul compte, sur ton téléphone, ton PC et ton Mac.</p>
         <div className="p-floating" aria-hidden>
+          <span>🏡</span>
           <span>🔧</span>
-          <span>🪚</span>
+          <span>🏍️</span>
           <span>🗣️</span>
-          <span>✨</span>
         </div>
       </section>
       <form className="p-auth-card" onSubmit={submit}>
