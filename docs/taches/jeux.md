@@ -10,6 +10,8 @@ _(rien)_
 
 - **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
   réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
+- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
+  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
 
 ## À faire
 

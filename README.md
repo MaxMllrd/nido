@@ -276,8 +276,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 3 |
-| **Total** | **0** | **3** | **60** | **66** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
+| **Total** | **0** | **4** | **60** | **66** |
 
 ### 🔨 En cours
 
@@ -298,6 +298,8 @@ _Rien pour l’instant._
 
 - **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
   réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
+- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
+  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
 
 ### 📋 À faire
 
