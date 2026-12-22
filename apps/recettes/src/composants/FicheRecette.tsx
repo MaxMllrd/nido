@@ -14,9 +14,15 @@ type Props = {
   documentId: string | null
   /** Pour « Mes recettes » : supprimer la fiche. */
   onSupprimer?: () => void
+} & AuxCourses
+
+/** Lien avec la liste de courses : nombre de personnes si la recette y est déjà (null sinon). */
+export type AuxCourses = {
+  dansCourses?: (fiche: string | null) => number | null
+  ajouterAuxCourses?: (fiche: string, personnes: number) => void
 }
 
-export function FicheRecette({ recette: origine, source: s, ficheId, photo, documentId, onSupprimer }: Props) {
+export function FicheRecette({ recette: origine, source: s, ficheId, photo, documentId, onSupprimer, dansCourses, ajouterAuxCourses }: Props) {
   // Nombre de personnes : la recette affichée, le PDF et le texte copié sont recalculés (règle de 3 arrondie).
   const connu = personnesDe(origine)
   const base = connu ?? 2
@@ -141,6 +147,14 @@ export function FicheRecette({ recette: origine, source: s, ficheId, photo, docu
 
       <footer className="actions">
         <button className="principal" onClick={telecharger}>⬇️ Télécharger le PDF</button>
+        {ficheId && ajouterAuxCourses && origine.genre === 'recette' && (() => {
+          const deja = dansCourses?.(ficheId) ?? null
+          return (
+            <button onClick={() => ajouterAuxCourses(ficheId, cible)} disabled={deja === cible}>
+              {deja === cible ? `✓ Dans les courses (${cible} pers.)` : deja ? `🛒 Passer à ${cible} pers. dans les courses` : '🛒 Ajouter aux courses'}
+            </button>
+          )
+        })()}
         <button onClick={copier}>{copie ? '✓ Texte copié' : '📋 Copier le texte'}</button>
         <button onClick={ranger} disabled={rangement !== ''}>
           {rangement === 'fait' ? '✓ Rangé dans Documents' : rangement === 'en-cours' ? 'Rangement…' : '🗂️ Ranger dans mes documents'}

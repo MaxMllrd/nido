@@ -256,11 +256,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
-| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
+| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | · |
-| **Total** | **0** | **1** | **53** | **61** |
+| **Total** | **0** | **1** | **53** | **62** |
 
 ### 🔨 En cours
 
@@ -362,7 +362,7 @@ _Rien pour l’instant._
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses** : cocher les ingrédients et les envoyer dans une liste partagée du foyer.
+- **Liste de courses partagée** : partager la liste de courses avec le foyer (Léa), modifiable à deux.
 - **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
 
 </details>

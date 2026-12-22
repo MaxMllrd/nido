@@ -21,11 +21,15 @@ _(rien)_
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses** : cocher les ingrédients et les envoyer dans une liste partagée du foyer.
+- **Liste de courses partagée** : partager la liste de courses avec le foyer (Léa), modifiable à deux.
 - **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
 
 ## Terminé
 
+- **Liste de courses** (demande de Max, 22/12 ; PR 37, en ligne le 22/12) : onglet « 🛒 Courses ». On choisit des recettes (bouton « Ajouter aux
+  courses » sur une fiche, ou menu de l'onglet), chacune avec son nombre de personnes ; les ingrédients sont fusionnés
+  d'une recette à l'autre (pluriels, accents, « gousses d'ail » = ail, kg/g, cl/ml, cuillères) et additionnés, rangés
+  par rayon, à cocher ; articles en plus ; « Copier la liste ». Liste privée, sur le serveur (table `recettes_courses`).
 - **Premier prototype** (PR 34, en ligne le 21/12 via la mise en prod groupée PR 35) : lien TikTok → description + sous-titres TikTok → recette par l'IA
   (clé via le relais, ou IA locale) → PDF, rangement dans Documents, liste « Mes recettes ».
   + (21/12, demande de Max) la vidéo elle-même part à l'IA branchée : 8 images tirées de la vidéo, l'IA choisit la

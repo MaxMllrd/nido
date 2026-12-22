@@ -28,6 +28,11 @@ que c'est et en fait un résumé. Adresse : `/recettes/`.
 5. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
    serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
    dossier « Recettes »).
+7. **Courses** (`src/lib/courses.ts`, `src/lib/listeCourses.ts`, `src/composants/Courses.tsx`) : recettes choisies
+   avec leur nombre de personnes, ingrédients regroupés par nom normalisé (accents, pluriels, mots de liaison,
+   synonymes) et additionnés par famille d'unité (g, ml, cuillères, pièces), rangés par rayon. Table privée
+   `recettes_courses` (une ligne par personne, migration `20261222120000_recettes_courses.sql`) ; tant qu'elle
+   n'existe pas, la liste est gardée dans le navigateur.
 
 Raccourci : `/recettes/?url=<lien TikTok>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
 
