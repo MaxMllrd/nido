@@ -9,6 +9,7 @@ import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
+import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
@@ -262,6 +263,11 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
   const jeux = apps.some((a) => a.id === 'jeux');
+  const notifs = prefsNotifs(profile?.preferences);
+  const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux);
+  // Pastille du menu : seulement les genres de notification gardés (rien si tout est coupé).
+  const pastilleSocial =
+    (notifActive(notifs, 'messages') ? notifsSocial.messages : 0) + (notifActive(notifs, 'amis') ? notifsSocial.demandes : 0) + (notifActive(notifs, 'groupes') ? notifsSocial.groupes : 0);
 
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
@@ -277,9 +283,10 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
-      <BandeauTrophee userId={userId} />
-      {jeux && <BandeauJeux userId={userId} />}
+      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={notifs.actives ? unread : 0} social={pastilleSocial} />
+      {notifActive(notifs, 'trophees') && <BandeauTrophee userId={userId} />}
+      {jeux && notifActive(notifs, 'jeux') && <BandeauJeux userId={userId} />}
+      <Bulles bulles={bulles} fermer={fermer} />
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -293,6 +300,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
             onApps={updateApps}
             keys={keys}
             onKeysChanged={() => void refreshKeys()}
+            jeux={jeux}
           />
         )}
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
@@ -616,6 +624,7 @@ function SettingsPage(props: {
   onApps: (changes: AppPref[]) => void;
   keys: ApiKey[];
   onKeysChanged: () => void;
+  jeux: boolean;
 }) {
   const { profile, onProfile, onPrefs, saved } = props;
   const p = profile.preferences;
@@ -629,7 +638,7 @@ function SettingsPage(props: {
       </header>
 
       <nav className="p-settings-toc" aria-label="Sections des réglages">
-        {['Profil', 'Apparence', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
+        {['Profil', 'Apparence', 'Notifications', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
           <a key={t} href={`#reglages`} onClick={(e) => (e.preventDefault(), document.getElementById(sectionId(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
             {t}
           </a>
@@ -683,6 +692,10 @@ function SettingsPage(props: {
         <Row label="Animations">
           <Toggle checked={p.animations} onChange={(animations) => onPrefs({ animations })} label="Animations" />
         </Row>
+      </Section>
+
+      <Section title="Notifications" hint="Un interrupteur général, puis un par genre. Retrouvé sur tous tes appareils.">
+        <ReglagesNotifications prefs={prefsNotifs(p)} onChange={(notifications) => onPrefs({ notifications })} jeux={props.jeux} />
       </Section>
 
       <Section title="Mes applis" hint="Masque celles qui ne te servent pas et range-les dans ton ordre.">

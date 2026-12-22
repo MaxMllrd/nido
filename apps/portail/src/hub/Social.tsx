@@ -96,9 +96,11 @@ export function useNotifsSocial(userId: string, email: string) {
     },
     { client: hub(), ecoutes: [{ table: 'core_invitations' }], sujets: ['core.groupes'] },
   );
-  const amis = (relations ?? []).reduce((n, r) => n + r.non_lus + (r.etat === 'recue' ? 1 : 0), 0);
+  const messages = (relations ?? []).reduce((n, r) => n + r.non_lus, 0);
+  const demandes = (relations ?? []).filter((r) => r.etat === 'recue').length;
+  const amis = messages + demandes;
   const groupes = invitations ?? 0;
-  return { amis, groupes, total: amis + groupes };
+  return { amis, groupes, total: amis + groupes, messages, demandes };
 }
 
 /* ---------- Page ---------- */

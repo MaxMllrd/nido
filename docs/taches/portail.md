@@ -8,12 +8,18 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
+  bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
+  invitations dans un groupe, invitations à jouer, trophées). Bulles dans le portail, notifications du téléphone ou du PC
+  quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
 
 ## À faire
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
+  par la base. Demande un clic de Max (secret + migration).
 - **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).

@@ -3304,3 +3304,109 @@ a.p-btn {
   background: #ef4444;
   color: #fff;
 }
+
+/* Notifications : bulles en haut à droite, réglages */
+.p-bulles {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100% - 24px));
+}
+.p-bulle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 12px;
+  border-radius: 16px;
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow-hi);
+  animation: p-pop 0.3s ease both;
+}
+.p-bulle a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.p-bulle a > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.p-bulle small {
+  color: var(--p-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-bulle-emoji {
+  font-size: 1.5rem;
+}
+@media (max-width: 860px) {
+  .p-bulles {
+    top: 72px;
+    right: 12px;
+  }
+}
+.p-notifs-reglages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.p-notifs-reglages > .p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.p-notifs-reglages > .p-row > span {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+.p-notifs-aide {
+  font-weight: 400;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.p-notifs-types {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-notifs-types li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  transition: opacity 0.2s;
+}
+.p-notifs-types li.off {
+  opacity: 0.45;
+}
+.p-notifs-types li > span:first-child {
+  font-size: 1.3rem;
+}
+.p-notifs-types li > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.p-notifs-types small {
+  color: var(--p-muted);
+}

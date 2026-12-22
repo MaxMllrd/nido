@@ -92,6 +92,9 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
 
 ### Réglages
 - **Profil** : prénom, nom, surnom, avatar. **Apparence** : thème clair, sombre ou automatique, couleur, densité, animations.
+- **Notifications** : un interrupteur général qui coupe tout (bulles, bandeaux, pastilles du menu, notifications de
+  l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
+  Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
 
@@ -255,7 +258,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 6 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 7 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -264,13 +267,20 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **2** | **55** | **64** |
+| **Total** | **0** | **3** | **56** | **64** |
 
 ### 🔨 En cours
 
 _Rien pour l’instant._
 
 ### 🚀 Mise en prod
+
+**Portail et Nido Core**
+
+- **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
+  bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
+  invitations dans un groupe, invitations à jouer, trophées). Bulles dans le portail, notifications du téléphone ou du PC
+  quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
 
 **Nido Jeux (jeux à deux)**
 
@@ -282,10 +292,13 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 6</summary>
+<summary><b>Portail et Nido Core</b> · 7</summary>
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
+  par la base. Demande un clic de Max (secret + migration).
 - **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
