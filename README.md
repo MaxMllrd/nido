@@ -173,6 +173,7 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
   (ingrédients, quantités, étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
 - **Nombre de personnes réglable**, avec des arrondis de cuisine.
 - **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
+- **Liste de courses** : les ingrédients des recettes choisies, fusionnés et additionnés, rangés par rayon, à cocher.
 
 Détail : [Nido Recettes](apps/recettes/README.md).
 
@@ -239,10 +240,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
-| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
+| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | 1 | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **45** | **57** |
+| **Total** | **0** | **1** | **45** | **57** |
 
 ### 🔨 En cours
 
@@ -250,7 +251,14 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**Nido Recettes (TikTok)**
+
+- **Liste de courses** (demande de Max, 22/12) : onglet « 🛒 Courses ». On choisit des recettes (bouton « Ajouter aux
+  courses » sur une fiche, ou menu de l'onglet), chacune avec son nombre de personnes ; les ingrédients sont fusionnés
+  d'une recette à l'autre (pluriels, accents, « gousses d'ail » = ail, kg/g, cl/ml, cuillères) et additionnés, rangés
+  par rayon, à cocher ; articles en plus ; « Copier la liste ». Liste privée, sur le serveur (table `recettes_courses`).
+  **Avant la fusion : migration `20261222120000_recettes_courses` à appliquer (clic de Max).** Sans elle, la liste reste
+  sur l'appareil.
 
 ### 📋 À faire
 
@@ -335,7 +343,7 @@ _Rien pour l’instant._
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses** : cocher les ingrédients et les envoyer dans une liste partagée du foyer.
+- **Liste de courses partagée** : partager la liste de courses avec le foyer (Léa), modifiable à deux.
 - **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
 
 </details>

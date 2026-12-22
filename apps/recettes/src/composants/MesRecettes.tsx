@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { supprimerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
-import { FicheRecette } from './FicheRecette'
+import { FicheRecette, type AuxCourses } from './FicheRecette'
 
-type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean }
+type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean } & AuxCourses
 
-export function MesRecettes({ fiches, erreur, pret }: Props) {
+export function MesRecettes({ fiches, erreur, pret, ...auxCourses }: Props) {
   const [ouverte, setOuverte] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('')
 
@@ -36,6 +36,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
           source={{ ...fiche.source, lien: fiche.lien }}
           ficheId={fiche.id}
           photo={fiche.photo}
+          {...auxCourses}
           documentId={fiche.document_id}
           onSupprimer={async () => {
             if (!confirm(`Supprimer « ${fiche.titre} » ? Le PDF éventuellement rangé reste dans tes documents.`)) return
@@ -71,6 +72,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
                 <span className="discret petit">
                   {new Date(f.cree_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                   {f.document_id ? ' · 🗂️ dans Documents' : ''}
+                  {auxCourses.dansCourses?.(f.id) ? ' · 🛒 dans les courses' : ''}
                 </span>
               </button>
             </li>
