@@ -188,9 +188,11 @@ Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait
 - brancher un **adaptateur auto** (Bluetooth, USB, Wi-Fi, câble KKL) pour Auto dIAg ;
 - parler à une **IA locale** sans blocage ;
 - installer, ouvrir et mettre à jour les **logiciels complets** ;
-- enregistrer des fichiers où l’on veut.
+- enregistrer des fichiers où l’on veut ;
+- se **mettre à jour toute seule** : à l’ouverture, elle propose la nouvelle version et l’installe en un clic
+  (paquet vérifié par signature).
 
-Chaque page n’a que les droits dont elle a besoin. Aucun installeur n’est encore publié, et la version Android est en pause.
+Chaque page n’a que les droits dont elle a besoin. Le premier installeur (0.4) est prêt à publier ; la version Android est en pause.
 
 Détail : [appli mère](apps/appli-mere/README.md).
 
@@ -240,9 +242,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
-| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
+| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | 1 | 3 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **45** | **57** |
+| **Total** | **0** | **1** | **43** | **57** |
 
 ### 🔨 En cours
 
@@ -250,7 +252,10 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**Appli mère (Windows, Mac, Linux)**
+
+- **Version 0.4 : mises à jour automatiques + écran d'ouverture aux couleurs Nido** (PR en attente). Avant de publier :
+  Max crée sa clé de mise à jour et les deux secrets du dépôt (pas à pas dans le README de l'appli), puis fusion et tag `nido-v0.4.0`.
 
 ### 📋 À faire
 
@@ -341,13 +346,14 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Appli mère (Windows, Mac, Linux)</b> · 5</summary>
+<summary><b>Appli mère (Windows, Mac, Linux)</b> · 3</summary>
 
-- **Installeurs signés** (risque S7 de Nido Core) : signature Windows et Mac pour éviter les alertes « éditeur inconnu ». À étudier : solution gratuite possible ou non.
-- **Mises à jour automatiques** de l'appli mère (module updater de Tauri, absent pour l'instant) : l'appli se met à jour seule depuis les Releases GitHub.
-- **Premier vrai build 0.3** : aucun installeur Nido n'a encore été publié dans les Releases de Nido-LM/nido (les minutes GitHub Actions étaient épuisées). Le dépôt est maintenant public et les workflows tournent de nouveau (vérifié le 21/12) : à lancer depuis Actions › « Appli mère « Nido » » › Run workflow.
+- **Signature « éditeur » Windows et Mac** (risque S7 de Nido Core) : enlève les alertes « éditeur inconnu ». Rien de gratuit
+  et simple : Windows = Azure Artifact Signing (abonnement mensuel payant) ou SignPath Foundation (gratuit pour les projets
+  open source sous licence reconnue, sur dossier) ; Mac = compte Apple Developer (99 $ par an). En attendant : alertes à
+  contourner une fois (« Exécuter quand même », clic droit > Ouvrir). Les mises à jour, elles, sont déjà vérifiées par signature.
+- **Bouton « Rechercher une mise à jour »** dans les réglages du portail quand on est dans l'appli (aujourd'hui : au lancement et toutes les 6 h).
 - **Android** (en pause) : APK avec clé de signature fixe (secrets `ANDROID_KEYSTORE` à créer) ; le dongle OBD n'y marche pas encore (module natif à écrire).
-- **Écran d'ouverture aux couleurs actuelles** : l'écran « Ouverture… / Pas de connexion » est encore marron alors que le portail est violet.
 
 </details>
 

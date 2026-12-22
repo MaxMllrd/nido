@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nido",
   "mainBinaryName": "mes-ateliers",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "identifier": "fr.diay.ateliers",
   "build": {
     "frontendDist": "../accueil"
@@ -15,7 +15,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis", "dmg", "appimage", "deb"],
+    "targets": [
+      "msi",
+      "nsis",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -28,8 +34,27 @@
     "longDescription": "L'appli mère : connecte-toi une fois et retrouve toutes tes applis, tes réglages et ton thème, comme sur le site.",
     "category": "Productivity",
     "windows": {
-      "nsis": { "languages": ["French"], "installMode": "currentUser" },
-      "wix": { "language": "fr-FR" }
+      "nsis": {
+        "languages": [
+          "French"
+        ],
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "fr-FR"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyQzM2NzQxRERDMUNBM0YKUldRL3lzSGRRV2ZESWhod21ZTzBQTE5NcWJUbkFvVFBVUDlnK2hvOEVOWENmT2dFMERoUTNNaTkK",
+      "endpoints": [
+        "https://github.com/Nido-LM/nido/releases/download/nido-maj/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

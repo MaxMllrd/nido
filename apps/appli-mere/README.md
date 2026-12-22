@@ -56,6 +56,36 @@ await obd.envoyer('010C');                          // '41 0C 1A F8'
 await obd.ouvrir('COM4', { mode: 'kkl' });          // câble KKL, ensuite mêmes commandes qu'un ELM327
 ```
 
+## Installer Nido
+
+Dans [Releases](https://github.com/Nido-LM/nido/releases), la dernière « Nido x.y.z » :
+- **Windows** : `Nido_x.y.z_x64-setup.exe` (installation pour l'utilisateur, sans droits administrateur).
+  Windows peut afficher « éditeur inconnu » : « Informations complémentaires » > « Exécuter quand même ».
+- **Mac** : le `.dmg`, glisser Nido dans Applications ; première ouverture : clic droit > Ouvrir.
+- **Linux** : l'`.AppImage` (se met à jour tout seul) ou le `.deb`.
+
+## Mises à jour automatiques
+
+À chaque ouverture (puis toutes les 6 heures si elle reste ouverte), l'appli lit
+`https://github.com/Nido-LM/nido/releases/download/nido-maj/latest.json`. Si une version plus récente existe,
+elle demande « Installer / Plus tard », télécharge le paquet, vérifie sa signature avec la clé publique de
+`tauri.conf.json` (`plugins.updater.pubkey`), l'installe et redémarre. « Plus tard » : reproposée au prochain lancement.
+Tout est côté Rust (`src-tauri/src/maj.rs`) : aucune page web n'a accès au module de mise à jour.
+
+Publier une version :
+1. monter la version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json` ;
+2. après fusion dans `main`, pousser le tag `nido-vX.Y.Z` : le workflow construit les installeurs signés,
+   crée la release « Nido X.Y.Z », puis copie son `latest.json` dans la release fixe `nido-maj`.
+   Un lancement manuel (« Run workflow ») publie une bêta, jamais proposée en mise à jour.
+
+La clé privée de signature est dans les secrets du dépôt : `TAURI_SIGNING_PRIVATE_KEY` (contenu du fichier `.key`)
+et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Pour en créer une : `npx tauri signer generate -w ~/.tauri/nido.key`,
+puis mettre le `.pub` dans `tauri.conf.json`. **Si la clé est perdue**, les appli mères déjà installées ne peuvent
+plus se mettre à jour : il faut une nouvelle clé et réinstaller Nido à la main une fois.
+
+La signature « éditeur » de Windows et de Mac (qui enlève les alertes) est une autre affaire : voir
+`docs/taches/appli-mere.md`.
+
 ## Développer
 
 ```sh
