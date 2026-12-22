@@ -8,10 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Gestion des inscriptions** (demande de Max, 22/12) : Admin › Inscriptions avec trois modes, ouvert, sur validation, fermé,
-  + demandes à valider ou refuser + adresses autorisées. Contrôle fait par la base à la création du compte (comptes existants
-  intacts). Écran de connexion adapté, écran « en attente de validation ». Migration `20261222200000_portail_inscriptions`
-  à appliquer **avant** la fusion.
+_(rien)_
 
 ## À faire
 
@@ -45,3 +42,4 @@ _(rien)_
 - Social : amis par code, discussion en direct, blocage, signalement, trophées (PR 27).
 - Bouton vert « Créer un groupe » + pastilles de notification, menu burger animé sur mobile, cartes d'applis plus voilées de blanc (PR 29, 30, 31, en ligne le 21/12 via la mise en prod groupée PR 35).
 - README complet comme point d’entrée de la doc, et tâches de toutes les applis dans le dépôt, recopiées par un script (PR 36).
+- Gestion des inscriptions : ouvert, sur validation de l'admin, fermé, + adresses autorisées ; contrôlée par la base (PR 45).
