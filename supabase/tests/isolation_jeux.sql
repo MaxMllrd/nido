@@ -64,6 +64,9 @@ select test.refuse(format($$select public.jeux_terminer(%L, gen_random_uuid(), '
 select public.jeux_terminer(:'salon', gen_random_uuid(), 'fil', i, true, 2, 10, 30) from generate_series(0, 5) i;
 select test.egal((select count(*) from public.social_trophees_obtenus where code in ('jeux_premiere', 'jeux_bombe', 'jeux_fil')), 6::bigint, 'trois trophées pour chacun des deux');
 select test.egal((select count(*) from public.social_trophees_obtenus where code in ('jeux_dix', 'jeux_portails', 'jeux_tous')), 0::bigint, 'pas de trophée non mérité');
+select public.jeux_terminer(:'salon', gen_random_uuid(), 'echecs', 0, true, 0, 1, 300) from generate_series(1, 12);
+select test.egal((select victoires from public.jeux_bilan(:'salon') where jeu = 'echecs'), 12, 'échecs enregistrés');
+select test.egal((select count(*) from public.social_trophees_obtenus where code in ('jeux_dix', 'jeux_tous')), 0::bigint, 'les échecs ne comptent pas pour les trophées de coopération');
 select test.egal((select etoiles from public.jeux_bilan(:'salon') where jeu = 'desamorceur'), 3, 'meilleur score du duo');
 reset role;
 

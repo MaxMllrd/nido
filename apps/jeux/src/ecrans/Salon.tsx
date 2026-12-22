@@ -50,6 +50,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
   const scores = useServeur<LigneBilan[]>(salon.id, () => bilan(salon.id), { sujets: [SUJET_BILAN] })
   const [relance, setRelance] = useState(false)
   const jeu = partie.jeu ? PAR_ID[partie.jeu] : null
+  const suivant = !!jeu && !jeu.duel && !!partie.bilan?.gagne && partie.niveau + 1 < jeu.niveaux.length
   const role = roleDansJeu(partie, qui)
   const nomDe = (r: Role) => (r === role ? moi : salon.nom)
   const noms = useMemo<[string, string]>(() => (role === 0 ? [moi, salon.nom] : [salon.nom, moi]), [role, moi, salon.nom])
@@ -120,11 +121,11 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
         <section className="carte regles">
           <h2><span aria-hidden="true">{jeu.emoji}</span> {jeu.nom}</h2>
           <ul className="liste-regles">{jeu.regles.map((r) => <li key={r}>{r}</li>)}</ul>
-          <h3>Niveau</h3>
-          <div className="niveaux" role="radiogroup" aria-label="Niveau">
+          <h3>{jeu.duel ? 'Pendule' : 'Niveau'}</h3>
+          <div className="niveaux" role="radiogroup" aria-label={jeu.duel ? 'Pendule' : 'Niveau'}>
             {jeu.niveaux.map((n, i) => (
               <button key={n} role="radio" aria-checked={partie.niveau === i} className={partie.niveau === i ? 'on' : ''} onClick={() => salle.agir({ type: 'niveau', niveau: i })}>
-                <span>{i + 1}. {n}</span><Etoiles n={etoilesDe(jeu.id, i)} />
+                <span>{jeu.duel ? '' : `${i + 1}. `}{n}</span>{!jeu.duel && <Etoiles n={etoilesDe(jeu.id, i)} />}
               </button>
             ))}
           </div>
@@ -153,15 +154,15 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
             </div></div>
           )}
           {partie.phase === 'fin' && partie.bilan && (
-            <div className="voile" role="dialog" aria-label="Fin de partie"><div className={`carte centre fin${partie.bilan.gagne ? ' gagne' : ''}`}>
-              {partie.bilan.gagne && <Confettis />}
-              <div className="duo"><Oiseau role={0} taille={60} dort={!partie.bilan.gagne} /><Oiseau role={1} taille={60} face={-1} dort={!partie.bilan.gagne} /></div>
-              <h2>{partie.bilan.gagne ? 'Bravo à vous deux !' : 'Presque !'}</h2>
-              <Etoiles n={partie.bilan.etoiles} grand />
+            <div className={`voile${jeu.duel ? ' clair' : ''}`} role="dialog" aria-label="Fin de partie"><div className={`carte centre fin${partie.bilan.gagne ? ' gagne' : ''}`}>
+              {partie.bilan.gagne && (!jeu.duel || partie.bilan.gagnant === role) && <Confettis />}
+              <div className="duo"><Oiseau role={0} taille={60} dort={jeu.duel ? partie.bilan.gagnant === 1 : !partie.bilan.gagne} /><Oiseau role={1} taille={60} face={-1} dort={jeu.duel ? partie.bilan.gagnant === 0 : !partie.bilan.gagne} /></div>
+              <h2>{jeu.duel ? (partie.bilan.gagnant == null ? 'Partie nulle' : `${nomDe(partie.bilan.gagnant)} gagne !`) : partie.bilan.gagne ? 'Bravo à vous deux !' : 'Presque !'}</h2>
+              {!jeu.duel && <Etoiles n={partie.bilan.etoiles} grand />}
               <p>{partie.bilan.texte}</p>
               <div className="rang">
-                {partie.bilan.gagne && partie.niveau + 1 < jeu.niveaux.length && <button className="btn" disabled={!autreLa} onClick={() => salle.agir({ type: 'suivant' })}>Niveau suivant</button>}
-                <button className={`btn${partie.bilan.gagne && partie.niveau + 1 < jeu.niveaux.length ? ' doux' : ''}`} disabled={!autreLa} onClick={() => salle.agir({ type: 'rejouer' })}>Rejouer</button>
+                {suivant && <button className="btn" disabled={!autreLa} onClick={() => salle.agir({ type: 'suivant' })}>Niveau suivant</button>}
+                <button className={`btn${suivant ? ' doux' : ''}`} disabled={!autreLa} onClick={() => salle.agir({ type: 'rejouer' })}>{jeu.duel ? 'Revanche' : 'Rejouer'}</button>
                 <button className="btn doux" onClick={() => salle.agir({ type: 'menu' })}>Autre jeu</button>
               </div>
             </div></div>

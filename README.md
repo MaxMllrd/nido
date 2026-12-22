@@ -42,7 +42,7 @@
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
-| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux | [bientôt en ligne](docs/taches/jeux.md) | [`apps/jeux`](apps/jeux) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
@@ -188,6 +188,7 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
   grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
+- **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
 - **Une invitation** arrive dans le portail quand quelqu’un veut jouer. Si l’un des deux se déconnecte, la partie attend.
 - **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
 
@@ -259,8 +260,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | · |
-| **Total** | **0** | **1** | **53** | **62** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
+| **Total** | **0** | **2** | **54** | **63** |
 
 ### 🔨 En cours
 
@@ -270,9 +271,10 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Dix jeux coopératifs à deux** (demande de Max, 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails, Interrupteurs,
-  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. En ligne sur `/jeux/` (PR 41). Reste à essayer à
-  deux, puis à activer l'appli dans `portail_apps`.
+- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
+  la migration `20261222200000_jeux_echecs` avant la fusion.
+- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
+  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
 
 ### 📋 À faire
 
@@ -389,8 +391,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
 
+- **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.

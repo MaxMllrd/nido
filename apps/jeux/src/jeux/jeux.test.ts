@@ -14,8 +14,8 @@ import { THEMES } from './quiz/questions'
 const GRAINES = Array.from({ length: 150 }, (_, i) => i * 7919 + 3)
 
 describe('catalogue', () => {
-  it('dix jeux, chacun rejouable avec la même graine et léger à envoyer', () => {
-    expect(JEUX).toHaveLength(10)
+  it('dix jeux coop et les échecs, chacun rejouable avec la même graine et léger à envoyer', () => {
+    expect(JEUX).toHaveLength(11)
     for (const j of JEUX) j.niveaux.forEach((_, n) => {
       const a = JSON.stringify(j.creer(n, 42))
       expect(JSON.stringify(j.creer(n, 42)), `${j.id} ${n}`).toBe(a)
