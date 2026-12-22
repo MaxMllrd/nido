@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -42,6 +42,7 @@
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux | [bientôt en ligne](docs/taches/jeux.md) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
@@ -183,6 +184,15 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
 
 Détail : [Nido Recettes](apps/recettes/README.md).
 
+## Nido Jeux, dix jeux à deux
+
+- **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
+  grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
+- **Une invitation** arrive dans le portail quand quelqu’un veut jouer. Si l’un des deux se déconnecte, la partie attend.
+- **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
+
+Détail : [Nido Jeux](apps/jeux/README.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -249,7 +259,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **49** | **61** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | · |
+| **Total** | **0** | **1** | **53** | **61** |
 
 ### 🔨 En cours
 
@@ -257,7 +268,12 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**Nido Jeux (jeux à deux)**
+
+- **Dix jeux coopératifs à deux** (demande de Max, 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails, Interrupteurs,
+  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Reste à appliquer la migration
+  `20261222190000_jeux_coop`, créer le projet Vercel `jeux`, fusionner, essayer à deux en ligne, puis activer l'appli
+  dans `portail_apps`.
 
 ### 📋 À faire
 
@@ -373,6 +389,16 @@ _Rien pour l’instant._
 
 </details>
 
+<details>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
+
+- **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
+- **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
+- **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
+- **Sons et musique**, avec un bouton pour couper.
+
+</details>
+
 <!-- taches:fin -->
 
 ## Où est rangé quoi
@@ -381,7 +407,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -404,6 +430,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | `loisirs` | `apps/loisirs` |
 | `homy` | `apps/homy` |
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
+| `jeux` (à créer) | `apps/jeux` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

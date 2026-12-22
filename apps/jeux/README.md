@@ -1,0 +1,65 @@
+# Nido Jeux
+
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-jeux-dix-jeux-à-deux). Ici : le détail de Nido Jeux. Tâches : [docs/taches/jeux.md](../../docs/taches/jeux.md).
+
+Dix petits jeux coopératifs pour deux personnes, chacune sur son appareil. On joue avec un ami du Social ou un membre
+de ses groupes. Adresse : `/jeux/`.
+
+| Jeu | Principe | Niveaux |
+| --- | --- | :-: |
+| 💣 Le Désamorceur | l'un voit la bombe, l'autre le manuel | 4 |
+| 🗝️ Deux Moitiés | chacun a la moitié des indices de chaque serrure | 4 |
+| 🧶 Fil Rouge | plateforme, deux oiseaux reliés par un fil | 6 |
+| 🌀 Portails | chacun pose un portail, les deux se rejoignent | 6 |
+| 🔘 Interrupteurs | une plaque ouvre le chemin de l'autre | 8 |
+| 🍔 Cuisine en panique | des commandes à servir contre la montre | 3 |
+| 🪞 Miroir | deux labyrinthes, un seul déplacement partagé | 10 |
+| 🔦 Le Guide aveugle | l'un est dans le noir, l'autre voit la carte | 4 |
+| 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 4 |
+| 💞 Quiz de couple | deviner la réponse de l'autre | 3 thèmes |
+
+## Comment ça marche
+
+- **Salon** : un salon par paire (`jeux_salons`), ouvert par `jeux_ouvrir`. L'autre voit une invitation dans le portail.
+- **Partie** : celui qui a créé le salon est l'hôte. Son appareil applique les règles (`src/noyau/partie.ts`, fonctions
+  pures) et envoie l'état numéroté ; l'autre envoie ses actions. Toutes les 8 secondes et après chaque coupure, les deux
+  comparent leur numéro et se réalignent. Quand l'un des deux disparaît, la partie se met en pause.
+- **Temps réel** : canal privé Supabase `jeux:<salon>`, ouvert aux deux joueurs seulement (règles RLS sur
+  `realtime.messages`). Dans Fil Rouge et Portails, chaque appareil simule son oiseau et envoie sa position 10 fois par
+  seconde, 1 fois à l'arrêt.
+- **Sauvegarde** : l'état est enregistré toutes les 15 secondes et à chaque changement d'écran. Les réponses du quiz ne
+  sont jamais enregistrées, seulement le score.
+- **Trophées** : attribués par le serveur dans `jeux_terminer`. Limite connue : le résultat est annoncé par le
+  navigateur de l'hôte (comme les parties de Parley).
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/noyau` | partie, réseau, salon, outils d'affichage communs |
+| `src/plateforme` | moteur physique, affichage et robot de Fil Rouge et Portails |
+| `src/jeux/<jeu>` | `logique.ts` (règles), `Vue.tsx` (écran), `niveaux.ts` |
+| `src/ecrans` | accueil, salon, démo |
+
+**Ajouter un jeu** : un dossier dans `src/jeux`, une ligne dans `src/jeux/index.ts`, et son identifiant dans
+`jeux_terminer` (nouvelle migration).
+
+## Lancer et tester
+
+```bash
+npm install
+npm run dev
+npm test        # règles, synchronisation, et un robot qui prouve que chaque niveau se termine
+```
+
+Pour jouer seul en local, sans compte ni serveur, ouvrir deux fenêtres du même navigateur :
+`http://localhost:5173/jeux/?demo=hote` et `http://localhost:5173/jeux/?demo=invite`. La démo n'existe pas en ligne.
+
+Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tests/lancer.sh`).
+
+## Mise en ligne (dans cet ordre)
+
+1. Appliquer la migration `20261222190000_jeux_coop.sql`.
+2. Créer le projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée) et vérifier que son
+   adresse est bien `jeux-mx-m6.vercel.app`, sinon corriger `apps/portail/vercel.json`.
+3. Fusionner la pull request.
+4. Essayer à deux sur `/jeux/`, puis ajouter la ligne `jeux` dans `portail_apps` (catégorie `loisirs`, adresse `/jeux/`,
+   icône 🎮). C'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations dans le portail.

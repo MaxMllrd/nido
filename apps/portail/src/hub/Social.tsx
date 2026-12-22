@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { GroupesPage } from './Groupes';
+import { adresseJeux } from './Jeux';
 import { Pastille } from './Pastille';
 import { apresEcriture, signaler, useServeur } from '../lib/serveur';
 
@@ -37,7 +38,7 @@ const MOTIFS: { id: string; label: string }[] = [
   { id: 'usurpation', label: 'Se fait passer pour quelqu’un' },
   { id: 'autre', label: 'Autre' },
 ];
-const APPLIS: Record<string, string> = { social: 'Social', parley: 'Parley (anglais)' };
+const APPLIS: Record<string, string> = { social: 'Social', parley: 'Parley (anglais)', jeux: 'Jeux à deux' };
 
 const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> => {
   const { data, error } = await hub().rpc(fn, args);
@@ -107,11 +108,14 @@ export function SocialPage({
   email,
   onglet: ongletInitial,
   notifs,
+  jeux,
 }: {
   userId: string;
   email: string;
   onglet: OngletSocial;
   notifs: { amis: number; groupes: number };
+  /** Nido Jeux est activé : on propose de jouer avec un ami. */
+  jeux: boolean;
 }) {
   const [onglet, setOnglet] = useState<OngletSocial>(ongletInitial);
   const [ouvert, setOuvert] = useState<string | null>(null);
@@ -159,7 +163,7 @@ export function SocialPage({
             onTrophees={(r) => (setTropheesDe(r), go('trophees'))}
           />
           {ami ? (
-            <Conversation key={ami.user_id} moi={userId} ami={ami} onFermer={() => setOuvert(null)} onTrophees={() => (setTropheesDe(ami), go('trophees'))} />
+            <Conversation key={ami.user_id} moi={userId} ami={ami} jeux={jeux} onFermer={() => setOuvert(null)} onTrophees={() => (setTropheesDe(ami), go('trophees'))} />
           ) : (
             <div className="p-card p-social-vide">
               <span aria-hidden>💬</span>
@@ -417,7 +421,7 @@ function Bloques() {
 
 /* ---------- Discussion ---------- */
 
-function Conversation({ moi, ami, onFermer, onTrophees }: { moi: string; ami: Relation; onFermer: () => void; onTrophees: () => void }) {
+function Conversation({ moi, ami, jeux, onFermer, onTrophees }: { moi: string; ami: Relation; jeux: boolean; onFermer: () => void; onTrophees: () => void }) {
   const [texte, setTexte] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [signalement, setSignalement] = useState<{ message?: Message } | null>(null);
@@ -483,8 +487,13 @@ function Conversation({ moi, ami, onFermer, onTrophees }: { moi: string; ami: Re
         <Avatar nom={ami.nom} avatar={ami.avatar} />
         <strong>{ami.nom}</strong>
         <span className="p-chat-actions">
+          {jeux && (
+            <a className="p-btn ghost small" href={adresseJeux(ami.user_id)}>
+              <span className="p-chat-emoji">🎮 </span>Jouer
+            </a>
+          )}
           <button className="p-btn ghost small" onClick={onTrophees}>
-            🏆 Trophées
+            <span className="p-chat-emoji">🏆 </span>Trophées
           </button>
           <details className="p-chat-menu">
             <summary className="p-btn ghost small" aria-label="Plus d’actions">
