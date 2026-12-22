@@ -287,9 +287,8 @@ _Rien pour l’instant._
 
 **Nido Banque (version de test)**
 
-- **Coffre chiffré et import de fichiers** (demande de Max, 22/12) : module séparé, un coffre par personne. Appliquer la migration
-  `20261223090000_banque_coffre`, fusionner, puis créer le projet Vercel `apps/banque` à sa propre adresse. Ne pas l’ajouter
-  aux réécritures du portail.
+- **Coffre chiffré et import de fichiers** (PR 48, demande de Max, 22/12) : module séparé, un coffre par personne. La migration
+  est appliquée. Reste à créer le projet Vercel `apps/banque` à sa propre adresse, sans l’ajouter aux réécritures du portail.
 
 **Nido Jeux (jeux à deux)**
 
