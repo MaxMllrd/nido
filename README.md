@@ -237,14 +237,14 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 12 | 14 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 12 | 15 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **1** | **46** | **57** |
+| **Total** | **0** | **0** | **46** | **58** |
 
 ### 🔨 En cours
 
@@ -252,9 +252,7 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-**dIAy (menuiserie)**
-
-- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D : prêt, reste la fusion de la PR
+_Rien pour l’instant._
 
 ### 📋 À faire
 

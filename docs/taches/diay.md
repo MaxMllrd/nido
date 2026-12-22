@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D : prêt, reste la fusion de la PR
+_(rien)_
 
 ## À faire
 
@@ -41,3 +41,4 @@ _(rien)_
 - Aperçu 3D, vue éclatée, export STL pour SketchUp
 - Intégré au portail Nido, dans la catégorie Bricolage
 - Partage des projets en lecture avec le groupe (étape 4 de Nido Core)
+- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
