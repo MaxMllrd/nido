@@ -8,12 +8,11 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D : prêt, reste la fusion de la PR
 
 ## À faire
 
 - Plans cotés pièce par pièce, et perçages au système 32
-- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
 - Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
@@ -22,6 +21,8 @@ _(rien)_
 - Créer un meuble en discutant avec l'IA
 - Vrai export PDF (aujourd'hui : impression du navigateur)
 - Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Coupe de côté du Plan : y montrer les façades et les tiroirs
+- Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 ## Terminé

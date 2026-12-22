@@ -120,7 +120,9 @@ Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
 On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
 - **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
-- **Plan coté** de face et de profil, **vue 3D** et vue éclatée, export STL pour SketchUp.
+- **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
+  tout seuls, charnières invisibles, poignées, et tout ce qu’il faut dans le débit, les achats et le guide.
+- **Plan coté** de face et de profil, **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
 - **Guide de fabrication** étape par étape, avec l’outillage.
 - **Débit** (export CSV) et **calepinage** des pièces sur les panneaux, trait de scie compris.
 - **Achats** avec quantités, pertes et coût estimé. **Stock** de panneaux, chutes et quincaillerie, utilisé en premier.
@@ -235,14 +237,14 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 11 | 14 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 12 | 14 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **45** | **57** |
+| **Total** | **0** | **1** | **46** | **57** |
 
 ### 🔨 En cours
 
@@ -250,7 +252,9 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**dIAy (menuiserie)**
+
+- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D : prêt, reste la fusion de la PR
 
 ### 📋 À faire
 
@@ -272,10 +276,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>dIAy (menuiserie)</b> · 11</summary>
+<summary><b>dIAy (menuiserie)</b> · 12</summary>
 
 - Plans cotés pièce par pièce, et perçages au système 32
-- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
 - Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
@@ -284,6 +287,8 @@ _Rien pour l’instant._
 - Créer un meuble en discutant avec l'IA
 - Vrai export PDF (aujourd'hui : impression du navigateur)
 - Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Coupe de côté du Plan : y montrer les façades et les tiroirs
+- Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 </details>

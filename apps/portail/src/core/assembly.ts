@@ -2,6 +2,7 @@ import type { CabinetDesign, CabinetParams } from './models/cabinet';
 import type { NestingResult } from './nesting';
 import { round1 } from './niche';
 import type { Mm } from './types';
+import { HINGE_CUP_AXIS, HINGE_EDGE, type DoorItem, type DrawerItem } from './models/fronts';
 
 /**
  * Guide de fabrication : la feuille de route de l'atelier, de l'achat à la pose,
@@ -148,7 +149,8 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Plaquer les chants',
       items: [
-        `Plaque le chant sur l'avant de : ${banded.map((x) => `${x.name} (${x.id})`).join(', ')}.`,
+        `Plaque le chant sur l'avant de : ${banded.filter((x) => x.edgeBanding.length < 4).map((x) => `${x.name} (${x.id})`).join(', ') || '(aucune autre pièce)'}.`,
+        ...(banded.some((x) => x.edgeBanding.length === 4) ? [`Plaque les quatre chants de : ${banded.filter((x) => x.edgeBanding.length === 4).map((x) => `${x.name} (${x.id})`).join(', ')} (les deux chants courts d'abord, puis les longs qui les recouvrent).`] : []),
         'Fer à repasser sans vapeur, position coton : appuie avec une cale en bois pendant le refroidissement.',
         'Affleure les débords au rabot à chants ou au cutter, puis casse l\'arête au papier 180.',
       ],
@@ -247,6 +249,52 @@ export function buildAssemblyGuide(
       items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère) : ${L.shelfY.map(fmt).join(', ')} mm au-dessus du panneau bas.`],
       tools: [],
       parts: ref('Étagère'),
+    });
+  }
+
+  // 11 bis. Tiroirs et portes
+  const fronts = L.fronts?.items ?? [];
+  const drawers = fronts.filter((x): x is DrawerItem => x.kind === 'drawer');
+  const doors = fronts.filter((x): x is DoorItem => x.kind === 'door');
+  const colName = (c: number) => (L.dividerX.length ? `colonne ${c + 1}` : 'meuble');
+  if (drawers.length) {
+    const inset = L.fronts.mount === 'inset';
+    const byCol = new Map<number, DrawerItem[]>();
+    for (const dr of drawers) byCol.set(dr.col, [...(byCol.get(dr.col) ?? []), dr]);
+    const heights = [...byCol].map(([c, list]) => `${colName(c)} : ${list.map((x) => fmt(x.slideAxis)).join(', ')} mm`).join(' ; ');
+    const b = drawers[0].box;
+    steps.push({
+      title: 'Monter et poser les tiroirs',
+      items: [
+        `Assemble chaque caisson de tiroir (${drawers.length} en tout, ${fmt(b.width)} mm de large hors tout × ${fmt(b.depth)} mm de profondeur) : les côtés couvrent l'avant et l'arrière, collés et vissés 4×40 (2 vis par angle, avant-trous Ø3).`,
+        'Vérifie que les diagonales sont égales, puis visse le fond dessous tous les 100 mm : il remet le tiroir d\'équerre.',
+        `Sépare chaque coulisse en deux. Visse la partie fixe dans le caisson${inset ? `, en retrait de ${fmt(L.fronts.insetDepth)} mm (épaisseur de la façade)` : ', à fleur de l\'avant'}, axe à ces hauteurs au-dessus du panneau bas : ${heights}. Une cale coupée à la bonne hauteur garantit les deux côtés identiques.`,
+        'Visse la partie mobile sur chaque côté du tiroir, alignée en bas et à l\'avant, puis emboîte le tiroir : il doit coulisser sans forcer.',
+        `Pose les façades : cales de ${inset ? 2 : 3} mm entre elles${inset ? ' et avec le caisson' : ''}, adhésif double face pour les tenir, ouvre le tiroir et visse de l'intérieur (4 vis 4×30). Perce ensuite les poignées (entraxe 128 mm) avec un gabarit.`,
+      ],
+      tools: ['Visseuse', 'Serre-joints', 'Équerre de menuisier', 'Cales de réglage', 'Adhésif double face', 'Foret Ø5 pour les poignées'],
+      parts: [...ref('Côté de tiroir'), ...ref('Avant et arrière de tiroir'), ...ref('Fond de tiroir'), ...ref('Façade de tiroir')],
+    });
+  }
+  if (doors.length) {
+    const types = [...new Set(doors.map((x) => x.hingeType))];
+    const typeTxt: Record<DoorItem['hingeType'], string> = {
+      full: 'en applique (porte qui couvre le côté)',
+      half: 'en demi-applique (deux portes qui se partagent un montant)',
+      inset: 'encloisonnées (porte à l\'intérieur du caisson)',
+    };
+    const hingesTotal = doors.reduce((a, x) => a + x.hinges, 0);
+    steps.push({
+      title: 'Poser les portes',
+      items: [
+        `Perce les cuvettes des ${hingesTotal} charnières : Ø35 × 12 mm de profondeur, axe à ${fmt(HINGE_CUP_AXIS)} mm du chant côté charnières, à ${HINGE_EDGE} mm du haut et du bas de chaque porte, les autres réparties entre les deux.`,
+        `Charnières ${types.map((x) => typeTxt[x]).join(', ')}.`,
+        'Visse les embases sur la face intérieure des côtés (ou des montants), à 37 mm de l\'avant, à la hauteur exacte des cuvettes : reporte-la avec la porte tenue en place.',
+        `Clipse les portes, puis règle les jeux à ${L.fronts.mount === 'inset' ? 2 : 3} mm avec les vis de réglage des charnières (profondeur, hauteur, côté).`,
+        'Perce les poignées côté ouverture, vers 1 m du sol pour une grande porte.',
+      ],
+      tools: ['Mèche Forstner Ø35 avec butée (ou gabarit de perçage de charnières)', 'Perceuse', 'Tournevis cruciforme'],
+      parts: ref('Porte'),
     });
   }
 
