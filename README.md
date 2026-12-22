@@ -255,7 +255,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 6 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 6 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -263,8 +263,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **2** | **55** | **64** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 5 | 2 |
+| **Total** | **0** | **1** | **55** | **65** |
 
 ### 🔨 En cours
 
@@ -272,12 +272,9 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-**Nido Jeux (jeux à deux)**
+**Portail et Nido Core**
 
-- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
-  la migration `20261222200000_jeux_echecs` avant la fusion.
-- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
-  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
+- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 ### 📋 À faire
 

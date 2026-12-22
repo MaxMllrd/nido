@@ -8,10 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
-  la migration `20261222200000_jeux_echecs` avant la fusion.
-- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
-  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
+_(rien)_
 
 ## À faire
 
@@ -25,3 +22,4 @@ _(rien)_
 
 - **Dix jeux coopératifs à deux** (PR 41 et 43, en ligne le 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails,
   Interrupteurs, Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Vignette dans le portail.
+- **Échecs**, seul contre l'ordinateur ou à deux, et images des applis Jeux, Recettes et Loisirs (PR 44, en ligne le 22/12).
