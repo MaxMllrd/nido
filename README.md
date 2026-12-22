@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -44,6 +44,7 @@
 | 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
+| 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [pas encore en ligne](docs/taches/banque.md) | [`apps/banque`](apps/banque) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -196,6 +197,17 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 Détail : [Nido Jeux](apps/jeux/README.md).
 
+## Nido Banque, ses comptes dans un coffre
+
+Version de test, séparée des autres applis et pas encore en ligne.
+
+- **Un coffre par personne**, ouvert avec Face ID ou un code de secours. Tout est chiffré sur l’appareil : ni l’administrateur
+  ni l’autre personne du foyer ne peuvent le lire.
+- **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon. Pas encore de connexion à la banque.
+- **Opérations par mois**, totaux et recherche.
+
+Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -263,14 +275,21 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **2** | **55** | **64** |
+| **Total** | **0** | **3** | **61** | **64** |
 
 ### 🔨 En cours
 
 _Rien pour l’instant._
 
 ### 🚀 Mise en prod
+
+**Nido Banque (version de test)**
+
+- **Coffre chiffré et import de fichiers** (demande de Max, 22/12) : module séparé, un coffre par personne. Appliquer la migration
+  `20261223090000_banque_coffre`, fusionner, puis créer le projet Vercel `apps/banque` à sa propre adresse. Ne pas l’ajouter
+  aux réécritures du portail.
 
 **Nido Jeux (jeux à deux)**
 
@@ -395,6 +414,19 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Banque (version de test)</b> · 6</summary>
+
+- **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
+- **Essai sur iPhone** : Face ID, puis l’appli posée sur l’écran d’accueil.
+- **Connexion aux banques par Enable Banking**, avec un bouton « Actualiser » : rien ne part vers la banque sans qu’on appuie
+  (choix de Max, 22/12). L’autorisation bancaire est chiffrée dans le coffre.
+- **Une inscription Enable Banking par personne** : leurs conditions n’autorisent que les comptes de la personne inscrite.
+- **Bouton pour déconnecter sa banque**, et rappel avant la fin de l’autorisation (180 jours au plus).
+- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
+
+</details>
+
+<details>
 <summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
 
 - **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
@@ -413,7 +445,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
