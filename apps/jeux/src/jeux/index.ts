@@ -8,6 +8,8 @@ import * as cuisine from './cuisine/logique'
 import { Vue as VueCuisine } from './cuisine/Vue'
 import * as desamorceur from './desamorceur/logique'
 import { Vue as VueDesamorceur } from './desamorceur/Vue'
+import * as echecs from './echecs/logique'
+import { Vue as VueEchecs } from './echecs/Vue'
 import { NIVEAUX as FIL } from './fil/niveaux'
 import * as guide from './guide/logique'
 import { Vue as VueGuide } from './guide/Vue'
@@ -88,6 +90,12 @@ export const JEUX: Jeu[] = [
     accroche: 'Vous connaissez-vous si bien ?', roles: ['Miel', 'Prune'],
     regles: ['À chaque question, l’un répond pour lui et l’autre devine.', 'Même réponse : un accord. Trois accords suffisent, huit font des âmes sœurs.', 'Vos réponses ne sont pas gardées, seulement le score.'],
     niveaux: THEMES.map((t) => t.nom), Vue: VueQuiz, ...quiz,
+  },
+  {
+    id: 'echecs', nom: 'Échecs', emoji: '♟️', couleur: '#64748b', duree: '5 min et plus', asymetrique: true, duel: true,
+    accroche: 'L’un contre l’autre, ou seul contre l’ordinateur.', roles: ['Les blancs', 'Les noirs'],
+    regles: ['Ici, on joue l’un contre l’autre. Les blancs commencent.', 'Touche une pièce pour voir ses coups, puis touche la case d’arrivée, ou fais glisser la pièce.', 'Les camps s’échangent à chaque nouvelle partie. Si l’un de vous part, la partie est gardée.'],
+    niveaux: ['Sans pendule', '10 minutes chacun', '5 minutes chacun'], Vue: VueEchecs, ...echecs,
   },
 ]
 export const PAR_ID: Record<string, Jeu> = Object.fromEntries(JEUX.map((j) => [j.id, j]))

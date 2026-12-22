@@ -90,10 +90,10 @@ export function reduire(p: Partie, a: ActionPartie, qui: Role, c: Contexte): Par
     case 'rejouer':
       // Les rôles tournent à chaque nouvelle manche d'un jeu où l'on ne fait pas la même chose.
       return p.phase === 'fin' && jeu
-        ? suite(p, lancer({ ...p, inverse: jeu.asymetrique && p.bilan?.gagne ? !p.inverse : p.inverse }, c))
+        ? suite(p, lancer({ ...p, inverse: jeu.duel || (jeu.asymetrique && p.bilan?.gagne) ? !p.inverse : p.inverse }, c))
         : p.phase === 'jeu' && jeu ? suite(p, lancer(p, c)) : p
     case 'suivant':
-      return p.phase === 'fin' && jeu && p.niveau + 1 < jeu.niveaux.length
+      return p.phase === 'fin' && jeu && !jeu.duel && p.niveau + 1 < jeu.niveaux.length
         ? suite(p, lancer({ ...p, niveau: p.niveau + 1, inverse: jeu.asymetrique ? !p.inverse : p.inverse }, c))
         : p
     case 'menu':

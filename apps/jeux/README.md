@@ -3,7 +3,7 @@
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-jeux-dix-jeux-à-deux). Ici : le détail de Nido Jeux. Tâches : [docs/taches/jeux.md](../../docs/taches/jeux.md).
 
 Dix petits jeux coopératifs pour deux personnes, chacune sur son appareil. On joue avec un ami du Social ou un membre
-de ses groupes. Adresse : `/jeux/`.
+de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre l'ordinateur. Adresse : `/jeux/`.
 
 | Jeu | Principe | Niveaux |
 | --- | --- | :-: |
@@ -17,6 +17,7 @@ de ses groupes. Adresse : `/jeux/`.
 | 🔦 Le Guide aveugle | l'un est dans le noir, l'autre voit la carte | 4 |
 | 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 4 |
 | 💞 Quiz de couple | deviner la réponse de l'autre | 3 thèmes |
+| ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 
 ## Comment ça marche
 
@@ -31,6 +32,11 @@ de ses groupes. Adresse : `/jeux/`.
   sont jamais enregistrées, seulement le score.
 - **Trophées** : attribués par le serveur dans `jeux_terminer`. Limite connue : le résultat est annoncé par le
   navigateur de l'hôte (comme les parties de Parley).
+
+- **Échecs** (`src/jeux/echecs`) : `moteur.ts` = règles complètes, sans dépendance, vérifiées avec les comptes de
+  référence « perft » ; `ordi.ts` = l'adversaire (recherche alpha-bêta), qui tourne dans un worker sur l'appareil. La
+  partie en solo est gardée dans le navigateur (`#echecs`). À deux, c'est un `duel` : pas d'étoiles, et les camps
+  s'échangent à chaque revanche.
 
 | Dossier | Contenu |
 | --- | --- |
@@ -57,8 +63,8 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 
 ## Mise en ligne (22/12/2026)
 
-- Migration `20261222190000_jeux_coop.sql` : appliquée.
+- Migration `20261222190000_jeux_coop.sql` : appliquée. `20261222200000_jeux_echecs.sql` : à appliquer avant de publier
+  les échecs (sans elle, le résultat des parties à deux est refusé).
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
-- Dernière étape : la ligne `jeux` dans `portail_apps` (catégorie `loisirs`, adresse `/jeux/`, icône 🎮), après un essai
-  à deux. C'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations dans le portail.
+- Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.

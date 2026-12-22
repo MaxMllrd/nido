@@ -3,11 +3,12 @@ import type { LigneBilan, Partenaire } from '../lib/salons'
 import type { Partie } from '../noyau/partie'
 import { reseauLocal } from '../noyau/reseau'
 import { VueAccueil } from './Accueil'
+import { Echecs } from './Echecs'
 import { Salon } from './Salon'
 
 /**
  * Essai en local sans serveur (npm run dev), dans deux onglets du même navigateur :
- *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil)
+ *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur)
  * Absent de la version en ligne.
  */
 const GENS: Partenaire[] = [
@@ -22,8 +23,10 @@ export function Demo() {
   const q = new URLSearchParams(location.search)
   const hote = q.get('demo') !== 'invite'
   const [accueil, setAccueil] = useState(q.has('accueil'))
+  const [seul, setSeul] = useState(q.has('seul'))
   const salon = q.get('salon') ?? 'demo'
-  if (accueil) return <VueAccueil gens={GENS} erreur={null} jouer={async () => setAccueil(false)} decliner={async () => {}} />
+  if (seul) return <Echecs nom="Max" quitter={() => { setSeul(false); setAccueil(true) }} />
+  if (accueil) return <VueAccueil gens={GENS} erreur={null} jouer={async () => setAccueil(false)} seul={() => setSeul(true)} decliner={async () => {}} />
   const cleEtat = `jeux-demo-etat:${salon}`
   return (
     <Salon

@@ -10,6 +10,8 @@ export type Bilan = {
   etoiles: 0 | 1 | 2 | 3
   score: number
   texte: string
+  /** Duel : le rôle qui gagne, ou null si la partie est nulle. */
+  gagnant?: Role | null
 }
 
 /** Canal rapide, non enregistré : positions, gestes. Peut perdre un message sans gravité. */
@@ -50,6 +52,8 @@ export type Jeu<S = any, A = any> = { // eslint-disable-line @typescript-eslint/
   niveaux: string[]
   /** Jeu à tableaux : après une victoire on propose le suivant sans repasser par les règles. */
   enchaine?: boolean
+  /** Duel : l'un contre l'autre. Pas d'étoiles, et on échange les camps à chaque manche. */
+  duel?: boolean
   creer(niveau: number, graine: number): S
   agir(s: S, a: A, role: Role, t: number): S
   tic?(s: S, t: number): S
