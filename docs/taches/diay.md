@@ -13,7 +13,6 @@ _(rien)_
 ## À faire
 
 - Plans cotés pièce par pièce, et perçages au système 32
-- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
 - Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
@@ -22,6 +21,11 @@ _(rien)_
 - Créer un meuble en discutant avec l'IA
 - Vrai export PDF (aujourd'hui : impression du navigateur)
 - Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
+- Coupe de côté du Plan : y montrer les façades et les tiroirs
+- Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
+- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 ## Terminé
@@ -40,3 +44,7 @@ _(rien)_
 - Aperçu 3D, vue éclatée, export STL pour SketchUp
 - Intégré au portail Nido, dans la catégorie Bricolage
 - Partage des projets en lecture avec le groupe (étape 4 de Nido Core)
+- Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
+- Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR 40)
+- Adapter le meuble à la pièce : sous-pente (dessus, côtés, montants, fond, étagères et portes coupés à l'angle du plafond), niche en pente qui suit les deux hauteurs mesurées, encoche pour la plinthe du mur (PR 40)
+- Charnières en automatique : les poignées des portes vont vers le centre du meuble, comme une armoire (PR 40)

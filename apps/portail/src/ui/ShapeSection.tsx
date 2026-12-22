@@ -97,11 +97,33 @@ export function ShapeSection({ params, setP }: { params: CabinetParams; setP: (p
           </ShapeCard>
         ))}
       </ShapeRow>
+
+      {params.construction === 'top-over-sides' ? (
+        <>
+          <ShapeRow label="Coins du dessus (vus de dessus)">
+            <ShapeCard on={!(sh.topRadius ?? 0)} label="Vifs" onClick={() => set({ topRadius: 0 })}>
+              <path d="M6 12h28v18H6z" />
+            </ShapeCard>
+            {[30, 80, 150].map((r) => (
+              <ShapeCard key={r} on={sh.topRadius === r} label={`R${r}`} onClick={() => set({ topRadius: r })}>
+                <path d={`M6 30V${12 + r / 18}a${r / 18} ${r / 18} 0 0 1 ${r / 18} -${r / 18}h${28 - (2 * r) / 18}a${r / 18} ${r / 18} 0 0 1 ${r / 18} ${r / 18}V30z`} />
+              </ShapeCard>
+            ))}
+          </ShapeRow>
+          {(sh.topRadius ?? 0) > 0 && (
+            <div className="fields">
+              <NumberField label="Rayon des coins" value={sh.topRadius ?? 0} step={5} onChange={(v) => set({ topRadius: v })} />
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="muted small">Pour arrondir les coins du dessus, choisis « Dessus qui couvre » dans Assemblage et réglages fins.</p>
+      )}
     </Section>
   );
 }
 
-function ShapeRow(props: { label: string; children: ReactNode }) {
+export function ShapeRow(props: { label: string; children: ReactNode }) {
   return (
     <div className="shape-row">
       <span className="shape-row-label">{props.label}</span>
@@ -112,7 +134,7 @@ function ShapeRow(props: { label: string; children: ReactNode }) {
   );
 }
 
-function ShapeCard(props: { on: boolean; label: string; onClick: () => void; children: ReactNode }) {
+export function ShapeCard(props: { on: boolean; label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" role="radio" aria-checked={props.on} className={`shape-card ${props.on ? 'on' : ''}`} onClick={props.onClick}>
       <svg viewBox="0 0 40 40" aria-hidden>

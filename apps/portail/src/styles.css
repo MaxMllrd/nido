@@ -1888,3 +1888,67 @@ html.a-has-bar .ios-nav {
     max-height: calc(100vh - 5rem - var(--a-bar-h, 52px));
   }
 }
+
+/* ---------- Conception : modes simple / complet ---------- */
+.level-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 0.2rem;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0.3rem 0;
+}
+
+.col-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0.4rem 0;
+}
+
+.col-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.45rem 0.7rem;
+  background: color-mix(in srgb, var(--wood-light) 45%, var(--card));
+}
+
+.col-card > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.col-card[open] > summary {
+  margin-bottom: 0.2rem;
+}
+
+.shelf-list {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+
+.front-col + .front-col {
+  border-top: 1px dashed var(--line);
+  padding-top: 0.3rem;
+}
+
+.drawer-heights {
+  margin: 0.2rem 0 0.5rem;
+}
+
+button.shape-card svg path[fill='none'] {
+  fill: none;
+}
+
+.fields.fields-wood {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
