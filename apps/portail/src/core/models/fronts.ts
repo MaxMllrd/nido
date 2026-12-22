@@ -19,8 +19,12 @@ export interface ColumnFront {
    * (ex. 3, 2, 2, 1 pour des tiroirs de plus en plus bas vers le haut). Avec une porte : hauteurs en mm.
    */
   heights?: Mm[];
-  /** Côté des charnières pour une porte seule (une colonne large reçoit deux portes). */
-  hinge: 'left' | 'right';
+  /**
+   * Côté des charnières pour une porte seule (une colonne large reçoit deux portes).
+   * auto : charnières côté extérieur du meuble, pour que les poignées se retrouvent vers le centre
+   * (deux colonnes de portes s'ouvrent comme une armoire).
+   */
+  hinge: 'left' | 'right' | 'auto';
 }
 
 export interface FrontsParams {
@@ -30,7 +34,17 @@ export interface FrontsParams {
   columns: ColumnFront[];
 }
 
-export const defaultColumnFront = (): ColumnFront => ({ kind: 'open', drawers: 3, drawerHeight: 180, hinge: 'left' });
+export const defaultColumnFront = (): ColumnFront => ({ kind: 'open', drawers: 3, drawerHeight: 180, hinge: 'auto' });
+
+/**
+ * Côté des charnières d'une porte seule dans la colonne c (colonnes 0..last).
+ * En auto : moitié gauche du meuble charnières à gauche, moitié droite à droite, les poignées
+ * vont donc vers le centre ; la colonne du milieu (nombre impair) s'ouvre vers la gauche.
+ */
+export function hingeSide(h: ColumnFront['hinge'], c: number, last: number): 'left' | 'right' {
+  if (h === 'left' || h === 'right') return h;
+  return 2 * c > last ? 'right' : 'left';
+}
 
 /** Jeu entre deux façades (et avec le bord du caisson pour les façades encastrées). */
 export const FRONT_GAP: Record<FrontsParams['mount'], Mm> = { overlay: 3, inset: 2 };
@@ -247,7 +261,7 @@ export function planFronts(i: FrontsInput): FrontsPlan {
         const mid = (x0 + x1) / 2;
         items.push(door(x0, mid - g / 2, 'left'), door(mid + g / 2, x1, 'right'));
       } else {
-        items.push(door(x0, x1, cf.hinge === 'right' ? 'right' : 'left'));
+        items.push(door(x0, x1, hingeSide(cf.hinge, c, n)));
       }
     }
   }

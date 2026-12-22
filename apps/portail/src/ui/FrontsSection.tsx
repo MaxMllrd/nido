@@ -69,6 +69,7 @@ export function FrontsSection({ params, setP, plan, simple }: { params: CabinetP
                     value={cf.hinge}
                     onChange={(v) => setCol(c, { hinge: v })}
                     options={[
+                      { value: 'auto', label: 'Auto (poignées vers le centre)' },
                       { value: 'left', label: 'À gauche' },
                       { value: 'right', label: 'À droite' },
                     ]}
@@ -125,7 +126,7 @@ export function FrontsSection({ params, setP, plan, simple }: { params: CabinetP
             ]}
           />
           <p className="muted small">
-            Charnières invisibles Ø35 et coulisses à billes sortie totale{plan?.slideLength ? ` de ${plan.slideLength} mm` : ''}. Dans l'aperçu 3D, touche une porte ou un tiroir pour l'ouvrir.
+            Charnières invisibles Ø35 et coulisses à billes sortie totale{plan?.slideLength ? ` de ${plan.slideLength} mm` : ''}. Sur le dessin de face, la pointe du triangle en pointillés montre le côté des charnières ; la poignée est de l'autre côté. Dans l'aperçu 3D, touche une porte ou un tiroir pour l'ouvrir.
           </p>
         </>
       )}

@@ -109,4 +109,17 @@ describe('tiroirs', () => {
     expect(titles).toContain('Monter et poser les tiroirs');
     expect(titles).toContain('Poser les portes');
   });
+
+  it('charnières auto : les poignées vont vers le centre du meuble', () => {
+    const d = generateCabinet(
+      base({ width: 900, dividers: 1, fronts: { mount: 'overlay', columns: [col({ kind: 'doors', hinge: 'auto' }), col({ kind: 'doors', hinge: 'auto' })] } }),
+      mats,
+    );
+    const doors = d.elevation.filter((r) => r.role === 'door');
+    expect(doors.map((r) => r.hinge)).toEqual(['left', 'right']);
+    const handles = d.elevation.filter((r) => r.role === 'handle');
+    // Poignée de la porte gauche près de son bord droit, celle de droite près de son bord gauche.
+    expect(handles[0].x).toBeGreaterThan(doors[0].x + doors[0].w / 2);
+    expect(handles[1].x).toBeLessThan(doors[1].x + doors[1].w / 2);
+  });
 });

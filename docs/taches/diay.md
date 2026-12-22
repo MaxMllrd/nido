@@ -47,3 +47,4 @@ _(rien)_
 - Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
 - Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR 40)
 - Adapter le meuble à la pièce : sous-pente (dessus, côtés, montants, fond, étagères et portes coupés à l'angle du plafond), niche en pente qui suit les deux hauteurs mesurées, encoche pour la plinthe du mur (PR 40)
+- Charnières en automatique : les poignées des portes vont vers le centre du meuble, comme une armoire (PR 40)
