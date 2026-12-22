@@ -4,12 +4,15 @@ import { Conflit, type Magasin } from './magasin'
 import type { Bloc, Compte, Contenu, Operation, OperationLue } from './types'
 
 type Mois = Extract<Contenu, { genre: 'mois' }>
+type Lie = Extract<Contenu, { genre: 'lien' }>
 type Range<C> = { bloc: Bloc; contenu: C }
 export type Donnees = {
   comptes: Compte[]
   /** Identifiant du bloc de chaque compte. */
   blocsComptes: Record<string, string>
   mois: Range<Mois>[]
+  /** Banques connectées. */
+  liens: Range<Lie>[]
   /** Blocs qu'on n'a pas pu déchiffrer (abîmés ou modifiés). */
   abimes: number
 }
@@ -17,7 +20,7 @@ export type Donnees = {
 export type Session = { magasin: Magasin; cle: CryptoKey; utilisateur: string }
 
 export async function lire(s: Session): Promise<Donnees> {
-  const d: Donnees = { comptes: [], blocsComptes: {}, mois: [], abimes: 0 }
+  const d: Donnees = { comptes: [], blocsComptes: {}, mois: [], liens: [], abimes: 0 }
   const blocs = await s.magasin.lireBlocs()
   const contenus = await Promise.all(blocs.map((b) => dechiffrer(s.cle, s.utilisateur, b).catch(() => null)))
   contenus.forEach((contenu, i) => {
@@ -25,31 +28,37 @@ export async function lire(s: Session): Promise<Donnees> {
     else if (contenu.genre === 'compte') {
       d.comptes.push(contenu.compte)
       d.blocsComptes[contenu.compte.id] = blocs[i].id
-    } else d.mois.push({ bloc: blocs[i], contenu })
+    } else if (contenu.genre === 'lien') d.liens.push({ bloc: blocs[i], contenu })
+    else d.mois.push({ bloc: blocs[i], contenu })
   })
   d.comptes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  d.liens.sort((a, b) => a.contenu.lien.banque.localeCompare(b.contenu.lien.banque, 'fr'))
   return d
 }
+
+const ECART_MAX = 4 * 86_400_000
 
 /**
  * Les opérations de `lues` qui manquent dans `presentes`.
  *
- * Deux fichiers qui se chevauchent, ou de formats différents, n'écrivent pas toujours le même libellé. On compare donc
- * jour et montant, en comptant : si le fichier a deux fois 3,50 € ce jour-là et qu'on en a déjà une, une seule est nouvelle.
+ * Deux sources n'écrivent pas toujours le même libellé. On compare donc jour et montant, en comptant : si le fichier a
+ * deux fois 3,50 € ce jour-là et qu'on en a déjà une, une seule est nouvelle. Entre un fichier et la lecture directe à la
+ * banque, le jour peut aussi différer un peu : même montant à 4 jours près, c'est la même opération.
  */
 export function nouvelles(presentes: OperationLue[], lues: OperationLue[]): OperationLue[] {
-  const cle = (o: OperationLue) => `${o.date}|${o.montant}`
-  const reste = new Map<string, string[]>()
-  for (const o of presentes) reste.set(cle(o), [...(reste.get(cle(o)) ?? []), o.libelle])
-  // Les libellés identiques d'abord, pour ajouter la bonne quand il n'en manque qu'une.
-  const aVoir = lues.filter((o) => {
-    const l = reste.get(cle(o))
-    const i = l?.indexOf(o.libelle) ?? -1
-    if (i < 0) return true
-    l!.splice(i, 1)
-    return false
+  const libres = new Map<number, OperationLue[]>()
+  for (const p of presentes) libres.set(p.montant, [...(libres.get(p.montant) ?? []), p])
+  const ecart = (a: OperationLue, b: OperationLue) => Math.abs(Date.parse(a.date) - Date.parse(b.date))
+  const passe = (reste: OperationLue[], meme: (p: OperationLue, o: OperationLue) => boolean) => reste.filter((o) => {
+    const l = libres.get(o.montant) ?? []
+    const choix = l.filter((p) => meme(p, o)).sort((a, b) => ecart(a, o) - ecart(b, o))[0]
+    if (choix) l.splice(l.indexOf(choix), 1)
+    return !choix
   })
-  return aVoir.filter((o) => reste.get(cle(o))?.pop() === undefined)
+  // Du plus sûr au moins sûr, pour ajouter la bonne quand il n'en manque qu'une.
+  let reste = passe(lues, (p, o) => p.date === o.date && p.libelle === o.libelle)
+  reste = passe(reste, (p, o) => p.date === o.date)
+  return passe(reste, (p, o) => !p.banque !== !o.banque && ecart(p, o) <= ECART_MAX)
 }
 
 export const operationsDe = (d: Donnees, compte: string): Operation[] =>

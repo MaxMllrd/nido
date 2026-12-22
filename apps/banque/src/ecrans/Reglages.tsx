@@ -3,14 +3,15 @@ import { SUJET } from '../Banque'
 import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { supprimerCompte, type Donnees, type Session } from '../coeur/depot'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
+import type { Relais } from '../coeur/relais'
 import type { Coffre } from '../coeur/types'
 import { apresEcriture } from '../lib/serveur'
 import { Erreur, useAction } from './commun'
 
 const MOT = 'EFFACER'
 
-export function Reglages({ session, coffre, donnees, relireCoffre, onEfface, onSortir }: {
-  session: Session; coffre: Coffre; donnees: Donnees
+export function Reglages({ session, relais, coffre, donnees, relireCoffre, onEfface, onSortir }: {
+  session: Session; relais?: Relais; coffre: Coffre; donnees: Donnees
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onSortir?: () => void
 }) {
   const [disponible, setDisponible] = useState(false)
@@ -87,8 +88,11 @@ export function Reglages({ session, coffre, donnees, relireCoffre, onEfface, onS
       {!donnees.comptes.length && <p className="bq-note">Aucun compte pour l’instant.</p>}
 
       <h2>Tout effacer</h2>
-      <p>Supprime le coffre, tes comptes et tes opérations. C’est définitif. Ta banque n’est pas touchée.</p>
-      <form onSubmit={(e) => { e.preventDefault(); void effacement.lancer(async () => { await magasin.effacerTout(); await onEfface() }) }}>
+      <p>Supprime le coffre, tes comptes et tes opérations. Tes banques sont déconnectées. C’est définitif.</p>
+      <form onSubmit={(e) => { e.preventDefault(); void effacement.lancer(async () => {
+        // Sans réponse d'une banque, on efface quand même : sans le coffre, plus personne n'a l'autorisation, et elle expire seule.
+        for (const { contenu: { lien } } of donnees.liens) if (lien.session) await relais?.fermer(lien.session).catch(() => {})
+        await magasin.effacerTout(); await onEfface() }) }}>
         <label className="bq-champ"><span>Écris {MOT} pour confirmer</span>
           <input value={mot} onChange={(e) => setMot(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
         {effacement.erreur && <Erreur texte={effacement.erreur} />}

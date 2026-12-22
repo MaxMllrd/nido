@@ -44,7 +44,7 @@
 | 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
-| 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [pas encore en ligne](docs/taches/banque.md) | [`apps/banque`](apps/banque) |
+| 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -199,11 +199,12 @@ Détail : [Nido Jeux](apps/jeux/README.md).
 
 ## Nido Banque, ses comptes dans un coffre
 
-Version de test, séparée des autres applis et pas encore en ligne.
+Version de test, séparée des autres applis, à sa propre adresse : <https://nido-banque.vercel.app>.
 
 - **Un coffre par personne**, ouvert avec Face ID ou un code de secours. Tout est chiffré sur l’appareil : ni l’administrateur
   ni l’autre personne du foyer ne peuvent le lire.
-- **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon. Pas encore de connexion à la banque.
+- **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
+- **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
 - **Opérations par mois**, totaux et recherche.
 
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
@@ -275,9 +276,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | · |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 7 | 2 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **4** | **60** | **66** |
+| **Total** | **0** | **3** | **61** | **68** |
 
 ### 🔨 En cours
 
@@ -288,11 +289,6 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
-
-**Nido Banque (version de test)**
-
-- **Coffre chiffré et import de fichiers** (PR 48, demande de Max, 22/12) : module séparé, un coffre par personne. La migration
-  est appliquée. Reste à créer le projet Vercel `apps/banque` à sa propre adresse, sans l’ajouter aux réécritures du portail.
 
 **Nido Jeux (jeux à deux)**
 
@@ -417,14 +413,15 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Banque (version de test)</b> · 6</summary>
+<summary><b>Nido Banque (version de test)</b> · 7</summary>
 
+- **Essai avec les vraies banques** Caisse d’Épargne et LCL : durée réelle de l’autorisation, historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
-- **Essai sur iPhone** : Face ID, puis l’appli posée sur l’écran d’accueil.
-- **Connexion aux banques par Enable Banking**, avec un bouton « Actualiser » : rien ne part vers la banque sans qu’on appuie
-  (choix de Max, 22/12). L’autorisation bancaire est chiffrée dans le coffre.
-- **Une inscription Enable Banking par personne** : leurs conditions n’autorisent que les comptes de la personne inscrite.
-- **Bouton pour déconnecter sa banque**, et rappel avant la fin de l’autorisation (180 jours au plus).
+- **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
+- **Tutoriel PDF** pas à pas pour s’inscrire et connecter sa banque, sans aucune donnée réelle, une fois l’essai réussi
+  (demande de Max, 23/12).
+- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès (demande de Max, 22/12).
+- **Image de la vignette** dans le portail (pour l’instant une icône).
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
 
 </details>
