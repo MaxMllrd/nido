@@ -9,9 +9,8 @@ _(rien)_
 ## Mise en prod
 
 - **Dix jeux coopératifs à deux** (demande de Max, 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails, Interrupteurs,
-  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Reste à appliquer la migration
-  `20261222190000_jeux_coop`, créer le projet Vercel `jeux`, fusionner, essayer à deux en ligne, puis activer l'appli
-  dans `portail_apps`.
+  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. En ligne sur `/jeux/` (PR 41). Reste à essayer à
+  deux, puis à activer l'appli dans `portail_apps`.
 
 ## À faire
 

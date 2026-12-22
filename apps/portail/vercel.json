@@ -79,11 +79,11 @@
     },
     {
       "source": "/jeux/",
-      "destination": "https://jeux-mx-m6.vercel.app/jeux/"
+      "destination": "https://jeux-phi.vercel.app/jeux/"
     },
     {
       "source": "/jeux/:path*",
-      "destination": "https://jeux-mx-m6.vercel.app/jeux/:path*"
+      "destination": "https://jeux-phi.vercel.app/jeux/:path*"
     }
   ],
   "headers": [

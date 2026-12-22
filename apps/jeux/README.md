@@ -55,11 +55,10 @@ Pour jouer seul en local, sans compte ni serveur, ouvrir deux fenêtres du même
 
 Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tests/lancer.sh`).
 
-## Mise en ligne (dans cet ordre)
+## Mise en ligne (22/12/2026)
 
-1. Appliquer la migration `20261222190000_jeux_coop.sql`.
-2. Créer le projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée) et vérifier que son
-   adresse est bien `jeux-mx-m6.vercel.app`, sinon corriger `apps/portail/vercel.json`.
-3. Fusionner la pull request.
-4. Essayer à deux sur `/jeux/`, puis ajouter la ligne `jeux` dans `portail_apps` (catégorie `loisirs`, adresse `/jeux/`,
-   icône 🎮). C'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations dans le portail.
+- Migration `20261222190000_jeux_coop.sql` : appliquée.
+- Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
+  `jeux-phi.vercel.app`.
+- Dernière étape : la ligne `jeux` dans `portail_apps` (catégorie `loisirs`, adresse `/jeux/`, icône 🎮), après un essai
+  à deux. C'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations dans le portail.
