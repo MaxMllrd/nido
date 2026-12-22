@@ -207,6 +207,7 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 - **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
 - **Opérations par mois**, totaux et recherche.
 
+Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
 
 ## Homy, la maison
@@ -276,9 +277,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 7 | 2 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **3** | **61** | **68** |
+| **Total** | **0** | **3** | **60** | **69** |
 
 ### 🔨 En cours
 
@@ -413,13 +414,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Banque (version de test)</b> · 7</summary>
+<summary><b>Nido Banque (version de test)</b> · 6</summary>
 
-- **Essai avec les vraies banques** Caisse d’Épargne et LCL : durée réelle de l’autorisation, historique, livrets.
+- **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
-- **Tutoriel PDF** pas à pas pour s’inscrire et connecter sa banque, sans aucune donnée réelle, une fois l’essai réussi
-  (demande de Max, 23/12).
 - **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès (demande de Max, 22/12).
 - **Image de la vignette** dans le portail (pour l’instant une icône).
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
