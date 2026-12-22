@@ -43,4 +43,4 @@ _(rien)_
 - Intégré au portail Nido, dans la catégorie Bricolage
 - Partage des projets en lecture avec le groupe (étape 4 de Nido Core)
 - Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
-- Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR PRNUM)
+- Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR 40)
