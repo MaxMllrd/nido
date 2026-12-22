@@ -29,6 +29,8 @@ export interface CabinetShape {
   footWidth: Mm;
   /** Arrondi des arêtes visibles à la défonceuse (0 = arêtes vives). */
   edgeRound: Mm;
+  /** Coins avant du dessus arrondis, vus de dessus (dessus qui couvre les côtés). 0 = coins vifs. */
+  topRadius?: Mm;
 }
 
 export const defaultShape = (): CabinetShape => ({
@@ -44,7 +46,7 @@ export const defaultShape = (): CabinetShape => ({
 });
 
 export function isShaped(s: CabinetShape): boolean {
-  return s.sideProfile !== 'straight' || s.shelfFront !== 'straight' || s.base !== 'plinth' || s.edgeRound > 0;
+  return s.sideProfile !== 'straight' || s.shelfFront !== 'straight' || s.base !== 'plinth' || s.edgeRound > 0 || (s.topRadius ?? 0) > 0;
 }
 
 /** Points d'un arc de cercle (angles en radians, sens direct), extrémités comprises. */

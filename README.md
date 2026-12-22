@@ -118,6 +118,11 @@ Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
 ## dIAy, la menuiserie
 
 On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
+- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet) et ne
+  demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
+  largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
+- **Adapter à la pièce** : sous-pente (le dessus, les côtés, les montants, le fond, les étagères et les portes suivent la pente,
+  avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière des côtés pour passer par-dessus la plinthe du mur.
 - **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
 - **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
@@ -237,14 +242,14 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 12 | 15 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **46** | **58** |
+| **Total** | **0** | **0** | **49** | **61** |
 
 ### 🔨 En cours
 
@@ -274,7 +279,7 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>dIAy (menuiserie)</b> · 12</summary>
+<summary><b>dIAy (menuiserie)</b> · 15</summary>
 
 - Plans cotés pièce par pièce, et perçages au système 32
 - Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
@@ -285,8 +290,11 @@ _Rien pour l’instant._
 - Créer un meuble en discutant avec l'IA
 - Vrai export PDF (aujourd'hui : impression du navigateur)
 - Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
+- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 </details>

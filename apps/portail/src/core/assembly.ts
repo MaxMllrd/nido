@@ -37,8 +37,17 @@ export function buildAssemblyGuide(
   const W = d.outer.width;
   const H = d.outer.height;
   const steps: AssemblyStep[] = [];
-  const fixedShelves = p.shelfType === 'fixed' && L.shelfY.length > 0;
-  const adjustable = p.shelfType === 'adjustable' && L.shelfY.length > 0;
+  const anyShelf = L.columns.some((c) => c.keptShelfY.length > 0);
+  const fixedShelves = p.shelfType === 'fixed' && anyShelf;
+  const adjustable = p.shelfType === 'adjustable' && anyShelf;
+  const multiCol = L.columns.length > 1;
+  /** Hauteurs des étagères : une seule liste si toutes les colonnes sont pareilles, sinon colonne par colonne. */
+  const shelfHeights = (): string => {
+    const lists = L.columns.map((c) => c.keptShelfY.map(fmt).join(', '));
+    if (!multiCol || lists.every((x) => x === lists[0])) return `${lists[0]} mm`;
+    return L.columns.map((c, i) => `colonne ${i + 1} : ${c.keptShelfY.length ? `${c.keptShelfY.map(fmt).join(', ')} mm` : 'aucune'}`).join(' ; ');
+  };
+  const widthsTxt = [...new Set(L.columns.map((c) => fmt(c.width)))].join(', ');
   const sheetsCount = [...ctx.nesting.values()].reduce((a, n) => a + n.sheets.length, 0);
 
   // 1. Préparation
@@ -68,7 +77,7 @@ export function buildAssemblyGuide(
   // 3. Usinages
   const mach: string[] = [];
   const machTools = new Set<string>();
-  const carcassRefs = [...ref('Côté'), ...ref('Dessus'), ...ref('Dessous')];
+  const carcassRefs = [...ref('Côté'), ...ref('Côté gauche'), ...ref('Côté droit'), ...ref('Dessus'), ...ref('Dessous')];
   if (p.back === 'rabbet' && backMat) {
     mach.push(`Feuillure pour le fond : ${round1(L.backThickness + 0.5)} mm de large × ${p.backEngagement} mm de profondeur, sur le chant arrière intérieur des côtés, du dessus et du dessous.`);
     machTools.add('Défonceuse avec fraise à feuillurer (ou scie sur table en deux passes)');
@@ -80,7 +89,7 @@ export function buildAssemblyGuide(
   }
   if (fixedShelves && p.fixedShelfJoint === 'dado') {
     mach.push(
-      `Rainures pour étagères fixes : ${L.shelfThickness} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${L.shelfY.map(fmt).join(', ')} mm.`,
+      `Rainures pour étagères fixes : ${L.shelfThickness} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${shelfHeights()}.`,
     );
     machTools.add('Défonceuse avec fraise droite et règle de guidage');
   }
@@ -116,6 +125,17 @@ export function buildAssemblyGuide(
   };
   mach.push(joinTxt[p.joinery].text);
   machTools.add(joinTxt[p.joinery].tool);
+  if (L.slope) {
+    mach.push(
+      `Sous-pente (${fmt(L.slope.angle)}°) : le meuble fait ${fmt(L.slope.left)} mm de haut à gauche et ${fmt(L.slope.right)} mm à droite. Coupe le haut des côtés${L.dividerX.length ? ' et des montants' : ''} et les deux bouts du dessus à ${fmt(L.slope.angle)}° (scie plongeante inclinée ou scie circulaire avec guide). Reporte l'angle sur une chute et fais un essai avant.`,
+    );
+    machTools.add('Fausse équerre pour reporter l\'angle');
+  }
+  const skirt = d.parts.find((x) => x.notes?.includes('plinthe du mur'));
+  if (skirt) {
+    mach.push('Encoche de plinthe : découpe à la scie sauteuse le coin arrière bas des deux côtés (cote dans la liste de débit), pour que le meuble touche le mur au-dessus de la plinthe.');
+    machTools.add('Scie sauteuse');
+  }
   if (L.dividerX.length) {
     mach.push(`Trace l'emplacement des montants sur le dessus et le dessous : bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche du caisson.`);
   }
@@ -186,7 +206,11 @@ export function buildAssemblyGuide(
   }
   if (p.back === 'groove' && backMat) car.push('Glisse le fond dans les rainures avant de fermer le caisson.');
   car.push(p.construction === 'sides-full' ? 'Fixe le deuxième côté.' : 'Pose et fixe le dessus.');
-  car.push(`Contrôle l'équerrage : les deux diagonales de la façade doivent mesurer ${diag} mm. Ajuste avec un serre-joint en diagonale si besoin.`);
+  car.push(
+    L.slope
+      ? 'Contrôle l\'équerrage à l\'équerre de menuisier dans les deux angles du bas (avec la pente, les diagonales ne sont pas égales).'
+      : `Contrôle l'équerrage : les deux diagonales de la façade doivent mesurer ${diag} mm. Ajuste avec un serre-joint en diagonale si besoin.`,
+  );
   steps.push({
     title: 'Assembler le caisson',
     items: car,
@@ -209,11 +233,11 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Poser les montants',
       items: [
-        `Positionne chaque montant sur ses traits (bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche) : il doit laisser ${fmt(L.columnWidth)} mm de vide de chaque côté.`,
+        `Positionne chaque montant sur ses traits (bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche) : les colonnes font ${multiCol && new Set(L.columns.map((c) => c.width)).size > 1 ? L.columns.map((c) => fmt(c.width)).join(', ') : widthsTxt} mm de vide, de gauche à droite.`,
         'Vérifie qu\'il est d\'aplomb, puis fixe-le par le dessus et par le dessous.',
       ],
       tools: ['Niveau', 'Visseuse'],
-      parts: ref('Montant'),
+      parts: d.parts.filter((x) => x.name.startsWith('Montant')).map((x) => x.id),
     });
   }
 
@@ -222,7 +246,7 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Fixer le fond',
       items: [
-        `Recontrôle les diagonales (${diag} mm) : le fond va bloquer l'équerrage.`,
+        L.slope ? 'Recontrôle l\'équerrage des angles du bas : le fond va le bloquer.' : `Recontrôle les diagonales (${diag} mm) : le fond va bloquer l'équerrage.`,
         p.back === 'rabbet' ? 'Pose le fond dans la feuillure.' : 'Pose le fond à fleur sur l\'arrière du caisson.',
         'Visse ou pointe tous les 150 mm sur le pourtour' + (L.dividerX.length ? ', et le long de chaque montant.' : '.'),
       ],
@@ -236,19 +260,19 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Poser les étagères fixes',
       items: [
-        `Hauteurs du dessous de chaque étagère, depuis le dessus du panneau bas : ${L.shelfY.map(fmt).join(', ')} mm (${fmt(L.shelfGap)} mm de vide entre étagères).`,
+        `Hauteurs du dessous de chaque étagère, depuis le dessus du panneau bas : ${shelfHeights()}.`,
         p.fixedShelfJoint === 'dado' ? 'Encolle les rainures et glisse les étagères par l\'avant.' : 'Coupe deux cales à la hauteur voulue pour poser chaque étagère bien de niveau, puis visse à travers les côtés.',
       ],
       tools: ['Visseuse', 'Niveau'],
-      parts: ref('Étagère'),
+      parts: d.parts.filter((x) => x.name.startsWith('Étagère')).map((x) => x.id),
     });
   }
   if (adjustable) {
     steps.push({
       title: 'Poser les étagères mobiles',
-      items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère) : ${L.shelfY.map(fmt).join(', ')} mm au-dessus du panneau bas.`],
+      items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère, au-dessus du panneau bas) : ${shelfHeights()}.`],
       tools: [],
-      parts: ref('Étagère'),
+      parts: d.parts.filter((x) => x.name.startsWith('Étagère')).map((x) => x.id),
     });
   }
 

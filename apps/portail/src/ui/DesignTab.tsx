@@ -8,8 +8,15 @@ import { fmtEur, NumberField, Section, Segmented, SelectField, ThicknessField, T
 import { Warnings } from './Warnings';
 import { ShapeSection } from './ShapeSection';
 import { FrontsSection } from './FrontsSection';
+import { ColumnsSection } from './ColumnsSection';
+import { SimpleSections } from './SimpleSections';
+import { RoomSection } from './RoomSection';
 import { Viewer3DLazy } from './Viewer3DLazy';
 import { useState } from 'react';
+
+type DesignLevel = 'simple' | 'complet';
+/** Mode de conception choisi sur cet appareil. */
+const LEVEL_KEY = 'diay.conception';
 
 export function DesignTab(props: {
   project: Project;
@@ -33,12 +40,34 @@ export function DesignTab(props: {
   const backOptions = materials.filter((m) => m.thicknesses.some((t) => t.thickness <= 10)).map((m) => ({ value: m.id, label: m.name }));
 
   const [preview, setPreview] = useState<'front' | 'side' | '3d'>('front');
+  const [level, setLevelState] = useState<DesignLevel>(() => (localStorage.getItem(LEVEL_KEY) === 'complet' ? 'complet' : 'simple'));
+  const setLevel = (v: DesignLevel) => {
+    localStorage.setItem(LEVEL_KEY, v);
+    setLevelState(v);
+  };
+  const simple = level === 'simple';
   const sheets = [...result.nesting.values()].reduce((a, r) => a + r.sheets.length, 0);
   const pieces = result.design.parts.reduce((a, x) => a + x.quantity, 0);
 
   return (
     <div className="design">
       <div className="design-form">
+        <div className="level-switch">
+          <Segmented
+            value={level}
+            onChange={setLevel}
+            options={[
+              { value: 'simple', label: 'Mode simple' },
+              { value: 'complet', label: 'Mode complet' },
+            ]}
+          />
+          <span className="muted small">
+            {simple ? 'Un modèle, tes cotes, quelques choix : dIAy règle le reste.' : 'Chaque colonne, étagère, tiroir et forme se règle à la main.'}
+          </span>
+        </div>
+
+        {simple && <SimpleSections.Presets params={p} setP={setP} />}
+
         <Section title="Dimensions">
           <Segmented
             value={project.useNiche ? 'niche' : 'size'}
@@ -72,120 +101,103 @@ export function DesignTab(props: {
           )}
         </Section>
 
-        <Section title="Planches">
-          <div className="mat-grid">
-            <span className="mat-label">Meuble</span>
-            <SelectField
-              label="Matériau"
-              value={p.carcassMaterialId}
-              onChange={(v) => setP({ carcassMaterialId: v, carcassThickness: closestThickness(byId(v), p.carcassThickness) })}
-              options={matOptions}
-            />
-            <ThicknessField label="Épaisseur" material={carcassMat} value={p.carcassThickness} onChange={(v) => setP({ carcassThickness: v })} />
+        <RoomSection params={p} setP={setP} useNiche={project.useNiche} niche={n} setN={setN} />
 
-            <span className="mat-label">Étagères</span>
-            <SelectField
-              label="Matériau"
-              value={p.shelfMaterialId}
-              onChange={(v) => setP({ shelfMaterialId: v, shelfThickness: v !== SAME && p.shelfThickness && byId(v)?.thicknesses.some((t) => t.thickness === p.shelfThickness) ? p.shelfThickness : 0 })}
-              options={[{ value: SAME, label: `Comme le meuble (${carcassMat?.name ?? '?'})` }, ...matOptions]}
-            />
-            <ThicknessField
-              label="Épaisseur"
-              material={shelfMat}
-              value={p.shelfThickness}
-              sameLabel={`Comme le meuble (${p.carcassThickness} mm)`}
-              onChange={(v) => setP({ shelfThickness: v })}
-            />
-
-            <span className="mat-label">Fond</span>
-            <SelectField
-              label="Montage"
-              value={p.back}
-              onChange={(v) => setP({ back: v })}
-              options={[
-                { value: 'rabbet', label: 'En feuillure' },
-                { value: 'groove', label: 'En rainure' },
-                { value: 'surface', label: 'Vissé derrière' },
-                { value: 'none', label: 'Sans fond' },
-              ]}
-            />
-            {p.back !== 'none' ? (
-              <div className="pair">
-                <SelectField label="Matériau" value={p.backMaterialId} onChange={(v) => setP({ backMaterialId: v, backThickness: closestThickness(byId(v), p.backThickness) })} options={backOptions} />
-                <ThicknessField label="Ép." material={backMat} value={p.backThickness} onChange={(v) => setP({ backThickness: v })} />
-              </div>
-            ) : (
-              <span />
-            )}
-          </div>
-          <Toggle label="Chant sur les bords visibles en façade" checked={p.edgeBandFront} onChange={(v) => setP({ edgeBandFront: v })} />
-        </Section>
-
-        <Section title="Intérieur">
-          <div className="fields">
-            <NumberField label="Montants verticaux" unit="" value={p.dividers} onChange={(v) => setP({ dividers: Math.max(0, Math.round(v)) })} />
-            <NumberField label="Étagères / colonne" unit="" value={p.shelvesPerColumn} onChange={(v) => setP({ shelvesPerColumn: Math.max(0, Math.round(v)) })} />
-            <SelectField
-              label="Étagères"
-              value={p.shelfType}
-              onChange={(v) => setP({ shelfType: v })}
-              options={[
-                { value: 'adjustable', label: 'Mobiles (taquets)' },
-                { value: 'fixed', label: 'Fixes' },
-              ]}
-            />
-            {p.shelfType === 'fixed' && (
+        {simple ? (
+          <SimpleSections.Rest params={p} setP={setP} materials={materials} plan={result.design.layout?.fronts} />
+        ) : (
+          <>
+          <Section title="Planches">
+            <div className="mat-grid">
+              <span className="mat-label">Meuble</span>
               <SelectField
-                label="Fixation"
-                value={p.fixedShelfJoint}
-                onChange={(v) => setP({ fixedShelfJoint: v })}
+                label="Matériau"
+                value={p.carcassMaterialId}
+                onChange={(v) => setP({ carcassMaterialId: v, carcassThickness: closestThickness(byId(v), p.carcassThickness) })}
+                options={matOptions}
+              />
+              <ThicknessField label="Épaisseur" material={carcassMat} value={p.carcassThickness} onChange={(v) => setP({ carcassThickness: v })} />
+
+              <span className="mat-label">Étagères</span>
+              <SelectField
+                label="Matériau"
+                value={p.shelfMaterialId}
+                onChange={(v) => setP({ shelfMaterialId: v, shelfThickness: v !== SAME && p.shelfThickness && byId(v)?.thicknesses.some((t) => t.thickness === p.shelfThickness) ? p.shelfThickness : 0 })}
+                options={[{ value: SAME, label: `Comme le meuble (${carcassMat?.name ?? '?'})` }, ...matOptions]}
+              />
+              <ThicknessField
+                label="Épaisseur"
+                material={shelfMat}
+                value={p.shelfThickness}
+                sameLabel={`Comme le meuble (${p.carcassThickness} mm)`}
+                onChange={(v) => setP({ shelfThickness: v })}
+              />
+
+              <span className="mat-label">Fond</span>
+              <SelectField
+                label="Montage"
+                value={p.back}
+                onChange={(v) => setP({ back: v })}
                 options={[
-                  { value: 'butt', label: 'Vissées bout à bout' },
-                  { value: 'dado', label: 'En rainure' },
+                  { value: 'rabbet', label: 'En feuillure' },
+                  { value: 'groove', label: 'En rainure' },
+                  { value: 'surface', label: 'Vissé derrière' },
+                  { value: 'none', label: 'Sans fond' },
                 ]}
               />
-            )}
-          </div>
-        </Section>
+              {p.back !== 'none' ? (
+                <div className="pair">
+                  <SelectField label="Matériau" value={p.backMaterialId} onChange={(v) => setP({ backMaterialId: v, backThickness: closestThickness(byId(v), p.backThickness) })} options={backOptions} />
+                  <ThicknessField label="Ép." material={backMat} value={p.backThickness} onChange={(v) => setP({ backThickness: v })} />
+                </div>
+              ) : (
+                <span />
+              )}
+            </div>
+            <Toggle label="Chant sur les bords visibles en façade" checked={p.edgeBandFront} onChange={(v) => setP({ edgeBandFront: v })} />
+          </Section>
 
-        <FrontsSection params={p} setP={setP} plan={result.design.layout?.fronts} />
+          <ColumnsSection params={p} setP={setP} layout={result.design.layout} />
 
-        <ShapeSection params={p} setP={setP} />
+          <FrontsSection params={p} setP={setP} plan={result.design.layout?.fronts} />
 
-        <details className="card advanced">
-          <summary>Assemblage et réglages fins</summary>
-          <div className="fields">
-            <SelectField
-              label="Construction"
-              value={p.construction}
-              onChange={(v) => setP({ construction: v })}
-              options={[
-                { value: 'sides-full', label: 'Côtés qui englobent' },
-                { value: 'top-over-sides', label: 'Dessus qui couvre' },
-              ]}
-            />
-            <SelectField
-              label="Fixation du caisson"
-              value={p.joinery}
-              onChange={(v) => setP({ joinery: v })}
-              options={[
-                { value: 'confirmat', label: 'Vis de confirmat' },
-                { value: 'screws', label: 'Vis bois' },
-                { value: 'dowels', label: 'Tourillons + colle' },
-                { value: 'domino', label: 'Lamelles + colle' },
-              ]}
-            />
-            {(p.back === 'rabbet' || p.back === 'groove') && (
-              <NumberField label={p.back === 'rabbet' ? 'Prof. feuillure' : 'Prof. rainure'} value={p.backEngagement} onChange={(v) => setP({ backEngagement: v })} />
-            )}
-            {p.back === 'groove' && <NumberField label="Rainure / arrière" value={p.grooveOffset} onChange={(v) => setP({ grooveOffset: v })} />}
-            {(p.back === 'rabbet' || p.back === 'groove') && <NumberField label="Jeu du fond" value={p.backClearance} onChange={(v) => setP({ backClearance: v })} />}
-            {p.shelfType === 'adjustable' && <NumberField label="Jeu étagère / côté" value={p.adjustableShelfClearance} step={0.5} onChange={(v) => setP({ adjustableShelfClearance: v })} />}
-            {p.shelfType === 'fixed' && p.fixedShelfJoint === 'dado' && <NumberField label="Prof. rainure étagère" value={p.dadoDepth} onChange={(v) => setP({ dadoDepth: v })} />}
-            <NumberField label="Retrait étagères" value={p.shelfSetback} onChange={(v) => setP({ shelfSetback: v })} />
-          </div>
-        </details>
+          <ShapeSection params={p} setP={setP} />
+
+          <details className="card advanced">
+            <summary>Assemblage et réglages fins</summary>
+            <div className="fields">
+              <SelectField
+                label="Construction"
+                value={p.construction}
+                onChange={(v) => setP({ construction: v })}
+                options={[
+                  { value: 'sides-full', label: 'Côtés qui englobent' },
+                  { value: 'top-over-sides', label: 'Dessus qui couvre' },
+                ]}
+              />
+              <SelectField
+                label="Fixation du caisson"
+                value={p.joinery}
+                onChange={(v) => setP({ joinery: v })}
+                options={[
+                  { value: 'confirmat', label: 'Vis de confirmat' },
+                  { value: 'screws', label: 'Vis bois' },
+                  { value: 'dowels', label: 'Tourillons + colle' },
+                  { value: 'domino', label: 'Lamelles + colle' },
+                ]}
+              />
+              {(p.back === 'rabbet' || p.back === 'groove') && (
+                <NumberField label={p.back === 'rabbet' ? 'Prof. feuillure' : 'Prof. rainure'} value={p.backEngagement} onChange={(v) => setP({ backEngagement: v })} />
+              )}
+              {p.back === 'groove' && <NumberField label="Rainure / arrière" value={p.grooveOffset} onChange={(v) => setP({ grooveOffset: v })} />}
+              {(p.back === 'rabbet' || p.back === 'groove') && <NumberField label="Jeu du fond" value={p.backClearance} onChange={(v) => setP({ backClearance: v })} />}
+              {p.shelfType === 'adjustable' && <NumberField label="Jeu étagère / côté" value={p.adjustableShelfClearance} step={0.5} onChange={(v) => setP({ adjustableShelfClearance: v })} />}
+              {p.shelfType === 'fixed' && p.fixedShelfJoint === 'dado' && <NumberField label="Prof. rainure étagère" value={p.dadoDepth} onChange={(v) => setP({ dadoDepth: v })} />}
+              <NumberField label="Retrait étagères" value={p.shelfSetback} onChange={(v) => setP({ shelfSetback: v })} />
+            </div>
+          </details>
+          </>
+        )}
       </div>
 
       <aside className="design-preview">

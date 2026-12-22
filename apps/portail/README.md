@@ -10,6 +10,8 @@ Installation et synchro : voir [docs/SYNCHRO.md](docs/SYNCHRO.md).
 
 ## Ce que fait la version actuelle (MVP)
 
+- **Mode simple ou mode complet** (choix gardé sur l'appareil) : le mode simple propose des modèles prêts à adapter (bibliothèque, commode, buffet, armoire, meuble TV, chevet) et quelques choix (bois, colonnes, étagères, façades, style classique, arrondi ou incliné, au sol, sur socle ou sur pieds). Le mode complet règle chaque colonne (largeur fixée ou partagée), chaque étagère (nombre et hauteur), chaque tiroir (hauteurs égales, plus hautes en bas ou sur mesure) et les coins arrondis du dessus.
+- **Adapter à la pièce** (dans les deux modes) : plafond en pente (côté bas, hauteur côté bas ; tout le meuble est coupé à l'angle, portes en trapèze, étagères retirées là où la place manque), niche en pente (option « suivre la pente »), encoche pour la plinthe du mur avec conseil de socle.
 - **Deux façons de partir** : les cotes du meuble que tu veux (largeur, hauteur, profondeur), ou un espace à remplir entre deux murs (3 largeurs, 2 hauteurs, jeu de pose, alerte si les murs ne sont pas d'équerre).
 - **Matériau et épaisseur séparés** : tu choisis le matériau (MDF, contreplaqué, okoumé, chêne…) puis l'épaisseur parmi celles vendues, ou une épaisseur libre. Les étagères suivent le matériau du meuble par défaut, et peuvent avoir leur propre matériau et épaisseur.
 - **Caisson / bibliothèque paramétrique** : épaisseur des panneaux, fond en feuillure, en rainure, vissé ou sans fond, côtés qui englobent ou dessus qui couvre, socle, montants verticaux, étagères fixes (bout à bout ou en rainure) ou mobiles sur taquets, chants en façade. Chaque choix modifie les cotes des pièces.

@@ -17,11 +17,12 @@ export function PlanTab({ project, result }: { project: Project; result: Project
     { dir: 'h', from: 0, to: W, at: H + off },
     { dir: 'v', from: 0, to: H, at: -off * 1.6 },
   ];
-  const colStarts = [L.t, ...L.dividerX.map((x) => x + L.t)];
-  colStarts.forEach((x) => front.push({ dir: 'h', from: x, to: x + L.columnWidth, at: -off * 0.8 }));
-  if (L.shelfY.length) {
+  L.columns.forEach((c) => front.push({ dir: 'h', from: c.x, to: c.x + c.width, at: -off * 0.8 }));
+  // Vides entre étagères de la première colonne (cotés à gauche du dessin).
+  const firstYs = L.columns[0]?.keptShelfY ?? L.shelfY;
+  if (firstYs.length) {
     let prev = L.y0;
-    for (const y of L.shelfY) {
+    for (const y of firstYs) {
       front.push({ dir: 'v', from: prev, to: L.y0 + y, at: -off * 0.6 });
       prev = L.y0 + y + L.shelfThickness;
     }

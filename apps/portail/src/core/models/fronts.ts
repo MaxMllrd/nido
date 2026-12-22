@@ -14,8 +14,17 @@ export interface ColumnFront {
   drawers: number;
   /** Hauteur d'une façade de tiroir quand il y a une porte au-dessus. */
   drawerHeight: Mm;
-  /** Côté des charnières pour une porte seule (une colonne large reçoit deux portes). */
-  hinge: 'left' | 'right';
+  /**
+   * Hauteurs des façades de tiroir, de bas en haut (mode complet). Tiroirs seuls : proportions
+   * (ex. 3, 2, 2, 1 pour des tiroirs de plus en plus bas vers le haut). Avec une porte : hauteurs en mm.
+   */
+  heights?: Mm[];
+  /**
+   * Côté des charnières pour une porte seule (une colonne large reçoit deux portes).
+   * auto : charnières côté extérieur du meuble, pour que les poignées se retrouvent vers le centre
+   * (deux colonnes de portes s'ouvrent comme une armoire).
+   */
+  hinge: 'left' | 'right' | 'auto';
 }
 
 export interface FrontsParams {
@@ -25,7 +34,17 @@ export interface FrontsParams {
   columns: ColumnFront[];
 }
 
-export const defaultColumnFront = (): ColumnFront => ({ kind: 'open', drawers: 3, drawerHeight: 180, hinge: 'left' });
+export const defaultColumnFront = (): ColumnFront => ({ kind: 'open', drawers: 3, drawerHeight: 180, hinge: 'auto' });
+
+/**
+ * Côté des charnières d'une porte seule dans la colonne c (colonnes 0..last).
+ * En auto : moitié gauche du meuble charnières à gauche, moitié droite à droite, les poignées
+ * vont donc vers le centre ; la colonne du milieu (nombre impair) s'ouvre vers la gauche.
+ */
+export function hingeSide(h: ColumnFront['hinge'], c: number, last: number): 'left' | 'right' {
+  if (h === 'left' || h === 'right') return h;
+  return 2 * c > last ? 'right' : 'left';
+}
 
 /** Jeu entre deux façades (et avec le bord du caisson pour les façades encastrées). */
 export const FRONT_GAP: Record<FrontsParams['mount'], Mm> = { overlay: 3, inset: 2 };
@@ -52,6 +71,9 @@ export interface DoorItem {
   hinge: 'left' | 'right';
   hingeType: HingeType;
   hinges: number;
+  /** Sous-pente : haut de la porte à gauche et à droite (la porte est un trapèze). */
+  topLeft?: Mm;
+  topRight?: Mm;
 }
 
 export interface DrawerItem {
@@ -91,15 +113,17 @@ export interface FrontsInput {
   bottomY: Mm;
   y0: Mm;
   Hi: Mm;
-  colW: Mm;
-  n: number;
+  /** Colonnes : bord gauche intérieur et largeur. */
+  cols: { x: Mm; w: Mm }[];
   /** Profondeur utile, de la façade du caisson au fond. */
   interiorDepth: Mm;
   /** Les côtés sont-ils droits (pas inclinés ni arrondis) ? */
   straightSides: boolean;
+  /** Sous-pente : hauteur du dessus (extérieur) et de son dessous à chaque x. Absent = dessus horizontal. */
+  topAt?: (x: Mm) => Mm;
+  ceilAt?: (x: Mm) => Mm;
 }
 
-const colLeft = (i: FrontsInput, c: number) => i.t + c * (i.colW + i.t);
 
 export function planFronts(i: FrontsInput): FrontsPlan {
   const empty: FrontsPlan = { items: [], shelfFreeBelow: [], insetDepth: 0, slideLength: 0, mount: i.fronts?.mount ?? 'overlay', warnings: [] };
@@ -118,53 +142,75 @@ export function planFronts(i: FrontsInput): FrontsPlan {
   const room = i.interiorDepth - (inset ? i.tf : 0) - 5;
   const slideLength = [...SLIDE_LENGTHS].reverse().find((l) => l <= room) ?? 0;
 
-  for (let c = 0; c <= i.n; c++) {
+  const n = i.cols.length - 1;
+  for (let c = 0; c <= n; c++) {
     const cf = f.columns[c];
     shelfFreeBelow[c] = -Infinity;
     if (!cf || cf.kind === 'open') continue;
-    const cl = colLeft(i, c);
-    const cr = cl + i.colW;
+    const cl = i.cols[c].x;
+    const colW = i.cols[c].w;
+    const cr = cl + colW;
     // Ouverture couverte par les façades de la colonne.
     const x0 = inset ? cl + g : c === 0 ? g / 2 : cl - i.t / 2 + g / 2;
-    const x1 = inset ? cr - g : c === i.n ? i.W - g / 2 : cr + i.t / 2 - g / 2;
+    const x1 = inset ? cr - g : c === n ? i.W - g / 2 : cr + i.t / 2 - g / 2;
     const yB = inset ? i.y0 + g : i.bottomY + g / 2;
-    const yT = inset ? i.y0 + i.Hi - g : i.H - g / 2;
-    const label = i.n > 0 ? `colonne ${c + 1}` : 'le meuble';
+    // Haut de l'ouverture à chaque x : horizontal, ou en pente sous un dessus incliné.
+    const topOf = (x: Mm): Mm => (inset ? (i.ceilAt ? i.ceilAt(x) : i.y0 + i.Hi) - g : (i.topAt ? i.topAt(x) : i.H) - g / 2);
+    const sloped = !!(i.topAt && i.ceilAt);
+    // Tiroirs : sous le point le plus bas de l'ouverture.
+    const yT = Math.min(topOf(x0), topOf(x1));
+    const label = n > 0 ? `colonne ${c + 1}` : 'le meuble';
 
     let kind = cf.kind;
     let k = Math.max(1, Math.min(8, Math.round(cf.drawers || 1)));
     const wantsDrawers = kind === 'drawers' || kind === 'mixed';
-    if (wantsDrawers && (!slideLength || i.colW < 150)) {
+    if (wantsDrawers && (!slideLength || colW < 150)) {
       warnings.push({ level: 'warning', message: `Pas de tiroir possible dans ${label} : ${!slideLength ? `il faut au moins ${SLIDE_LENGTHS[0] + 5} mm de profondeur utile` : 'la colonne est trop étroite'}. Une porte est posée à la place.` });
       kind = 'doors';
     }
 
     let doorFrom = yB;
     if (kind === 'drawers' || kind === 'mixed') {
-      let hd: Mm;
+      // Hauteurs des façades, de bas en haut.
+      const custom = cf.heights && cf.heights.length >= k && cf.heights.slice(0, k).every((h) => h > 0) ? cf.heights.slice(0, k) : null;
+      /** Tiroirs sur toute la hauteur : hauteurs choisies prises comme proportions, sinon égales. */
+      const fill = (count: number): Mm[] => {
+        const r = yT - yB - (count - 1) * g;
+        const base = custom && custom.length >= count ? custom.slice(0, count) : Array(count).fill(1);
+        const sum = base.reduce((a, x) => a + x, 0);
+        return base.map((x) => (r * x) / sum);
+      };
+      let hs: Mm[];
       if (kind === 'drawers') {
-        hd = (yT - yB - (k - 1) * g) / k;
+        hs = fill(k);
       } else {
-        hd = Math.max(80, cf.drawerHeight || 180);
-        const maxK = Math.floor((yT - yB - 200 + g) / (hd + g));
+        hs = custom ? custom.map((h) => Math.max(80, h)) : Array(k).fill(Math.max(80, cf.drawerHeight || 180));
+        // Il faut garder au moins 200 mm pour la porte.
+        const fits = (m: number) => hs.slice(0, m).reduce((a, h) => a + h + g, 0) <= yT - yB - 200;
+        let maxK = k;
+        while (maxK > 0 && !fits(maxK)) maxK--;
         if (maxK < 1) {
           warnings.push({ level: 'warning', message: `Plus assez de hauteur pour une porte au-dessus des tiroirs dans ${label} : la colonne n'a que des tiroirs.` });
           kind = 'drawers';
-          hd = (yT - yB - (k - 1) * g) / k;
+          hs = fill(k);
         } else if (k > maxK) {
-          warnings.push({ level: 'info', message: `${k} tiroirs de ${hd} mm ne laissent pas de place pour la porte dans ${label} : ${maxK} tiroir${maxK > 1 ? 's' : ''}.` });
+          warnings.push({ level: 'info', message: `Ces ${k} tiroirs ne laissent pas de place pour la porte dans ${label} : ${maxK} tiroir${maxK > 1 ? 's' : ''}.` });
           k = maxK;
+          hs = hs.slice(0, k);
         }
       }
-      if (hd < 80) {
-        warnings.push({ level: 'warning', message: `Façades de tiroir de ${round1(hd)} mm dans ${label} : c'est trop bas, mets moins de tiroirs.` });
+      const tooLow = Math.min(...hs);
+      if (tooLow < 80) {
+        warnings.push({ level: 'warning', message: `Façade de tiroir de ${round1(tooLow)} mm dans ${label} : c'est trop bas, mets moins de tiroirs.` });
       }
-      const boxW = Math.floor((i.colW - 2 * SLIDE_CLEARANCE) * 2) / 2;
-      const interiorTop = i.y0 + i.Hi;
+      const boxW = Math.floor((colW - 2 * SLIDE_CLEARANCE) * 2) / 2;
+      const interiorTop = i.ceilAt ? Math.min(i.ceilAt(cl), i.ceilAt(cr)) : i.y0 + i.Hi;
       let lowBox = false;
+      let fy = yB;
       for (let j = 0; j < k; j++) {
-        const fy0 = yB + j * (hd + g);
-        const fy1 = fy0 + hd;
+        const fy0 = fy;
+        const fy1 = fy0 + hs[j];
+        fy = fy1 + g;
         // Place intérieure du tiroir : de son bas (ou du panneau bas) jusqu'au tiroir suivant.
         const iy0 = Math.max(fy0, i.y0);
         const iy1 = Math.min(fy1 + g, interiorTop);
@@ -186,29 +232,52 @@ export function planFronts(i: FrontsInput): FrontsPlan {
       if (kind === 'drawers') {
         shelfFreeBelow[c] = Infinity;
       } else {
-        doorFrom = yB + k * (hd + g);
+        doorFrom = fy;
         shelfFreeBelow[c] = doorFrom + 20;
       }
     }
 
     if (kind === 'doors' || kind === 'mixed') {
-      const h = yT - doorFrom;
+      const h = (sloped ? Math.max(topOf(x0), topOf(x1)) : yT) - doorFrom;
       const hinges = h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5;
       if (h > 2200) warnings.push({ level: 'warning', message: `Porte de ${round1(h)} mm de haut dans ${label} : au-delà de 2,2 m elle risque de vriller, coupe-la en deux portes superposées (ajoute un tiroir ou une étagère fixe).` });
-      const outerHinge = (side: 'left' | 'right'): HingeType => (inset ? 'inset' : (side === 'left' ? c === 0 : c === i.n) ? 'full' : 'half');
-      const door = (dx0: Mm, dx1: Mm, side: 'left' | 'right'): DoorItem => ({ kind: 'door', col: c, x0: round1(dx0), x1: round1(dx1), y0: round1(doorFrom), y1: round1(yT), hinge: side, hingeType: outerHinge(side), hinges });
+      const outerHinge = (side: 'left' | 'right'): HingeType => (inset ? 'inset' : (side === 'left' ? c === 0 : c === n) ? 'full' : 'half');
+      const door = (dx0: Mm, dx1: Mm, side: 'left' | 'right'): DoorItem => ({
+        kind: 'door',
+        col: c,
+        x0: round1(dx0),
+        x1: round1(dx1),
+        y0: round1(doorFrom),
+        y1: round1(sloped ? Math.min(topOf(dx0), topOf(dx1)) : yT),
+        hinge: side,
+        hingeType: outerHinge(side),
+        hinges,
+        ...(sloped ? { topLeft: round1(topOf(dx0)), topRight: round1(topOf(dx1)) } : {}),
+      });
+      if (sloped && Math.min(topOf(x0), topOf(x1)) - doorFrom < 150) {
+        warnings.push({ level: 'warning', message: `Sous la pente, la porte de ${label} devient trop basse d'un côté : laisse cette colonne ouverte ou mets moins de tiroirs.` });
+      }
       if (x1 - x0 > MAX_SINGLE_DOOR) {
         const mid = (x0 + x1) / 2;
         items.push(door(x0, mid - g / 2, 'left'), door(mid + g / 2, x1, 'right'));
       } else {
-        items.push(door(x0, x1, cf.hinge === 'right' ? 'right' : 'left'));
+        items.push(door(x0, x1, hingeSide(cf.hinge, c, n)));
       }
     }
   }
   return { items, shelfFreeBelow, insetDepth: inset ? i.tf : 0, slideLength, mount: f.mount, warnings };
 }
 
-type AddPart = (name: string, length: Mm, width: Mm, quantity: number, mat: SheetMaterial, edges: readonly ('front' | 'back' | 'left' | 'right')[], notes?: string) => string | undefined;
+type AddPart = (
+  name: string,
+  length: Mm,
+  width: Mm,
+  quantity: number,
+  mat: SheetMaterial,
+  edges: readonly ('front' | 'back' | 'left' | 'right')[],
+  notes?: string,
+  outline?: [number, number][],
+) => string | undefined;
 
 /**
  * Ajoute les pièces, volumes 3D, vues 2D et la quincaillerie des façades et des tiroirs.
@@ -223,14 +292,15 @@ export function emitFronts(
   const { tf } = ctx;
   const allEdges = ctx.edgeBand ? (['front', 'back', 'left', 'right'] as const) : ([] as const);
   // Regroupe les pièces de même nom et mêmes cotes.
-  const pending = new Map<string, { name: string; l: Mm; w: Mm; q: number; mat: SheetMaterial; edges: readonly ('front' | 'back' | 'left' | 'right')[]; notes?: string; refs: Solid[] }>();
-  const part = (name: string, l: Mm, w: Mm, q: number, mat: SheetMaterial, edges: readonly ('front' | 'back' | 'left' | 'right')[], notes: string | undefined, solids: Solid[]) => {
-    const key = `${name}|${round1(l)}|${round1(w)}|${mat.id}`;
+  type Pts = [number, number][];
+  const pending = new Map<string, { name: string; l: Mm; w: Mm; q: number; mat: SheetMaterial; edges: readonly ('front' | 'back' | 'left' | 'right')[]; notes?: string; outline?: Pts; refs: Solid[] }>();
+  const part = (name: string, l: Mm, w: Mm, q: number, mat: SheetMaterial, edges: readonly ('front' | 'back' | 'left' | 'right')[], notes: string | undefined, solids: Solid[], outline?: Pts) => {
+    const key = `${name}|${round1(l)}|${round1(w)}|${mat.id}|${outline ? JSON.stringify(outline) : ''}`;
     const cur = pending.get(key);
     if (cur) {
       cur.q += q;
       cur.refs.push(...solids);
-    } else pending.set(key, { name, l, w, q, mat, edges, notes, refs: [...solids] });
+    } else pending.set(key, { name, l, w, q, mat, edges, notes, outline, refs: [...solids] });
   };
   const rect = (x0: Mm, x1: Mm, y0: Mm, y1: Mm): [number, number][] => [
     [x0, y0],
@@ -256,14 +326,38 @@ export function emitFronts(
     const h = it.y1 - it.y0;
     if (it.kind === 'door') {
       const move = { id, kind: 'hinge' as const, x: it.hinge === 'left' ? it.x0 : it.x1, dir: it.hinge === 'left' ? (1 as const) : (-1 as const) };
-      const face: Solid = { role: 'door', plane: 'front', pts: rect(it.x0, it.x1, it.y0, it.y1), offset: frontOffset, thickness: tf, move };
+      // Sous la pente, la porte est un trapèze : son haut suit le dessus.
+      const tl = it.topLeft ?? it.y1;
+      const tr = it.topRight ?? it.y1;
+      const trapeze = it.topLeft !== undefined;
+      const doorPts: Pts = trapeze
+        ? [
+            [it.x0, it.y0],
+            [it.x1, it.y0],
+            [it.x1, tr],
+            [it.x0, tl],
+          ]
+        : rect(it.x0, it.x1, it.y0, it.y1);
+      const face: Solid = { role: 'door', plane: 'front', pts: doorPts, offset: frontOffset, thickness: tf, move };
       // Poignée verticale côté ouverture, à hauteur de main (vers 1 m du sol) quand la porte est haute.
       const hy = Math.min(it.y1 - 120, Math.max(it.y0 + 120, h > 900 ? 1000 : (it.y0 + it.y1) / 2));
       const hx = it.hinge === 'left' ? it.x1 - 40 : it.x0 + 40;
       const handle: Solid = { role: 'handle', plane: 'front', pts: rect(hx - 6, hx + 6, hy - 64, hy + 64), offset: handleOffset, thickness: 25, move };
       out.solids.push(face, handle);
-      part('Porte', h, w, 1, ctx.front, allEdges, `${it.hinges} charnières : cuvettes Ø35 × 12 mm, axe à ${String(HINGE_CUP_AXIS).replace('.', ',')} mm du chant côté charnières, à ${HINGE_EDGE} mm du haut et du bas`, [face]);
-      out.elevation.push({ x: it.x0, y: it.y0, w, h, role: 'door', hinge: it.hinge }, { x: hx - 6, y: hy - 64, w: 12, h: 128, role: 'handle' });
+      const longH = Math.max(tl, tr) - it.y0;
+      part(
+        'Porte',
+        trapeze ? longH : h,
+        w,
+        1,
+        ctx.front,
+        allEdges,
+        `${it.hinges} charnières : cuvettes Ø35 × 12 mm, axe à ${String(HINGE_CUP_AXIS).replace('.', ',')} mm du chant côté charnières, à ${HINGE_EDGE} mm du haut et du bas${trapeze ? ' · haut coupé en pente' : ''}`,
+        [face],
+        // Contour dans le repère de la pièce : x le long de la hauteur, y le long de la largeur.
+        trapeze ? doorPts.map(([x, y]) => [round1(y - it.y0), round1(x - it.x0)] as [number, number]) : undefined,
+      );
+      out.elevation.push(trapeze ? { x: it.x0, y: it.y0, w, h: longH, role: 'door', hinge: it.hinge, poly: doorPts } : { x: it.x0, y: it.y0, w, h, role: 'door', hinge: it.hinge }, { x: hx - 6, y: hy - 64, w: 12, h: 128, role: 'handle' });
       out.section.push({ x: outerZ, y: it.y0, w: tf, h, role: 'door' });
       hingeCount[it.hingeType] += it.hinges;
       handles++;
@@ -299,7 +393,7 @@ export function emitFronts(
   }
 
   for (const p of pending.values()) {
-    const partId = ctx.add(p.name, p.l, p.w, p.q, p.mat, p.edges, p.notes);
+    const partId = ctx.add(p.name, p.l, p.w, p.q, p.mat, p.edges, p.notes, p.outline);
     for (const s of p.refs) s.partId = partId;
   }
 
