@@ -8,12 +8,16 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Gestion des inscriptions** (demande de Max, 22/12) : Admin › Inscriptions avec trois modes, ouvert, sur validation, fermé,
+  + demandes à valider ou refuser + adresses autorisées. Contrôle fait par la base à la création du compte (comptes existants
+  intacts). Écran de connexion adapté, écran « en attente de validation ». Migration `20261222200000_portail_inscriptions`
+  à appliquer **avant** la fusion.
 
 ## À faire
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :

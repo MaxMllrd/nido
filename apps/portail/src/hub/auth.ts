@@ -56,7 +56,8 @@ export type { Session };
 /** Messages d'erreur de Supabase, en clair. */
 export function authMessage(raw: string): string {
   const m = raw.toLowerCase();
-  if (m.includes('banned')) return 'Ce compte a été bloqué par l’administrateur.';
+  if (m.includes('banned')) return 'Ce compte attend la validation de l’administrateur, ou il a été bloqué.';
+  if (m.includes('database error saving new user')) return 'Les inscriptions sont fermées pour le moment.';
   if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.';
   if (m.includes('email not confirmed')) return 'Confirme d’abord ton adresse avec le lien reçu par e-mail.';
   if (m.includes('already registered')) return 'Ce compte existe déjà : connecte-toi.';
