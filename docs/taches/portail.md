@@ -14,6 +14,7 @@ _(rien)_
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
@@ -41,3 +42,4 @@ _(rien)_
 - Social : amis par code, discussion en direct, blocage, signalement, trophées (PR 27).
 - Bouton vert « Créer un groupe » + pastilles de notification, menu burger animé sur mobile, cartes d'applis plus voilées de blanc (PR 29, 30, 31, en ligne le 21/12 via la mise en prod groupée PR 35).
 - README complet comme point d’entrée de la doc, et tâches de toutes les applis dans le dépôt, recopiées par un script (PR 36).
+- Gestion des inscriptions : ouvert, sur validation de l'admin, fermé, + adresses autorisées ; contrôlée par la base (PR 45).

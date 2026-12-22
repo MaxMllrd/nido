@@ -102,6 +102,8 @@ Réservé aux administrateurs, avec un code de double authentification.
 - **Vue d’ensemble** : qui est en ligne, connexions passées, temps par appli.
 - **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
+- **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
+  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -231,6 +233,7 @@ Détail : [architecture](docs/nido-core/architecture.md) · [audit et risques](d
 
 - Chaque table a ses règles d’accès (RLS), et des [tests d’isolation](supabase/tests) vérifient que personne ne lit les données d’un autre.
 - Double authentification pour tous, **obligatoire pour administrer**.
+- Inscriptions ouvertes, sur validation de l’admin ou fermées, contrôlées par la base à la création de chaque compte.
 - Clés d’IA dans un coffre-fort côté serveur ; un navigateur ne peut pas les relire.
 - Journaux effacés après une durée réglable. Export et suppression du compte par chacun.
 - Le dépôt est **public** : aucun secret, mot de passe ou e-mail perso dans le code.
@@ -252,7 +255,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 6 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -261,7 +264,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **2** | **54** | **63** |
+| **Total** | **0** | **2** | **55** | **64** |
 
 ### 🔨 En cours
 
@@ -279,10 +282,11 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 5</summary>
+<summary><b>Portail et Nido Core</b> · 6</summary>
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
