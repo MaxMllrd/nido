@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 ## À faire
 
