@@ -12,6 +12,8 @@
  *   data-passive : la page gère ses réglages elle-même (le portail)
  *   data-bar : affiche la barre « Nido » en haut de la page
  *              (data-bar="#element" pour l'insérer dans un élément précis)
+ *   data-sans-fleche : pas de flèche devant le logo Nido (il ramène toujours à l'accueil),
+ *              pour les applis qui ont déjà leur propre bouton retour
  *
  * Ce que le kit fait :
  *   - thème clair / sombre, couleur d'accent, densité et animations choisis
@@ -46,6 +48,7 @@
   var script = document.currentScript;
   var appId = (script && script.getAttribute('data-app')) || '';
   var barTarget = script && script.hasAttribute('data-bar') ? script.getAttribute('data-bar') || 'body' : null;
+  var sansFleche = !!script && script.hasAttribute('data-sans-fleche');
   // data-passive : la page gère elle-même les réglages (le portail) ; le kit
   // applique seulement le thème déjà en cache et ne relit pas Supabase.
   var passive = !!(script && script.hasAttribute('data-passive'));
@@ -405,7 +408,7 @@
     shadow.innerHTML =
       '<style>' + BAR_CSS + '</style>' +
       '<nav class="bar" aria-label="Nido">' +
-      '<a class="home" href="/" title="Accueil Nido">' + icon('back', 18) + '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="12" cy="12.6" rx="4.4" ry="5.6" fill="#f6c46a"/><ellipse cx="19.4" cy="11.8" rx="4.4" ry="5.8" fill="#ffe3ad"/><path d="M2.5 15.2H29.5Q29.5 27.5 16 27.5Q2.5 27.5 2.5 15.2Z" style="fill:var(--a-accent,#6d5efc)"/><g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"><path d="M4.6 18.6Q16 22.6 27.4 18.6"/><path d="M7 22.4Q16 25.6 25 22.4"/></g><g stroke-width="1.8" stroke-linecap="round" style="stroke:var(--a-accent,#6d5efc)"><path d="M3.2 15.4L.8 13.4"/><path d="M28.8 15.4L31.2 13.2"/></g></svg><span class="t">Nido</span></a>' +
+      '<a class="home" href="/" title="Accueil Nido" aria-label="Accueil Nido">' + (sansFleche ? '' : icon('back', 18)) + '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="12" cy="12.6" rx="4.4" ry="5.6" fill="#f6c46a"/><ellipse cx="19.4" cy="11.8" rx="4.4" ry="5.8" fill="#ffe3ad"/><path d="M2.5 15.2H29.5Q29.5 27.5 16 27.5Q2.5 27.5 2.5 15.2Z" style="fill:var(--a-accent,#6d5efc)"/><g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"><path d="M4.6 18.6Q16 22.6 27.4 18.6"/><path d="M7 22.4Q16 25.6 25 22.4"/></g><g stroke-width="1.8" stroke-linecap="round" style="stroke:var(--a-accent,#6d5efc)"><path d="M3.2 15.4L.8 13.4"/><path d="M28.8 15.4L31.2 13.2"/></g></svg><span class="t">Nido</span></a>' +
       (app ? '<span class="sep" aria-hidden="true"></span><a class="current" href="' + esc(safeHref(app.adresse)) + '" aria-current="page">' + appTile(app, 26) + '<span class="n">' + esc(app.nom) + '</span></a>' : '') +
       '<span class="sp"></span>' +
       '<button class="switch" type="button" aria-haspopup="true" aria-expanded="' + (menuOpen ? 'true' : 'false') + '" title="Changer d\u2019appli" aria-label="Changer d\u2019appli">' + icon('grid', 20) + '</button>' +

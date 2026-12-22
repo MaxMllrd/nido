@@ -1,5 +1,6 @@
 import { alea } from '../../noyau/alea'
 import type { Bilan, Role } from '../../noyau/types'
+import { dejaVues } from './memoire'
 import { THEMES, type Question } from './questions'
 
 export type Manche = { q: Question; /** De qui parle la question. */ sujet: Role; choix: [number | null, number | null] }
@@ -10,8 +11,11 @@ export const NB = 10
 export function creer(niveau: number, graine: number): Etat {
   const a = alea(graine)
   const premier = a.entier(2)
+  // D'abord les questions jamais posées sur cet appareil, puis les plus anciennes.
+  const vues = new Map(dejaVues().map((q, i) => [q, i]))
+  const rang = (q: Question) => vues.get(q.q) ?? -1
   return {
-    manches: a.melange(THEMES[niveau].questions).slice(0, NB).map((q, i) => ({ q, sujet: ((premier + i) % 2) as Role, choix: [null, null] })),
+    manches: a.melange(THEMES[niveau].questions).sort((x, y) => rang(x) - rang(y)).slice(0, NB).map((q, i) => ({ q, sujet: ((premier + i) % 2) as Role, choix: [null, null] })),
     n: 0, montre: false,
   }
 }

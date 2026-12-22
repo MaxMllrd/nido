@@ -268,7 +268,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 6 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 6 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -276,9 +276,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 1 |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **3** | **61** | **65** |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 7 | 2 |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
+| **Total** | **0** | **3** | **61** | **68** |
 
 ### 🔨 En cours
 
@@ -286,18 +286,16 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-**Nido Banque (version de test)**
+**Portail et Nido Core**
 
-- **Connexion aux banques par Enable Banking**, avec un bouton « Actualiser » (demande de Max, 22/12) : rien ne part vers la
-  banque sans qu’on appuie. L’autorisation est chiffrée dans le coffre, avec déconnexion et rappel avant la fin. Avant la
-  fusion : déployer la fonction `banque-relais` et ranger la clé de chacun dans les secrets Supabase.
+- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 **Nido Jeux (jeux à deux)**
 
-- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
-  la migration `20261222200000_jeux_echecs` avant la fusion.
-- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
-  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
+- **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
+  réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
+- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
+  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
 
 ### 📋 À faire
 
@@ -415,11 +413,13 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Banque (version de test)</b> · 6</summary>
+<summary><b>Nido Banque (version de test)</b> · 7</summary>
 
 - **Essai avec les vraies banques** Caisse d’Épargne et LCL : durée réelle de l’autorisation, historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
+- **Tutoriel PDF** pas à pas pour s’inscrire et connecter sa banque, sans aucune donnée réelle, une fois l’essai réussi
+  (demande de Max, 23/12).
 - **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès (demande de Max, 22/12).
 - **Image de la vignette** dans le portail (pour l’instant une icône).
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
@@ -427,9 +427,8 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
 
-- **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
