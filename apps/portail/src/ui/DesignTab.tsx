@@ -10,6 +10,7 @@ import { ShapeSection } from './ShapeSection';
 import { FrontsSection } from './FrontsSection';
 import { ColumnsSection } from './ColumnsSection';
 import { SimpleSections } from './SimpleSections';
+import { RoomSection } from './RoomSection';
 import { Viewer3DLazy } from './Viewer3DLazy';
 import { useState } from 'react';
 
@@ -99,6 +100,8 @@ export function DesignTab(props: {
             </div>
           )}
         </Section>
+
+        <RoomSection params={p} setP={setP} useNiche={project.useNiche} niche={n} setN={setN} />
 
         {simple ? (
           <SimpleSections.Rest params={p} setP={setP} materials={materials} plan={result.design.layout?.fronts} />

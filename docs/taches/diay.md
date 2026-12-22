@@ -24,6 +24,8 @@ _(rien)_
 - Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
+- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 ## Terminé
@@ -44,3 +46,4 @@ _(rien)_
 - Partage des projets en lecture avec le groupe (étape 4 de Nido Core)
 - Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
 - Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR 40)
+- Adapter le meuble à la pièce : sous-pente (dessus, côtés, montants, fond, étagères et portes coupés à l'angle du plafond), niche en pente qui suit les deux hauteurs mesurées, encoche pour la plinthe du mur (PR 40)

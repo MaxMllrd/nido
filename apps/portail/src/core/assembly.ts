@@ -77,7 +77,7 @@ export function buildAssemblyGuide(
   // 3. Usinages
   const mach: string[] = [];
   const machTools = new Set<string>();
-  const carcassRefs = [...ref('Côté'), ...ref('Dessus'), ...ref('Dessous')];
+  const carcassRefs = [...ref('Côté'), ...ref('Côté gauche'), ...ref('Côté droit'), ...ref('Dessus'), ...ref('Dessous')];
   if (p.back === 'rabbet' && backMat) {
     mach.push(`Feuillure pour le fond : ${round1(L.backThickness + 0.5)} mm de large × ${p.backEngagement} mm de profondeur, sur le chant arrière intérieur des côtés, du dessus et du dessous.`);
     machTools.add('Défonceuse avec fraise à feuillurer (ou scie sur table en deux passes)');
@@ -125,6 +125,17 @@ export function buildAssemblyGuide(
   };
   mach.push(joinTxt[p.joinery].text);
   machTools.add(joinTxt[p.joinery].tool);
+  if (L.slope) {
+    mach.push(
+      `Sous-pente (${fmt(L.slope.angle)}°) : le meuble fait ${fmt(L.slope.left)} mm de haut à gauche et ${fmt(L.slope.right)} mm à droite. Coupe le haut des côtés${L.dividerX.length ? ' et des montants' : ''} et les deux bouts du dessus à ${fmt(L.slope.angle)}° (scie plongeante inclinée ou scie circulaire avec guide). Reporte l'angle sur une chute et fais un essai avant.`,
+    );
+    machTools.add('Fausse équerre pour reporter l\'angle');
+  }
+  const skirt = d.parts.find((x) => x.notes?.includes('plinthe du mur'));
+  if (skirt) {
+    mach.push('Encoche de plinthe : découpe à la scie sauteuse le coin arrière bas des deux côtés (cote dans la liste de débit), pour que le meuble touche le mur au-dessus de la plinthe.');
+    machTools.add('Scie sauteuse');
+  }
   if (L.dividerX.length) {
     mach.push(`Trace l'emplacement des montants sur le dessus et le dessous : bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche du caisson.`);
   }
@@ -195,7 +206,11 @@ export function buildAssemblyGuide(
   }
   if (p.back === 'groove' && backMat) car.push('Glisse le fond dans les rainures avant de fermer le caisson.');
   car.push(p.construction === 'sides-full' ? 'Fixe le deuxième côté.' : 'Pose et fixe le dessus.');
-  car.push(`Contrôle l'équerrage : les deux diagonales de la façade doivent mesurer ${diag} mm. Ajuste avec un serre-joint en diagonale si besoin.`);
+  car.push(
+    L.slope
+      ? 'Contrôle l\'équerrage à l\'équerre de menuisier dans les deux angles du bas (avec la pente, les diagonales ne sont pas égales).'
+      : `Contrôle l'équerrage : les deux diagonales de la façade doivent mesurer ${diag} mm. Ajuste avec un serre-joint en diagonale si besoin.`,
+  );
   steps.push({
     title: 'Assembler le caisson',
     items: car,
@@ -222,7 +237,7 @@ export function buildAssemblyGuide(
         'Vérifie qu\'il est d\'aplomb, puis fixe-le par le dessus et par le dessous.',
       ],
       tools: ['Niveau', 'Visseuse'],
-      parts: ref('Montant'),
+      parts: d.parts.filter((x) => x.name.startsWith('Montant')).map((x) => x.id),
     });
   }
 
@@ -231,7 +246,7 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Fixer le fond',
       items: [
-        `Recontrôle les diagonales (${diag} mm) : le fond va bloquer l'équerrage.`,
+        L.slope ? 'Recontrôle l\'équerrage des angles du bas : le fond va le bloquer.' : `Recontrôle les diagonales (${diag} mm) : le fond va bloquer l'équerrage.`,
         p.back === 'rabbet' ? 'Pose le fond dans la feuillure.' : 'Pose le fond à fleur sur l\'arrière du caisson.',
         'Visse ou pointe tous les 150 mm sur le pourtour' + (L.dividerX.length ? ', et le long de chaque montant.' : '.'),
       ],
