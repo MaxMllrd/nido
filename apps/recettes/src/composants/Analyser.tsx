@@ -5,7 +5,7 @@ import { lireTikTok, telechargerVideo, trouverLien } from '../lib/tiktok'
 import { imagesDeLaVideo, photoDeLaVideo, type Image } from '../lib/images'
 import { enregistrerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
-import { FicheRecette } from './FicheRecette'
+import { FicheRecette, type AuxCourses } from './FicheRecette'
 
 type Etape = 'lecture' | 'images' | 'ia' | 'enregistrement'
 const ETAPES: { id: Etape; nom: string }[] = [
@@ -15,9 +15,9 @@ const ETAPES: { id: Etape; nom: string }[] = [
   { id: 'enregistrement', nom: 'Enregistrement' },
 ]
 
-type Props = { sources: SourceIa[] | undefined; erreurSources: unknown; depart: { lien: string; texte: string } }
+type Props = { sources: SourceIa[] | undefined; erreurSources: unknown; depart: { lien: string; texte: string } } & AuxCourses
 
-export function Analyser({ sources, erreurSources, depart }: Props) {
+export function Analyser({ sources, erreurSources, depart, ...auxCourses }: Props) {
   const [lien, setLien] = useState(depart.lien)
   const [texte, setTexte] = useState(depart.texte)
   const [plus, setPlus] = useState(!!depart.texte)
@@ -199,6 +199,7 @@ export function Analyser({ sources, erreurSources, depart }: Props) {
           source={resultat.source}
           ficheId={resultat.fiche?.id ?? null}
           photo={resultat.photo}
+          {...auxCourses}
           documentId={resultat.fiche?.document_id ?? null}
         />
       )}
