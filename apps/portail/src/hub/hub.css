@@ -3101,6 +3101,12 @@ a.p-btn {
   margin-top: auto;
   font-size: 0.72rem;
 }
+/* Sur téléphone, les boutons de la discussion tiennent sur une ligne. */
+@media (max-width: 480px) {
+  .p-chat-emoji {
+    display: none;
+  }
+}
 .p-bandeau-trophee {
   position: fixed;
   left: 50%;

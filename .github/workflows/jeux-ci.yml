@@ -1,0 +1,27 @@
+name: Nido Jeux – tests et compilation
+
+# Vérifie que Nido Jeux compile et passe ses tests, seulement si apps/jeux change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/jeux/**', '.github/workflows/jeux-ci.yml']
+  pull_request:
+    paths: ['apps/jeux/**', '.github/workflows/jeux-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/jeux
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/jeux/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

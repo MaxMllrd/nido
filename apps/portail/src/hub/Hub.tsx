@@ -8,6 +8,7 @@ import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
+import { BandeauJeux } from './Jeux';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
@@ -259,6 +260,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
+  const jeux = apps.some((a) => a.id === 'jeux');
+
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
   const setHidden = (id: string, masquee: boolean) => updateApps([{ ...prefFor(id), masquee }]);
@@ -275,6 +278,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
     <div className="p-shell" data-menu={menu}>
       <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
       <BandeauTrophee userId={userId} />
+      {jeux && <BandeauJeux userId={userId} />}
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -302,7 +306,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}

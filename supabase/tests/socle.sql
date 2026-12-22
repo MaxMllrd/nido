@@ -31,6 +31,15 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 
+-- Temps réel : la table sur laquelle Supabase évalue les droits des canaux privés.
+create schema if not exists realtime;
+drop table if exists realtime.messages;
+create table realtime.messages (id uuid primary key default gen_random_uuid(), topic text, extension text, payload jsonb, inserted_at timestamptz default now());
+alter table realtime.messages enable row level security;
+create or replace function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+grant usage on schema realtime to anon, authenticated;
+grant select, insert on realtime.messages to authenticated;
+
 -- Droits par défaut de Supabase : l'API (anon, authenticated) a tous les droits sur les tables
 -- du schéma public, et c'est RLS qui protège. Les tests vérifient donc les policies, pas les GRANT.
 grant usage on schema public to anon, authenticated, service_role;

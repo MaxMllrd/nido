@@ -73,7 +73,7 @@ Utiliser l'outil commun `src/lib/serveur.ts` (copie de `apps/_modele/src/lib/ser
 
 | Appli | Commandes (depuis son dossier) |
 | --- | --- |
-| portail, parley, loisirs, recettes, homy, modèle | `npm install` puis `npm run dev` |
+| portail, parley, loisirs, recettes, jeux, homy, modèle | `npm install` puis `npm run dev` |
 | auto-diag | `flutter pub get` puis `flutter run -d chrome` |
 | appli-mere | `npm install` puis `npx tauri dev` |
 
