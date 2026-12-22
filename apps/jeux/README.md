@@ -16,7 +16,7 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 | 🪞 Miroir | deux labyrinthes, un seul déplacement partagé | 10 |
 | 🔦 Le Guide aveugle | l'un est dans le noir, l'autre voit la carte | 4 |
 | 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 4 |
-| 💞 Quiz de couple | deviner la réponse de l'autre | 3 thèmes |
+| 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange, 370 questions |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 
 ## Comment ça marche

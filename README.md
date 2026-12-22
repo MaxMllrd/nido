@@ -276,8 +276,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 5 | 2 |
-| **Total** | **0** | **2** | **61** | **65** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 3 |
+| **Total** | **0** | **3** | **60** | **66** |
 
 ### 🔨 En cours
 
@@ -293,6 +293,11 @@ _Rien pour l’instant._
 
 - **Coffre chiffré et import de fichiers** (PR 48, demande de Max, 22/12) : module séparé, un coffre par personne. La migration
   est appliquée. Reste à créer le projet Vercel `apps/banque` à sa propre adresse, sans l’ajouter aux réécritures du portail.
+
+**Nido Jeux (jeux à deux)**
+
+- **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
+  réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
 
 ### 📋 À faire
 
@@ -423,9 +428,8 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
 
-- **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
