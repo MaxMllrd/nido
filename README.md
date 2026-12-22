@@ -271,9 +271,8 @@ _Rien pour l’instant._
 **Nido Jeux (jeux à deux)**
 
 - **Dix jeux coopératifs à deux** (demande de Max, 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails, Interrupteurs,
-  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Reste à appliquer la migration
-  `20261222190000_jeux_coop`, créer le projet Vercel `jeux`, fusionner, essayer à deux en ligne, puis activer l'appli
-  dans `portail_apps`.
+  Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. En ligne sur `/jeux/` (PR 41). Reste à essayer à
+  deux, puis à activer l'appli dans `portail_apps`.
 
 ### 📋 À faire
 
@@ -430,7 +429,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | `loisirs` | `apps/loisirs` |
 | `homy` | `apps/homy` |
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
-| `jeux` (à créer) | `apps/jeux` |
+| `jeux` | `apps/jeux` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 
