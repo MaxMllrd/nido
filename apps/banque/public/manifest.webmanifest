@@ -1,0 +1,9 @@
+{
+  "name": "Nido Banque",
+  "short_name": "Banque",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f4",
+  "theme_color": "#1b6b4a",
+  "icons": [{ "src": "/icone.png", "sizes": "180x180", "type": "image/png" }]
+}
