@@ -1,6 +1,7 @@
 import type { Design, ElevationRect, HardwareLine, Material, Mm, Part, SheetMaterial, Solid, Warning } from '../types';
 import { area, bounds, bowFront, clean, defaultShape, roundedFrontRect, type CabinetShape, type Pt } from '../shapes';
-import { resolveStock } from '../materials';
+import { closestThickness, resolveStock } from '../materials';
+import { emitFronts, planFronts, type FrontsParams, type FrontsPlan } from './fronts';
 import { round1 } from '../niche';
 
 /**
@@ -52,6 +53,8 @@ export interface CabinetParams {
   edgeBandFront: boolean;
   /** Formes (arrondis, inclinaisons, pieds découpés). Absent = meuble droit. */
   shape?: CabinetShape;
+  /** Portes et tiroirs, colonne par colonne. Absent = meuble ouvert. */
+  fronts?: FrontsParams;
 }
 
 /** Cotes dérivées, utiles au plan et au guide de montage. */
@@ -75,6 +78,8 @@ export interface CabinetLayout {
   dividerX: Mm[];
   /** Hauteur du dessous de chaque étagère, mesurée depuis le dessus du panneau bas. */
   shelfY: Mm[];
+  /** Portes et tiroirs placés (vide si le meuble est ouvert). */
+  fronts: FrontsPlan;
 }
 
 export interface CabinetDesign extends Design {
@@ -371,6 +376,26 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     }
   }
 
+  // ---------- Portes et tiroirs (placement) ----------
+  const carcassMaterial = materials.find((m) => m.id === p.carcassMaterialId);
+  const boxStock = resolveStock(materials, p.carcassMaterialId, closestThickness(carcassMaterial, 15)) ?? carcass;
+  const boxBottom = (backMat && backMat.thickness <= 8 ? backMat : null) ?? resolveStock(materials, 'hdf', 3) ?? backMat ?? carcass;
+  const frontsPlan = planFronts({
+    fronts: p.fronts,
+    W,
+    H,
+    t,
+    tf: t,
+    bottomY,
+    y0,
+    Hi,
+    colW,
+    n,
+    interiorDepth,
+    straightSides: sh.sideProfile === 'straight',
+  });
+  warnings.push(...frontsPlan.warnings);
+
   // ---------- Étagères ----------
   const s = Math.max(0, Math.floor(p.shelvesPerColumn));
   const gap = (Hi - s * ts) / (s + 1);
@@ -392,6 +417,10 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     shelfNote = 'Étagère fixe vissée bout à bout';
   }
   const bow = sh.shelfFront === 'bow' ? Math.max(0, sh.shelfBow) : 0;
+  // Façades encastrées : les étagères reculent pour laisser fermer les portes.
+  const shelfSetback = frontsPlan.insetDepth ? Math.max(p.shelfSetback, frontsPlan.insetDepth + 2 + bow) : p.shelfSetback;
+  /** Colonnes qui gardent l'étagère du niveau y (les tiroirs prennent la place des étagères). */
+  const keptColumns = (y: Mm) => Array.from({ length: n + 1 }, (_, c) => c).filter((c) => !(y < (frontsPlan.shelfFreeBelow[c] ?? -Infinity)));
   const shelfOutline = (L: Mm, d: Mm): Pt[] | undefined => {
     if (sh.shelfFront === 'rounded') return roundedFrontRect(L, d, sh.shelfRadius);
     if (sh.shelfFront === 'bow' && bow > 0) return bowFront(L, d, bow);
@@ -400,7 +429,7 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const frontNote = sh.shelfFront === 'rounded' ? `coins avant arrondis R${round1(Math.min(sh.shelfRadius, shelfLen / 2))}` : bow ? `façade galbée de ${bow} mm` : undefined;
   const levels = Array.from({ length: s }, (_, j) => {
     const y = y0 + (j + 1) * gap + j * ts;
-    const zf = fz(y + ts) + p.shelfSetback;
+    const zf = fz(y + ts) + shelfSetback;
     return { y, zf, d: round1(zi - zf) };
   });
   const sameDepth = levels.every((l) => Math.abs(l.d - (levels[0]?.d ?? 0)) < 0.5);
@@ -412,9 +441,12 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   for (const g of groups) {
     const d = g.lv[0].d;
     const outline = shelfOutline(shelfLen, d);
-    const id = add(g.label, shelfLen, d + bow, g.lv.length * (n + 1), shelfMat!, front, joinNotes(shelfNote, frontNote, outline ? shapeNote : undefined), outline);
+    const count = g.lv.reduce((a, l) => a + keptColumns(l.y).length, 0);
+    const id = add(g.label, shelfLen, d + bow, count, shelfMat!, front, joinNotes(shelfNote, frontNote, outline ? shapeNote : undefined), outline);
     for (const l of g.lv) {
-      for (let c = 0; c <= n; c++) {
+      const cols = keptColumns(l.y);
+      if (!cols.length) continue;
+      for (const c of cols) {
         const x = t + c * (colW + t);
         elevation.push({ x, y: l.y, w: colW, h: ts, role: 'shelf' });
         const x0 = x + shelfInset;
@@ -425,8 +457,11 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       section.push({ x: l.zf - bow, y: l.y, w: d + bow, h: ts, role: 'shelf' });
     }
   }
-  if (bow > p.shelfSetback + 1) {
-    warnings.push({ level: 'info', message: `Les étagères galbées dépassent de ${round1(bow - p.shelfSetback)} mm devant les côtés.` });
+  if (bow > shelfSetback + 1) {
+    warnings.push({
+      level: frontsPlan.items.some((x) => x.kind === 'door') ? 'warning' : 'info',
+      message: `Les étagères galbées dépassent de ${round1(bow - shelfSetback)} mm devant les côtés${frontsPlan.items.some((x) => x.kind === 'door') ? ' : les portes ne fermeront pas, augmente le retrait des étagères' : ''}.`,
+    });
   }
 
   // Contrôles
@@ -465,21 +500,37 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     shelfLength: round1(shelfLen),
     dividerX: Array.from({ length: n }, (_, i) => round1(t + (i + 1) * colW + i * t)),
     shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * ts)),
+    fronts: frontsPlan,
   };
 
-  const hardware = cabinetHardware(p, { n, s, H, D, plinth, backW: W, backH: H - plinth });
+  const shelvesKept = levels.reduce((a, l) => a + keptColumns(l.y).length, 0);
+  const hardware = cabinetHardware(p, { n, s, shelves: shelvesKept, H, D, plinth, backW: W, backH: H - plinth });
+  const allHardware = [...hardware];
+  emitFronts(frontsPlan, { add, front: carcass, box: boxStock, bottom: boxBottom, edgeBand: p.edgeBandFront, tf: t }, { solids, elevation, section, hardware: allHardware });
 
   return {
     outer: { width: W, height: H, depth: D },
     parts,
-    hardware,
+    hardware: mergeHardware(allHardware),
     warnings,
     elevation,
     section,
     layout,
     solids,
-    stocks: uniqStocks([carcass, shelfMat!, ...(backMat ? [backMat] : [])]),
+    stocks: uniqStocks([carcass, shelfMat!, ...(backMat ? [backMat] : []), ...(frontsPlan.items.some((x) => x.kind === 'drawer') ? [boxStock, boxBottom] : [])]),
   };
+}
+
+/** Une ligne par article (le caisson et les tiroirs peuvent demander les mêmes vis ou la même colle). */
+function mergeHardware(lines: HardwareLine[]): HardwareLine[] {
+  const out = new Map<string, HardwareLine>();
+  for (const h of lines) {
+    const cur = out.get(h.catalogItemId);
+    if (!cur) out.set(h.catalogItemId, { ...h });
+    else if (h.catalogItemId === 'cons-wood-glue') cur.quantity = Math.max(cur.quantity, h.quantity);
+    else cur.quantity += h.quantity;
+  }
+  return [...out.values()];
 }
 
 function backNote(p: CabinetParams): string | undefined {
@@ -490,11 +541,11 @@ function backNote(p: CabinetParams): string | undefined {
 
 function cabinetHardware(
   p: CabinetParams,
-  g: { n: number; s: number; H: Mm; D: Mm; plinth: Mm; backW: Mm; backH: Mm },
+  g: { n: number; s: number; shelves: number; H: Mm; D: Mm; plinth: Mm; backW: Mm; backH: Mm },
 ): HardwareLine[] {
   const lines: HardwareLine[] = [];
   const perJoint = g.D <= 300 ? 2 : g.D <= 500 ? 3 : 4;
-  const fixedShelves = p.shelfType === 'fixed' ? g.s * (g.n + 1) : 0;
+  const fixedShelves = p.shelfType === 'fixed' ? g.shelves : 0;
   const joints = 4 + 2 * g.n + 2 * fixedShelves + (g.plinth > 0 ? 2 : 0);
   const fasteners = joints * perJoint;
 
@@ -510,8 +561,8 @@ function cabinetHardware(
     lines.push({ catalogItemId: 'cons-wood-glue', label: 'Colle à bois', quantity: 1, unit: 'flacon', noWaste: true });
   }
 
-  if (p.shelfType === 'adjustable' && g.s > 0) {
-    lines.push({ catalogItemId: 'hw-shelf-pin-5', label: 'Taquets d\'étagère Ø5', quantity: 4 * g.s * (g.n + 1), unit: 'pièce' });
+  if (p.shelfType === 'adjustable' && g.shelves > 0) {
+    lines.push({ catalogItemId: 'hw-shelf-pin-5', label: 'Taquets d\'étagère Ø5', quantity: 4 * g.shelves, unit: 'pièce' });
   }
 
   if (p.back === 'surface' || p.back === 'rabbet') {

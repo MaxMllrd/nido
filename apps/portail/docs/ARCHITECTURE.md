@@ -47,7 +47,7 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 ## Points d'extension prévus
 
 - **Nouveaux modèles** (établi, tiroirs, table, banc, dressing, placard sous escalier) : ajouter un cas à `ModelSpec`, une fonction `generate` qui renvoie un `Design`, et son formulaire. Débit, calepinage et achats fonctionnent sans changement.
-- **Portes et tiroirs** : sous-modules qui ajoutent des pièces (façades, caissons de tiroir) et de la quincaillerie (charnières, coulisses) au `Design`.
+- **Portes et tiroirs (fait)** : `core/models/fronts.ts`. `planFronts` place les façades et les caissons de tiroir dans chaque colonne (le caisson s'en sert pour retirer les étagères à la place des tiroirs et reculer les étagères derrière des portes encastrées), `emitFronts` ajoute pièces, volumes 3D, vues 2D et quincaillerie. Les volumes mobiles portent `move` (charnière ou coulisse) : l'aperçu 3D les regroupe et les anime. Pistes : tiroirs à l'anglaise, coulisses à fermeture amortie, ouverture par poussoir.
 - **Vue 3D** : `Design` contient déjà les dimensions de chaque pièce ; il faudra ajouter leur position 3D (la vue de face `elevation` en est la première étape) et l'afficher avec three.js.
 - **Prix Leroy Merlin** : pas d'API officielle (vérifié en décembre 2026). Des services tiers payants (Apify, Bright Data) récupèrent les prix depuis le site ; ils pourraient alimenter un `PriceProvider` côté serveur, avec un jeton personnel. Un `PriceProvider` côté serveur pourra rafraîchir le catalogue (prix, lien produit, disponibilité). Le catalogue personnel reste la source de secours, et d'autres enseignes s'ajoutent de la même façon.
 - **Synchronisation entre appareils** : faite (Supabase). Local d'abord : l'appli lit et écrit sur l'appareil, `CloudSync` envoie et récupère en arrière-plan.
@@ -59,7 +59,7 @@ ModelSpec (caisson…) ──generate──► Design { parts, hardware, warning
 
 1. **MVP (fait)** : niche, caisson paramétrique, débit, calepinage, liste d'achat avec taux de perte, catalogue modifiable, projets et fichiers, logiciel Windows, synchro Supabase.
 2. Vue 3D et vue éclatée, plans cotés par pièce, perçages système 32.
-3. Portes, tiroirs, quincaillerie associée.
+3. Portes, tiroirs, quincaillerie associée (fait).
 4. Stock de chutes, profil des machines, bois massif.
 5. Version iPhone en ligne, prix Leroy Merlin automatiques.
 6. Photo vers modèle et feuille de route par IA, création par conversation.

@@ -19,18 +19,38 @@ const COLORS: Record<Solid['role'], number> = {
   shelf: 0xe6c79f,
   plinth: 0xb88b5f,
   back: 0xc39a6e,
+  door: 0xe8c99c,
+  drawer: 0xe8c99c,
+  'drawer-box': 0xd9bb93,
+  handle: 0x4a4540,
 };
+
+/** Angle d'ouverture des portes. */
+const DOOR_ANGLE = (100 * Math.PI) / 180;
+
+interface Mover {
+  move: NonNullable<Solid['move']>;
+  /** Groupe qui bouge : pivote (porte) ou avance (tiroir). */
+  node: THREE.Group;
+  /** Groupe où ranger les pièces de cet élément (dans le repère du meuble). */
+  content: THREE.Group;
+  open: number;
+  target: number;
+}
 
 type View = 'iso' | 'front' | 'side' | 'top';
 
 export default function Viewer3D({ design, name }: { design: Design; name: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setView: (v: View) => void; setExplode: (on: boolean) => void; group: THREE.Group } | null>(null);
+  const api = useRef<{ setView: (v: View) => void; setExplode: (on: boolean) => void; setAllOpen: (on: boolean) => void } | null>(null);
   const [exploded, setExploded] = useState(false);
+  const [allOpen, setAllOpen] = useState(false);
+  const movable = !!design.solids?.some((s) => s.move);
   const [view, setView] = useState<View>('iso');
 
   useEffect(() => {
     const el = host.current;
+    setAllOpen(false);
     if (!el || !design.solids?.length) return;
     const { width: W, height: H, depth: D } = design.outer;
     const size = Math.max(W, H, D);
@@ -60,6 +80,32 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
     scene.add(group);
     const center = new THREE.Vector3(W / 2, H / 2, -D / 2);
     const meshes: { mesh: THREE.Object3D; dir: THREE.Vector3 }[] = [];
+    // Portes et tiroirs : un groupe par pièce mobile. Une porte pivote autour de l'axe de ses charnières.
+    const movers = new Map<string, Mover>();
+    const moverFor = (move: NonNullable<Solid['move']>): THREE.Group => {
+      const found = movers.get(move.id);
+      if (found) return found.content;
+      const outer = new THREE.Group();
+      const node = new THREE.Group();
+      if (move.kind === 'hinge') {
+        outer.position.set(move.x, 0, 0);
+        node.position.set(-move.x, 0, 0);
+        const pivot = new THREE.Group();
+        pivot.add(node);
+        outer.add(pivot);
+        movers.set(move.id, { move, node: pivot, content: node, open: 0, target: 0 });
+        group.add(outer);
+        return node;
+      }
+      outer.add(node);
+      group.add(outer);
+      movers.set(move.id, { move, node, content: node, open: 0, target: 0 });
+      return node;
+    };
+    const place = (m: Mover) => {
+      if (m.move.kind === 'hinge') m.node.rotation.y = -m.move.dir * DOOR_ANGLE * m.open;
+      else m.node.position.z = m.move.travel * m.open;
+    };
     const edgeMat = new THREE.LineBasicMaterial({ color: 0x6b4a2b, transparent: true, opacity: 0.55 });
     const mats = new Map<string, THREE.MeshStandardMaterial>();
     for (const s of design.solids) {
@@ -67,14 +113,18 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
       if (!geo) continue;
       let mat = mats.get(s.role);
       if (!mat) {
-        mat = new THREE.MeshStandardMaterial({ color: COLORS[s.role], roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
+        const metal = s.role === 'handle';
+        mat = new THREE.MeshStandardMaterial({ color: COLORS[s.role], roughness: metal ? 0.35 : 0.75, metalness: metal ? 0.6 : 0, side: THREE.DoubleSide });
         mats.set(s.role, mat);
       }
       const mesh = new THREE.Mesh(geo, mat);
       const holder = new THREE.Group();
       holder.add(mesh);
       holder.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat));
-      group.add(holder);
+      if (s.move) {
+        holder.userData.moveId = s.move.id;
+        moverFor(s.move).add(holder);
+      } else group.add(holder);
       geo.computeBoundingBox();
       const c = geo.boundingBox!.getCenter(new THREE.Vector3());
       const dir = c.sub(center);
@@ -125,6 +175,52 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
       tick();
     };
 
+    // Ouverture des portes et tiroirs : une petite boucle qui ne tourne que pendant le mouvement.
+    let moveFrame = 0;
+    let last = 0;
+    const stepMovers = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+      last = now;
+      let busy = false;
+      movers.forEach((m) => {
+        if (m.open === m.target) return;
+        const d = m.target - m.open;
+        m.open = Math.abs(d) < 0.01 ? m.target : m.open + Math.sign(d) * Math.min(Math.abs(d), dt * 2.2);
+        place(m);
+        busy = true;
+      });
+      request();
+      moveFrame = busy ? requestAnimationFrame(stepMovers) : 0;
+      if (!busy) last = 0;
+    };
+    const kick = () => {
+      if (!moveFrame) moveFrame = requestAnimationFrame(stepMovers);
+    };
+
+    // Toucher une porte ou un tiroir l'ouvre ou le ferme (un simple appui, pas un glisser).
+    const ray = new THREE.Raycaster();
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = { x: e.clientX, y: e.clientY };
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!down || !movers.size) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      down = null;
+      if (moved > 6) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const hit = ray.intersectObjects(group.children, true).find((h) => h.object instanceof THREE.Mesh);
+      let o: THREE.Object3D | null = hit?.object ?? null;
+      while (o && !o.userData.moveId) o = o.parent;
+      const m = o ? movers.get(o.userData.moveId as string) : undefined;
+      if (!m) return;
+      m.target = m.target > 0.5 ? 0 : 1;
+      kick();
+    };
+    renderer.domElement.addEventListener('pointerdown', onDown);
+    renderer.domElement.addEventListener('pointerup', onUp);
+
     const dist = size * 2.3;
     const positions: Record<View, THREE.Vector3> = {
       iso: new THREE.Vector3(center.x - dist * 0.55, center.y + dist * 0.35, center.z + dist * 0.75),
@@ -137,7 +233,10 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
 
     let explode = 0;
     api.current = {
-      group,
+      setAllOpen: (on) => {
+        movers.forEach((m) => (m.target = on ? 1 : 0));
+        kick();
+      },
       setView: (v) => {
         const from = camera.position.clone();
         const to = positions[v];
@@ -161,6 +260,9 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(anim);
+      cancelAnimationFrame(moveFrame);
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointerup', onUp);
       ro.disconnect();
       controls.dispose();
       group.traverse((o) => {
@@ -179,18 +281,19 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
   if (!design.solids?.length) return <p className="muted">Pas de 3D : vérifie les cotes.</p>;
 
   const exportStl = () => {
-    if (!api.current) return;
-    const g = api.current.group.clone(true);
-    // On n'exporte que les volumes (pas les arêtes), dans leur position assemblée.
-    g.traverse((o) => {
-      o.position.set(0, 0, 0);
-    });
+    // Volumes seuls (pas les arêtes), meuble assemblé et fermé, quelle que soit la vue affichée.
     const meshesOnly = new THREE.Group();
-    g.traverse((o) => {
-      if (o instanceof THREE.Mesh) meshesOnly.add(o.clone());
-    });
+    const mat = new THREE.MeshBasicMaterial();
+    for (const s of design.solids ?? []) {
+      const geo = solidGeometry(s);
+      if (geo) meshesOnly.add(new THREE.Mesh(geo, mat));
+    }
     const stl = new STLExporter().parse(meshesOnly, { binary: false }) as string;
     download(`${slug(name)}.stl`, stl, 'model/stl');
+    meshesOnly.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    mat.dispose();
   };
 
   return (
@@ -231,11 +334,25 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
         >
           {exploded ? 'Assembler' : 'Vue éclatée'}
         </button>
+        {movable && (
+          <button
+            type="button"
+            className={allOpen ? 'on' : ''}
+            onClick={() => {
+              setAllOpen(!allOpen);
+              api.current?.setAllOpen(!allOpen);
+            }}
+          >
+            {allOpen ? 'Tout fermer' : 'Ouvrir portes et tiroirs'}
+          </button>
+        )}
         <button type="button" onClick={exportStl} title="Fichier 3D en millimètres, importable dans SketchUp, Fusion, FreeCAD…">
           Exporter en 3D (.stl)
         </button>
       </div>
-      <p className="muted small viewer3d-hint">Fais glisser pour tourner, pince ou molette pour zoomer, deux doigts ou clic droit pour déplacer.</p>
+      <p className="muted small viewer3d-hint">
+        {movable && 'Touche une porte ou un tiroir pour l\'ouvrir. '}Fais glisser pour tourner, pince ou molette pour zoomer, deux doigts ou clic droit pour déplacer.
+      </p>
     </div>
   );
 }

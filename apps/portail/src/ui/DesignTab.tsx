@@ -7,6 +7,7 @@ import { Drawing } from './Drawing';
 import { fmtEur, NumberField, Section, Segmented, SelectField, ThicknessField, Toggle } from './fields';
 import { Warnings } from './Warnings';
 import { ShapeSection } from './ShapeSection';
+import { FrontsSection } from './FrontsSection';
 import { Viewer3DLazy } from './Viewer3DLazy';
 import { useState } from 'react';
 
@@ -147,6 +148,8 @@ export function DesignTab(props: {
             )}
           </div>
         </Section>
+
+        <FrontsSection params={p} setP={setP} plan={result.design.layout?.fronts} />
 
         <ShapeSection params={p} setP={setP} />
 

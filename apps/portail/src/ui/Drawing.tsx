@@ -8,7 +8,14 @@ const FILL: Record<ElevationRect['role'], string> = {
   shelf: '#e6c79f',
   plinth: '#a8794e',
   back: '#b98a5e',
+  door: '#ecd3ae',
+  drawer: '#ecd3ae',
+  'drawer-box': '#d8b88f',
+  handle: '#5b5148',
 };
+
+/** Façades : dessinées par-dessus le caisson, un peu transparentes pour deviner l'intérieur. */
+const FRONT_ROLES = new Set<ElevationRect['role']>(['door', 'drawer']);
 
 /** Ligne de cote. Coordonnées métier (y depuis le sol). `at` = position de la ligne sur l'autre axe. */
 export interface Dim {
@@ -55,7 +62,7 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
               strokeLinejoin="round"
             />
           );
-        return (
+        const box = (
           <rect
             key={i}
             x={r.x}
@@ -63,9 +70,27 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
             width={r.w}
             height={r.h}
             fill={isBg ? '#f3e6d4' : FILL[r.role]}
+            fillOpacity={FRONT_ROLES.has(r.role) ? 0.86 : undefined}
             stroke="#6b4a2b"
             strokeWidth={stroke}
           />
+        );
+        if (!r.hinge) return box;
+        // Convention du dessin de menuiserie : la pointe du triangle montre le côté des charnières.
+        const tipX = r.hinge === 'left' ? r.x : r.x + r.w;
+        const openX = r.hinge === 'left' ? r.x + r.w : r.x;
+        return (
+          <g key={i}>
+            {box}
+            <polyline
+              points={`${openX},${Y(r.y + r.h)} ${tipX},${Y(r.y + r.h / 2)} ${openX},${Y(r.y)}`}
+              fill="none"
+              stroke="#6b4a2b"
+              strokeWidth={stroke}
+              strokeDasharray={`${size * 0.012} ${size * 0.008}`}
+              opacity={0.7}
+            />
+          </g>
         );
       })}
       {dims.map((d, i) => {
