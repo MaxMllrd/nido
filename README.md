@@ -254,7 +254,7 @@ _Rien pour l’instant._
 
 **Appli mère (Windows, Mac, Linux)**
 
-- **Version 0.4 : mises à jour automatiques + écran d'ouverture aux couleurs Nido** (PR en attente). Avant de publier :
+- **Version 0.4 : mises à jour automatiques + écran d'ouverture aux couleurs Nido** (PR 39). Avant de publier :
   Max crée sa clé de mise à jour et les deux secrets du dépôt (pas à pas dans le README de l'appli), puis fusion et tag `nido-v0.4.0`.
 
 ### 📋 À faire
