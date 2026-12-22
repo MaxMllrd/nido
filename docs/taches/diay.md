@@ -21,6 +21,7 @@ _(rien)_
 - Créer un meuble en discutant avec l'IA
 - Vrai export PDF (aujourd'hui : impression du navigateur)
 - Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
@@ -42,3 +43,4 @@ _(rien)_
 - Intégré au portail Nido, dans la catégorie Bricolage
 - Partage des projets en lecture avec le groupe (étape 4 de Nido Core)
 - Portes et tiroirs, colonne par colonne, avec charnières, coulisses et poignées, et ouverture dans l'aperçu 3D (PR 38)
+- Mode simple (modèles de meubles, réglages essentiels) et mode complet (largeur de chaque colonne, hauteur de chaque étagère et de chaque tiroir, coins du dessus arrondis) (PR PRNUM)

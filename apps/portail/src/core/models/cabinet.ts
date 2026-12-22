@@ -55,6 +55,18 @@ export interface CabinetParams {
   shape?: CabinetShape;
   /** Portes et tiroirs, colonne par colonne. Absent = meuble ouvert. */
   fronts?: FrontsParams;
+  /** Réglages colonne par colonne (mode complet) : largeur, nombre et hauteur des étagères. Absent = colonnes égales. */
+  columns?: ColumnSpec[];
+}
+
+/** Une colonne réglée à la main. Ce qui n'est pas précisé suit le réglage général. */
+export interface ColumnSpec {
+  /** Largeur intérieure voulue (mm). 0 ou absent : la colonne partage la place restante. */
+  width?: Mm;
+  /** Nombre d'étagères. Absent : « étagères par colonne ». */
+  shelves?: number;
+  /** Hauteur du dessous de chaque étagère, depuis le dessus du panneau bas. Absent : réparties également. */
+  shelfY?: Mm[];
 }
 
 /** Cotes dérivées, utiles au plan et au guide de montage. */
@@ -76,8 +88,10 @@ export interface CabinetLayout {
   shelfLength: Mm;
   /** Position du bord gauche de chaque montant depuis l'extérieur gauche du caisson. */
   dividerX: Mm[];
-  /** Hauteur du dessous de chaque étagère, mesurée depuis le dessus du panneau bas. */
+  /** Hauteur du dessous de chaque étagère de la première colonne, mesurée depuis le dessus du panneau bas. */
   shelfY: Mm[];
+  /** Chaque colonne : bord gauche intérieur, largeur, hauteurs des étagères (toutes, et celles gardées à côté des tiroirs). */
+  columns: { x: Mm; width: Mm; shelfY: Mm[]; keptShelfY: Mm[] }[];
   /** Portes et tiroirs placés (vide si le meuble est ouvert). */
   fronts: FrontsPlan;
 }
@@ -296,9 +310,21 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const topX0 = p.construction === 'sides-full' ? t : 0;
   const topX1 = p.construction === 'sides-full' ? W - t : W;
   const topEdges = p.construction === 'sides-full' ? front : p.edgeBandFront ? (['front', 'left', 'right'] as const) : ([] as const);
-  const topId = add('Dessus', topX1 - topX0, carcassDepth - topZ, 1, carcass, topEdges, joinNotes(backNote(p), bevelNote));
+  // Dessus qui couvre : coins avant arrondis au choix (vus de dessus).
+  const topR = p.construction === 'top-over-sides' ? Math.max(0, sh.topRadius ?? 0) : 0;
+  const topOutline = topR > 0 ? roundedFrontRect(topX1 - topX0, carcassDepth - topZ, topR) : undefined;
+  const topId = add(
+    'Dessus',
+    topX1 - topX0,
+    carcassDepth - topZ,
+    1,
+    carcass,
+    topEdges,
+    joinNotes(backNote(p), bevelNote, topOutline ? `coins avant arrondis R${round1(Math.min(topR, (topX1 - topX0) / 2, carcassDepth - topZ))}` : undefined, topOutline ? shapeNote : undefined),
+    topOutline,
+  );
   const botId = add('Dessous', topX1 - topX0, carcassDepth - botZ, 1, carcass, front, joinNotes(backNote(p), bevelNote));
-  pushPlan('top', topId, planRect(topX0, topX1, topZ, carcassDepth), topY, t);
+  pushPlan('top', topId, topOutline ? topOutline.map(([px, pz]) => [topX0 + px, topZ + pz] as Pt) : planRect(topX0, topX1, topZ, carcassDepth), topY, t);
   pushPlan('bottom', botId, planRect(topX0, topX1, botZ, carcassDepth), bottomY, t);
   section.push({ x: topZ, y: topY, w: carcassDepth - topZ, h: t, role: 'top' });
   section.push({ x: botZ, y: bottomY, w: carcassDepth - botZ, h: t, role: 'bottom' });
@@ -357,20 +383,30 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     section.push({ x: bz, y: by, w: bt, h: bh, role: 'back' });
   }
 
-  // ---------- Montants ----------
+  // ---------- Colonnes et montants ----------
   const n = Math.max(0, Math.floor(p.dividers));
-  const colW = (Wi - n * t) / (n + 1);
-  if (colW <= 0) {
-    return emptyDesign(p, [...warnings, { level: 'error', message: 'Trop de montants pour cette largeur.' }]);
+  const colsRes = columnWidths(p.columns, n, Wi - n * t);
+  if (!colsRes.widths) {
+    return emptyDesign(p, [...warnings, { level: 'error', message: colsRes.error ?? 'Colonnes impossibles.' }]);
   }
+  if (colsRes.warning) warnings.push({ level: 'info', message: colsRes.warning });
+  const cols: { x: Mm; w: Mm }[] = [];
+  {
+    let x = t;
+    for (const w of colsRes.widths) {
+      cols.push({ x, w });
+      x += w + t;
+    }
+  }
+  const colW = cols[0].w;
+  const dividerX = cols.slice(0, -1).map((c) => c.x + c.w);
   const zi = interiorDepth; // plan intérieur du fond, depuis la façade
   if (n > 0) {
     const divPts = clean([[fz(y0), y0], [zi, y0], [zi, y0 + Hi], ...frontEdge(y0, y0 + Hi)]);
     const dp = toPart(divPts, y0);
     const divShaped = !isRect(divPts);
     const id = add('Montant', dp.length, dp.width, n, carcass, front, divShaped ? shapeNote : bevelNote, divShaped ? dp.outline : undefined);
-    for (let i = 0; i < n; i++) {
-      const x = t + (i + 1) * colW + i * t;
+    for (const x of dividerX) {
       elevation.push({ x, y: y0, w: t, h: Hi, role: 'divider' });
       solids.push({ role: 'divider', partId: id, plane: 'side', pts: divPts, offset: x, thickness: t });
     }
@@ -389,72 +425,94 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     bottomY,
     y0,
     Hi,
-    colW,
-    n,
+    cols,
     interiorDepth,
     straightSides: sh.sideProfile === 'straight',
   });
   warnings.push(...frontsPlan.warnings);
 
   // ---------- Étagères ----------
-  const s = Math.max(0, Math.floor(p.shelvesPerColumn));
-  const gap = (Hi - s * ts) / (s + 1);
-  if (s > 0 && gap <= 0) {
-    return emptyDesign(p, [...warnings, { level: 'error', message: 'Trop d\'étagères pour cette hauteur.' }]);
+  // Hauteurs de chaque colonne : réparties également, ou placées une à une (mode complet).
+  const shelfPlan = cols.map((_, c) => shelfPositions(p.columns?.[c], p.shelvesPerColumn, Hi, ts));
+  for (const [c, sp] of shelfPlan.entries()) {
+    if (sp.error) return emptyDesign(p, [...warnings, { level: 'error', message: n > 0 ? `Colonne ${c + 1} : ${sp.error}` : sp.error }]);
+    if (sp.warning) warnings.push({ level: 'info', message: n > 0 ? `Colonne ${c + 1} : ${sp.warning}` : sp.warning });
   }
-  let shelfLen = colW;
+  const s = Math.max(0, ...shelfPlan.map((x) => x.ys.length));
+  let lenDelta = 0; // longueur de l'étagère par rapport à la largeur de la colonne
   let shelfInset = 0; // décalage du bord gauche de l'étagère par rapport au bord de la colonne
   let shelfNote: string | undefined;
   if (p.shelfType === 'adjustable') {
-    shelfLen = colW - 2 * p.adjustableShelfClearance;
+    lenDelta = -2 * p.adjustableShelfClearance;
     shelfInset = p.adjustableShelfClearance;
     shelfNote = 'Étagère mobile sur taquets (perçage système 32)';
   } else if (p.fixedShelfJoint === 'dado') {
-    shelfLen = colW + 2 * p.dadoDepth;
+    lenDelta = 2 * p.dadoDepth;
     shelfInset = -p.dadoDepth;
     shelfNote = `Étagère fixe en rainure de ${p.dadoDepth} mm`;
   } else {
     shelfNote = 'Étagère fixe vissée bout à bout';
   }
+  const shelfLen = round1(colW + lenDelta);
   const bow = sh.shelfFront === 'bow' ? Math.max(0, sh.shelfBow) : 0;
   // Façades encastrées : les étagères reculent pour laisser fermer les portes.
   const shelfSetback = frontsPlan.insetDepth ? Math.max(p.shelfSetback, frontsPlan.insetDepth + 2 + bow) : p.shelfSetback;
-  /** Colonnes qui gardent l'étagère du niveau y (les tiroirs prennent la place des étagères). */
-  const keptColumns = (y: Mm) => Array.from({ length: n + 1 }, (_, c) => c).filter((c) => !(y < (frontsPlan.shelfFreeBelow[c] ?? -Infinity)));
+  /** La colonne garde-t-elle l'étagère à la hauteur y ? (les tiroirs prennent la place des étagères) */
+  const keeps = (c: number, y: Mm) => !(y < (frontsPlan.shelfFreeBelow[c] ?? -Infinity));
   const shelfOutline = (L: Mm, d: Mm): Pt[] | undefined => {
     if (sh.shelfFront === 'rounded') return roundedFrontRect(L, d, sh.shelfRadius);
     if (sh.shelfFront === 'bow' && bow > 0) return bowFront(L, d, bow);
     return undefined;
   };
-  const frontNote = sh.shelfFront === 'rounded' ? `coins avant arrondis R${round1(Math.min(sh.shelfRadius, shelfLen / 2))}` : bow ? `façade galbée de ${bow} mm` : undefined;
-  const levels = Array.from({ length: s }, (_, j) => {
-    const y = y0 + (j + 1) * gap + j * ts;
-    const zf = fz(y + ts) + shelfSetback;
-    return { y, zf, d: round1(zi - zf) };
-  });
-  const sameDepth = levels.every((l) => Math.abs(l.d - (levels[0]?.d ?? 0)) < 0.5);
-  const groups = sameDepth && levels.length ? [{ label: 'Étagère', lv: levels }] : levels.map((l, j) => ({ label: `Étagère niveau ${j + 1}`, lv: [l] }));
-  const minShelfDepth = Math.min(...levels.map((l) => l.d));
-  if (s > 0 && minShelfDepth < 80) {
+  // Toutes les étagères gardées, colonne par colonne.
+  const placed: { c: number; j: number; y: Mm; zf: Mm; d: Mm; len: Mm }[] = [];
+  for (const [c, sp] of shelfPlan.entries()) {
+    sp.ys.forEach((rel, j) => {
+      const y = y0 + rel;
+      if (!keeps(c, y)) return;
+      const zf = fz(y + ts) + shelfSetback;
+      placed.push({ c, j, y, zf, d: round1(zi - zf), len: round1(cols[c].w + lenDelta) });
+    });
+  }
+  if (placed.length && Math.min(...placed.map((x) => x.d)) < 80) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Les étagères du haut deviennent trop étroites avec cette inclinaison : augmente la profondeur en haut.' }]);
   }
-  for (const g of groups) {
-    const d = g.lv[0].d;
-    const outline = shelfOutline(shelfLen, d);
-    const count = g.lv.reduce((a, l) => a + keptColumns(l.y).length, 0);
-    const id = add(g.label, shelfLen, d + bow, count, shelfMat!, front, joinNotes(shelfNote, frontNote, outline ? shapeNote : undefined), outline);
-    for (const l of g.lv) {
-      const cols = keptColumns(l.y);
-      if (!cols.length) continue;
-      for (const c of cols) {
-        const x = t + c * (colW + t);
-        elevation.push({ x, y: l.y, w: colW, h: ts, role: 'shelf' });
-        const x0 = x + shelfInset;
-        const base = outline ?? planRect(0, shelfLen, 0, d);
-        // Contour : y = 0 à l'avant (apex du galbe), décalé à zf - bow.
-        solids.push({ role: 'shelf', partId: id, plane: 'plan', pts: base.map(([px, pz]) => [x0 + px, l.zf - bow + pz] as Pt), offset: l.y, thickness: ts });
+  // Une ligne de débit par taille d'étagère.
+  const groupMap = new Map<string, typeof placed>();
+  for (const x of placed) {
+    const key = `${x.len}|${x.d}`;
+    groupMap.set(key, [...(groupMap.get(key) ?? []), x]);
+  }
+  const groupList = [...groupMap.values()];
+  const sameLen = new Set(placed.map((x) => x.len)).size <= 1;
+  const sameDepthAll = new Set(placed.map((x) => x.d)).size <= 1;
+  const label = (g: typeof placed) => {
+    if (groupList.length === 1) return 'Étagère';
+    const levelsTxt = [...new Set(g.map((x) => x.j + 1))].sort((a, b) => a - b).join(', ');
+    const colsList = [...new Set(g.map((x) => x.c + 1))].sort((a, b) => a - b);
+    const colsTxt = `colonne${colsList.length > 1 ? 's' : ''} ${colsList.join(', ')}`;
+    if (sameLen) return `Étagère niveau ${levelsTxt}`;
+    if (sameDepthAll) return `Étagère ${colsTxt}`;
+    return `Étagère ${colsTxt} niveau ${levelsTxt}`;
+  };
+  const sectionYs = new Set<number>();
+  for (const g of groupList) {
+    const { d, len } = g[0];
+    const outline = shelfOutline(len, d);
+    const fNote = sh.shelfFront === 'rounded' ? `coins avant arrondis R${round1(Math.min(sh.shelfRadius, len / 2))}` : bow ? `façade galbée de ${bow} mm` : undefined;
+    const id = add(label(g), len, d + bow, g.length, shelfMat!, front, joinNotes(shelfNote, fNote, outline ? shapeNote : undefined), outline);
+    for (const l of g) {
+      const col = cols[l.c];
+      elevation.push({ x: col.x, y: l.y, w: col.w, h: ts, role: 'shelf' });
+      const x0 = col.x + shelfInset;
+      const base = outline ?? planRect(0, len, 0, d);
+      // Contour : y = 0 à l'avant (apex du galbe), décalé à zf - bow.
+      solids.push({ role: 'shelf', partId: id, plane: 'plan', pts: base.map(([px, pz]) => [x0 + px, l.zf - bow + pz] as Pt), offset: l.y, thickness: ts });
+      const key = round1(l.y);
+      if (!sectionYs.has(key)) {
+        sectionYs.add(key);
+        section.push({ x: l.zf - bow, y: l.y, w: d + bow, h: ts, role: 'shelf' });
       }
-      section.push({ x: l.zf - bow, y: l.y, w: d + bow, h: ts, role: 'shelf' });
     }
   }
   if (bow > shelfSetback + 1) {
@@ -465,14 +523,16 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   }
 
   // Contrôles
-  if (s > 0 && shelfMat!.maxShelfSpan && colW > shelfMat!.maxShelfSpan) {
+  const widest = Math.max(...cols.filter((_, c) => placed.some((x) => x.c === c)).map((x) => x.w), 0);
+  if (placed.length && shelfMat!.maxShelfSpan && widest > shelfMat!.maxShelfSpan) {
     warnings.push({
       level: 'warning',
-      message: `Étagères de ${round1(colW)} mm de portée : au-delà de ${shelfMat!.maxShelfSpan} mm en ${shelfMat!.name}, elles risquent de fléchir. Ajoute un montant, épaissis les étagères ou ajoute un renfort.`,
+      message: `Étagères de ${round1(widest)} mm de portée : au-delà de ${shelfMat!.maxShelfSpan} mm en ${shelfMat!.name}, elles risquent de fléchir. Ajoute un montant, épaissis les étagères ou ajoute un renfort.`,
     });
   }
-  if (s > 0 && gap < 150) {
-    warnings.push({ level: 'info', message: `Espace entre étagères de ${round1(gap)} mm seulement.` });
+  const minGap = Math.min(...shelfPlan.filter((x) => x.ys.length).map((x) => x.minGap));
+  if (Number.isFinite(minGap) && minGap < 150) {
+    warnings.push({ level: 'info', message: `Espace entre étagères de ${round1(minGap)} mm seulement.` });
   }
   if (H > 1200 && D < 400) {
     warnings.push({ level: 'info', message: 'Meuble haut et peu profond : fixe-le au mur avec des équerres anti-basculement.' });
@@ -484,6 +544,7 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     warnings.push({ level: 'info', message: 'Les pieds découpés demandent des côtés qui englobent le dessus et le dessous.' });
   }
 
+  const firstDepth = placed[0]?.d ?? round1(zi - fz(y0) - shelfSetback);
   const layout: CabinetLayout = {
     t,
     shelfThickness: ts,
@@ -493,17 +554,18 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     innerWidth: Wi,
     innerHeight: Hi,
     columnWidth: round1(colW),
-    shelfGap: round1(gap),
+    shelfGap: round1(shelfPlan[0].minGap === Infinity ? Hi : shelfPlan[0].minGap),
     carcassDepth,
     interiorDepth,
-    shelfDepth: levels[0]?.d ?? round1(interiorDepth - p.shelfSetback),
-    shelfLength: round1(shelfLen),
-    dividerX: Array.from({ length: n }, (_, i) => round1(t + (i + 1) * colW + i * t)),
-    shelfY: Array.from({ length: s }, (_, j) => round1((j + 1) * gap + j * ts)),
+    shelfDepth: firstDepth,
+    shelfLength: shelfLen,
+    dividerX: dividerX.map(round1),
+    shelfY: shelfPlan[0].ys.map(round1),
+    columns: cols.map((col, c) => ({ x: round1(col.x), width: round1(col.w), shelfY: shelfPlan[c].ys.map(round1), keptShelfY: placed.filter((x) => x.c === c).map((x) => round1(x.y - y0)) })),
     fronts: frontsPlan,
   };
 
-  const shelvesKept = levels.reduce((a, l) => a + keptColumns(l.y).length, 0);
+  const shelvesKept = placed.length;
   const hardware = cabinetHardware(p, { n, s, shelves: shelvesKept, H, D, plinth, backW: W, backH: H - plinth });
   const allHardware = [...hardware];
   emitFronts(frontsPlan, { add, front: carcass, box: boxStock, bottom: boxBottom, edgeBand: p.edgeBandFront, tf: t }, { solids, elevation, section, hardware: allHardware });
@@ -519,6 +581,58 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     solids,
     stocks: uniqStocks([carcass, shelfMat!, ...(backMat ? [backMat] : []), ...(frontsPlan.items.some((x) => x.kind === 'drawer') ? [boxStock, boxBottom] : [])]),
   };
+}
+
+/**
+ * Largeurs intérieures des colonnes : celles fixées à la main, le reste partagé également.
+ * Si toutes sont fixées, la dernière prend ce qui reste.
+ */
+export function columnWidths(specs: ColumnSpec[] | undefined, n: number, available: Mm): { widths?: Mm[]; error?: string; warning?: string } {
+  const want = Array.from({ length: n + 1 }, (_, c) => (specs?.[c]?.width && specs[c].width! > 0 ? specs[c].width! : 0));
+  const fixed = want.reduce((a, w) => a + w, 0);
+  const autos = want.filter((w) => !w).length;
+  let warning: string | undefined;
+  let widths: Mm[];
+  if (autos) {
+    const each = (available - fixed) / autos;
+    widths = want.map((w) => w || each);
+  } else {
+    widths = [...want];
+    const diff = available - fixed;
+    if (Math.abs(diff) > 0.5) {
+      widths[n] += diff;
+      warning = `Les largeurs de colonnes ne tombent pas juste : la dernière colonne fait ${round1(widths[n])} mm.`;
+    }
+  }
+  if (available <= 0 || widths.some((w) => w < 60)) {
+    return { error: n > 0 ? `Pas assez de largeur : chaque colonne doit garder au moins 60 mm (place disponible ${round1(Math.max(0, available))} mm pour ${n + 1} colonnes).` : 'Trop de montants pour cette largeur.' };
+  }
+  return { widths, warning };
+}
+
+/**
+ * Hauteurs des étagères d'une colonne, depuis le dessus du panneau bas.
+ * Placées à la main si les hauteurs sont données (et cohérentes), sinon réparties également.
+ */
+export function shelfPositions(spec: ColumnSpec | undefined, defaultCount: number, Hi: Mm, ts: Mm): { ys: Mm[]; minGap: Mm; error?: string; warning?: string } {
+  const count = Math.max(0, Math.floor(spec?.shelves ?? defaultCount));
+  if (!count) return { ys: [], minGap: Infinity };
+  const equal = () => {
+    const gap = (Hi - count * ts) / (count + 1);
+    return Array.from({ length: count }, (_, j) => (j + 1) * gap + j * ts);
+  };
+  if (spec?.shelfY && spec.shelfY.length === count) {
+    const ys = [...spec.shelfY].sort((a, b) => a - b);
+    const gaps = ys.map((y, j) => y - (j ? ys[j - 1] + ts : 0));
+    gaps.push(Hi - (ys[count - 1] + ts));
+    if (gaps.every((g) => g >= 20)) return { ys, minGap: Math.min(...gaps) };
+    const gap = (Hi - count * ts) / (count + 1);
+    if (gap <= 0) return { ys: [], minGap: 0, error: 'Trop d\'étagères pour cette hauteur.' };
+    return { ys: equal(), minGap: gap, warning: 'des étagères se chevauchent ou sortent du meuble : elles sont réparties également.' };
+  }
+  const gap = (Hi - count * ts) / (count + 1);
+  if (gap <= 0) return { ys: [], minGap: 0, error: 'Trop d\'étagères pour cette hauteur.' };
+  return { ys: equal(), minGap: gap };
 }
 
 /** Une ligne par article (le caisson et les tiroirs peuvent demander les mêmes vis ou la même colle). */

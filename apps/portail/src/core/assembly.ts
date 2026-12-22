@@ -37,8 +37,17 @@ export function buildAssemblyGuide(
   const W = d.outer.width;
   const H = d.outer.height;
   const steps: AssemblyStep[] = [];
-  const fixedShelves = p.shelfType === 'fixed' && L.shelfY.length > 0;
-  const adjustable = p.shelfType === 'adjustable' && L.shelfY.length > 0;
+  const anyShelf = L.columns.some((c) => c.keptShelfY.length > 0);
+  const fixedShelves = p.shelfType === 'fixed' && anyShelf;
+  const adjustable = p.shelfType === 'adjustable' && anyShelf;
+  const multiCol = L.columns.length > 1;
+  /** Hauteurs des étagères : une seule liste si toutes les colonnes sont pareilles, sinon colonne par colonne. */
+  const shelfHeights = (): string => {
+    const lists = L.columns.map((c) => c.keptShelfY.map(fmt).join(', '));
+    if (!multiCol || lists.every((x) => x === lists[0])) return `${lists[0]} mm`;
+    return L.columns.map((c, i) => `colonne ${i + 1} : ${c.keptShelfY.length ? `${c.keptShelfY.map(fmt).join(', ')} mm` : 'aucune'}`).join(' ; ');
+  };
+  const widthsTxt = [...new Set(L.columns.map((c) => fmt(c.width)))].join(', ');
   const sheetsCount = [...ctx.nesting.values()].reduce((a, n) => a + n.sheets.length, 0);
 
   // 1. Préparation
@@ -80,7 +89,7 @@ export function buildAssemblyGuide(
   }
   if (fixedShelves && p.fixedShelfJoint === 'dado') {
     mach.push(
-      `Rainures pour étagères fixes : ${L.shelfThickness} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${L.shelfY.map(fmt).join(', ')} mm.`,
+      `Rainures pour étagères fixes : ${L.shelfThickness} mm de large × ${p.dadoDepth} mm de profondeur, sur la face intérieure des côtés${L.dividerX.length ? ' et sur les deux faces des montants (décalées pour ne pas traverser)' : ''}, à ces hauteurs (bas de l'étagère, depuis le dessus du panneau bas) : ${shelfHeights()}.`,
     );
     machTools.add('Défonceuse avec fraise droite et règle de guidage');
   }
@@ -209,7 +218,7 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Poser les montants',
       items: [
-        `Positionne chaque montant sur ses traits (bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche) : il doit laisser ${fmt(L.columnWidth)} mm de vide de chaque côté.`,
+        `Positionne chaque montant sur ses traits (bord gauche à ${L.dividerX.map(fmt).join(', ')} mm de l'extérieur gauche) : les colonnes font ${multiCol && new Set(L.columns.map((c) => c.width)).size > 1 ? L.columns.map((c) => fmt(c.width)).join(', ') : widthsTxt} mm de vide, de gauche à droite.`,
         'Vérifie qu\'il est d\'aplomb, puis fixe-le par le dessus et par le dessous.',
       ],
       tools: ['Niveau', 'Visseuse'],
@@ -236,19 +245,19 @@ export function buildAssemblyGuide(
     steps.push({
       title: 'Poser les étagères fixes',
       items: [
-        `Hauteurs du dessous de chaque étagère, depuis le dessus du panneau bas : ${L.shelfY.map(fmt).join(', ')} mm (${fmt(L.shelfGap)} mm de vide entre étagères).`,
+        `Hauteurs du dessous de chaque étagère, depuis le dessus du panneau bas : ${shelfHeights()}.`,
         p.fixedShelfJoint === 'dado' ? 'Encolle les rainures et glisse les étagères par l\'avant.' : 'Coupe deux cales à la hauteur voulue pour poser chaque étagère bien de niveau, puis visse à travers les côtés.',
       ],
       tools: ['Visseuse', 'Niveau'],
-      parts: ref('Étagère'),
+      parts: d.parts.filter((x) => x.name.startsWith('Étagère')).map((x) => x.id),
     });
   }
   if (adjustable) {
     steps.push({
       title: 'Poser les étagères mobiles',
-      items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère) : ${L.shelfY.map(fmt).join(', ')} mm au-dessus du panneau bas.`],
+      items: [`Mets 4 taquets par étagère. Position de départ conseillée (dessous d'étagère, au-dessus du panneau bas) : ${shelfHeights()}.`],
       tools: [],
-      parts: ref('Étagère'),
+      parts: d.parts.filter((x) => x.name.startsWith('Étagère')).map((x) => x.id),
     });
   }
 

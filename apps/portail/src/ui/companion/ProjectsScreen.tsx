@@ -200,7 +200,8 @@ function ProjectDetail(props: {
           />
           {result.design.layout && (
             <p className="ios-hint center">
-              Vide entre étagères {result.design.layout.shelfGap} mm · colonnes de {result.design.layout.columnWidth} mm
+              Vide entre étagères {result.design.layout.shelfGap} mm · colonne{result.design.layout.columns.length > 1 ? 's' : ''} de{' '}
+              {[...new Set(result.design.layout.columns.map((c) => c.width))].join(', ')} mm
             </p>
           )}
         </div>
