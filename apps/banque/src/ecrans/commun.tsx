@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 export const euros = (centimes: number, signe = false) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', signDisplay: signe ? 'exceptZero' : 'auto' }).format(centimes / 100)
@@ -26,8 +26,10 @@ export function Erreur({ texte, onReessayer }: { texte: string; onReessayer?: ()
 export function useAction() {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const lancer = async (f: () => Promise<unknown>) => {
-    if (occupe) return
+  const enCours = useRef(false)
+  const lancer = useCallback(async (f: () => Promise<unknown>) => {
+    if (enCours.current) return
+    enCours.current = true
     setOccupe(true)
     setErreur(null)
     try {
@@ -35,8 +37,9 @@ export function useAction() {
     } catch (e) {
       setErreur((e as Error).message)
     } finally {
+      enCours.current = false
       setOccupe(false)
     }
-  }
+  }, [])
   return { occupe, erreur, lancer }
 }

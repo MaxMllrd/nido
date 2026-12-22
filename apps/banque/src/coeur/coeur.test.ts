@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { actualiser, conclure, deconnecter, demander, modifierLien } from './banques'
 import * as c from './coffre'
 import { ajouterCompte, importer, lire, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
 import { lireDate, lireFichier, lireMontant } from './lecture'
 import { Conflit, type Magasin } from './magasin'
+import { ErreurRelais, type Relais } from './relais'
 import { nettoyer, sansNumeros } from './nettoyage'
-import type { Bloc, Coffre } from './types'
+import type { Bloc, Coffre, OperationLue } from './types'
 
 const octets = (s: string) => new TextEncoder().encode(s)
 const latin = (s: string) => Uint8Array.from(s, (ch) => ch.charCodeAt(0))
@@ -180,5 +182,91 @@ describe('dépôt', () => {
     expect(d.comptes.map((x) => x.nom)).toEqual(['B'])
     expect(d.mois).toHaveLength(1)
     expect(d.abimes).toBe(1)
+  })
+})
+
+describe('banques', () => {
+  const page = (o: OperationLue[], suite: string | null = null) => ({ operations: o, ignorees: 0, suite })
+  function fauxRelais() {
+    const appels: unknown[][] = []
+    const r: Relais & { appels: unknown[][]; etat: string; pages: Relais['operations'] } = {
+      appels, etat: '',
+      pages: async () => page([]),
+      banques: async () => [],
+      autoriser: async (_b, _d, etat) => { r.etat = etat; return 'https://auth.enablebanking.com/x' },
+      ouvrir: async () => ({
+        session: 'SESSION-SECRETE', jusqua: '2027-06-01T00:00:00Z',
+        comptes: [{ uid: `uid-${appels.length}`, cle: 'empreinte', nom: 'Compte', fin: '0189', devise: 'EUR' }],
+      }),
+      operations: (...a) => { appels.push(a); return r.pages(...a) },
+      fermer: async (x) => void appels.push(['fermer', x]),
+    }
+    return r
+  }
+  async function connecte() {
+    const s = await ouvrirSession()
+    const r = fauxRelais()
+    await demander(s, r, { nom: 'LCL', duree: 100 })
+    await conclure(s, r, { etat: r.etat, code: 'c' })
+    const compte = await ajouterCompte(s, 'LCL')
+    const lien = (await lire(s)).liens[0].contenu.lien
+    await modifierLien(s, lien.id, (l) => ({ ...l, comptes: l.comptes.map((x) => ({ ...x, compte: compte.id })) }))
+    return { s, r, compte, id: lien.id }
+  }
+
+  it('tout l’historique d’abord, pages vides comprises, puis seulement les jours récents', async () => {
+    const { s, r, compte } = await connecte()
+    const o = op('2026-12-20', -350, 'CB PAIN')
+    r.pages = async (_c, _d, suite) => (!suite ? page([], 'k1') : suite === 'k1' ? page([o], 'k2') : page([op('2026-12-19', 5, 'X')]))
+    expect(await actualiser(s, r)).toEqual({ ajoutees: 2, ignorees: 0, erreurs: [] })
+    expect(r.appels.map((a) => a.slice(1))).toEqual([[undefined, undefined], [undefined, 'k1'], [undefined, 'k2']])
+    r.pages = async () => page([o])
+    expect((await actualiser(s, r)).ajoutees).toBe(0)
+    expect(r.appels.at(-1)![1]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(operationsDe(await lire(s), compte.id)).toHaveLength(2)
+    expect([...s.magasin.blocs.values()].map((b) => atob(b.donnees)).join()).not.toMatch(/SESSION|LCL|PAIN/)
+  })
+  it('période refusée : relit sans date', async () => {
+    const { s, r } = await connecte()
+    await actualiser(s, r)
+    r.pages = async (_c, depuis) => { if (depuis) throw new ErreurRelais('periode', 'x'); return page([op('2026-12-20', 1, 'A')]) }
+    expect(await actualiser(s, r)).toMatchObject({ ajoutees: 1, erreurs: [] })
+  })
+  it('un fichier déjà importé n’est pas doublé, même avec un ou deux jours d’écart', async () => {
+    const { s, r, compte } = await connecte()
+    await importer(s, compte.id, [op('2026-12-18', -350, 'PAIN'), op('2026-12-10', -350, 'PAIN')])
+    r.pages = async () => page([op('2026-12-20', -350, 'CB PAIN'), op('2026-12-15', -350, 'CB PAIN')])
+    expect((await actualiser(s, r)).ajoutees).toBe(1)
+    // Deux opérations venues de la même source gardent leurs jours exacts.
+    expect(nouvelles([op('2026-12-18', -350, 'A')], [op('2026-12-19', -350, 'A')])).toHaveLength(1)
+  })
+  it('autorisation expirée : signalée, oubliée, puis renouvelée sans refaire les choix', async () => {
+    const { s, r, compte } = await connecte()
+    r.pages = async () => { throw new ErreurRelais('expire', 'Terminée.') }
+    expect((await actualiser(s, r)).erreurs).toEqual(['LCL : Terminée.'])
+    expect((await lire(s)).liens[0].contenu.lien.session).toBeUndefined()
+    await demander(s, r, { nom: 'LCL', duree: 100 })
+    await conclure(s, r, { etat: r.etat, code: 'c2' })
+    const d = await lire(s)
+    expect(d.liens).toHaveLength(1)
+    expect(d.liens[0].contenu.lien.comptes[0].compte).toBe(compte.id)
+  })
+  it('refuse un retour inconnu ou annulé', async () => {
+    const { s, r } = await connecte()
+    await expect(conclure(s, r, { etat: 'autre', code: 'c' })).rejects.toThrow('aucune demande')
+    await demander(s, r, { nom: 'LCL', duree: 100 })
+    await expect(conclure(s, r, { etat: r.etat })).rejects.toThrow('annulé')
+  })
+  it('masque les virements reconnus par la banque, déconnecte sans perdre les opérations', async () => {
+    const { s, r, compte, id } = await connecte()
+    await modifierLien(s, id, (l) => ({ ...l, masquer: true }))
+    r.pages = async () => page([{ ...op('2026-12-20', -100, 'M DUPONT'), virement: true } as OperationLue])
+    await actualiser(s, r)
+    await deconnecter(s, r, id)
+    const d = await lire(s)
+    expect(operationsDe(d, compte.id)[0]).toMatchObject({ libelle: 'Virement envoyé', banque: true })
+    expect(operationsDe(d, compte.id)[0]).not.toHaveProperty('virement')
+    expect(d.liens).toHaveLength(0)
+    expect(r.appels.at(-1)).toEqual(['fermer', 'SESSION-SECRETE'])
   })
 })

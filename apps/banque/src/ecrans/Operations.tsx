@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
-import type { Donnees } from '../coeur/depot'
+import type { Donnees, Session } from '../coeur/depot'
+import type { Relais } from '../coeur/relais'
+import { Actualiser } from './Banques'
 import { euros, jourLong, nomMois } from './commun'
 
 const simple = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const MAX_RECHERCHE = 200
 
-export function Operations({ donnees, onImporter }: { donnees: Donnees; onImporter: () => void }) {
+export function Operations({ session, donnees, relais, onImporter, onConnecter }: {
+  session: Session; donnees: Donnees; relais?: Relais; onImporter: () => void; onConnecter: () => void
+}) {
   const [compte, setCompte] = useState('')
   const [choisi, setChoisi] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
@@ -24,8 +28,9 @@ export function Operations({ donnees, onImporter }: { donnees: Donnees; onImport
     return (
       <section className="bq-vide">
         <h2>Ton coffre est prêt</h2>
-        <p>Importe un premier fichier de ta banque pour voir tes opérations ici.</p>
-        <button type="button" className="bq-bouton" onClick={onImporter}>Importer un fichier</button>
+        <p>{relais ? 'Connecte ta banque, ou importe un fichier, pour voir tes opérations ici.' : 'Importe un premier fichier de ta banque pour voir tes opérations ici.'}</p>
+        {relais && <button type="button" className="bq-bouton" onClick={onConnecter}>Connecter ma banque</button>}
+        <button type="button" className={relais ? 'bq-lien' : 'bq-bouton'} onClick={onImporter}>Importer un fichier</button>
       </section>
     )
   }
@@ -39,6 +44,7 @@ export function Operations({ donnees, onImporter }: { donnees: Donnees; onImport
 
   return (
     <section>
+      {relais && <Actualiser session={session} donnees={donnees} relais={relais} />}
       {donnees.comptes.length > 1 && (
         <div className="bq-puces" role="group" aria-label="Compte">
           {[{ id: '', nom: 'Tous' }, ...donnees.comptes].map((c) => (
