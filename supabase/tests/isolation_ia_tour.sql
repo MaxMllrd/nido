@@ -114,4 +114,10 @@ update public.serveur_tour set jeton_hash = null, reliee_le = null;
 update public.ia_tour set signe_le = null;
 delete from auth.users where id = :'lison';
 delete from test.personnes where nom = 'lison';
+
+-- Supabase refuse un UPDATE ou un DELETE sans WHERE dans un appel venu de l'extérieur (safeupdate), PostgreSQL seul l'accepte :
+-- on le vérifie donc dans le texte de toutes les fonctions de Nido.
+select test.egal((select string_agg(distinct p.proname, ', ') from pg_proc p,
+    regexp_matches(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '\m(?:update\s+public\.\w+(?:\s+\w+)?\s+set|delete\s+from\s+public\.)[^;]*;', 'gi') m
+  where p.pronamespace = 'public'::regnamespace and m[1] !~* '\mwhere\M'), null::text, 'aucune mise à jour sans condition');
 \echo Tous les tests de Nido IA sur la tour sont passés.

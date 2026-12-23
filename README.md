@@ -372,7 +372,7 @@ _Rien pour l’instant._
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
-  Base, Edge Function et site en ligne le 23/12 ; restent l’installation sur la tour, puis l’activation dans Admin › Applis. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+  En ligne et installée sur la tour le 23/12. Mode d’emploi : [README de l’appli](../../apps/ia/README.md).
 
 ### 📋 À faire
 
@@ -521,7 +521,7 @@ _Rien pour l’instant._
 <details>
 <summary><b>Nido IA (discuter avec des agents qui se relaient)</b> · 5</summary>
 
-- **Vérifier en vrai après l’installation** : la tour elle-même, une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
+- **Vérifier en vrai** : une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
   modèles offerts d’OpenCode, un vrai envoi sur GitHub, un redémarrage de la tour, et l’iPhone.
 - **Voir le résultat à l’écran avant de valider** : l’atelier montre le résumé, les fichiers et les tests, pas encore l’appli.
 - **Photos et documents** dans la discussion.

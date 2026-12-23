@@ -80,7 +80,7 @@ La partie `tour/` est en JavaScript vérifié par TypeScript (`checkJs`), sans d
 
 La tour doit être reliée à l’onglet Serveur (fait le 23/12). Après la fusion :
 
-1. Migrations `20261223221924_ia_conversations` et `20261223222032_ia_tour` : appliquées le 23/12.
+1. Migrations `20261223221924_ia_conversations`, `20261223222032_ia_tour` et `20261223224015_ia_tour_signe` : appliquées le 23/12.
 2. Edge Function `ia-tour`, sans vérification de JWT (elle vérifie le passe elle-même) : déployée le 23/12.
 3. Vercel : projet `nido-ia` (Root Directory `apps/ia`, « Vercel Authentication » désactivée), créé le 23/12.
 4. `apps/portail/vercel.json` : `/ia/` mène à `nido-ia.vercel.app`, fait le 23/12.
