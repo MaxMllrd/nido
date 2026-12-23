@@ -51,6 +51,8 @@ import {
   type Preferences,
   type Profile,
 } from './portail';
+import { lireVue, type Vue } from './serveur/donnees';
+import { ServeurPage } from './serveur/ServeurPage';
 import { PERIODE_AVEC_DIRECT, surveiller, useServeur } from '../lib/serveur';
 import './hub.css';
 
@@ -61,8 +63,8 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
-const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
+type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics' | 'serveur';
+const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics', 'serveur'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
 const pageFromHash = (): Page => (location.hash === '#outils' ? 'documents' : location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
 const socialOngletFromHash = (): OngletSocial => (location.hash === '#groupes' ? 'groupes' : location.hash.startsWith('#social?trophees') ? 'trophees' : 'amis');
@@ -218,7 +220,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : page === 'serveur' ? 'Serveur · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -265,7 +267,9 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   const jeux = apps.some((a) => a.id === 'jeux');
   const notifs = prefsNotifs(profile?.preferences);
-  const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux);
+  // Serveur maison : null si la base ne donne aucun accès (l'entrée du menu n'apparaît pas). Relu souvent sur l'onglet seulement.
+  const serveur = useServeur<Vue | null>(`serveur:${userId}`, lireVue, { periode: page === 'serveur' ? 8_000 : 120_000 });
+  const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux, serveur.donnees?.alertes);
   // Admin : inscriptions qui attendent sa validation (table lisible par l'admin seulement), en direct.
   const { donnees: inscriptionsEnAttente = 0 } = useServeur<number>(
     isAdmin ? `inscriptions:${userId}` : null,
@@ -304,6 +308,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         unread={notifs.actives ? unread : 0}
         social={pastilleSocial}
         inscriptions={notifs.actives ? inscriptionsEnAttente : 0}
+        serveur={!!serveur.donnees || adminSansCode}
+        alertesServeur={notifActive(notifs, 'serveur') ? (serveur.donnees?.alertes.length ?? 0) : 0}
       />
       {notifActive(notifs, 'trophees') && <BandeauTrophee userId={userId} />}
       {jeux && notifActive(notifs, 'jeux') && <BandeauJeux userId={userId} />}
@@ -342,6 +348,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
             keys={keys}
             onKeysChanged={() => void refreshKeys()}
             jeux={jeux}
+            serveur={!!serveur.donnees}
           />
         )}
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
@@ -359,6 +366,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
+        {page === 'serveur' && (adminSansCode && !serveur.donnees ? <NotAllowed sansCode /> : <ServeurPage vue={serveur} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
       <IaInvite userId={userId} pret={!!profile && keysLoaded} configuree={!!profile?.preferences.ia_locale || keys.length > 0} surPageIa={page === 'ia'} />
@@ -367,17 +375,18 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 }
 
 /**
- * Menu allégé (demande de Max, 23/12) : cinq entrées. Documents, IA et Suggestion sont réunis dans « Outils »,
+ * Menu allégé (demande de Max, 23/12) : cinq entrées, plus Serveur pour ceux qui y ont accès. Documents, IA et Suggestion sont réunis dans « Outils »,
  * Console, Messages et Analytics dans « Admin », avec des onglets en haut de page. Les anciennes adresses
  * (#documents, #ia, #messages, #analytics…) marchent toujours et ouvrent le bon onglet.
  */
-type Rubrique = 'applis' | 'social' | 'outils' | 'reglages' | 'admin';
+type Rubrique = 'applis' | 'social' | 'outils' | 'reglages' | 'admin' | 'serveur';
 const NAV: { id: Rubrique; href: string; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'applis', href: '#', label: 'Accueil', icon: <IconGrid /> },
   { id: 'social', href: '#social', label: 'Social', icon: <IconUsers /> },
   { id: 'outils', href: '#documents', label: 'Outils', icon: <IconTools /> },
   { id: 'reglages', href: '#reglages', label: 'Réglages', icon: <IconGear /> },
   { id: 'admin', href: '#admin', label: 'Admin', icon: <IconShield />, admin: true },
+  { id: 'serveur', href: '#serveur', label: 'Serveur', icon: <IconServer /> },
 ];
 const rubriqueDe = (p: Page): Rubrique =>
   p === 'groupes' ? 'social' : p === 'documents' || p === 'ia' || p === 'suggestion' ? 'outils' : p === 'messages' || p === 'analytics' ? 'admin' : p;
@@ -408,6 +417,8 @@ function Nav({
   unread,
   social,
   inscriptions = 0,
+  serveur,
+  alertesServeur,
 }: {
   page: Page;
   name: string;
@@ -418,6 +429,9 @@ function Nav({
   social: number;
   /** Inscriptions en attente de validation (admin seulement). */
   inscriptions?: number;
+  /** L'onglet Serveur est-il ouvert à cette personne, et combien d'allumages inattendus n'a-t-elle pas vus ? */
+  serveur: boolean;
+  alertesServeur: number;
 }) {
   // Sur mobile, le menu est caché derrière le bouton ☰ (en haut à droite) ; sur grand écran, il reste à gauche.
   const [ouvert, setOuvert] = useState(false);
@@ -440,8 +454,8 @@ function Nav({
     };
   }, [ouvert]);
 
-  const total = social + (isAdmin ? unread + inscriptions : 0);
-  const items = NAV.filter((n) => !n.admin || isAdmin);
+  const total = social + alertesServeur + (isAdmin ? unread + inscriptions : 0);
+  const items = NAV.filter((n) => (n.id === 'serveur' ? serveur : !n.admin || isAdmin));
   const rubrique = rubriqueDe(page);
 
   return (
@@ -476,6 +490,7 @@ function Nav({
                   <span className="p-nav-icon">
                     {n.icon}
                     {n.id === 'admin' && <Pastille nombre={unread + inscriptions} position="coin" titre="Messages non lus et inscriptions à valider" />}
+                    {n.id === 'serveur' && <Pastille nombre={alertesServeur} position="coin" titre="La tour s’est allumée sans demande" />}
                     {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
                   </span>
                   <span>{n.label}</span>
@@ -786,6 +801,7 @@ function SettingsPage(props: {
   keys: ApiKey[];
   onKeysChanged: () => void;
   jeux: boolean;
+  serveur: boolean;
 }) {
   const { profile, onProfile, onPrefs, saved } = props;
   const p = profile.preferences;
@@ -856,7 +872,7 @@ function SettingsPage(props: {
       </Section>
 
       <Section title="Notifications" hint="Un interrupteur général, puis un par genre. Retrouvé sur tous tes appareils.">
-        <ReglagesNotifications prefs={prefsNotifs(p)} onChange={(notifications) => onPrefs({ notifications })} jeux={props.jeux} />
+        <ReglagesNotifications prefs={prefsNotifs(p)} onChange={(notifications) => onPrefs({ notifications })} jeux={props.jeux} serveur={props.serveur} />
       </Section>
 
       <Section title="Mes applis" hint="Masque celles qui ne te servent pas et range-les dans ton ordre.">
@@ -1549,6 +1565,16 @@ function IconShield() {
     <svg {...svg}>
       <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
       <path d="M9 12l2 2 4-4" />
+    </svg>
+  );
+}
+
+function IconServer() {
+  return (
+    <svg {...svg}>
+      <rect x="4" y="4" width="16" height="7" rx="2" />
+      <rect x="4" y="13" width="16" height="7" rx="2" />
+      <path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4" />
     </svg>
   );
 }
