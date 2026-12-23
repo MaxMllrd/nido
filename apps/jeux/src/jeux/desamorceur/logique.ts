@@ -92,6 +92,8 @@ const PLANS: { modules: Module['type'][]; limite: number; max: number }[] = [
   { modules: ['fils', 'symboles', 'code', 'bouton'], limite: 240, max: 3 },
   { modules: ['fils', 'symboles', 'code', 'bouton', 'labyrinthe'], limite: 240, max: 3 },
   { modules: ['fils', 'symboles', 'labyrinthe', 'bouton', 'code', 'fils'], limite: 210, max: 2 },
+  { modules: ['fils', 'code', 'labyrinthe', 'symboles', 'bouton', 'fils', 'code', 'symboles'], limite: 270, max: 2 },
+  { modules: ['labyrinthe', 'fils', 'symboles', 'code', 'bouton', 'fils', 'labyrinthe', 'code'], limite: 240, max: 1 },
 ]
 
 export function creer(niveau: number, graine: number): Etat {

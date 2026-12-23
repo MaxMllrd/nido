@@ -6,6 +6,7 @@
 // chaque point du compas par le village le plus proche qui soit loin de toute zone dense.
 // Exemple : autour de Paris, la Seine-Saint-Denis ne compte que des « town » et « suburb », jamais retenus.
 import { destination, distance, type Point } from './geo'
+import { overpass } from './overpass'
 
 export type Lieu = { lon: number; lat: number; nom: string; genre: 'village' | 'hamlet' | 'city' | 'town' | 'suburb' }
 
@@ -80,7 +81,7 @@ const cache = new Map<string, Lieu[]>()
 
 /**
  * Lieux autour d'un point (gardés en mémoire pendant la session). Overpass est parfois saturé :
- * deux essais, puis on renvoie une liste vide et l'appli reprend les points au compas.
+ * deux tours des serveurs (overpass.ts), puis on renvoie une liste vide et l'appli reprend les points au compas.
  */
 export async function lieuxAutour(centre: Point, rayon: number, opts: { f?: typeof fetch; signal?: AbortSignal; attente?: number } = {}): Promise<Lieu[]> {
   const cle = `${centre[0].toFixed(2)},${centre[1].toFixed(2)},${Math.round(rayon / 5000)}`
@@ -89,14 +90,9 @@ export async function lieuxAutour(centre: Point, rayon: number, opts: { f?: type
   const f = opts.f ?? fetch
   for (let essai = 0; essai < 2; essai++) {
     try {
-      const rep = await f('https://overpass-api.de/api/interpreter', {
-        method: 'POST', body: new URLSearchParams({ data: requeteLieux(centre, rayon) }), signal: opts.signal,
-      })
-      if (rep.ok) {
-        const lieux = lireLieux(await rep.json())
-        cache.set(cle, lieux)
-        return lieux
-      }
+      const lieux = lireLieux(await overpass(requeteLieux(centre, rayon), f, opts.signal))
+      cache.set(cle, lieux)
+      return lieux
     } catch (e) {
       if (opts.signal?.aborted) throw e
     }

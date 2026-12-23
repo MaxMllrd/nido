@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Recette, Source } from '../lib/recette'
-import { nomFichier, texteRecette } from '../lib/recette'
+import { credit, nomFichier, texteRecette } from '../lib/recette'
 import { ajusterRecette, personnesDe } from '../lib/portions'
 import { rangerDansDocuments, SUJET } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
@@ -88,7 +88,7 @@ export function FicheRecette({ recette: origine, source: s, ficheId, photo, docu
         <p className="discret">
           D'après{' '}
           <a href={s.lien} target="_blank" rel="noopener noreferrer">
-            {auteur ? `la vidéo de ${auteur}` : 'la vidéo TikTok'}
+            {credit(s, auteur)}
           </a>
         </p>
       </header>

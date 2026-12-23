@@ -10,7 +10,7 @@ import * as miroir from './miroir/logique'
 import * as moities from './moities/logique'
 import * as quiz from './quiz/logique'
 import { retenir } from './quiz/memoire'
-import { THEMES, TOUTES } from './quiz/questions'
+import { NOTRES, THEMES, TOUTES } from './quiz/questions'
 import { poser } from './quiz/Vue'
 
 const GRAINES = Array.from({ length: 150 }, (_, i) => i * 7919 + 3)
@@ -60,7 +60,7 @@ describe('Désamorceur', () => {
     return s
   }
   it('toute bombe se désamorce avec son manuel, sans erreur', () => {
-    for (const g of GRAINES) for (let n = 0; n < 4; n++) {
+    for (const g of GRAINES) for (let n = 0; n < 6; n++) {
       const s = resoudre(bombe.creer(n, g))
       expect(s.erreurs).toBe(0)
       expect(bombe.bilan(s, 1000)?.gagne).toBe(true)
@@ -85,7 +85,7 @@ describe('Désamorceur', () => {
 
 describe('Deux Moitiés', () => {
   it('les deux moitiés réunies donnent la réponse', () => {
-    for (const g of GRAINES) for (let n = 0; n < 4; n++) {
+    for (const g of GRAINES) for (let n = 0; n < 6; n++) {
       let s = moities.creer(n, g)
       for (const x of s.serrures) {
         const v = x.vues as any[] // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -139,7 +139,7 @@ describe('Miroir', () => {
 
 describe('Guide aveugle', () => {
   it('toute carte tirée au sort peut être finie, garde compris', () => {
-    for (const g of GRAINES.slice(0, 60)) for (let n = 0; n < 4; n++) {
+    for (const g of GRAINES.slice(0, 60)) for (let n = 0; n < 6; n++) {
       const s = guide.creer(n, g)
       expect(guide.faisable(s)).toBe(true)
       expect(new Set([s.sortie, s.depart, ...s.cles, ...s.pieges]).size).toBe(2 + s.cles.length + s.pieges.length)
@@ -207,6 +207,13 @@ describe('Quiz', () => {
       // Le tour fini, la partie d'après reste complète et reprend par les plus anciennes.
       expect(quiz.creer(0, 99).manches).toHaveLength(quiz.NB)
     } finally { vi.unstubAllGlobals() }
+  })
+  it('« Nos questions » : d’abord celles du duo, complétées jusqu’à dix', () => {
+    const perso = (n: number) => Array.from({ length: n }, (_, i) => ({ q: `Question ${i} ?`, r: ['Oui', 'Non'] }))
+    const miennes = (n: number) => quiz.creer(NOTRES, 5, perso(n)).manches.filter((m) => m.q.r.length === 2 && m.q.q.startsWith('Question ')).length
+    expect([0, 1, 9, 10, 30].map(miennes)).toEqual([0, 1, 9, 10, 10])
+    for (const p of [undefined, perso(3)]) expect(new Set(quiz.creer(NOTRES, 5, p).manches.map((m) => m.q.q)).size).toBe(quiz.NB)
+    expect(JEUX.find((j) => j.id === 'quiz')!.niveaux[NOTRES]).toBe('Nos questions')
   })
   it('compte les accords, une seule réponse par personne', () => {
     let s = quiz.creer(0, 1)
@@ -293,7 +300,7 @@ describe('Cuisine', () => {
     }
     return s
   }
-  it.each([0, 1, 2])('cuisine %i : deux robots lents servent assez pour une étoile', (n) => {
+  it.each(cuisine.NIVEAUX.map((_, i) => i))('cuisine %i : deux robots lents servent assez pour une étoile', (n) => {
     const points = [1, 2, 3].map((g) => robots(n, g).points)
     expect(Math.min(...points), points.join()).toBeGreaterThanOrEqual(cuisine.NIVEAUX[n].paliers[0])
   })
@@ -301,4 +308,8 @@ describe('Cuisine', () => {
     const o: cuisine.Objet = { k: 'ing', i: 'steak', pret: false, coups: 0, feu: 0 }
     expect([1000, 6000, 14_000].map((t) => cuisine.cuisson(o, t))).toEqual(['cru', 'cuit', 'brule'])
   })
+})
+
+it('chaque niveau d’un jeu a son propre nom', () => {
+  for (const j of JEUX) expect(new Set(j.niveaux).size, j.nom).toBe(j.niveaux.length)
 })

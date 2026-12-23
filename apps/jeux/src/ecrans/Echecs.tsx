@@ -3,6 +3,8 @@ import { Echiquier, Feuille, Prises } from '../jeux/echecs/Echiquier'
 import { agir, appliquer, creer, type Etat } from '../jeux/echecs/logique'
 import type { Coup } from '../jeux/echecs/moteur'
 import { FORCES } from '../jeux/echecs/ordi'
+import { jouer, useMusique } from '../noyau/sons'
+import { BoutonMusique, BoutonSon } from './BoutonsSon'
 import OrdiWorker from '../jeux/echecs/ordi.worker?worker'
 
 /** Échecs contre l'ordinateur. La partie est gardée sur l'appareil, on la retrouve en revenant. */
@@ -35,6 +37,13 @@ export function Echecs({ nom, quitter }: { nom: string; quitter: () => void }) {
   // À l'ordinateur de jouer. Un nouveau coup, une annulation ou un départ arrête la réflexion en cours.
   const aLui = !!partie && !partie.s.fin && partie.s.p.t !== partie.moi
   const n = partie?.s.coups.length ?? 0
+  const fin = partie?.s.fin
+  const vu = useRef(n)
+  useEffect(() => {
+    if (n > vu.current) jouer(!fin ? 'poser' : fin.gagnant === null ? 'depart' : fin.gagnant === partie?.moi ? 'gagne' : 'perdu')
+    vu.current = n
+  }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
+  useMusique(partie && !fin ? 'douce' : null)
   useEffect(() => {
     if (!aLui || !partie) return
     const w = ouvrier.current ?? new OrdiWorker()
@@ -77,6 +86,7 @@ export function Echecs({ nom, quitter }: { nom: string; quitter: () => void }) {
     <header className="salon-tete">
       <button className="btn doux petit" onClick={quitter}>‹ Jeux</button>
       <strong className="salon-jeu">♟️ Échecs{partie && <small> contre {FORCES[partie.force].nom}</small>}</strong>
+      <span className="pousse" /><BoutonSon />
     </header>
   )
   if (!partie)
@@ -124,6 +134,7 @@ export function Echecs({ nom, quitter }: { nom: string; quitter: () => void }) {
           <div className="rang">
             <button className="btn doux petit" disabled={!peutAnnuler} onClick={annuler}>↺ Reprendre mon coup</button>
             <button className={`btn petit${s.fin ? '' : ' doux'}`} onClick={() => (s.fin || !n || sur ? (setSur(false), setPartie(null)) : setSur(true))}>{sur ? 'Sûr ? Tout effacer' : 'Nouvelle partie'}</button>
+            <BoutonMusique />
           </div>
         </aside>
       </div>

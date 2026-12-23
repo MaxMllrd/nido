@@ -47,6 +47,15 @@ export const NIVEAUX = [
     nom: 'Le coup de feu', recettes: [0, 1, 2, 3], rythme: 20_000, patience: 85_000, paliers: [70, 130, 200],
     plan: ['##A#E##F#F#', '#....#....#', 'X.0..#..1.V', '#....#....#', '#B#..#..#P#', '#....#....#', '##T#L##B#X#'],
   },
+  {
+    nom: 'Le comptoir', recettes: [1, 2, 3], rythme: 20_000, patience: 85_000, paliers: [70, 130, 200],
+    // Tout ce qui est cru d'un côté, tout ce qui sert de l'autre : un long comptoir au milieu.
+    plan: ['#T#L#V#P#', '#.......#', 'X...0...#', '#########', '#...1...X', '#.......#', '#B#F#A#E#'],
+  },
+  {
+    nom: 'Service royal', recettes: [2, 3], rythme: 17_000, patience: 90_000, paliers: [80, 160, 240],
+    plan: ['#T#L##A#E##', '#.........#', 'V..0.#.1..F', 'P....#....F', '#.........#', '#B#B#X#F#B#'],
+  },
 ].map((n) => {
   const l = n.plan[0].length
   const brut = n.plan.join('')

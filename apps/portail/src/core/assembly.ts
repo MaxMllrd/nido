@@ -1,6 +1,7 @@
 import type { CabinetDesign, CabinetParams } from './models/cabinet';
 import type { NestingResult } from './nesting';
 import { round1 } from './niche';
+import { buildTableGuide } from './tableGuide';
 import type { Mm } from './types';
 import { HINGE_CUP_AXIS, HINGE_EDGE, type DoorItem, type DrawerItem } from './models/fronts';
 
@@ -29,6 +30,31 @@ export function buildAssemblyGuide(
   d: CabinetDesign,
   ctx: { nesting: Map<string, NestingResult>; outOfSquare: Mm },
 ): AssemblyGuide {
+  if (d.table) return buildTableGuide(p, d, ctx.nesting);
+  if (d.corner) {
+    // Meuble d'angle : le guide de l'aile A, puis l'aile B montée de la même façon, puis la jonction.
+    const [A, B] = d.corner.wings;
+    const remap = (w: typeof A, ids?: string[]) => ids?.map((id) => w.ids.get(id) ?? id);
+    const gA = buildAssemblyGuide(A.params, A.design, ctx);
+    const gB = buildAssemblyGuide(B.params, B.design, ctx);
+    const skip = new Set(['Préparer les panneaux', 'Débiter les pièces']);
+    const steps: AssemblyStep[] = [
+      ...gA.steps.filter((st) => !/^(Finition|Installer)/.test(st.title)).map((st) => ({ ...st, title: skip.has(st.title) ? st.title : `Aile A : ${st.title}`, parts: skip.has(st.title) ? undefined : remap(A, st.parts) })),
+      ...gB.steps.filter((st) => !skip.has(st.title) && !/^(Finition|Installer)/.test(st.title)).map((st) => ({ ...st, title: `Aile B : ${st.title}`, parts: remap(B, st.parts) })),
+      {
+        title: 'Assembler les deux ailes',
+        items: [
+          `Pose l'aile A contre le mur du fond, puis l'aile B dos au mur de ${d.corner.side === 'right' ? 'droite' : 'gauche'}, son côté contre la façade de l'aile A.`,
+          "Cale les deux ailes à la même hauteur et d'aplomb, serre-les au serre-joint.",
+          `Visse le côté de l'aile B dans l'aile A (vis 4×50 tous les 300 mm, avant-trous Ø3), en passant par l'intérieur de l'aile B.`,
+          'Fixe les deux ailes au mur avec les équerres anti-basculement.',
+        ],
+        tools: ['Serre-joints', 'Visseuse', 'Niveau'],
+      },
+    ];
+    steps.push(...gA.steps.filter((st) => /^(Finition|Installer)/.test(st.title)).map((st) => ({ ...st, parts: undefined })));
+    return { steps, tools: [...new Set([...gA.tools, ...gB.tools, 'Serre-joints', 'Niveau'])] };
+  }
   const L = d.layout;
   if (!L || !d.parts.length) return { steps: [], tools: [] };
   const mat = d.stocks[0];

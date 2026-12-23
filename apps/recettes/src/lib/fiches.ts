@@ -43,7 +43,7 @@ export async function enregistrerFiche(recette: Recette, source: Source, photo: 
         auteur: auteur || (pseudo ? '@' + pseudo : ''),
         contenu: recette,
         photo,
-        source: { lien: source.lien, auteur, pseudo, duree, langue, description, transcription, texteAjoute },
+        source: { lien: source.lien, plateforme: source.plateforme, auteur, pseudo, duree, langue, description, transcription, texteAjoute },
       },
       { onConflict: 'user_id,lien' },
     )
@@ -70,7 +70,7 @@ export async function rangerDansDocuments(pdf: Blob, titre: string, ficheId: str
     p_titre: titre.slice(0, 200),
     p_module: 'perso',
     p_dossier: 'Recettes',
-    p_tags: ['recette', 'tiktok'],
+    p_tags: ['recette'],
   })
   if (error) {
     await supabase.storage.from('documents').remove([chemin]) // fichier orphelin : on le retire

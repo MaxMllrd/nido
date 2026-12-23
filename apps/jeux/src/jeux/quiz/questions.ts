@@ -2,8 +2,8 @@
  * Une question par ligne : « question | réponse | réponse | réponse | réponse ».
  * « … » est remplacé par le prénom de la personne dont on parle (« de … » devient « d’Anna » tout seul).
  * Pour rester naturel : une vraie phrase interrogative, des réponses qui y répondent mot pour mot, et rien qui
- * suppose un homme ou une femme (ni « il / elle », ni « (e) »). Ajouter les nouveaux thèmes à la fin de la liste :
- * le numéro d'un thème sert à ranger ses scores.
+ * suppose un homme ou une femme (ni « il / elle », ni « (e) »). Le numéro d'un thème sert à ranger
+ * ses scores : pour ajouter un thème, garder le rang de « Grand mélange » et de « Nos questions ».
  */
 export type Question = { q: string; r: string[] }
 const TEXTES: Record<string, string> = {
@@ -396,3 +396,5 @@ const LISTES = Object.entries(TEXTES).map(([nom, t]) => ({ nom, questions: lire(
 /** Toutes les questions, dans l'ordre. Leur rang sert à se souvenir de celles déjà posées. */
 export const TOUTES = LISTES.flatMap((t) => t.questions)
 export const THEMES: { nom: string; questions: Question[] }[] = [...LISTES, { nom: 'Grand mélange', questions: TOUTES }]
+/** Le niveau « Nos questions », écrites par le duo, vient après tous les thèmes : en ajouter un décalerait ses scores. */
+export const NOTRES = THEMES.length

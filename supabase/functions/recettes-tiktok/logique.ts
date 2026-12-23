@@ -98,6 +98,8 @@ export type Infos = {
   sousTitres: SousTitres[];
   /** Fichier vidéo le plus léger en H.264 (lisible par tous les navigateurs), ou null. */
   video: string | null;
+  /** Photos d'un carrousel (au plus 10). */
+  images: string[];
 };
 
 type Objet = Record<string, unknown>;
@@ -189,6 +191,7 @@ export function extraireInfos(html: string): Infos | null {
     photos: !!obj(item.imagePost),
     sousTitres,
     video: fichier,
+    images: photosTikTok(item),
   };
 }
 
@@ -230,4 +233,17 @@ export function autorise(userId: string, maintenant = Date.now()): boolean {
   recents.push(maintenant);
   appels.set(userId, recents);
   return true;
+}
+
+/** Adresses des photos d'un carrousel TikTok (version JPEG de préférence), au plus 10. */
+export function photosTikTok(item: unknown): string[] {
+  const post = obj(obj(item)?.imagePost);
+  const sortie: string[] = [];
+  for (const i of (Array.isArray(post?.images) ? (post!.images as unknown[]) : []).slice(0, 10)) {
+    const urls = obj(obj(i)?.imageURL)?.urlList;
+    const adresses = (Array.isArray(urls) ? urls : []).map(txt).filter((u) => lienSousTitres(u));
+    const choix = adresses.find((u) => /jpe?g/i.test(u)) ?? adresses[0];
+    if (choix) sortie.push(choix);
+  }
+  return sortie;
 }

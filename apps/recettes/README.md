@@ -2,13 +2,20 @@
 
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-recettes-de-tiktok-à-lassiette). Ici : le détail de Nido Recettes. Tâches : [docs/taches/recettes.md](../../docs/taches/recettes.md).
 
-On colle le lien d'un TikTok, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
+On colle le lien d'un TikTok (vidéo ou carrousel photo), d'un Short YouTube, d'un Reel Instagram ou d'une page de
+recette, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
 puis on la télécharge en PDF ou on la range dans les Documents Nido. Si la vidéo n'est pas une recette, l'IA dit ce
 que c'est et en fait un résumé. Adresse : `/recettes/`.
 
 ## Comment ça marche
 
-1. **Lecture du TikTok** : Edge Function `supabase/functions/recettes-tiktok` (TikTok refuse les appels du navigateur).
+1. **Lecture du lien** : Edge Function `supabase/functions/recettes-tiktok` (ces sites refusent les appels du navigateur).
+   Autres sources (`sources.ts`) : Shorts YouTube (page publique : titre, description, sous-titres ; miniature),
+   Reels Instagram (page « embed » publique : légende, image), sites de recettes (recette schema.org si le site en
+   publie une, sinon le texte de l'article ; https seulement, pas d'adresse IP ni de réseau interne, adresse IP
+   réelle vérifiée à chaque redirection). `/recettes-tiktok/images` passe au navigateur les photos d'un carrousel
+   TikTok, la photo d'un site, l'image d'un Reel ou la miniature d'un Short ; le navigateur les réduit pour l'IA.
+   Pour TikTok :
    Elle lit la page publique de la vidéo : description, auteur et, quand TikTok en fournit, les **sous-titres
    automatiques** (ce qui est dit dans la vidéo). Seules les adresses TikTok sont ouvertes. Pas d'accès officiel :
    si TikTok change sa page, on garde au moins la description (oEmbed), et la personne peut coller du texte à la main.
@@ -32,9 +39,12 @@ que c'est et en fait un résumé. Adresse : `/recettes/`.
    avec leur nombre de personnes, ingrédients regroupés par nom normalisé (accents, pluriels, mots de liaison,
    synonymes) et additionnés par famille d'unité (g, ml, cuillères, pièces), rangés par rayon. Table privée
    `recettes_courses` (une ligne par personne, migration `20261222120000_recettes_courses.sql`) ; tant qu'elle
-   n'existe pas, la liste est gardée dans le navigateur.
+   n'existe pas, la liste est gardée dans le navigateur. **Liste du foyer** : table `recettes_courses_groupe`, une
+   par groupe Nido (`core_groupes`), lue et modifiée par ses membres (un lecteur lit seulement), en direct
+   (Realtime). Chaque recette y garde une copie de ses ingrédients ; l'appli écrit seulement si la version n'a pas
+   changé depuis sa lecture, sinon elle relit et rejoue la modification (rien n'est écrasé).
 
-Raccourci : `/recettes/?url=<lien TikTok>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
+Raccourci : `/recettes/?url=<lien>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
 
 ## Lancer et tester
 

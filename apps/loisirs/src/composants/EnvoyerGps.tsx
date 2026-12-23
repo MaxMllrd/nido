@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import type { Point } from '../lib/geo'
 import { nomFichier, versGpx } from '../lib/gpx'
-import { liensGoogleMaps, pointsRoute, pointsWaze } from '../lib/navigation'
+import { lienWaze, liensGoogleMaps, pointsRoute, pointsWaze } from '../lib/navigation'
+import { placer, type Arret } from '../lib/arrets'
+import { emojiArret } from './Arrets'
 import { telecharger } from './Stats'
 
 /**
  * « Rouler avec » : GPX (tracé exact), Google Maps (par parties) ou Waze (point par point).
  * Ce que chaque option fait vraiment est écrit sous chaque bouton : pas de promesse que l'appli ne tient pas.
  */
-export function EnvoyerGps({ nom, trace, notes }: { nom: string; trace: Point[]; notes?: string }) {
+export function EnvoyerGps({ nom, trace, notes, arrets = [] }: { nom: string; trace: Point[]; notes?: string; arrets?: Arret[] }) {
   const [ouvert, setOuvert] = useState<'' | 'google' | 'waze'>('')
   const [info, setInfo] = useState('')
 
   async function gpx() {
-    const contenu = versGpx({ nom: nom || 'Balade', notes, points: pointsRoute(trace), trace })
+    const contenu = versGpx({ nom: nom || 'Balade', notes, points: pointsRoute(trace), trace, arrets })
     const fichier = nomFichier(nom)
     // Sur téléphone, le partage ouvre directement OsmAnd, Calimoto… quand le navigateur le permet.
     try {
@@ -43,7 +45,7 @@ export function EnvoyerGps({ nom, trace, notes }: { nom: string; trace: Point[];
       </div>
       {info && <p className="discret">{info}</p>}
       {ouvert === '' && (
-        <p className="discret">Le GPX garde la route exacte : OsmAnd (gratuit, Android et iPhone) le suit avec guidage vocal.</p>
+        <p className="discret">Le GPX garde la route exacte : OsmAnd (gratuit, Android et iPhone) le suit avec guidage vocal.{arrets.length > 0 && ' Les arrêts y sont aussi, en points d’intérêt.'}</p>
       )}
       {ouvert === 'google' && (
         <>
@@ -55,6 +57,12 @@ export function EnvoyerGps({ nom, trace, notes }: { nom: string; trace: Point[];
         <>
           <p className="discret">Waze ne prend qu’une destination à la fois, sans tracé : voici un point tous les 12 km environ, à ouvrir l’un après l’autre. Entre deux points, Waze choisit sa route (mode moto, sans autoroute ni péage), qui peut s’écarter de la balade.</p>
           <div className="puces">{waze.map((p, i) => <a key={i} className="puce" href={p.url} target="_blank" rel="noreferrer">{i + 1}. {p.titre}</a>)}</div>
+          {arrets.length > 0 && (
+            <>
+              <span className="etiquette">Aller droit à un arrêt</span>
+              <div className="puces">{placer(trace, arrets).map((a, i) => <a key={i} className="puce" href={lienWaze(a)} target="_blank" rel="noreferrer">{emojiArret(a.categorie)} {a.nom} · km {Math.round(a.km)}</a>)}</div>
+            </>
+          )}
         </>
       )}
     </div>

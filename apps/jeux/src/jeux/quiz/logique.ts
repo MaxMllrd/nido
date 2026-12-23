@@ -1,21 +1,25 @@
 import { alea } from '../../noyau/alea'
 import type { Bilan, Role } from '../../noyau/types'
 import { dejaVues } from './memoire'
-import { THEMES, type Question } from './questions'
+import { NOTRES, THEMES, TOUTES, type Question } from './questions'
 
 export type Manche = { q: Question; /** De qui parle la question. */ sujet: Role; choix: [number | null, number | null] }
 export type Etat = { manches: Manche[]; n: number; montre: boolean }
 export type Action = { type: 'choisir'; n: number; r: number } | { type: 'suite'; n: number }
 export const NB = 10
 
-export function creer(niveau: number, graine: number): Etat {
+export function creer(niveau: number, graine: number, perso?: unknown): Etat {
   const a = alea(graine)
   const premier = a.entier(2)
   // D'abord les questions jamais posées sur cet appareil, puis les plus anciennes.
   const vues = new Map(dejaVues().map((q, i) => [q, i]))
   const rang = (q: Question) => vues.get(q.q) ?? -1
+  const tirer = (l: Question[]) => a.melange(l).sort((x, y) => rang(x) - rang(y)).slice(0, NB)
+  let choisies = niveau === NOTRES ? tirer((perso as Question[] | undefined) ?? []) : tirer(THEMES[niveau].questions)
+  // Moins de dix questions à vous : on complète avec celles de Nido, mélangées aux vôtres.
+  if (choisies.length < NB) choisies = a.melange([...choisies, ...tirer(TOUTES).slice(0, NB - choisies.length)])
   return {
-    manches: a.melange(THEMES[niveau].questions).sort((x, y) => rang(x) - rang(y)).slice(0, NB).map((q, i) => ({ q, sujet: ((premier + i) % 2) as Role, choix: [null, null] })),
+    manches: choisies.map((q, i) => ({ q, sujet: ((premier + i) % 2) as Role, choix: [null, null] })),
     n: 0, montre: false,
   }
 }

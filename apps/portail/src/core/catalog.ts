@@ -75,6 +75,8 @@ export const defaultCatalog: CatalogItem[] = [
   { id: 'hw-screw-3.5x16', name: 'Vis 3,5×16 pour quincaillerie', category: 'hardware', packLabel: 'boîte de 200', packSize: 200, price: 5, store: LM, updatedAt: D },
   { id: 'hw-screw-4x40', name: 'Vis bois agglo 4×40', category: 'hardware', packLabel: 'boîte de 100', packSize: 100, price: 7, store: LM, updatedAt: D },
   { id: 'hw-screw-4x30', name: 'Vis bois agglo 4×30', category: 'hardware', packLabel: 'boîte de 100', packSize: 100, price: 6, store: LM, updatedAt: D },
+  { id: 'hw-rail-25', name: 'Tube de penderie Ø25 mm, 2 m', category: 'hardware', packLabel: 'tube de 2 m', packSize: 1, price: 9, store: LM, updatedAt: D },
+  { id: 'hw-rail-support', name: 'Support de tube de penderie Ø25', category: 'hardware', packLabel: 'paire', packSize: 2, price: 4, store: LM, updatedAt: D },
   { id: 'cons-wood-glue', name: 'Colle à bois vinylique 750 g', category: 'consumable', packLabel: 'flacon', packSize: 1, price: 10, store: LM, updatedAt: D },
 ];
 

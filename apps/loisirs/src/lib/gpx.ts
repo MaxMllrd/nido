@@ -9,7 +9,12 @@ export type Balade = {
   notes?: string
   points?: [number, number][]
   trace: Point[]
+  /** Arrêts prévus : exportés en points d'intérêt (wpt) avec un symbole que les GPS comprennent. */
+  arrets?: { nom: string; categorie: string; lon: number; lat: number }[]
 }
+
+/** Symboles GPX courants (Garmin, OsmAnd) par catégorie d'arrêt. */
+const SYMBOLES: Record<string, string> = { essence: 'Gas Station', resto: 'Restaurant', cafe: 'Restaurant', panorama: 'Scenic Area', col: 'Summit' }
 
 /**
  * GPX avec le tracé (trk, pour suivre la route exacte) et les points de passage (rte, pour les GPS
@@ -24,12 +29,14 @@ export function versGpx(b: Balade, date = new Date()): string {
   const route = b.points && b.points.length >= 2
     ? `\n  <rte>\n    <name>${nom}</name>\n${b.points.map((p) => pt('rtept', p, '    ')).join('\n')}\n  </rte>`
     : ''
+  const wpts = (b.arrets ?? []).map((a) =>
+    `\n  <wpt lat="${a.lat.toFixed(6)}" lon="${a.lon.toFixed(6)}">\n    <name>${echapper(a.nom)}</name>\n    <sym>${SYMBOLES[a.categorie] ?? 'Flag, Blue'}</sym>\n  </wpt>`).join('')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Nido Loisirs" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${nom}</name>
     <time>${date.toISOString()}</time>
-  </metadata>${route}
+  </metadata>${wpts}${route}
   <trk>
     <name>${nom}</name>${desc}
     <trkseg>
@@ -39,6 +46,9 @@ ${b.trace.map((p) => pt('trkpt', p, '      ')).join('\n')}
 </gpx>
 `
 }
+
+const deXml = (s: string) =>
+  s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
 
 /** Lit un fichier GPX : tracé (trkpt), sinon route (rtept), sinon points isolés (wpt). */
 export function lireGpx(texte: string): Balade {
@@ -62,10 +72,22 @@ export function lireGpx(texte: string): Balade {
   const choisi = trace.length >= 2 ? trace : rte.length >= 2 ? rte : wpt
   if (choisi.length < 2) throw new Error('Aucun tracé trouvé dans ce fichier GPX.')
   const nomBrut = /<name>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/name>/.exec(texte)?.[1] ?? ''
-  const nom = nomBrut
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
-    .trim().slice(0, 120) || 'Balade importée'
-  return { nom, trace: choisi, points: rte.length >= 2 ? rte.slice(0, 60).map((p) => [p[0], p[1]]) : [] }
+  const nom = deXml(nomBrut).trim().slice(0, 120) || 'Balade importée'
+  // Points d'intérêt nommés (wpt) à côté d'un tracé : ce sont des arrêts (essence, resto…).
+  const arrets: NonNullable<Balade['arrets']> = []
+  if (choisi !== wpt) {
+    for (const m of texte.matchAll(/<wpt\b([^>]*)>([\s\S]*?)<\/wpt>/g)) {
+      const lat = Number(/\blat\s*=\s*["']([^"']+)["']/.exec(m[1])?.[1])
+      const lon = Number(/\blon\s*=\s*["']([^"']+)["']/.exec(m[1])?.[1])
+      const n = /<name>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/name>/.exec(m[2])?.[1]
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !n) continue
+      const sym = /<sym>([^<]*)<\/sym>/.exec(m[2])?.[1] ?? ''
+      const categorie = Object.entries(SYMBOLES).find(([, v]) => v === sym)?.[0] ?? (/fuel|gas/i.test(sym) ? 'essence' : 'autre')
+      arrets.push({ nom: deXml(n).trim().slice(0, 120), categorie, lon, lat })
+      if (arrets.length >= 30) break
+    }
+  }
+  return { nom, trace: choisi, points: rte.length >= 2 ? rte.slice(0, 60).map((p) => [p[0], p[1]]) : [], arrets }
 }
 
 /** Nom de fichier sûr : « Boucle du Vercors » → « boucle-du-vercors.gpx ». */

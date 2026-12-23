@@ -7,16 +7,16 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 
 | Jeu | Principe | Niveaux |
 | --- | --- | :-: |
-| 💣 Le Désamorceur | l'un voit la bombe, l'autre le manuel | 4 |
-| 🗝️ Deux Moitiés | chacun a la moitié des indices de chaque serrure | 4 |
-| 🧶 Fil Rouge | plateforme, deux oiseaux reliés par un fil | 6 |
-| 🌀 Portails | chacun pose un portail, les deux se rejoignent | 6 |
-| 🔘 Interrupteurs | une plaque ouvre le chemin de l'autre | 8 |
-| 🍔 Cuisine en panique | des commandes à servir contre la montre | 3 |
-| 🪞 Miroir | deux labyrinthes, un seul déplacement partagé | 10 |
-| 🔦 Le Guide aveugle | l'un est dans le noir, l'autre voit la carte | 4 |
-| 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 4 |
-| 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange, 370 questions |
+| 💣 Le Désamorceur | l'un voit la bombe, l'autre le manuel | 6 |
+| 🗝️ Deux Moitiés | chacun a la moitié des indices de chaque serrure | 6 |
+| 🧶 Fil Rouge | plateforme, deux oiseaux reliés par un fil | 10 |
+| 🌀 Portails | chacun pose un portail, les deux se rejoignent | 10 |
+| 🔘 Interrupteurs | une plaque ouvre le chemin de l'autre | 12 |
+| 🍔 Cuisine en panique | des commandes à servir contre la montre | 5 |
+| 🪞 Miroir | deux labyrinthes, un seul déplacement partagé | 14 |
+| 🔦 Le Guide aveugle | l'un est dans le noir, l'autre voit la carte | 6 |
+| 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 6 |
+| 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange (370 questions), et les questions du duo |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 
 ## Comment ça marche
@@ -48,6 +48,14 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 **Ajouter un jeu** : un dossier dans `src/jeux`, une ligne dans `src/jeux/index.ts`, et son identifiant dans
 `jeux_terminer` (nouvelle migration).
 
+**Sons** : `src/noyau/sons.ts` fabrique effets et musique avec Web Audio ; `src/jeux/sons.ts` choisit le son d'après le
+changement d'état, sans rien ajouter aux messages échangés. Réglages gardés sur l'appareil.
+
+**Questions du duo** : table `jeux_questions`, lue par les deux, écrite par `jeux_question_ajouter` et
+`jeux_question_retirer` (son auteur seulement, 200 par salon). L'hôte les passe à `creer` au lancement.
+
+**Ajouter des niveaux** : toujours à la fin de la liste, le rang d'un niveau sert à ranger ses scores.
+
 ## Lancer et tester
 
 ```bash
@@ -63,7 +71,7 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 
 ## Mise en ligne (22/12/2026)
 
-- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées.
+- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223030000_jeux_questions.sql` : à appliquer.
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.

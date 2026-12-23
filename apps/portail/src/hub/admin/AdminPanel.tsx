@@ -68,9 +68,6 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
     <div className="p-page p-admin">
       <header className="p-page-head">
         <h1>Admin</h1>
-        <a className="p-btn small ghost" href="#analytics">
-          📊 Analytics
-        </a>
       </header>
       <nav className="p-admin-tabs" aria-label="Sections du panel admin">
         {ONGLETS.map((o) => (

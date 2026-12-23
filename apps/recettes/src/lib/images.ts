@@ -32,9 +32,9 @@ function aller(video: HTMLVideoElement, temps: number): Promise<void> {
 }
 
 /** Dessine l'image courante : `largeur` en pixels, `carre` = recadrage au centre (photo de la recette). */
-function dessiner(video: HTMLVideoElement, largeur: number, carre: boolean, qualite: number): string {
-  const vw = video.videoWidth
-  const vh = video.videoHeight
+function dessiner(video: HTMLVideoElement | ImageBitmap, largeur: number, carre: boolean, qualite: number): string {
+  const vw = 'videoWidth' in video ? video.videoWidth : video.width
+  const vh = 'videoHeight' in video ? video.videoHeight : video.height
   const cote = Math.min(vw, vh)
   const [sx, sy, sw, sh] = carre ? [(vw - cote) / 2, (vh - cote) / 2, cote, cote] : [0, 0, vw, vh]
   const w = Math.min(largeur, sw)
@@ -87,4 +87,37 @@ export async function photoDeLaVideo(fichier: Blob, temps: number, max = 250_000
   } finally {
     liberer()
   }
+}
+
+/**
+ * Photos (carrousel TikTok, photo d'un site, image d'un Reel) réduites pour l'IA : ensemble sous `budget`
+ * caractères. `temps` vaut ici le numéro de la photo.
+ */
+export async function imagesDesPhotos(fichiers: Blob[], budget = 800_000): Promise<{ images: Image[]; bitmaps: ImageBitmap[] }> {
+  const bitmaps: ImageBitmap[] = []
+  for (const f of fichiers.slice(0, 10)) {
+    try {
+      bitmaps.push(await createImageBitmap(f))
+    } catch {
+      /* format que ce navigateur ne lit pas : on passe */
+    }
+  }
+  let largeur = bitmaps.length > 5 ? 512 : 768
+  let qualite = 0.75
+  for (let essai = 0; essai < 4; essai++) {
+    const images = bitmaps.map((b, k) => ({ temps: k, donnees: dessiner(b, largeur, false, qualite) }))
+    if (images.reduce((n, i) => n + i.donnees.length, 0) <= budget) return { images, bitmaps }
+    largeur = Math.round(largeur * 0.78)
+    qualite -= 0.08
+  }
+  return { images: [], bitmaps }
+}
+
+/** Photo de la recette à partir d'une photo : recadrée en carré, sous `max` caractères. */
+export function photoDeBitmap(b: ImageBitmap, max = 250_000): string | null {
+  for (const [largeur, qualite] of [[640, 0.82], [520, 0.75], [400, 0.7]] as const) {
+    const photo = dessiner(b, largeur, true, qualite)
+    if (photo.length <= max) return photo
+  }
+  return null
 }

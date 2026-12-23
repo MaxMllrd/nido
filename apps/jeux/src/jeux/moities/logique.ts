@@ -87,6 +87,8 @@ const PLANS: ((a: Alea) => Serrure)[][] = [
   [segments, chemin, commun, chiffre],
   [chiffre, balance, segments, chemin, commun],
   [chemin, balance, segments, chiffre, balance, segments, chemin],
+  [commun, chemin, chiffre, balance, segments, commun, balance, chemin],
+  [balance, segments, chemin, chiffre, balance, commun, segments, chemin, chiffre, balance],
 ]
 const inverser = (s: Serrure): Serrure => ({ ...s, vues: [s.vues[1], s.vues[0]] })
 

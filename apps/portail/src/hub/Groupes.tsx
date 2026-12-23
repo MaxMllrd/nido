@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { MesDurees } from './Conservation';
 import { effacerFichiers } from './Documents';
+import { DiscussionDeGroupe, useDiscussionsGroupe, type DiscussionGroupe } from './DiscussionGroupe';
+import { Pastille } from './Pastille';
 import { signaler, surveiller } from '../lib/serveur';
 
 /**
@@ -41,6 +43,7 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [creer, setCreer] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const { donnees: discussions } = useDiscussionsGroupe(userId);
 
   const relire = useCallback(async () => {
     const db = hub();
@@ -114,7 +117,15 @@ export function GroupesPage({ userId, email, integre = false }: { userId: string
         <div className="p-empty">Aucun groupe pour l’instant.</div>
       ) : (
         groupes.map((g) => (
-          <GroupeCarte key={g.id} groupe={g} userId={userId} ouvert={ouvert === g.id} onOuvrir={() => setOuvert(ouvert === g.id ? null : g.id)} agir={agir} />
+          <GroupeCarte
+            key={g.id}
+            groupe={g}
+            userId={userId}
+            ouvert={ouvert === g.id}
+            onOuvrir={() => setOuvert(ouvert === g.id ? null : g.id)}
+            agir={agir}
+            discussion={discussions ? (discussions.find((d) => d.groupe_id === g.id) ?? null) : undefined}
+          />
         ))
       )}
     </div>
@@ -127,12 +138,15 @@ function GroupeCarte({
   ouvert,
   onOuvrir,
   agir,
+  discussion,
 }: {
   groupe: Groupe;
   userId: string;
   ouvert: boolean;
   onOuvrir: () => void;
   agir: (f: () => Promise<unknown>) => Promise<void>;
+  /** undefined : discussions pas encore disponibles sur le serveur. */
+  discussion?: DiscussionGroupe | null;
 }) {
   const [membres, setMembres] = useState<Membre[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -173,13 +187,20 @@ function GroupeCarte({
           <small>
             {membres.length} membre{membres.length > 1 ? 's' : ''} · {ROLES[moi]}
           </small>
+          {discussion?.apercu && (
+            <small className="p-groupe-apercu">
+              {discussion.auteur} : {discussion.apercu}
+            </small>
+          )}
         </span>
+        <Pastille nombre={discussion?.non_lus ?? 0} titre="Messages non lus dans le groupe" />
         <span className="p-chev" aria-hidden>
           ›
         </span>
       </button>
       {ouvert && (
         <div className="p-groupe-corps">
+          {discussion !== undefined && <DiscussionDeGroupe moi={userId} groupe={groupe} responsable={responsable} />}
           <ul className="p-groupe-membres">
             {membres.map((m) => (
               <li key={m.user_id}>

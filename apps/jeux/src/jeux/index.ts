@@ -35,13 +35,13 @@ export const JEUX: Jeu[] = [
     id: 'desamorceur', nom: 'Le Désamorceur', emoji: '💣', couleur: '#ef4444', duree: '4 min', asymetrique: true,
     accroche: 'L’un voit la bombe, l’autre a le manuel.', roles: ['Devant la bombe', 'Le manuel'],
     regles: ['Celui qui est devant la bombe décrit ce qu’il voit, sans voir le manuel.', 'Celui qui a le manuel cherche la solution et donne les ordres.', 'Trop d’erreurs, ou plus de temps : boum !'],
-    niveaux: ['Apprenti', 'Démineur', 'Expert', 'Tête brûlée'], Vue: VueDesamorceur, ...desamorceur,
+    niveaux: ['Apprenti', 'Démineur', 'Expert', 'Tête brûlée', 'Huit d’un coup', 'Zéro droit à l’erreur'], Vue: VueDesamorceur, ...desamorceur,
   },
   {
     id: 'moities', nom: 'Deux Moitiés', emoji: '🗝️', couleur: '#0ea5e9', duree: '5 min', asymetrique: false,
     accroche: 'Chacun a la moitié des indices.', roles: ['Moitié gauche', 'Moitié droite'],
     regles: ['Vos écrans ne montrent pas la même chose : dites-vous ce que vous voyez.', 'N’importe qui peut entrer la réponse.', 'Une erreur coûte 15 secondes.'],
-    niveaux: ['Le vestibule', 'La bibliothèque', 'Le grenier', 'Le coffre'], Vue: VueMoities, ...moities,
+    niveaux: ['Le vestibule', 'La bibliothèque', 'Le grenier', 'Le coffre', 'Le manoir', 'La chambre forte'], Vue: VueMoities, ...moities,
   },
   {
     id: 'fil', nom: 'Fil Rouge', emoji: '🧶', couleur: '#e11d48', duree: '3 à 10 min', asymetrique: false, enchaine: true,
@@ -77,19 +77,19 @@ export const JEUX: Jeu[] = [
     id: 'guide', nom: 'Le Guide aveugle', emoji: '🔦', couleur: '#475569', duree: '3 à 5 min', asymetrique: true,
     accroche: 'L’un marche dans le noir, l’autre voit tout.', roles: ['Dans le noir', 'Le guide'],
     regles: ['Celui qui est dans le noir ramasse les clés, puis rejoint le nid.', 'Le guide voit les pièges et parle, ou envoie des flèches.', 'Trois cœurs pour vous deux.'],
-    niveaux: ['Le couloir', 'La cave', 'Le renard', 'Le terrier'], Vue: VueGuide, ...guide,
+    niveaux: ['Le couloir', 'La cave', 'Le renard', 'Le terrier', 'Les catacombes', 'Le cœur du dédale'], Vue: VueGuide, ...guide,
   },
   {
     id: 'construis', nom: 'Construis-le', emoji: '🧱', couleur: '#eab308', duree: '4 à 7 min', asymetrique: true,
     accroche: 'Décris le modèle, l’autre le bâtit.', roles: ['Voit le modèle', 'Construit'],
     regles: ['L’un voit le modèle et le décrit, l’autre construit sans le voir.', 'Le côté « devant » est le même pour vous deux.', 'Cinq vérifications au plus.'],
-    niveaux: ['Six blocs', 'Dix blocs', 'Quatorze blocs', 'Vingt blocs'], Vue: VueConstruis, ...construis,
+    niveaux: ['Six blocs', 'Dix blocs', 'Quatorze blocs', 'Vingt blocs', 'Vingt-six blocs', 'Trente-quatre blocs'], Vue: VueConstruis, ...construis,
   },
   {
     id: 'quiz', nom: 'Quiz de couple', emoji: '💞', couleur: '#ec4899', duree: '5 min', asymetrique: false,
     accroche: 'Vous connaissez-vous si bien ?', roles: ['Miel', 'Prune'],
     regles: ['À chaque question, l’un répond pour lui et l’autre devine.', 'Même réponse : un accord. Trois accords suffisent, huit font des âmes sœurs.', 'Vos réponses ne sont pas gardées, seulement le score.'],
-    niveaux: THEMES.map((t) => t.nom), Vue: VueQuiz, ...quiz,
+    niveaux: [...THEMES.map((t) => t.nom), 'Nos questions'], Vue: VueQuiz, ...quiz,
   },
   {
     id: 'echecs', nom: 'Échecs', emoji: '♟️', couleur: '#64748b', duree: '5 min et plus', asymetrique: true, duel: true,

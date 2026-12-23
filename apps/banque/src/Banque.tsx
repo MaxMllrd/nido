@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { lire, type Session } from './coeur/depot'
 import type { Retour } from './coeur/banques'
 import type { Magasin } from './coeur/magasin'
@@ -7,6 +7,7 @@ import type { Coffre } from './coeur/types'
 import { useServeur } from './lib/serveur'
 import { useVerrou } from './ecrans/verrou'
 import { Banques, RetourEnAttente } from './ecrans/Banques'
+import { EspaceCommun } from './ecrans/EspaceCommun'
 import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
 import { Import } from './ecrans/Import'
@@ -60,7 +61,7 @@ export function Banque({ magasin, utilisateur, relais, retour = null, onRetourPr
   else {
     ecran = (
       <Ouvert
-        session={{ magasin, cle, utilisateur }} coffre={coffre} verrouiller={verrouiller}
+        magasin={magasin} session={{ magasin, cle, utilisateur }} coffre={coffre} verrouiller={verrouiller}
         relais={relais} retour={retour} onRetourPris={retourPris}
         relireCoffre={relireCoffre} onEfface={async () => { setCle(null); await relireCoffre() }} onSortir={onSortir}
       />
@@ -71,14 +72,19 @@ export function Banque({ magasin, utilisateur, relais, retour = null, onRetourPr
 
 type Onglet = 'operations' | 'banques' | 'import' | 'reglages'
 
-function Ouvert({ session, coffre, verrouiller, relais, retour, onRetourPris, relireCoffre, onEfface, onSortir }: {
-  session: Session; coffre: Coffre; verrouiller: () => void
+function Ouvert({ magasin, session, coffre, verrouiller, relais, retour, onRetourPris, relireCoffre, onEfface, onSortir }: {
+  magasin: Magasin; session: Session; coffre: Coffre; verrouiller: () => void
   relais?: Relais; retour: Retour | null; onRetourPris: () => void
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onSortir?: () => void
 }) {
   const [onglet, setOnglet] = useState<Onglet>(relais && retour ? 'banques' : 'operations')
+  const [enCommun, setEnCommun] = useState(false)
   const [visite, setVisite] = useState(0) // toucher un onglet repart de son début
   const { donnees, erreur, recharger } = useServeur(session.utilisateur, () => lire(session), { sujets: [SUJET] })
+  // Référence stable tant que le contenu ne change pas : l'espace commun ne se recharge pas à chaque relecture.
+  const lu = donnees?.communs[0]?.contenu.commun
+  const commun = useMemo(() => (lu ? { id: lu.id, cle: lu.cle } : null), [lu?.id, lu?.cle]) // eslint-disable-line react-hooks/exhaustive-deps
+  const communVisible = enCommun && commun && magasin.communs
   return (
     <>
       <header className="bq-tete">
@@ -86,8 +92,14 @@ function Ouvert({ session, coffre, verrouiller, relais, retour, onRetourPris, re
         <button type="button" className="bq-lien" onClick={verrouiller}>Verrouiller</button>
       </header>
       <main className="bq-page">
+        {commun && magasin.communs && (
+          <div className="bq-puces bq-coffres" role="group" aria-label="Coffre">
+            <button type="button" aria-pressed={!enCommun} onClick={() => setEnCommun(false)}>Mon coffre</button>
+            <button type="button" aria-pressed={enCommun} onClick={() => setEnCommun(true)}>Commun</button>
+          </div>
+        )}
         {erreur ? <Erreur texte={`Mise à jour impossible : ${(erreur as Error).message}`} onReessayer={recharger} /> : null}
-        {!donnees ? (erreur ? null : <Chargement />) : (
+        {communVisible ? <EspaceCommun key={commun.id} commun={commun} communs={magasin.communs!} perso={session} /> : !donnees ? (erreur ? null : <Chargement />) : (
           <>
             {donnees.abimes > 0 && (
               <Erreur texte={`${donnees.abimes} partie(s) de ton historique ne peuvent pas être lues. Elles ont été abîmées ou modifiées hors de l'appli.`} />
@@ -100,17 +112,17 @@ function Ouvert({ session, coffre, verrouiller, relais, retour, onRetourPris, re
             )}
             {onglet === 'import' && <Import key={visite} session={session} donnees={donnees} onFini={() => setOnglet('operations')} />}
             {onglet === 'reglages' && (
-              <Reglages session={session} relais={relais} coffre={coffre} donnees={donnees} relireCoffre={relireCoffre} onEfface={onEfface} onSortir={onSortir} />
+              <Reglages session={session} magasin={magasin} onCommun={() => setEnCommun(true)} relais={relais} coffre={coffre} donnees={donnees} relireCoffre={relireCoffre} onEfface={onEfface} onSortir={onSortir} />
             )}
           </>
         )}
       </main>
-      <nav className="bq-onglets" aria-label="Rubriques">
+      {!communVisible && <nav className="bq-onglets" aria-label="Rubriques">
         {([['operations', 'Opérations'], ['banques', 'Banques'], ['import', 'Importer'], ['reglages', 'Réglages']] as const)
           .filter(([id]) => id !== 'banques' || relais).map(([id, nom]) => (
           <button key={id} type="button" aria-current={onglet === id ? 'page' : undefined} onClick={() => { setOnglet(id); setVisite((n) => n + 1) }}>{nom}</button>
         ))}
-      </nav>
+      </nav>}
     </>
   )
 }

@@ -23,6 +23,8 @@ const PLANS = [
   { l: 11, cles: 2, pieges: 9, garde: false, limite: 240 },
   { l: 11, cles: 2, pieges: 8, garde: true, limite: 240 },
   { l: 13, cles: 3, pieges: 14, garde: true, limite: 300 },
+  { l: 15, cles: 3, pieges: 16, garde: true, limite: 360 },
+  { l: 15, cles: 4, pieges: 18, garde: true, limite: 360 },
 ]
 const DELTA = (l: number) => [-l, 1, l, -1]
 
@@ -37,28 +39,36 @@ export const placeGarde = (g: number[], t: number) => {
 export function faisable(s: Etat): boolean {
   const tour = s.garde.length ? 2 * (s.garde.length - 1) : 1
   const plein = (1 << s.cles.length) - 1
+  // Tableaux préparés d'avance : sur les grandes cartes, la recherche passe par des dizaines de milliers de cases.
+  const ferme = Uint8Array.from(s.murs, (m, i) => (m === '#' || s.pieges.includes(i) ? 1 : 0))
+  const cle = Uint8Array.from(s.murs, (_, i) => (s.cles.includes(i) ? 1 << s.cles.indexOf(i) : 0))
+  const garde = Array.from({ length: tour }, (_, f) => placeGarde(s.garde, f * PAS_GARDE))
+  const pas = [0, ...DELTA(s.l)]
   const num = (c: number, k: number, f: number) => (c * (plein + 1) + k) * tour + f
-  const vus = new Set([num(s.depart, 0, 0)])
-  let front: [number, number, number][] = [[s.depart, 0, 0]]
-  while (front.length) {
-    const suite: typeof front = []
-    for (const [c, k, f] of front) {
-      if (c === s.sortie && k === plein) return true
-      const g2 = (f + 1) % tour
-      const avant = placeGarde(s.garde, f * PAS_GARDE)
-      const apres = placeGarde(s.garde, g2 * PAS_GARDE)
-      for (const d of [0, ...DELTA(s.l)]) {
-        const v = c + d
-        if (s.murs[v] === '#' || s.pieges.includes(v) || v === avant || v === apres) continue
-        const i = s.cles.indexOf(v)
-        const k2 = i < 0 ? k : k | (1 << i)
-        const n = num(v, k2, g2)
-        if (!vus.has(n)) { vus.add(n); suite.push([v, k2, g2]) }
-      }
+  const vus = new Uint8Array(s.murs.length * (plein + 1) * tour)
+  vus[num(s.depart, 0, 0)] = 1
+  const file = [s.depart, 0, 0]
+  for (let i = 0; i < file.length; i += 3) {
+    const c = file[i]
+    const k = file[i + 1]
+    const f = file[i + 2]
+    if (c === s.sortie && k === plein) return true
+    const g = (f + 1) % tour
+    for (const d of pas) {
+      const v = c + d
+      if (ferme[v] || v === garde[f] || v === garde[g]) continue
+      const n = num(v, k | cle[v], g)
+      if (!vus[n]) { vus[n] = 1; file.push(v, k | cle[v], g) }
     }
-    front = suite
   }
   return false
+}
+
+/** Sans compter le garde : les pièges ne doivent enfermer ni une clé ni la sortie. */
+function accessible(s: Etat): boolean {
+  const vus = new Set([s.depart])
+  for (const c of vus) for (const d of DELTA(s.l)) if (s.murs[c + d] !== '#' && !s.pieges.includes(c + d)) vus.add(c + d)
+  return [s.sortie, ...s.cles].every((c) => vus.has(c))
 }
 
 export function creer(niveau: number, graine: number): Etat {
@@ -103,9 +113,15 @@ export function creer(niveau: number, graine: number): Etat {
       for (let n = 0; n < 5 && murs[k + n * d] === '.'; n++) garde.push(k + n * d)
       if (garde.includes(sortie)) continue
     }
-    const pieges = reste.filter((i) => !cles.includes(i) && !garde.includes(i) && loin(i) > 1).slice(0, p.pieges)
-    const s: Etat = { l, murs, pos: debut, depart: debut, sortie, cles, prises: [], pieges, garde, coeurs: 3, limite: p.limite * 1000, aie: null, fleche: null, bouge: 0 }
-    if (faisable(s)) return s
+    const s: Etat = { l, murs, pos: debut, depart: debut, sortie, cles, prises: [], pieges: [], garde, coeurs: 3, limite: p.limite * 1000, aie: null, fleche: null, bouge: 0 }
+    // Un piège n'est posé que s'il laisse un chemin : bien plus rapide que de jeter toute la carte.
+    for (const i of reste) {
+      if (s.pieges.length === p.pieges) break
+      if (cles.includes(i) || garde.includes(i) || loin(i) <= 1) continue
+      s.pieges.push(i)
+      if (!accessible(s)) s.pieges.pop()
+    }
+    if (s.pieges.length === p.pieges && faisable(s)) return s
   }
 }
 
