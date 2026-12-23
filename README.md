@@ -276,7 +276,7 @@ Ce que toutes les applis partagent, dans une seule base Supabase (PostgreSQL) :
 | Brique | Rôle |
 | --- | --- |
 | Compte et session | une connexion pour tout le site |
-| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis |
+| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis ; pas de zoom ni de sélection par erreur (sauf Homy) |
 | Groupes et partages | ouvrir **une** ressource à une personne ou un groupe ; être dans un groupe ne partage rien tout seul |
 | Documents | un service de fichiers pour toutes les applis |
 | Relais d’IA | `ia-relais` appelle l’IA avec la clé de la personne, sans jamais la montrer au navigateur |
@@ -310,7 +310,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 22 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 7 | 22 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -321,13 +321,19 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **59** | **97** |
+| **Total** | **0** | **2** | **59** | **97** |
 
 ### 🔨 En cours
 
 _Rien pour l’instant._
 
 ### 🚀 Mise en prod
+
+**Portail et Nido Core**
+
+- **Ni zoom ni sélection dans tout Nido** (demande de Max, 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
+  textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
+  de Loisirs et la 3D de dIAy gardent leur propre zoom.
 
 **dIAy (menuiserie)**
 

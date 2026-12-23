@@ -8,7 +8,9 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Ni zoom ni sélection dans tout Nido** (demande de Max, 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
+  textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
+  de Loisirs et la 3D de dIAy gardent leur propre zoom.
 
 ## À faire
 
