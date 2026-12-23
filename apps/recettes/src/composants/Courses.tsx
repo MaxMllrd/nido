@@ -52,7 +52,7 @@ export function Courses({ fiches, courses, modifier, ajouter, groupes, liste, ch
   }
   const copier = async () => {
     try {
-      await navigator.clipboard.writeText(texteCourses(lignes, coches, courses.ajouts))
+      await navigator.clipboard.writeText(texteCourses(lignes, coches, courses.ajouts.map((a) => ({ ...a, texte: a.quantite ? `${a.texte} : ${a.quantite}` : a.texte }))))
       setCopie(true)
       setTimeout(() => setCopie(false), 2500)
     } catch {
@@ -163,6 +163,7 @@ export function Courses({ fiches, courses, modifier, ajouter, groupes, liste, ch
               <li key={a.id} className={a.coche ? 'coche' : ''}>
                 <label>
                   <input type="checkbox" checked={a.coche} onChange={() => modifier((c) => ({ ...c, ajouts: c.ajouts.map((x) => (x.id === a.id ? { ...x, coche: !x.coche } : x)) }))} />
+                  {a.quantite && <b>{a.quantite}</b>}
                   <span>{a.texte}</span>
                   <button className="lien danger retirer" onClick={(e) => { e.preventDefault(); modifier((c) => ({ ...c, ajouts: c.ajouts.filter((x) => x.id !== a.id) })) }} aria-label={`Retirer ${a.texte}`}>✕</button>
                 </label>
