@@ -1,7 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
-import { estWizz, noterWizz, wizz, WIZZ, wizzPossible } from './wizz';
 import { GroupesPage } from './Groupes';
 import { adresseJeux } from './Jeux';
 import { Pastille } from './Pastille';
@@ -270,7 +269,7 @@ function Amis({
                   <Avatar nom={r.nom} avatar={r.avatar} />
                   <span className="p-social-nom">
                     {r.nom}
-                    <small>{estWizz(r.apercu) ? '🫨 Wizz !' : (r.apercu ?? 'Dis bonjour 👋')}</small>
+                    <small>{r.apercu ?? 'Dis bonjour 👋'}</small>
                   </span>
                   <span className="p-social-meta">
                     {r.dernier_message && <small>{heure(r.dernier_message)}</small>}
@@ -469,19 +468,6 @@ function Conversation({ moi, ami, jeux, onFermer, onTrophees }: { moi: string; a
       setTexte(t);
     }
   };
-  const envoyerWizz = async () => {
-    const reste = wizzPossible(ami.user_id);
-    if (reste > 0) return setErr(`Patience : prochain wizz dans ${Math.ceil(reste / 1000)} s.`);
-    setErr(null);
-    noterWizz(ami.user_id);
-    wizz();
-    remplacer((l) => [...(l ?? []), { id: -Date.now(), user_id: moi, destinataire: ami.user_id, texte: WIZZ, cree_le: new Date().toISOString(), lu_le: null }]);
-    try {
-      await apresEcriture(() => rpc('social_envoyer', { p_a: ami.user_id, p_texte: WIZZ }), 'social.messages');
-    } catch (x) {
-      setErr(messageErreur((x as Error).message));
-    }
-  };
   const effacer = (m: Message) =>
     confirm('Effacer ce message pour vous deux ?') &&
     void apresEcriture(() => rpc('social_effacer_message', { p_message: m.id }), 'social.messages').catch(() => {});
@@ -538,12 +524,6 @@ function Conversation({ moi, ami, jeux, onFermer, onTrophees }: { moi: string; a
               {nouveauJour && (
                 <div className="p-chat-jour">{new Date(m.cree_le).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
               )}
-              {estWizz(m.texte) ? (
-                <div className="p-chat-wizz">
-                  🫨 {mien ? 'Tu as envoyé un wizz' : `${ami.nom} t’a envoyé un wizz !`}
-                  <small>{new Date(m.cree_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small>
-                </div>
-              ) : (
               <div className={`p-bulle${mien ? ' mien' : ''}${m.id < 0 ? ' envoi' : ''}`}>
                 <p>{m.texte}</p>
                 <small>
@@ -561,7 +541,6 @@ function Conversation({ moi, ami, jeux, onFermer, onTrophees }: { moi: string; a
                     ))}
                 </small>
               </div>
-              )}
             </div>
           );
         })}
@@ -583,9 +562,6 @@ function Conversation({ moi, ami, jeux, onFermer, onTrophees }: { moi: string; a
             }
           }}
         />
-        <button type="button" className="p-btn ghost small p-wizz-btn" onClick={() => void envoyerWizz()} title={`Envoyer un wizz à ${ami.nom}`}>
-          🫨<span className="p-chat-emoji"> Wizz</span>
-        </button>
         <button className="p-btn small" disabled={!texte.trim()}>
           Envoyer
         </button>

@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { hub } from './auth';
 import { useRelations } from './Social';
 import { adresseJeux } from './Jeux';
 import { useServeur } from '../lib/serveur';
 import { Toggle } from './ui';
 import type { Preferences } from './portail';
-import { choisirSonPerso, estWizz, jouerWizz, lireSonPerso, wizz, wizzPossible } from './wizz';
 
 /**
  * Notifications de Nido : nouveau message, demande d'ami, invitation dans un groupe, invitation à jouer.
@@ -17,15 +16,14 @@ import { choisirSonPerso, estWizz, jouerWizz, lireSonPerso, wizz, wizzPossible }
  * Rien n'est inventé ici : tout vient des données déjà lues sur le serveur (le serveur a raison).
  */
 
-export type TypeNotif = 'messages' | 'wizz' | 'amis' | 'groupes' | 'jeux' | 'trophees';
+export type TypeNotif = 'messages' | 'amis' | 'groupes' | 'jeux' | 'trophees';
 export type PrefsNotifs = { actives: boolean } & Record<TypeNotif, boolean>;
-export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, wizz: true, amis: true, groupes: true, jeux: true, trophees: true };
+export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, amis: true, groupes: true, jeux: true, trophees: true };
 export const prefsNotifs = (p: Preferences | undefined): PrefsNotifs => ({ ...NOTIFS_DEFAUT, ...(p?.notifications ?? {}) });
 export const notifActive = (p: PrefsNotifs, t: TypeNotif) => p.actives && p[t];
 
 const TYPES: { t: TypeNotif; titre: string; texte: string; emoji: string }[] = [
   { t: 'messages', titre: 'Messages', texte: 'Un ami t’écrit dans le Social.', emoji: '💬' },
-  { t: 'wizz', titre: 'Wizz', texte: 'La fenêtre tremble et ça bourdonne, comme au bon vieux temps.', emoji: '🫨' },
   { t: 'amis', titre: 'Demandes d’ami', texte: 'Quelqu’un veut t’ajouter.', emoji: '🤝' },
   { t: 'groupes', titre: 'Invitations dans un groupe', texte: 'On t’invite dans un couple, une famille…', emoji: '👥' },
   { t: 'jeux', titre: 'Invitations à jouer', texte: 'Un ami t’attend dans Nido Jeux.', emoji: '🎮' },
@@ -97,7 +95,7 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
     { client: hub(), ecoutes: [{ table: 'jeux_salons' }], sujets: ['jeux.salons'] },
   );
 
-  const vu = useRef<{ messages: Map<string, string>; derniers: Map<string, string>; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
+  const vu = useRef<{ messages: Map<string, string>; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
   const prefsRef = useRef(prefs);
   useEffect(() => {
     prefsRef.current = prefs;
@@ -106,29 +104,19 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
   useEffect(() => {
     if (!relations || !invitations || (jeux && !partenaires)) return;
     const msgs = new Map(relations.filter((r) => r.etat === 'ami' && r.non_lus > 0).map((r) => [r.user_id, r.dernier_message ?? '']));
-    // Dernier message de chaque discussion, lu ou non (un wizz peut être marqué lu aussitôt si la discussion est ouverte).
-    const derniers = new Map(relations.filter((r) => r.etat === 'ami').map((r) => [r.user_id, r.dernier_message ?? '']));
     const amis = new Set(relations.filter((r) => r.etat === 'recue').map((r) => r.amitie));
     const groupes = new Set(invitations.map((i) => i.id));
     const parties = new Set((partenaires ?? []).filter((p) => p.invitation && p.salon).map((p) => p.salon as string));
     const avant = vu.current;
-    vu.current = { messages: msgs, derniers, amis, groupes, jeux: parties };
+    vu.current = { messages: msgs, amis, groupes, jeux: parties };
     if (!avant) return;
 
     const p = prefsRef.current;
     const nouvelles: Bulle[] = [];
     const surSocial = document.visibilityState === 'visible' && location.hash.startsWith('#social');
     for (const r of relations) {
-      const dernier = derniers.get(r.user_id);
-      if (dernier === undefined || avant.derniers.get(r.user_id) === dernier || !estWizz(r.apercu)) continue;
-      // Un wizz secoue même quand la discussion est ouverte : c'est le principe. Pas pour celui qu'on vient d'envoyer d'ici.
-      if (!notifActive(p, 'wizz') || wizzPossible(r.user_id) > 0) continue;
-      if (document.visibilityState === 'visible') wizz();
-      nouvelles.push({ id: `w:${r.user_id}:${dernier}`, type: 'wizz', emoji: '🫨', titre: r.nom, texte: 'T’a envoyé un wizz !', url: '#social' });
-    }
-    for (const r of relations) {
       const quand = msgs.get(r.user_id);
-      if (quand === undefined || avant.messages.get(r.user_id) === quand || estWizz(r.apercu)) continue;
+      if (quand === undefined || avant.messages.get(r.user_id) === quand) continue;
       if (notifActive(p, 'messages') && !surSocial)
         nouvelles.push({ id: `m:${r.user_id}:${quand}`, type: 'messages', emoji: r.avatar || '💬', titre: r.nom, texte: r.apercu ?? 'Nouveau message', url: '#social' });
     }
@@ -228,7 +216,6 @@ export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsN
           </li>
         ))}
       </ul>
-      {prefs.actives && prefs.wizz && <SonWizz />}
       <div className="p-row">
         <span>
           Aussi sur cet appareil, hors de l’onglet
@@ -248,58 +235,6 @@ export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsN
           label="Notifications du système sur cet appareil"
         />
       </div>
-    </div>
-  );
-}
-
-/** Son du wizz : celui de Nido, ou un fichier choisi sur l'appareil (gardé dans le navigateur, jamais envoyé). */
-function SonWizz() {
-  const [nom, setNom] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const champ = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    void lireSonPerso().then((b) => setNom(b ? ((b as File).name ?? 'ton fichier') : null));
-  }, []);
-  const choisir = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0] ?? null;
-    e.target.value = '';
-    if (!f) return;
-    setErr(null);
-    try {
-      await choisirSonPerso(f);
-      setNom(f.name);
-      jouerWizz();
-    } catch (x) {
-      setErr((x as Error).message);
-    }
-  };
-  const retirer = async () => {
-    await choisirSonPerso(null).catch(() => {});
-    setNom(null);
-  };
-  return (
-    <div className="p-son-wizz">
-      <span>
-        <strong>Son du wizz</strong>
-        <small className="p-muted">
-          {nom ? `Ton fichier : ${nom}` : 'Le son de Nido.'} Tu peux mettre le tien (2 Mo au plus) : il reste sur cet appareil, rien n’est envoyé.
-        </small>
-      </span>
-      <span className="p-son-wizz-actions">
-        <button type="button" className="p-btn small ghost" onClick={() => jouerWizz()}>
-          ▶ Écouter
-        </button>
-        <button type="button" className="p-btn small ghost" onClick={() => champ.current?.click()}>
-          Choisir un son…
-        </button>
-        {nom && (
-          <button type="button" className="p-btn small ghost" onClick={() => void retirer()}>
-            Son de Nido
-          </button>
-        )}
-      </span>
-      <input ref={champ} type="file" accept="audio/*" hidden onChange={(e) => void choisir(e)} />
-      {err && <p className="p-error">{err}</p>}
     </div>
   );
 }

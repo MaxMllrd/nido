@@ -18,7 +18,7 @@ export type Preferences = {
   /** IA locale choisie dans l'onglet Tutoriel (lue par les sous-applis qui savent s'en servir). */
   ia_locale?: { outil: 'ollama' | 'lmstudio'; url: string; modele: string } | null;
   /** Réglages › Notifications : interrupteur général + un par genre (voir Notifications.tsx). */
-  notifications?: Partial<{ actives: boolean; messages: boolean; wizz: boolean; amis: boolean; groupes: boolean; jeux: boolean; trophees: boolean }>;
+  notifications?: Partial<{ actives: boolean; messages: boolean; amis: boolean; groupes: boolean; jeux: boolean; trophees: boolean }>;
 };
 export const DEFAULT_PREFS: Preferences = { theme: 'systeme', accent: '#6d5efc', menu: 'auto', densite: 'confort', animations: true };
 export const ACCENTS = ['#6d5efc', '#2f7cf6', '#0ea5a4', '#16a34a', '#f59e0b', '#ef4444', '#ec4899', '#7a5230'];

@@ -74,7 +74,6 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 ### Social
 - **Amis** : on s’ajoute avec un code ami, ou parce qu’on partage un groupe. Il n’y a pas d’annuaire.
 - **Discussions privées en direct**, avec messages non lus et accusés de lecture.
-- **Wizz** : un bouton dans la discussion fait trembler l’écran de l’ami avec un bourdonnement (un toutes les 15 s au plus).
 - **Blocage** et **signalement**. L’admin voit seulement le message signalé, jamais la discussion.
 - **Trophées**, attribués par le serveur : premier ami, bien entouré, premier mot, et ceux de Parley (première enquête,
   coupable démasqué, moins de 10 questions, 5 questions ou moins, 10 enquêtes réussies, 7 jours de suite).
@@ -95,7 +94,7 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
 ### Réglages
 - **Profil** : prénom, nom, surnom, avatar. **Apparence** : thème clair, sombre ou automatique, couleur, densité, animations.
 - **Notifications** : un interrupteur général qui coupe tout (bulles, bandeaux, pastilles du menu, notifications de
-  l’appareil), puis un par genre : messages, wizz, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
+  l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
   Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
@@ -108,7 +107,7 @@ Réservé aux administrateurs, avec un code de double authentification.
 - **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
 - **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
-  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base.
+  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -295,8 +294,8 @@ _Rien pour l’instant._
 
 - **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
   bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
-  invitations dans un groupe, invitations à jouer, trophées, wizz). **Wizz** dans les discussions (demande de Max,
-  23/12) : l'écran de l'ami tremble avec un bourdonnement synthétisé (ou le son choisi par chacun sur son appareil, jamais envoyé), un wizz toutes les 15 s au plus. Bulles dans le portail, notifications du téléphone ou du PC
+  invitations dans un groupe, invitations à jouer, trophées). **Pastille rouge sur Admin** quand une inscription attend
+  ta validation. Bulles dans le portail, notifications du téléphone ou du PC
   quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
@@ -312,12 +311,14 @@ _Rien pour l’instant._
 <details>
 <summary><b>Portail et Nido Core</b> · 7</summary>
 
+- **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
+  qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
+  et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).
-- **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
 - **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :

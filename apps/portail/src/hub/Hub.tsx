@@ -50,7 +50,7 @@ import {
   type Preferences,
   type Profile,
 } from './portail';
-import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur';
+import { PERIODE_AVEC_DIRECT, surveiller, useServeur } from '../lib/serveur';
 import './hub.css';
 
 /**
@@ -265,6 +265,16 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const jeux = apps.some((a) => a.id === 'jeux');
   const notifs = prefsNotifs(profile?.preferences);
   const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux);
+  // Admin : inscriptions qui attendent sa validation (table lisible par l'admin seulement), en direct.
+  const { donnees: inscriptionsEnAttente = 0 } = useServeur<number>(
+    isAdmin ? `inscriptions:${userId}` : null,
+    async () => {
+      const { count, error } = await hub().from('portail_inscriptions').select('user_id', { count: 'exact', head: true }).eq('statut', 'en_attente');
+      if (error) throw error;
+      return count ?? 0;
+    },
+    { client: hub(), ecoutes: [{ table: 'portail_inscriptions' }], sujets: ['admin.inscriptions'] },
+  );
   // Pastille du menu : seulement les genres de notification gardés (rien si tout est coupé).
   const pastilleSocial =
     (notifActive(notifs, 'messages') ? notifsSocial.messages : 0) + (notifActive(notifs, 'amis') ? notifsSocial.demandes : 0) + (notifActive(notifs, 'groupes') ? notifsSocial.groupes : 0);
@@ -283,7 +293,15 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={notifs.actives ? unread : 0} social={pastilleSocial} />
+      <Nav
+        page={page === 'groupes' ? 'social' : page}
+        name={name}
+        avatar={profile?.avatar ?? ''}
+        email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode}
+        unread={notifs.actives ? unread : 0}
+        social={pastilleSocial}
+        inscriptions={notifs.actives ? inscriptionsEnAttente : 0}
+      />
       {notifActive(notifs, 'trophees') && <BandeauTrophee userId={userId} />}
       {jeux && notifActive(notifs, 'jeux') && <BandeauJeux userId={userId} />}
       <Bulles bulles={bulles} fermer={fermer} />
@@ -337,7 +355,26 @@ const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
   { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
 ];
 
-function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number; social: number }) {
+function Nav({
+  page,
+  name,
+  avatar,
+  email,
+  isAdmin,
+  unread,
+  social,
+  inscriptions = 0,
+}: {
+  page: Page;
+  name: string;
+  avatar: string;
+  email: string;
+  isAdmin: boolean;
+  unread: number;
+  social: number;
+  /** Inscriptions en attente de validation (admin seulement). */
+  inscriptions?: number;
+}) {
   // Sur mobile, le menu est caché derrière le bouton ☰ (en haut à droite) ; sur grand écran, il reste à gauche.
   const [ouvert, setOuvert] = useState(false);
   const fermer = () => setOuvert(false);
@@ -359,7 +396,7 @@ function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Pag
     };
   }, [ouvert]);
 
-  const total = social + (isAdmin ? unread : 0);
+  const total = social + (isAdmin ? unread + inscriptions : 0);
   const items = NAV.filter((n) => !n.admin || isAdmin);
 
   return (
@@ -394,6 +431,7 @@ function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Pag
                   <span className="p-nav-icon">
                     {n.icon}
                     {n.id === 'messages' && <Pastille nombre={unread} position="coin" titre="Messages non lus" />}
+                    {n.id === 'admin' && <Pastille nombre={inscriptions} position="coin" titre="Inscriptions à valider" />}
                     {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
                   </span>
                   <span>{n.label}</span>
