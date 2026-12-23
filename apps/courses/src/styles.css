@@ -61,7 +61,7 @@ h3 { font-size: 16px; }
 .vide { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 16px 24px; }
 .vide > span { font-size: 56px; line-height: 1.1; }
 .vide b { font-size: 19px; }
-.recettes { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: var(--carte); color: inherit; text-decoration: none; font-size: 15px; }
+.recettes { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: var(--carte); color: inherit; text-decoration: none; text-align: left; font-weight: 500; font-size: 15px; }
 .recettes span:nth-child(2) { flex: 1; min-width: 0; }
 
 /* Tuiles : en couleur = dans la liste, blanches = à ajouter */
@@ -130,6 +130,13 @@ summary::after { content: '›'; margin-left: auto; padding: 0 8px; font-size: 2
 .pas { display: flex; gap: 8px; }
 .pas button { width: 56px; padding: 0; font-size: 24px; flex: none; background: var(--vert-doux); color: var(--vert); }
 .pas input { text-align: center; font-weight: 600; }
+a.bouton { display: grid; place-items: center; min-height: 48px; }
+.recette { display: flex; flex-direction: column; gap: 10px; }
+.recette + .recette { border-top: 1px solid var(--trait); padding-top: 16px; }
+.recette .pas { align-items: center; }
+.recette .pas span { min-width: 72px; text-align: center; font-weight: 600; }
+.recette .pas .retirer { width: auto; margin-left: auto; padding: 0 16px; font-size: 15px; background: var(--creux); color: var(--a-error, #dc2626); }
+.discret .lien { min-height: 0; padding: 0; font-weight: 500; }
 .options { border-top: 1px solid var(--trait); padding-top: 6px; }
 .options > * + * { margin-top: 12px; }
 .options form { display: flex; gap: 8px; }

@@ -8,6 +8,7 @@ import { corrigerParIa } from '../lib/orthographe'
 import type { Saisi } from '../lib/saisie'
 import { BarreAjout } from './BarreAjout'
 import { FeuilleArticle } from './FeuilleArticle'
+import { FeuilleRecettes } from './FeuilleRecettes'
 import { FeuilleReglages } from './FeuilleReglages'
 import { Idees } from './Idees'
 import { Ligne } from './Ligne'
@@ -46,6 +47,7 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
   const [enMagasin, setEnMagasin] = useState(false)
   const [ouvert, setOuvert] = useState<string | null>(null)
   const [reglages, setReglages] = useState(false)
+  const [voirRecettes, setVoirRecettes] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const [enCorrection, setEnCorrection] = useState<string[]>([])
   const [sansIa, setSansIa] = useState(() => localStorage.getItem(SANS_IA) === '1')
@@ -277,13 +279,19 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
               ))}
             </div>
           )}
-          {recettes.length > 0 && (
-            <a className="recettes" href="/recettes/#courses">
+          {!lecteur && (recettes.length ? (
+            <button className="recettes" onClick={() => setVoirRecettes(true)}>
               <span aria-hidden>🍳</span>
               <span>Pour {recettes.map((r) => `${r.titre} (${r.personnes} pers.)`).join(', ')}</span>
               <span aria-hidden>›</span>
+            </button>
+          ) : liste.pret && (
+            <a className="recettes" href="/recettes/#mes-recettes">
+              <span aria-hidden>🍳</span>
+              <span>Ajouter les ingrédients d'une recette</span>
+              <span aria-hidden>›</span>
             </a>
-          )}
+          ))}
         </section>
       )}
 
@@ -322,9 +330,10 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
       {article && (
         <FeuilleArticle
           key={article.cle} article={article} ajout={l.ajouts.find((a) => a.id === article.ids[0]) ?? null} magasin={magasin} place={place(article)} lecteur={lecteur}
-          fermer={() => setOuvert(null)} liste={liste.faire} memoire={memoire.faire} choisirMagasin={() => { setOuvert(null); setReglages(true) }}
+          fermer={() => setOuvert(null)} liste={liste.faire} memoire={memoire.faire} choisirMagasin={() => { setOuvert(null); setReglages(true) }} voirRecettes={() => { setOuvert(null); setVoirRecettes(true) }}
         />
       )}
+      {voirRecettes && <FeuilleRecettes recettes={recettes} faire={liste.faire} fermer={() => setVoirRecettes(false)} />}
       {reglages && (
         <FeuilleReglages
           memoire={m} faire={memoire.faire} fermer={() => setReglages(false)} lecteur={lecteur} source={source} iaLue={iaLue} sansIa={sansIa}

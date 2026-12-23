@@ -17,9 +17,10 @@ type Props = {
   liste: (...ops: Op[]) => void
   memoire: (...ops: OpMemoire[]) => void
   choisirMagasin: () => void
+  voirRecettes: () => void
 }
 
-export function FeuilleArticle({ article, ajout, magasin, place, lecteur, fermer, liste, memoire, choisirMagasin }: Props) {
+export function FeuilleArticle({ article, ajout, magasin, place, lecteur, fermer, liste, memoire, choisirMagasin, voirRecettes }: Props) {
   const [nom, setNom] = useState(ajout?.texte ?? article.nom)
   const [quantite, setQuantite] = useState(ajout?.quantite ?? '')
   const [note, setNote] = useState(ajout?.note ?? '')
@@ -53,7 +54,7 @@ export function FeuilleArticle({ article, ajout, magasin, place, lecteur, fermer
   return (
     <Feuille titre={`${article.emoji} ${article.nom}`} fermer={enregistrer}>
       {article.recettes.length > 0 && (
-        <p className="discret">Pour {article.recettes.join(', ')}{article.quantite && ` : ${article.quantite}`}. Le nombre de personnes se règle dans <a href="/recettes/#courses">Recettes</a>.</p>
+        <p className="discret">Pour {article.recettes.join(', ')}{article.quantite && ` : ${article.quantite}`}.{!lecteur && <> <button className="lien" onClick={voirRecettes}>Changer le nombre de personnes</button></>}</p>
       )}
       {modifiable && (
         <>

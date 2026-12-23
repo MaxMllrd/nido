@@ -8,7 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Pont avec Nido Courses** (demande de Max, 23/12) : l'onglet Courses quitte Recettes ; chaque recette a un bouton
+  « Envoyer dans Courses », et Courses permet de changer le nombre de personnes ou d'enlever la recette. Aucune migration.
 
 ## À faire
 

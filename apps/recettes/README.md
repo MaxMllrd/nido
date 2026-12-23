@@ -35,14 +35,10 @@ que c'est et en fait un résumé. Adresse : `/recettes/`.
 5. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
    serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
    dossier « Recettes »).
-7. **Courses** (`src/lib/courses.ts`, `src/lib/listeCourses.ts`, `src/composants/Courses.tsx`) : recettes choisies
-   avec leur nombre de personnes, ingrédients regroupés par nom normalisé (accents, pluriels, mots de liaison,
-   synonymes) et additionnés par famille d'unité (g, ml, cuillères, pièces), rangés par rayon. Table privée
-   `recettes_courses` (une ligne par personne, migration `20261222120000_recettes_courses.sql`) ; tant qu'elle
-   n'existe pas, la liste est gardée dans le navigateur. **Liste du foyer** : table `recettes_courses_groupe`, une
-   par groupe Nido (`core_groupes`), lue et modifiée par ses membres (un lecteur lit seulement), en direct
-   (Realtime). Chaque recette y garde une copie de ses ingrédients ; l'appli écrit seulement si la version n'a pas
-   changé depuis sa lecture, sinon elle relit et rejoue la modification (rien n'est écrasé).
+7. **Envoyer dans Courses** (`src/lib/versCourses.ts`, `src/composants/VersCourses.tsx`) : la recette rejoint la liste de
+   [Nido Courses](../courses/README.md), perso ou d'un groupe, avec son nombre de personnes. Une liste de groupe reçoit
+   une copie des ingrédients (la recette reste privée). L'envoi part toujours de la dernière version du serveur et ne
+   touche pas aux articles ajoutés dans Courses. `src/lib/courses.ts` (regroupement des ingrédients) est commun aux deux applis.
 
 Raccourci : `/recettes/?url=<lien>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
 
