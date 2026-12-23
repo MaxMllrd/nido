@@ -2,7 +2,7 @@
 // envoie aussi ses recettes (apps/recettes/src/lib/versCourses.ts) : leurs ingrédients arrivent ici.
 //  - selection : les recettes choisies ; coches : leurs ingrédients déjà pris (clés de Recettes) ;
 //  - ajouts : les articles ajoutés à la main. Nido Courses y range en plus quantité, note, rayon et emoji.
-import { classer, cleArticle, cleRecette, estRayon, type Rayon } from './catalogue'
+import { affiner, classer, cleArticle, cleRecette, estRayon, type Rayon } from './catalogue'
 import { regrouper, type LigneCourses } from './courses'
 import { ajusterRecette, personnesDe } from './portions'
 import type { Ingredient, Recette } from './recette'
@@ -105,12 +105,12 @@ export function articles(l: Liste, fiches: Fiche[]): Article[] {
       r.quantite = [r.quantite, a.quantite].filter(Boolean).join(' + ')
       r.note = a.note ?? ''
       r.coche = r.coche && a.coche
-      if (a.rayon) r.rayon = a.rayon
+      if (a.rayon) r.rayon = affiner(a.rayon, a.texte)
       if (a.emoji) r.emoji = a.emoji
       continue
     }
     sortie.push({
-      cle: a.id, nom: a.texte, quantite: a.quantite ?? '', note: a.note ?? '', rayon: a.rayon ?? deviné.rayon, emoji: a.emoji || deviné.emoji,
+      cle: a.id, nom: a.texte, quantite: a.quantite ?? '', note: a.note ?? '', rayon: a.rayon ? affiner(a.rayon, a.texte) : deviné.rayon, emoji: a.emoji || deviné.emoji,
       coche: a.coche, ids: [a.id], recettes: [],
     })
   }

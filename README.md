@@ -223,6 +223,8 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 - **Les recettes de Nido Recettes** y envoient leurs ingrédients, additionnés entre eux et avec le reste de la liste.
 - **Magasin favori** : ordre des rayons, appris en faisant ses courses, et allée notée pour chaque produit. Le prix et la
   disponibilité s’ouvrent sur le site de l’enseigne.
+- **23 rayons comme en magasin** : fromages, yaourts, traiteur (pâte à pizza), charcuterie, poisson, apéritif, pâtisserie…
+  et non un grand rayon « frais » ; chaque produit va dans le sien, et on peut le changer.
 - **« Faire les courses »** : grandes lignes à cocher rayon par rayon, écran qui reste allumé.
 
 Détail : [Nido Courses](apps/courses/README.md).
@@ -317,12 +319,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
-| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 3 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **59** | **100** |
+| **Total** | **0** | **1** | **59** | **101** |
 
 ### 🔨 En cours
 

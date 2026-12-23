@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, classer, cleArticle, corriger, suggerer } from './catalogue'
+import { CATALOGUE, classer, cleArticle, corriger, ORDRE_RAYONS, suggerer, type Rayon } from './catalogue'
 import { Depot, type Source } from './depot'
 import { appliquer, articles, finDesCourses, VIDE, type Fiche, type Liste, type Op } from './liste'
 import { lienProduit, lireLieux, lireMagasins, magasinsAutour, nouveauMagasin } from './magasins'
-import { appliquerMemoire, apprendreOrdre, MEMOIRE_VIDE } from './memoire'
+import { appliquerMemoire, apprendreOrdre, MEMOIRE_VIDE, ordreComplet } from './memoire'
 import { lireReponse } from './orthographe'
 import { changerQuantite } from './quantite'
 import { lireSaisie } from './saisie'
@@ -77,7 +77,7 @@ describe('orthographe sans IA', () => {
     expect(new Set(CATALOGUE.map((p) => p.cle)).size).toBe(CATALOGUE.length)
     expect(suggerer('tom').map((p) => p.nom).slice(0, 2)).toEqual(['Tomates', 'Tomates cerises'])
     expect(suggerer('fromge')[0].nom).toBe('Fromage')
-    expect(classer('Yaourts à la vanille bio').rayon).toBe('cremerie')
+    expect(classer('Yaourts à la vanille bio').rayon).toBe('yaourts')
     expect(classer('Truc inconnu').rayon).toBe('autres')
   })
 })
@@ -168,8 +168,8 @@ describe('dépôt : hors ligne et à deux', () => {
 describe('magasin', () => {
   it('apprend l’ordre du trajet sans déplacer les rayons non visités', () => {
     const o = apprendreOrdre(['fruits-legumes', 'boulangerie', 'boucherie', 'cremerie'], ['cremerie', 'fruits-legumes', 'boucherie'])
-    expect(o.slice(0, 4)).toEqual(['cremerie', 'boulangerie', 'fruits-legumes', 'boucherie'])
-    expect(new Set(o).size).toBe(14)
+    expect(o.slice(0, 7)).toEqual(['cremerie', 'boulangerie', 'fruits-legumes', 'charcuterie', 'poisson', 'traiteur', 'boucherie'])
+    expect(new Set(o).size).toBe(ORDRE_RAYONS.length)
   })
   it('note et efface un emplacement', () => {
     const m = nouveauMagasin("Carrefour L'Isle-Adam", '', 'c')
@@ -220,5 +220,34 @@ describe('recherche de magasins', () => {
   it('dit quoi faire quand rien ne répond', async () => {
     const f = (async () => { throw new Error('hors ligne') }) as unknown as typeof fetch
     await expect(magasinsAutour(ici, f)).rejects.toThrow(/écris le nom de ton magasin/)
+  })
+})
+
+describe('rayons fins', () => {
+  it('range chaque produit frais dans son rayon', () => {
+    const r = (n: string) => classer(n).rayon
+    expect([r('Fromage râpé'), r('Pâte à pizza'), r('Lait'), r('Yaourts'), r('Lardons'), r('Saumon fumé')])
+      .toEqual(['fromages', 'traiteur', 'cremerie', 'yaourts', 'charcuterie', 'poisson'])
+    expect([r('Camembert au lait cru'), r('Bière blonde d’abbaye'), r('Café'), r('Farine'), r('Chips'), r('Mozzarella di bufala')])
+      .toEqual(['fromages', 'alcool', 'petit-dej', 'patisserie', 'aperitif', 'fromages'])
+    expect(new Set(CATALOGUE.map((p) => p.cle)).size).toBe(CATALOGUE.length)
+  })
+  it('affine les articles enregistrés avant, sans toucher à un rayon choisi ailleurs', () => {
+    const l: Liste = { ...VIDE, ajouts: [
+      { id: 'a', texte: 'Fromage râpé', coche: false, rayon: 'cremerie' },
+      { id: 'b', texte: 'Pâte à pizza', coche: false, rayon: 'cremerie' },
+      { id: 'c', texte: 'Lait', coche: false, rayon: 'cremerie' },
+      { id: 'd', texte: 'Mozzarella', coche: false, rayon: 'autres' },
+      { id: 'e', texte: 'Farine', coche: false, rayon: 'epicerie' },
+    ] }
+    expect(articles(l, []).map((a) => a.rayon)).toEqual(['fromages', 'traiteur', 'cremerie', 'autres', 'patisserie'])
+  })
+  it('un magasin enregistré garde son trajet, les nouveaux rayons se glissent à côté', () => {
+    const ancien = ['fruits-legumes', 'boulangerie', 'boucherie', 'cremerie', 'epicerie', 'epices', 'sucre', 'boissons', 'surgeles', 'hygiene', 'entretien', 'bebe', 'animaux', 'autres'] as Rayon[]
+    expect(ordreComplet(ancien)).toEqual(ORDRE_RAYONS)
+    const perso = ['surgeles', 'cremerie', ...ancien.filter((x) => x !== 'surgeles' && x !== 'cremerie')] as Rayon[]
+    const o = ordreComplet(perso)
+    expect(o.slice(0, 4)).toEqual(['surgeles', 'cremerie', 'yaourts', 'fromages'])
+    expect(o.length).toBe(ORDRE_RAYONS.length)
   })
 })

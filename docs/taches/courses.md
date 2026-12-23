@@ -23,6 +23,10 @@ _(rien)_
 
 ## Terminé
 
+- **Rayons plus fins** (PR 67, en ligne le 23/12 ; demande de Max : « le fromage râpé et la pâte à pizza ne sont pas dans le même rayon ») :
+  23 rayons au lieu de 14 (fromages, yaourts, traiteur, charcuterie, poisson, apéritif, petit-déjeuner, pâtisserie,
+  alcools séparés), catalogue élargi, mots-clés pour les produits inconnus. Les listes, habituels et magasins déjà
+  enregistrés passent dans les nouveaux rayons sans rien perdre.
 - **Recherche de magasins plus solide** (PR 66, en ligne le 23/12 ; capture de Max : « recherche saturée » avec 95590) : trois serveurs
   Overpass interrogés en même temps, puis repli sur Nominatim (le service qui trouve déjà la ville). Essayé en vrai sur
   95590 alors que les serveurs Overpass étaient saturés : Carrefour, Leclerc, Aldi, Lidl de L'Isle-Adam trouvés.

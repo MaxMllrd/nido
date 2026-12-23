@@ -1,7 +1,7 @@
 // Ce que Nido Courses retient pour une liste (perso ou foyer), table courses_memoire :
 //  - habituels : ce qu'on achète, pour le rajouter d'une touche ; leur nom n'est jamais « corrigé » ;
 //  - magasins : les magasins favoris, l'ordre de leurs rayons et l'endroit où on a trouvé chaque produit.
-import { cleArticle, estRayon, ORDRE_RAYONS, type Rayon } from './catalogue'
+import { affiner, cleArticle, estRayon, ORDRE_RAYONS, type Rayon } from './catalogue'
 import type { Source } from './depot'
 import { ecrireVersion } from './liste'
 import { supabase } from './supabase'
@@ -24,8 +24,20 @@ export type OpMemoire =
   | { t: 'ordre'; id: string; rayons: Rayon[] }
   | { t: 'place'; id: string; cle: string; texte: string }
 
-/** Ordre complet : ce qui manque (rayon ajouté plus tard) va à sa place habituelle, à la fin. */
-export const ordreComplet = (r: Rayon[]): Rayon[] => [...new Set([...r.filter(estRayon), ...ORDRE_RAYONS])]
+/**
+ * Ordre complet : un rayon qui manque (ajouté plus tard) se place juste après celui qui le précède d'habitude,
+ * pour qu'un magasin enregistré garde son trajet (les fromages arrivent après les yaourts, pas à la fin).
+ */
+export function ordreComplet(r: Rayon[]): Rayon[] {
+  const ordre = [...new Set(r.filter(estRayon))]
+  for (const [i, id] of ORDRE_RAYONS.entries()) {
+    if (ordre.includes(id)) continue
+    let j = -1
+    for (let k = i - 1; k >= 0 && j < 0; k--) j = ordre.indexOf(ORDRE_RAYONS[k])
+    ordre.splice(j + 1, 0, id)
+  }
+  return ordre
+}
 
 export function appliquerMemoire(m: Memoire, op: OpMemoire): Memoire {
   const surMagasin = (id: string, f: (x: Magasin) => Magasin) => ({ ...m, magasins: m.magasins.map((x) => (x.id === id ? f(x) : x)) })
@@ -76,7 +88,7 @@ function nettoyer(d: { habituels?: unknown; magasins?: unknown; magasin_actif?: 
   }))
   return {
     habituels: h.filter((x) => x && typeof x.nom === 'string' && typeof x.cle === 'string').map((x) => ({
-      cle: x.cle, nom: x.nom, emoji: String(x.emoji ?? '🛒'), rayon: estRayon(x.rayon) ? x.rayon : 'autres', fois: Number(x.fois) || 0, vu: Number(x.vu) || 0,
+      cle: x.cle, nom: x.nom, emoji: String(x.emoji ?? '🛒'), rayon: estRayon(x.rayon) ? affiner(x.rayon, String(x.nom)) : 'autres', fois: Number(x.fois) || 0, vu: Number(x.vu) || 0,
     })),
     magasins,
     actif: magasins.some((x) => x.id === d?.magasin_actif) ? (d!.magasin_actif as string) : null,
