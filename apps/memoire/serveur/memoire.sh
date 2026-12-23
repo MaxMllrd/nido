@@ -57,8 +57,40 @@ compte_valable() {
 ia() { local c=$1; shift; docker compose -p "nido-ia-$c" -f ia/compose.yml --env-file "ia/comptes/$c/.env" "$@"; }
 # Chaque modèle d'habitude du compte $1, un par fournisseur.
 defauts() { python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))["defauts"], sep="\n")' "ia/comptes/$1/defauts.json"; }
-essayer_modeles() { local m mal=0; for m in $(defauts "$1"); do essayer_ia "$1" "$m" || mal=1; done; return $mal; }
-# Pose une vraie question (sans aucune note) à l'OpenCode du compte $1, au modèle $2 : une clé refusée se voit ici.
+# Un seul modèle qui répond suffit : l'appli passe de l'un à l'autre. `bons` et `muets` gardent le résultat.
+essayer_modeles() {
+  local m; bons=() muets=()
+  for m in $(defauts "$1"); do if essayer_ia "$1" "$m"; then bons+=("$m"); else muets+=("$m"); expliquer "$1" "$m"; fi; done
+  [ ${#bons[@]} -gt 0 ]
+}
+# Pourquoi le modèle $2 ne répond pas : la même question, posée au fournisseur sans passer par OpenCode, pour voir son vrai code.
+expliquer() {
+  timeout 40 docker exec -i "nido-ia-$1" node --input-type=module - "$2" <<'JS' || echo "          Le fournisseur n'a pas pu être interrogé."
+const [fournisseur, modele] = process.argv[2].split('/')
+const [cle, adresse, entetes, corps] = {
+  mistral: [process.env.IA_CLE_MISTRAL, 'https://api.mistral.ai/v1/chat/completions', (c) => ({ authorization: `Bearer ${c}` }), { model: modele, messages: [{ role: 'user', content: 'Réponds : prêt.' }] }],
+  google: [process.env.IA_CLE_GOOGLE, `https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, (c) => ({ 'x-goog-api-key': c }), { contents: [{ role: 'user', parts: [{ text: 'Réponds : prêt.' }] }] }],
+}[fournisseur]
+const dire = (t) => console.log(`          ${t}`)
+try {
+  const r = await fetch(adresse, { method: 'POST', headers: { ...entetes(cle), 'content-type': 'application/json' }, body: JSON.stringify(corps), signal: AbortSignal.timeout(30000) })
+  const texte = await r.text()
+  if (r.ok) dire(`${fournisseur} répond maintenant (code ${r.status}) : c’était passager.`)
+  else {
+    let message = texte
+    try { const j = JSON.parse(texte); message = j.error?.message ?? j.message ?? j.detail ?? texte } catch {}
+    message = (typeof message === 'string' ? message : JSON.stringify(message)).replaceAll(cle, '(clé)').replace(/[^\x20-\x7e\u00a0-\u024f]+/g, ' ').slice(0, 200)
+    dire(`${fournisseur} a renvoyé le code ${r.status} : ${message}`)
+    dire(r.status === 429 ? 'Quota épuisé, trop de demandes à la fois, ou offre pas encore activée sur ce compte.'
+      : r.status === 402 ? 'Offre pas activée, ou crédit épuisé sur ce compte.'
+      : r.status === 401 || r.status === 403 || /api.?key/i.test(message) ? 'Clé refusée : mal copiée, effacée, ou sans droit sur ce modèle.'
+      : r.status === 404 ? 'Ce modèle n’existe pas pour ce compte.'
+      : r.status >= 500 ? 'Panne ou surcharge chez le fournisseur : réessaie plus tard.' : 'Demande refusée par le fournisseur.')
+  }
+} catch (e) { dire(`${fournisseur} est injoignable depuis la tour : ${e.cause?.code ?? e.message}`) }
+JS
+}
+# Pose une vraie question (sans aucune note) à l'OpenCode du compte $1, au modèle $2.
 essayer_ia() {
   timeout 90 docker exec -i "nido-ia-$1" node --input-type=module - "$2" <<'JS'
 const base = 'http://127.0.0.1:4096'
@@ -80,7 +112,7 @@ try {
   if (e) throw new Error(e.data?.message ?? e.name)
   if (!r.parts?.some((p) => p.type === 'text' && p.text?.trim())) throw new Error('réponse vide')
   console.log('  ok      ' + r.info.modelID + ' a répondu')
-} catch (e) { console.log('  ERREUR  ' + e.message); process.exitCode = 1 }
+} catch (e) { console.log(`  MUET    ${process.argv[2].split('/')[1]} : ${e.message}`); process.exitCode = 1 }
 JS
 }
 allumee() { [ -n "$(docker ps -q --filter "name=^nido-cage-$1\$")" ]; }
@@ -168,7 +200,7 @@ case "${1:-}" in
         [ -d "$d" ] || continue
         echo "IA de $(basename "$d") :"
         allumee "$(basename "$d")" || { echo "  coupée"; continue; }
-        essayer_modeles "$(basename "$d")" || manque=1
+        essayer_modeles "$(basename "$d")" || { echo "  MANQUE  aucun modèle ne répond"; manque=1; }
       done
     fi
     [ -z "$manque" ] && echo "Tout est bon." || exit 1
@@ -297,11 +329,20 @@ json.dump({
 PY
         # Lu par le conteneur sous un autre compte ; la clé n'y est pas.
         chmod 755 ia/comptes "$d"; chmod 644 "$d/opencode.json" "$d/defauts.json"
-        ia "$c" up -d --build --force-recreate; relier
-        echo "Essai d'une question…"
-        essayer_modeles "$c" || { echo "Vérifie la clé, puis relance cette commande." >&2; exit 1; }
+        ia "$c" build
+        # À partir d'ici, une IA qui n'a pas passé tous les essais ne reste pas allumée, même si on interrompt la commande.
+        trap 'ia "$c" down >/dev/null 2>&1; echo "Installation inachevée : l’IA est coupée." >&2' EXIT
+        ia "$c" up -d --force-recreate; relier
         echo "Essai de la cage…"
-        { droits_cage "$c" && essayer_cage "$c"; } || { ia "$c" down; echo "La cage ne tient pas : l'IA est coupée." >&2; exit 1; }
+        { droits_cage "$c" && essayer_cage "$c"; } || { echo "La cage ne tient pas." >&2; exit 1; }
+        echo "Essai d'une question…"
+        essayer_modeles "$c" || { echo "Aucun modèle ne répond. Corrige la cause ci-dessus, puis relance cette commande." >&2; exit 1; }
+        trap - EXIT
+        if [ ${#muets[@]} -gt 0 ]; then
+          # Ceux qui répondent passent devant. Le même fichier est gardé : il est monté dans le conteneur.
+          python3 -c 'import json,sys; json.dump({"defauts": sys.argv[2:]}, open(sys.argv[1], "w"))' "$d/defauts.json" "${bons[@]}" "${muets[@]}"
+          printf '\nATTENTION : %s ne répond pas. Ça marche quand même avec %s.\nUne fois la cause réglée, relance cette commande (Entrée garde les clés). Pour retirer une clé, tape - à sa place.\n' "${muets[*]}" "${bons[*]}"
+        fi
         if [ ! -f "$d/affiche" ]; then touch "$d/affiche"; printf '\nDans Nido Mémoire : Réglages, Mon IA, colle ce mot de passe (il ne sera plus affiché) :\n%s\n' "$passe"
         else echo "C'est prêt. Le mot de passe n'a pas changé : rien à refaire dans l'appli."; fi ;;
       *) echo "Au choix : marche, arret, retirer, journal." >&2; exit 1 ;;

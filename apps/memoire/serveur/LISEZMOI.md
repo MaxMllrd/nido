@@ -45,6 +45,9 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 Une clé suffit ; avec les deux, l’une prend la suite quand le quota de l’autre est épuisé. Relancer la commande pour en ajouter une :
 Entrée garde la clé en place, `-` la retire, et le mot de passe ne change pas.
 
+Un seul modèle qui répond suffit. Pour l’autre, le script affiche le code et le message du fournisseur (clé refusée, quota, offre pas
+activée) et le fait passer en second. Si aucun ne répond, si la cage ne tient pas ou si on interrompt la commande, l’IA est coupée.
+
 ### La cage
 
 ```
@@ -63,7 +66,7 @@ Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe
   proposerait un outil au modèle, et s’arrête à 20 questions par minute et 600 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
 - **Journal** : heure, taille et résultat de chaque échange, jamais le contenu.
 
-`./memoire.sh ia` essaie la cage à l’installation et coupe l’IA si elle ne tient pas. À relancer (`confinement`) après une mise à jour
+`./memoire.sh ia` essaie la cage avant toute question, et coupe l’IA si elle ne tient pas. À relancer (`confinement`) après une mise à jour
 de Docker.
 
 **Ce qui reste possible** : l’IA choisie lit les passages envoyés ; qui tient un appareil déverrouillé, appli ouverte, voit tout ; une faille du noyau Linux ou de Docker permettrait de sortir, d’où les

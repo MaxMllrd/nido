@@ -336,12 +336,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 3 | 7 | · |
+| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 3 | 8 | · |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 7 | 2 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **4** | **69** | **102** |
+| **Total** | **0** | **4** | **70** | **102** |
 
 ### 🔨 En cours
 
@@ -471,10 +471,12 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Mémoire (second brain)</b> · 7</summary>
+<summary><b>Nido Mémoire (second brain)</b> · 8</summary>
 
 - **Essai réel** : Face ID et écran d’accueil sur iPhone, à deux, puis une vraie IA avec OpenCode.
 - **Démarrer et arrêter son OpenCode depuis Nido** : avec l’appli « Serveur ». Pour l’instant, une commande sur la tour.
+- **Changer sa clé API depuis l’appli** (idée de Max, 23/12), sur téléphone aussi : chacun la sienne seulement, avec sa session Nido
+  et la double authentification. La clé part droit à la tour, ne se réaffiche jamais, et les essais (modèle, cage) sont refaits.
 - **Documents de Nido dans la recherche**, avec la lecture de texte déjà faite.
 - **Recherche par le sens**, pas seulement par les mots.
 - **Récupération par mail et par Léa** (deux moitiés de clé) : proposée le 23/12, pas validée.
