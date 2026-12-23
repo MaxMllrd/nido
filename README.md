@@ -300,10 +300,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
-| [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
+| [Futures applis](docs/taches/futures-applis.md) | · | · | 8 | 1 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **0** | **54** | **95** |
+| **Total** | **0** | **0** | **58** | **95** |
 
 ### 🔨 En cours
 
@@ -414,23 +414,37 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Futures applis</b> · 5</summary>
+<summary><b>Futures applis</b> · 8</summary>
 
 - **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR 56).
 - **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR 56).
 - **Nido Énergie** : suivi de la consommation du foyer.
 - **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
 - **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).
+- **Appli « Serveur »** (idée de Max, 23/12) : piloter la tour de la maison depuis Nido.
+  - **Allumer et éteindre** : arrêt propre (`poweroff`) d’abord, coupure de la prise ensuite ; pour allumer, la prise remet
+    le courant et la tour démarre seule (réglage du BIOS à faire).
+  - **Prise retenue** : [Shelly Plug M Gen3](https://www.shelly.com/fr/products/shelly-plug-m-gen3-white), à acheter après
+    le test du Wi-Fi de la maison (il faut du 2,4 GHz en WPA2).
+  - **État** : allumée ou éteinte, processeur, mémoire, disque, température, dernière sauvegarde.
+  - **Services** : liste, démarrer, arrêter, redémarrer, journaux récents, mises à jour en attente, alertes.
+- **OpenCode sur la tour** (idée de Max, 23/12) : agent de code open source dans un environnement isolé, sans accès aux
+  données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ».
+- **Second brain dans Nido** (idée de Max, 23/12) : notes, liens et documents réunis, retrouvables par une recherche et
+  interrogeables par l’IA, d’abord sur l’appareil, chiffrés, pour 0 €. Réutilise Documents, la lecture de texte et `ia-relais`.
 
 </details>
 
 <details>
-<summary><b>Nido Banque (version de test)</b> · 5</summary>
+<summary><b>Nido Banque (version de test)</b> · 6</summary>
 
 - **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
+- **Bouton « Envoyer à Homy »** (demande de Max, 23/12), côté Banque seulement : la personne choisit ce qui part (des
+  opérations, ou les totaux du mois par catégorie), et l’appli prévient que ces données ne seront plus chiffrées une fois
+  envoyées. Rien ne part sans appuyer. La réception dépend de l’accord de Léa (ligne suivante).
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
 
 </details>

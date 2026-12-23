@@ -16,6 +16,9 @@ _(rien)_
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
+- **Bouton « Envoyer à Homy »** (demande de Max, 23/12), côté Banque seulement : la personne choisit ce qui part (des
+  opérations, ou les totaux du mois par catégorie), et l’appli prévient que ces données ne seront plus chiffrées une fois
+  envoyées. Rien ne part sans appuyer. La réception dépend de l’accord de Léa (ligne suivante).
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
 
 ## Terminé
