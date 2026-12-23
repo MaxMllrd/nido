@@ -17,6 +17,8 @@ _(rien)_
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
+- **Bouton « Envoyer à Homy »**, côté Banque seulement (idée de Max, 23/12) : la personne choisit ce qui part, et l’appli prévient
+  que ces données ne seront plus chiffrées. La réception dans Homy dépend de l’accord de Léa.
 
 ## Terminé
 

@@ -1,0 +1,27 @@
+name: Nido IA – tests et compilation
+
+# Vérifie que Nido IA compile et passe ses tests (faux OpenCode, sans réseau), seulement si apps/ia change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/ia/**', '.github/workflows/ia-ci.yml']
+  pull_request:
+    paths: ['apps/ia/**', '.github/workflows/ia-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/ia
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/ia/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

@@ -101,7 +101,7 @@ const Lien = ({ href, children }: { href: string; children: ReactNode }) => (
    Page
    ========================================================================= */
 
-export function IaPage({ onglet, prefs, onPrefs, keys, cles }: { onglet: IaOnglet; prefs: Preferences; onPrefs: (p: Partial<Preferences>) => void; keys: ApiKey[]; cles: ReactNode }) {
+export function IaPage({ onglet, discuter, prefs, onPrefs, keys, cles }: { onglet: IaOnglet; discuter?: string; prefs: Preferences; onPrefs: (p: Partial<Preferences>) => void; keys: ApiKey[]; cles: ReactNode }) {
   const locale = !!prefs.ia_locale;
   return (
     <div className="p-page p-narrow p-tuto">
@@ -113,6 +113,8 @@ export function IaPage({ onglet, prefs, onPrefs, keys, cles }: { onglet: IaOngle
         qui tourne sur ton ordinateur, ou une <b>clé API</b> pour utiliser une IA en ligne (Gemini, Mistral…).
       </p>
       <nav className="p-subtabs" aria-label="Sous-onglets IA">
+        {/* L'appli Nido IA, quand elle est active pour cette personne. */}
+        {discuter && <a href={discuter}>💬 Discuter</a>}
         <a href={iaHash('locale')} className={onglet === 'locale' ? 'on' : ''} aria-current={onglet === 'locale' ? 'page' : undefined}>
           💻 IA locale {locale && <span className="p-dot on" aria-label="configurée" />}
         </a>

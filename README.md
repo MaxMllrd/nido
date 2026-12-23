@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -46,6 +46,7 @@
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
+| 💬 | **Nido IA** | Maison | Discuter avec une IA ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -254,6 +255,17 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
 
+## Nido IA, discuter sans panne de quota
+
+- **Une discussion toute simple**, ouverte depuis l’accueil ou l’onglet IA, avec la connexion Nido habituelle : rien à installer, sur téléphone comme sur ordinateur.
+- **Des agents qui se relaient** : Gemini, Mistral, puis les modèles offerts d’OpenCode. Quand l’un n’a plus de quota, le suivant
+  continue la même conversation, et l’appli dit qui a répondu. Chacun choisit son ordre ; un agent payant ne s’allume jamais tout seul.
+- **Sans clé, ça marche déjà** ; les clés de l’onglet IA servent automatiquement.
+- **Conversations gardées** dans Nido, visibles seulement par la personne. La réponse va au bout même si le téléphone se verrouille.
+- **OpenCode tourne sur une machine jetable** chez Vercel, sans outil ni secret, et pas à la maison : aucune porte ouverte sur la tour.
+
+Pas encore en ligne. Détail, ce que ça expose et mise en ligne : [Nido IA](apps/ia/README.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -321,10 +333,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
-| [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
+| [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 4 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **59** | **101** |
+| **Total** | **0** | **2** | **65** | **101** |
 
 ### 🔨 En cours
 
@@ -335,6 +348,12 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Nido IA (discuter avec des agents qui se relaient)**
+
+- **Première version** (demande de Max, 23/12, à la place de Nido Mémoire) : discussion simple avec la connexion Nido, OpenCode
+  sur une machine jetable chez Vercel (pas sur la tour), relais entre Gemini, Mistral et les modèles offerts d’OpenCode sans
+  perdre la conversation. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ### 📋 À faire
 
@@ -451,24 +470,41 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Futures applis</b> · 5</summary>
+<summary><b>Futures applis</b> · 6</summary>
 
 - **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR 56).
 - **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR 56).
 - **Nido Énergie** : suivi de la consommation du foyer.
-- **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
+- **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso). La discussion simple existe : [Nido IA](ia.md).
 - **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).
+- **OpenCode qui code** : noté dans la liste de [Nido IA](ia.md), avec ses garde-fous.
 
 </details>
 
 <details>
-<summary><b>Nido Banque (version de test)</b> · 5</summary>
+<summary><b>Nido Banque (version de test)</b> · 6</summary>
 
 - **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
+- **Bouton « Envoyer à Homy »**, côté Banque seulement (idée de Max, 23/12) : la personne choisit ce qui part, et l’appli prévient
+  que ces données ne seront plus chiffrées. La réception dans Homy dépend de l’accord de Léa.
+
+</details>
+
+<details>
+<summary><b>Nido IA (discuter avec des agents qui se relaient)</b> · 4</summary>
+
+- **Vérifier en vrai après la mise en ligne** : le réveil de la machine chez Vercel, une vraie clé Gemini, la clé Mistral (elle
+  était refusée le 23/12 sur la tour), les modèles offerts d’OpenCode, et l’iPhone.
+- **Photos et documents** dans la discussion.
+- **Atelier de code sur la tour** (demande de Max, 23/12, sur son « go code ») : une copie du dépôt, une branche par fonction ;
+  « Valider » pousse et ouvre la PR, « Jeter » efface tout. Fausses données, clé GitHub et secrets invisibles pour l’IA (un autre
+  programme pousse), aucune mise en ligne, Homy interdite sans l’accord de Léa. S’appuyer sur le programme de la tour de l’onglet
+  Serveur (PR 68), qui appelle Nido sans ouvrir de port. `serveur/opencode.js` et `serveur/relais.js` ne dépendent pas de Vercel.
+- **ChatGPT dans l’équipe** : `ia-relais` n’ouvre pas encore l’adresse que demandent ses modèles récents.
 
 </details>
 
