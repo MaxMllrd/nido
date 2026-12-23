@@ -39,6 +39,8 @@ export type Itineraire = {
   denivele_m: number
   sinuosite: number
   source: 'brouter' | 'osrm'
+  /** Mètres calculés par le secours OSRM quand seules quelques sections n'ont pas pu passer par BRouter. */
+  secours_m?: number
 }
 
 const VITESSE: Record<Reglages['style'], number> = { tranquille: 70, equilibre: 90, rapide: 110 }
@@ -174,8 +176,20 @@ export function sectionIsolee(message: string): number | null {
 
 const SATURE = /watchdog|busy|too many|timeout/i
 
-/** Une requête BRouter, avec le profil moto ; réessaie si le serveur est saturé ou a oublié le profil. */
-async function brouter(points: [number, number][], r: Reglages, variante: number, f: Fetch, signal?: AbortSignal, attente = 3000): Promise<Itineraire> {
+/** Le serveur public est saturé (« thread-priority-watchdog », 429, 503) : ça vaut la peine de réessayer. */
+export function estSature(e: unknown): boolean {
+  const err = e as ErreurService
+  return SATURE.test(err?.message ?? '') || err?.statut === 503 || err?.statut === 429
+}
+
+/** Attente avant l'essai n° essai + 1 : de plus en plus longue, avec un peu de hasard pour ne pas tomber en rythme. */
+const attenteEssai = (attente: number, essai: number) => Math.round(attente * (essai + 1) * (0.75 + Math.random() * 0.5))
+
+/**
+ * Une requête BRouter, avec le profil moto ; réessaie `essais` fois si le serveur est saturé, et renvoie le
+ * profil s'il l'a oublié.
+ */
+async function brouter(points: [number, number][], r: Reglages, variante: number, f: Fetch, signal: AbortSignal | undefined, attente: number, essais: number): Promise<Itineraire> {
   let profil = 'car-vario'
   try { profil = await idProfilMoto(f) } catch { /* profil refusé : car-vario réglé au mieux */ }
   let profilRenvoye = false
@@ -192,10 +206,8 @@ async function brouter(points: [number, number][], r: Reglages, variante: number
         try { profil = await idProfilMoto(f) } catch { profil = 'car-vario' }
         continue
       }
-      // « operation killed by thread-priority-watchdog » : serveur public saturé, ça passe en général
-      // au 2e ou 3e essai (constaté le 21/12/2026).
-      if (essai < 3 && (SATURE.test(err.message) || err.statut === 503 || err.statut === 429)) {
-        await pause(attente * (essai + 1))
+      if (essai < essais && estSature(e)) {
+        await pause(attenteEssai(attente, essai))
         continue
       }
       throw e
@@ -203,23 +215,79 @@ async function brouter(points: [number, number][], r: Reglages, variante: number
   }
 }
 
-/** Calcule un itinéraire : BRouter (profil moto), puis OSRM si BRouter ne répond pas. */
-export async function calculer(points: [number, number][], r: Reglages, opts: { variante?: number; signal?: AbortSignal; f?: Fetch; attente?: number } = {}): Promise<Itineraire> {
-  const f = opts.f ?? fetch
-  try {
-    return await brouter(points, r, opts.variante ?? 0, f, opts.signal, opts.attente ?? 3000)
-  } catch (e) {
-    if (opts.signal?.aborted) throw e
-    if (sectionIsolee((e as Error).message) !== null) throw e // OSRM ne ferait pas mieux : il faut déplacer le point
-    if ((opts.variante ?? 0) > 0) throw e // les variantes n'existent que chez BRouter
-    try {
-      return lireOsrm(await obtenir(urlOsrm(points, r), f, opts.signal))
-    } catch (e2) {
-      throw new Error(`Aucun service de routage n’a répondu (${(e as Error).message} / ${(e2 as Error).message}).`)
-    }
+/** Met bout à bout les itinéraires de sections successives (le dernier point d'une section = le premier de la suivante). */
+export function assembler(parts: Itineraire[]): Itineraire {
+  const trace: Point[] = []
+  parts.forEach((p, i) => trace.push(...(i === 0 ? p.trace : p.trace.slice(1))))
+  const distance = parts.reduce((s, p) => s + p.distance_m, 0)
+  const avecDetails = parts.filter((p) => p.routes)
+  const base = avecDetails.reduce((s, p) => s + p.distance_m, 0)
+  const part = (k: keyof Routes) => Math.round((avecDetails.reduce((s, p) => s + p.routes![k] * p.distance_m, 0) / base) * 100) / 100
+  const secours = parts.filter((p) => p.source === 'osrm').reduce((s, p) => s + p.distance_m, 0)
+  return {
+    trace,
+    routes: base > 0 && base >= 0.5 * distance ? { petites: part('petites'), grandes: part('grandes'), urbain: part('urbain') } : undefined,
+    distance_m: distance,
+    duree_s: parts.reduce((s, p) => s + p.duree_s, 0),
+    denivele_m: parts.reduce((s, p) => s + p.denivele_m, 0),
+    sinuosite: sinuosite(trace),
+    source: secours > distance / 2 ? 'osrm' : 'brouter',
+    ...(secours > 0 ? { secours_m: secours } : {}),
   }
 }
 
+type OptsCalcul = { variante?: number; signal?: AbortSignal; f?: Fetch; attente?: number }
+
+/**
+ * Section par section : le serveur public BRouter tue souvent les longues requêtes quand il est chargé
+ * (constaté le 23/12/2026 : 4 refus de suite pour la même boucle de 120 km, alors que ses morceaux passent).
+ * Chaque section a ses propres essais ; une section qui ne passe toujours pas est calculée par OSRM,
+ * seule : le reste de la balade garde les petites routes.
+ */
+async function parSections(points: [number, number][], r: Reglages, f: Fetch, opts: OptsCalcul, attente: number): Promise<Itineraire> {
+  const parts: Itineraire[] = []
+  for (let i = 0; i < points.length - 1; i++) {
+    const section = [points[i], points[i + 1]]
+    try {
+      parts.push(await brouter(section, r, 0, f, opts.signal, attente, 3))
+    } catch (e) {
+      if (opts.signal?.aborted) throw e
+      const s = sectionIsolee((e as Error).message)
+      if (s !== null) throw new ErreurService(`target island detected for section ${i + s}`, 400)
+      parts.push(lireOsrm(await obtenir(urlOsrm(section, r), f, opts.signal)))
+    }
+    if (i < points.length - 2) await pause(Math.min(500, attente))
+  }
+  return assembler(parts)
+}
+
+/**
+ * Calcule un itinéraire : BRouter (profil moto) d'un seul coup ; si le serveur est saturé, section par
+ * section ; OSRM en dernier recours.
+ */
+export async function calculer(points: [number, number][], r: Reglages, opts: OptsCalcul = {}): Promise<Itineraire> {
+  const f = opts.f ?? fetch
+  const attente = opts.attente ?? 2000
+  const variante = opts.variante ?? 0
+  const plusieursSections = points.length > 2 && variante === 0
+  let erreur: unknown
+  try {
+    // Une seule section : rien à découper, on insiste davantage.
+    return await brouter(points, r, variante, f, opts.signal, attente, plusieursSections ? 1 : 4)
+  } catch (e) {
+    if (opts.signal?.aborted) throw e
+    if (sectionIsolee((e as Error).message) !== null) throw e // OSRM ne ferait pas mieux : il faut déplacer le point
+    if (variante > 0) throw e // les variantes n'existent que chez BRouter
+    erreur = e
+  }
+  try {
+    if (plusieursSections && estSature(erreur)) return await parSections(points, r, f, opts, attente)
+    return lireOsrm(await obtenir(urlOsrm(points, r), f, opts.signal))
+  } catch (e2) {
+    if (opts.signal?.aborted || sectionIsolee((e2 as Error).message) !== null) throw e2
+    throw new Error(`Aucun service de routage n’a répondu (${(erreur as Error).message} / ${(e2 as Error).message}).`)
+  }
+}
 
 /** Message clair quand le départ, l'arrivée ou une étape tombe sur une route isolée. */
 export function messageIle(e: unknown, noms: string[]): Error {

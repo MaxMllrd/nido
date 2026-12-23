@@ -130,6 +130,24 @@ input[type='checkbox'] { width: auto; accent-color: var(--a-accent, #6d5efc); }
 .repere-arrivee span { background: #dc2626; }
 .repere-etape span { background: #e4572e; width: 18px; height: 18px; margin: 5px; }
 .repere-lieu span { background: #fff; font-size: 16px; border-color: #e4572e; }
+.repere-arret span { background: #e4572e; font-size: 16px; width: 34px; height: 34px; margin: -3px; border-width: 3px; }
+
+/* Arrêts d'une balade */
+.arrets { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--a-line, #ddd); }
+.arrets h3 { margin: 0; }
+.liste-arrets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.liste-arrets li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+ol.liste-arrets li { padding: 6px 8px; border-radius: 10px; background: var(--a-accent-soft, rgba(109, 94, 252, 0.08)); }
+.lien-lieu { all: unset; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; flex: 1; min-width: 0; line-height: 1.35; }
+.lien-lieu:focus-visible { outline: 2px solid var(--a-accent, #6d5efc); border-radius: 6px; }
+.lien-lieu .emoji { font-size: 18px; line-height: 1.2; }
+.petit { font-size: 12px; }
+button.petit { padding: 4px 10px; }
+button.ajoute { padding: 4px 10px; font-size: 12px; color: #16a34a; border-color: #16a34a; }
+.alerte { margin: 0; padding: 6px 10px; border-radius: 10px; background: #fff4e5; color: #8a4b00; font-size: 13px; }
+:root[data-theme='sombre'] .alerte { background: #3a2a12; color: #ffcf8a; }
+.trouves { display: flex; flex-direction: column; gap: 8px; }
+.trouves .liste-arrets { max-height: 340px; overflow: auto; }
 .leaflet-container { font: inherit; background: var(--a-surface-2, #ddd); }
 :root[data-theme='sombre'] .leaflet-tile-pane { filter: brightness(0.75) contrast(1.1) saturate(0.8); }
 
