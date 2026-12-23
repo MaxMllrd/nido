@@ -101,6 +101,12 @@ class CloudSync extends ChangeNotifier {
   static const relayHeaders = {'apikey': supabaseKey};
   bool get signedIn => _client?.auth.currentSession != null;
 
+  /// Client connecté, pour les autres services de Nido (Documents), ou null.
+  SupabaseClient? get connectedClient => signedIn ? _client : null;
+
+  /// Identifiant du compte connecté, ou null.
+  String? get userId => _client?.auth.currentUser?.id;
+
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
   /// Reprend la session enregistrée et lance la synchronisation.

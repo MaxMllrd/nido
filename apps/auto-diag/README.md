@@ -45,8 +45,11 @@ les adaptateurs **ELM327** en Bluetooth et en câble USB.
   Mistral, Gemini, Groq, OpenRouter…). Une clé rangée dans Nido passe par le relais
   `ia-relais` et ne quitte pas le serveur ; une clé saisie dans le logiciel reste sur l'appareil.
 - **Simulateur** pour essayer le logiciel sans voiture.
-- **Motos et scooters** : une fiche peut être « Moto » (36 marques au catalogue), avec son dessin,
-  un plan d'entretien adapté (chaîne, soupapes, fourche) et la prise de diagnostic de chaque marque.
+- **Photo du véhicule** : la sienne (bouton « Ma photo »), rangée dans les Documents de Nido quand on est connecté,
+  donc la même sur le PC, le téléphone et la version en ligne ; sinon la photo du modèle (Wikipédia, licence libre).
+- **Documents du véhicule** : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche dans les
+  Documents de Nido (privés, 150 Mo par personne, corbeille de 30 jours), à ouvrir sur tous ses appareils.
+- **Motos et scooters** : une fiche peut être « Moto » (36 marques au catalogue), avec un plan d'entretien adapté (chaîne, soupapes, fourche) et la prise de diagnostic de chaque marque.
 - **Introduction** : selon le type, la marque, le modèle et l'année saisis, dit si le véhicule est
   lisible par dIAg, liste ce qu'il faut acheter (adaptateur, câble moto, outils) avec des recherches
   Amazon, et propose une série de petits tutos.

@@ -2,6 +2,9 @@
 // la photo du modèle trouvée gratuitement sur Wikipédia (images libres de
 // Wikimedia Commons). Les deux sont gardées sur l'appareil : fichiers dans
 // Documents\AutoDiag\photos sur le PC, stockage du navigateur en ligne.
+// Connecté à Nido, la photo de l'utilisateur est aussi rangée dans les
+// Documents de Nido et suit le compte sur tous ses appareils : le serveur a
+// raison (voir [CarPhotos.syncOwn]).
 
 import 'dart:convert';
 
@@ -11,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'storage.dart';
 import 'vehicle.dart';
+import 'vehicle_docs.dart';
 
 /// D'où vient la photo affichée.
 enum PhotoSource { mine, model }
@@ -119,23 +123,120 @@ class CarPhotos {
 
   // ------------------------------------------------------------- écriture
 
-  /// Garde la photo choisie par l'utilisateur. Renvoie un message d'erreur
-  /// en français, ou null si tout va bien.
-  Future<String?> saveOwn(Vehicle v, Uint8List bytes) async {
+  /// Accès aux Documents de Nido quand on est connecté (branché par AppState).
+  static PhotoCloud? Function()? cloud;
+
+  static Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+  static String _markKey(Vehicle v) => 'photo-sync:${v.id}';
+  static String _pendingKey(Vehicle v) => 'photo-a-envoyer:${v.id}';
+  static String _removedKey(Vehicle v) => 'photo-a-retirer:${v.id}';
+  static String _mark(VehicleDoc d) => '${d.id}:${d.version}';
+  static final Map<String, DateTime> _lastCheck = {};
+
+  /// Garde la photo choisie par l'utilisateur, puis l'envoie dans les
+  /// Documents de Nido si on est connecté. Renvoie un message d'erreur en
+  /// français, ou null si tout va bien.
+  Future<String?> saveOwn(Vehicle v, Uint8List bytes, {String fileName = 'photo.jpg'}) async {
     if (bytes.length > maxBytes) {
       return 'Photo trop lourde (${(bytes.length / 1048576).toStringAsFixed(1)} Mo) : '
           '${maxBytes ~/ 1048576} Mo au plus. Réduis-la ou prends-en une autre.';
     }
     if (!await _write(ownName(v), bytes)) return 'Impossible d\'enregistrer la photo sur cet appareil.';
+    final p = await _prefs;
+    await p.setString(_pendingKey(v), mimeFor(fileName));
+    await p.remove(_removedKey(v));
     revision.value++;
+    final c = cloud?.call();
+    if (c == null) return null;
+    try {
+      await _upload(c, v, bytes, mimeFor(fileName));
+    } catch (e) {
+      return 'Photo gardée sur cet appareil ; elle sera envoyée à tes autres appareils plus tard ($e).';
+    }
     return null;
   }
 
-  /// Revient à la photo du modèle.
+  Future<void> _upload(PhotoCloud c, Vehicle v, Uint8List bytes, String mime) async {
+    final d = await c.putPhoto(v, bytes, mime);
+    final p = await _prefs;
+    if (d != null) await p.setString(_markKey(v), _mark(d));
+    await p.remove(_pendingKey(v));
+  }
+
+  /// Revient à la photo du modèle (et retire la sienne de tous ses appareils).
   Future<void> removeOwn(Vehicle v) async {
     await _delete(ownName(v));
+    final p = await _prefs;
+    await p.remove(_pendingKey(v));
+    await p.setBool(_removedKey(v), true);
     revision.value++;
+    final c = cloud?.call();
+    if (c == null) return;
+    try {
+      final d = await c.photo(v);
+      if (d != null) await c.trash(d);
+      await p.remove(_removedKey(v));
+      await p.remove(_markKey(v));
+    } catch (_) {
+      // Hors ligne : on réessaiera à la prochaine synchronisation.
+    }
   }
+
+  /// Met la photo de l'appareil d'accord avec celle du serveur (Documents de
+  /// Nido). Le serveur a raison, sauf pour un changement fait ici et pas
+  /// encore envoyé. Au plus une fois par minute et par véhicule, sauf [force].
+  /// Renvoie vrai si la photo affichée a changé.
+  Future<bool> syncOwn(Vehicle v, {bool force = false}) async {
+    final c = cloud?.call();
+    if (c == null) return false;
+    final now = DateTime.now();
+    final last = _lastCheck[v.id];
+    if (!force && last != null && now.difference(last) < const Duration(minutes: 1)) return false;
+    _lastCheck[v.id] = now;
+    final p = await _prefs;
+    try {
+      final server = await c.photo(v);
+      final local = await _read(ownName(v));
+      final pending = p.getString(_pendingKey(v));
+      // 1. Retrait fait ici hors ligne : on le termine.
+      if (p.getBool(_removedKey(v)) ?? false) {
+        if (server != null) await c.trash(server);
+        await p.remove(_removedKey(v));
+        await p.remove(_markKey(v));
+        return false;
+      }
+      // 2. Photo choisie ici, pas encore envoyée : on l'envoie.
+      if (local != null && pending != null) {
+        await _upload(c, v, local, pending);
+        return false;
+      }
+      final mark = p.getString(_markKey(v));
+      if (server == null) {
+        if (local != null && mark != null) {
+          // Retirée depuis un autre appareil.
+          await _delete(ownName(v));
+          await p.remove(_markKey(v));
+          revision.value++;
+          return true;
+        }
+        if (local != null) await _upload(c, v, local, 'image/jpeg'); // photo d'avant la synchro
+        return false;
+      }
+      if (mark == _mark(server) && local != null) return false;
+      // Nouvelle photo (ou nouvelle version) venue d'un autre appareil.
+      final bytes = await c.download(server);
+      if (bytes.length > maxBytes || !await _write(ownName(v), bytes)) return false;
+      await p.setString(_markKey(v), _mark(server));
+      revision.value++;
+      return true;
+    } catch (_) {
+      return false; // hors ligne ou serveur injoignable : on garde ce qu'on a
+    }
+  }
+
+  /// Oublie les vérifications récentes (tests, reconnexion).
+  @visibleForTesting
+  static void resetChecks() => _lastCheck.clear();
 
   // --------------------------------------------------------------- internet
 

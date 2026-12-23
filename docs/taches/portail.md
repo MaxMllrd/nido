@@ -20,7 +20,7 @@ _(rien)_
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
   - OCR local des documents (Tesseract.js) ;
-  - documents du véhicule d'Auto dIAg dans le service Documents ;
+  - documents du véhicule d'Auto dIAg dans le service Documents : fait côté Auto dIAg (voir [auto-diag.md](auto-diag.md), PR en attente) ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
   - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).

@@ -144,7 +144,9 @@ Détail : [dIAy](apps/portail/README.md) · [architecture du moteur](apps/portai
 
 Diagnostic multimarque avec un adaptateur ELM327, et carnet d’entretien complet.
 - **Introduction** : dit si le véhicule est lisible, quoi acheter, et propose de petits tutos.
-- **Mon garage** : voitures, motos et scooters (36 marques de motos), avec photo, plaque, VIN et kilométrage.
+- **Mon garage** : voitures, motos et scooters (36 marques de motos), avec photo (la sienne, qui suit le compte sur tous
+  ses appareils, ou celle du modèle), plaque, VIN et kilométrage, et les **documents du véhicule** (carte grise, factures,
+  contrôles techniques…) rangés dans les Documents de Nido.
 - **Diagnostic** : lecture et effacement des codes défaut, expliqués en français simple avec les pièces à vérifier et leur
   prix indicatif ; état pour le contrôle technique ; mesures en direct avec courbes ; performances.
 - **Travaux** : entretien à prévoir selon l’âge et les kilomètres, réparations, assistant d’intervention, compte rendu par mail.
@@ -271,7 +273,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 6 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | 2 | 2 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
@@ -279,7 +281,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **3** | **60** | **69** |
+| **Total** | **0** | **5** | **58** | **69** |
 
 ### 🔨 En cours
 
@@ -290,6 +292,11 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
+
+**Auto dIAg (auto et moto)**
+
+- **Documents du véhicule** (PR du 23/12, sans migration) : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche du véhicule dans les Documents de Nido (module « autodiag », étiquette du véhicule) ; ouvrir, renommer, corbeille ; aussi visibles dans Nido › Documents.
+- **Photo du véhicule synchronisée** (même PR) : « Ma photo » est rangée dans les Documents de Nido et suit le compte sur le PC, le téléphone et la version en ligne ; changée ou retirée sur un appareil, elle l'est partout ; hors ligne, l'envoi attend le retour du réseau.
 
 **Nido Jeux (jeux à deux)**
 
@@ -311,7 +318,7 @@ _Rien pour l’instant._
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
   - OCR local des documents (Tesseract.js) ;
-  - documents du véhicule d'Auto dIAg dans le service Documents ;
+  - documents du véhicule d'Auto dIAg dans le service Documents : fait côté Auto dIAg (voir [auto-diag.md](auto-diag.md), PR en attente) ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
   - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).
@@ -340,11 +347,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Auto dIAg (auto et moto)</b> · 4</summary>
+<summary><b>Auto dIAg (auto et moto)</b> · 2</summary>
 
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
-- **Synchroniser la photo du véhicule** entre le PC et la version en ligne (elle reste aujourd'hui sur l'appareil).
-- **Documents du véhicule** : ranger carte grise, factures, contrôles techniques… de chaque véhicule dans le service Documents de Nido (coffre privé, 150 Mo par personne), visibles depuis la fiche du véhicule.
 - **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
 
 </details>

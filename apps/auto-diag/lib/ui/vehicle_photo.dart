@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/car_photo.dart';
@@ -40,6 +42,7 @@ class _VehiclePhotoState extends State<VehiclePhoto> {
   VehiclePhotoData? _photo;
   bool _loading = false;
   String _key = '';
+  int _gen = 0; // chaque relecture annule les précédentes encore en cours
 
   String get _vehicleKey => '${widget.vehicle.id}|${widget.vehicle.make}|${widget.vehicle.model}';
 
@@ -63,15 +66,19 @@ class _VehiclePhotoState extends State<VehiclePhoto> {
   }
 
   Future<void> _reload() async {
-    final key = _key = _vehicleKey;
+    _key = _vehicleKey;
+    final gen = ++_gen;
     final photos = CarPhotos();
+    // Connecté : vérifie en fond la photo rangée dans les Documents de Nido
+    // (si elle change, [CarPhotos.revision] relance cet affichage).
+    unawaited(photos.syncOwn(widget.vehicle));
     var p = await photos.stored(widget.vehicle);
-    if (!mounted || key != _key) return;
+    if (!mounted || gen != _gen) return;
     setState(() => _photo = p);
     if (p == null && widget.download && widget.vehicle.make.isNotEmpty && widget.vehicle.model.isNotEmpty) {
       setState(() => _loading = true);
       p = await photos.load(widget.vehicle);
-      if (!mounted || key != _key) return;
+      if (!mounted || gen != _gen) return;
       setState(() {
         _photo = p;
         _loading = false;
