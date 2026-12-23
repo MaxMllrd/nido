@@ -29,3 +29,4 @@ _(rien)_
 - **Balades repensées** (PR 22, en ligne le 21/12) : profil moto, étapes dans des villages calmes et petites routes,
   allers-retours retirés, note balade, envoi vers un GPS (GPX exact, Google Maps, Waze).
 - **Le serveur a raison** (PR 20) : la liste des balades est relue régulièrement et après chaque changement.
+- **Noms de lieux sur la carte** (PR 57) : toujours affichés comme du simple texte.

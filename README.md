@@ -273,13 +273,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
-| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
+| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 4 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **3** | **60** | **69** |
+| **Total** | **0** | **3** | **60** | **70** |
 
 ### 🔨 En cours
 
