@@ -15,6 +15,8 @@ const PLANS = [
   { cote: 3, hauteur: 3, blocs: 10, couleurs: 4, limite: 300 },
   { cote: 4, hauteur: 3, blocs: 14, couleurs: 5, limite: 360 },
   { cote: 4, hauteur: 4, blocs: 20, couleurs: 5, limite: 420 },
+  { cote: 5, hauteur: 3, blocs: 26, couleurs: 5, limite: 540 },
+  { cote: 5, hauteur: 4, blocs: 34, couleurs: 5, limite: 660 },
 ]
 
 export function creer(niveau: number, graine: number): Etat {

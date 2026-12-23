@@ -4,6 +4,7 @@ import type { Partie } from '../noyau/partie'
 import { reseauLocal } from '../noyau/reseau'
 import { VueAccueil } from './Accueil'
 import { Echecs } from './Echecs'
+import type { SourceQuestions } from './Questions'
 import { Salon } from './Salon'
 
 /**
@@ -17,6 +18,8 @@ const GENS: Partenaire[] = [
   { user_id: 'j', nom: 'Julie', avatar: null, ami: false, salon: null, invitation: false, jeu: null, manches: 0, dernier: null },
 ]
 const CLE = 'jeux-demo-bilan'
+const CLE_Q = 'jeux-demo-questions'
+const ecrites = (): { id: string; q: string; r: string[]; de: string }[] => JSON.parse(localStorage.getItem(CLE_Q) ?? '[]')
 const lignes = (): LigneBilan[] => JSON.parse(localStorage.getItem(CLE) ?? '[]')
 
 export function Demo() {
@@ -27,6 +30,12 @@ export function Demo() {
   const salon = q.get('salon') ?? 'demo'
   if (seul) return <Echecs nom="Max" quitter={() => { setSeul(false); setAccueil(true) }} />
   if (accueil) return <VueAccueil gens={GENS} erreur={null} jouer={async () => setAccueil(false)} seul={() => setSeul(true)} decliner={async () => {}} />
+  const moi = hote ? 'hote' : 'invite'
+  const source: SourceQuestions = {
+    lire: async () => ecrites().map(({ de, ...x }) => ({ ...x, mienne: de === moi })),
+    ajouter: async (_s, q, r) => localStorage.setItem(CLE_Q, JSON.stringify([...ecrites(), { id: crypto.randomUUID(), q, r, de: moi }])),
+    retirer: async (id) => localStorage.setItem(CLE_Q, JSON.stringify(ecrites().filter((x) => x.id !== id))),
+  }
   const cleEtat = `jeux-demo-etat:${salon}`
   return (
     <Salon
@@ -42,7 +51,7 @@ export function Demo() {
         else l[i] = { ...l[i], parties: l[i].parties + 1, victoires: l[i].victoires + n.victoires, etoiles: Math.max(l[i].etoiles, n.etoiles) }
         localStorage.setItem(CLE, JSON.stringify(l))
       }}
-      bilan={async () => lignes()}
+      bilan={async () => lignes()} source={source}
       arrive={() => {}} relancer={async () => {}} quitter={() => setAccueil(true)}
     />
   )

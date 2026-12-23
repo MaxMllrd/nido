@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { COULEUR } from '../noyau/outils'
+import { jouer } from '../noyau/sons'
 import { autre as lautre, type PropsVue } from '../noyau/types'
 import {
   appuyees, dansSortie, DEMI_H, DEMI_L, DT, estPont, estPorte, FIL, lireNiveau, naitre, pas, plaqueDe, solide, viser,
@@ -105,8 +106,9 @@ export function VuePlateforme({ etat, role, agir, reel, actif, noms, niveaux, fi
         const on = appuyees(m, [moi, ombre])
         const ax = moi.x
         const ay = moi.y
+        const auSol = moi.sol
         pas(moi, e, { m, on, portails: s.portails, autre: fil ? ombre : null, fil })
-        if (Math.hypot(moi.x - ax, moi.y - ay) > 1) sauts++
+        if (Math.hypot(moi.x - ax, moi.y - ay) > 1) { sauts++; jouer('portail') } else if (auSol && e.haut && moi.vy < -8) jouer('saut')
         if (moi.mort) {
           mort = t
           envoyer(t, true)

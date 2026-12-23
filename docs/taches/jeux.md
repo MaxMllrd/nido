@@ -8,17 +8,18 @@ _(rien)_
 
 ## Mise en prod
 
-- **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
-  réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
-- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
-  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
+- **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
+  et un autre pour la musique seule.
+- **26 nouveaux niveaux** : Désamorceur, Deux Moitiés, Cuisine, Guide aveugle et Construis-le (2 chacun), Fil Rouge,
+  Portails, Interrupteurs et Miroir (4 chacun). Les tests prouvent qu'ils se terminent.
+- **Quiz : « Nos questions »**, écrites par le duo depuis la page du quiz. Migration `20261223010000_jeux_questions.sql`
+  à appliquer avant la fusion (sans elle, ce niveau se joue avec les questions de Nido).
+- **Téléphone** : plateaux et flèches tiennent dans l'écran, Cuisine en panique ne dépasse plus sur la droite.
 
 ## À faire
 
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
-- **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
-- **Sons et musique**, avec un bouton pour couper.
 
 ## Terminé
 
@@ -26,3 +27,5 @@ _(rien)_
 - **Dix jeux coopératifs à deux** (PR 41 et 43, en ligne le 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails,
   Interrupteurs, Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Vignette dans le portail.
 - **Échecs**, seul contre l'ordinateur ou à deux, et images des applis Jeux, Recettes et Loisirs (PR 44, en ligne le 22/12).
+- **Quiz de couple : 370 questions** en 12 thèmes et un « Grand mélange », sans répétition, et **confort de jeu** : réactions
+  dans un bouton déplaçable, plus de sélection de texte, un seul bouton retour (PR 46, en ligne le 22/12).

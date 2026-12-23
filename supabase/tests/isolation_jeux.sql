@@ -70,6 +70,32 @@ select test.egal((select count(*) from public.social_trophees_obtenus where code
 select test.egal((select etoiles from public.jeux_bilan(:'salon') where jeu = 'desamorceur'), 3, 'meilleur score du duo');
 reset role;
 
+-- 5 bis. Questions du duo : les deux lisent, seul l'auteur retire, personne d'autre ne voit rien.
+select test.en_tant_que('gina');
+select public.jeux_question_ajouter(:'salon', '  Où est-ce que … rêve   de partir ? ', array[' Japon ', 'Islande', '']) as question \gset
+select test.egal((select question || '|' || array_to_string(reponses, ',') from public.jeux_questions), 'Où est-ce que … rêve de partir ?|Japon,Islande', 'question nettoyée');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, 'Café ou thé ?', array['Café'])$$, :'salon'), 'une seule réponse');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, 'Café ou thé ?', array['Café', 'café'])$$, :'salon'), 'réponses identiques');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, 'Lettre ?', array['a', 'b', 'c', 'd', 'e'])$$, :'salon'), 'cinq réponses');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, repeat('a', 161), array['a', 'b'])$$, :'salon'), 'question trop longue');
+select test.refuse(format($$insert into public.jeux_questions (salon, user_id, question, reponses) values (%L, test.id('gina'), 'Direct ?', array['a', 'b'])$$, :'salon'), 'écriture directe d''une question');
+reset role;
+select test.en_tant_que('hugo');
+select test.egal((public.jeux_questions_lire(:'salon') -> 0 ->> 'mienne')::boolean, false, 'hugo lit la question de gina');
+select test.egal(public.jeux_question_retirer(:'question'), false, 'hugo ne retire pas la question de gina');
+select test.refuse(format($$delete from public.jeux_questions where id = %L$$, :'question'), 'suppression directe');
+reset role;
+select test.en_tant_que('ines');
+select test.egal((select count(*) from public.jeux_questions), 0::bigint, 'questions invisibles pour ines');
+select test.refuse(format($$select public.jeux_questions_lire(%L)$$, :'salon'), 'ines ne lit pas les questions');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, 'Coucou ?', array['a', 'b'])$$, :'salon'), 'ines n''écrit pas de question');
+reset role;
+insert into public.jeux_questions (salon, user_id, question, reponses) select :'salon', test.id('hugo'), 'Question ' || i, array['a', 'b'] from generate_series(1, 199) i;
+select test.en_tant_que('gina');
+select test.refuse(format($$select public.jeux_question_ajouter(%L, 'La 201e ?', array['a', 'b'])$$, :'salon'), 'plus de 200 questions');
+select test.egal(public.jeux_question_retirer(:'question'), true, 'gina retire la sienne');
+reset role;
+
 -- 6. Blocage : plus d'accès, dans les deux sens.
 select test.en_tant_que('hugo');
 select public.social_bloquer(test.id('gina'));
@@ -78,13 +104,16 @@ select test.en_tant_que('gina');
 select test.egal(public.jeux_acces_canal('jeux:' || :'salon'), false, 'blocage : canal fermé');
 select test.refuse($$select public.jeux_ouvrir(test.id('hugo'))$$, 'blocage : plus d''invitation');
 select test.egal((select count(*) from public.jeux_partenaires()), 0::bigint, 'blocage : plus dans la liste');
+select test.egal((select count(*) from public.jeux_questions), 0::bigint, 'blocage : questions invisibles');
 reset role;
 select test.en_tant_que(null);
 select test.refuse($$select public.jeux_partenaires()$$, 'anonyme : rien');
+select test.refuse($$select count(*) from public.jeux_questions$$, 'anonyme : aucune question');
 reset role;
 
 delete from realtime.messages;
 delete from auth.users where id in (select id from test.personnes where nom in ('gina', 'hugo', 'ines'));
 select test.egal((select count(*) from public.jeux_salons), 0::bigint, 'comptes supprimés : salons effacés');
+select test.egal((select count(*) from public.jeux_questions), 0::bigint, 'comptes supprimés : questions effacées');
 
 \echo Tous les tests de Nido Jeux sont passés.

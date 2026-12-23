@@ -34,7 +34,7 @@ export type ActionPartie =
   | { type: 'menu' }
   | { type: 'jeu'; a: unknown }
 
-export type Contexte = { jeux: Record<string, Jeu>; maintenant: number; graine?: () => number; id?: () => string }
+export type Contexte = { jeux: Record<string, Jeu>; maintenant: number; graine?: () => number; id?: () => string; /** Contenu écrit par le duo, par jeu. */ perso?: Record<string, unknown> }
 
 export const partieVide = (): Partie => ({
   v: 0, phase: 'choix', jeu: null, niveau: 0, inverse: false, prets: [false, false],
@@ -50,7 +50,7 @@ const lancer = (p: Partie, c: Contexte): Partie => ({
   manche: (c.id ?? (() => crypto.randomUUID()))(),
   horloge: { cumul: 0, depuis: c.maintenant },
   pause: null,
-  etat: c.jeux[p.jeu!].creer(p.niveau, (c.graine ?? nouvelleGraine)()),
+  etat: c.jeux[p.jeu!].creer(p.niveau, (c.graine ?? nouvelleGraine)(), c.perso?.[p.jeu!]),
   bilan: null,
 })
 

@@ -24,6 +24,8 @@ type Options = {
   /** Manche finie : enregistrer le résultat (hôte seulement). */
   terminer?: (p: Partie) => void
   maintenant?: () => number
+  /** Contenu écrit par le duo, lu au moment de lancer une manche. */
+  perso?: () => Record<string, unknown>
 }
 
 const TIC = 100
@@ -106,7 +108,7 @@ export class Salle {
   /* ---------- Interne ---------- */
   private maintenant() { return this.o.maintenant?.() ?? Date.now() }
   private heure() { return this.maintenant() + (this.o.qui === 1 ? (this.decalage ?? 0) : 0) }
-  private contexte() { return { jeux: this.o.jeux, maintenant: this.maintenant() } }
+  private contexte() { return { jeux: this.o.jeux, maintenant: this.maintenant(), perso: this.o.perso?.() } }
   private changer(c: Partial<VueSalle>) {
     this.vue = { ...this.vue, ...c }
     this.abonnes.forEach((f) => f())
