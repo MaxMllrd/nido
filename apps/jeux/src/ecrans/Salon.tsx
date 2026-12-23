@@ -1,20 +1,27 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { PAR_ID } from '../jeux'
-import { bilanDuo, insister, messageErreur, SUJET_BILAN, type LigneBilan, type Salon as TypeSalon } from '../lib/salons'
-import { apresEcriture, useServeur } from '../lib/serveur'
+import { ambianceDe, sonDe } from '../jeux/sons'
+import { NOTRES } from '../jeux/quiz/questions'
+import { bilanDuo, insister, messageErreur, SUJET_BILAN, SUJET_QUESTIONS, type MaQuestion, type LigneBilan, type Salon as TypeSalon } from '../lib/salons'
+import { apresEcriture, useServeur, type EtatServeur } from '../lib/serveur'
+import { supabase } from '../lib/supabase'
 import { Etoiles, Oiseau } from '../noyau/outils'
 import { roleDansJeu, type Partie } from '../noyau/partie'
 import type { Reseau } from '../noyau/reseau'
 import { Salle } from '../noyau/salle'
+import { jouer, useMusique } from '../noyau/sons'
 import type { Role } from '../noyau/types'
 import { CartesJeux } from './Accueil'
+import { BoutonMusique, BoutonSon } from './BoutonsSon'
 import { Papote } from './Papote'
+import { Questions, SERVEUR, type SourceQuestions } from './Questions'
 
 type Props = {
   salon: TypeSalon; moi: string
   reseau: () => Reseau
   sauver: (p: Partie) => Promise<unknown>
   terminer: (p: Partie) => Promise<unknown>
+  source?: SourceQuestions
   bilan?: (salon: string) => Promise<LigneBilan[]>
   arrive: () => void
   relancer: () => Promise<unknown>
@@ -29,10 +36,18 @@ export function Salon(props: Props) {
   p.current = props
   const [salle, setSalle] = useState<Salle | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  // Les questions du duo : celles de l'hôte servent à lancer la manche, les deux peuvent en écrire.
+  const { source = SERVEUR } = props
+  const nos = useServeur<MaQuestion[]>(props.salon.id, () => source.lire(props.salon.id), {
+    sujets: [SUJET_QUESTIONS], ...(source === SERVEUR && { client: supabase, ecoutes: [{ table: 'jeux_questions' }] }),
+  })
+  const listeRef = useRef(nos.donnees)
+  listeRef.current = nos.donnees
   useEffect(() => {
     const { salon, reseau } = p.current
     const s = new Salle({
       reseau: reseau(), qui: salon.hote ? 0 : 1, jeux: PAR_ID, partie: salon.etat,
+      perso: () => ({ quiz: (listeRef.current ?? []).map(({ q, r }) => ({ q, r })) }),
       sauver: (x) => void p.current.sauver({ ...sansReponses(x) }).catch(() => {}), // réessayé au changement suivant
       terminer: (x) => void apresEcriture(() => insister(() => p.current.terminer(x)), SUJET_BILAN)
         .catch((e) => setErreur(`Le résultat n’a pas été enregistré : ${messageErreur(e)}`)),
@@ -42,10 +57,10 @@ export function Salon(props: Props) {
     return () => s.fermer()
   }, [])
   if (!salle) return <p className="attente">Ouverture du salon…</p>
-  return <Dedans {...props} salle={salle} erreur={erreur} />
+  return <Dedans {...props} source={source} nos={nos} salle={salle} erreur={erreur} />
 }
 
-function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer, quitter }: Props & { salle: Salle; erreur: string | null }) {
+function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer, quitter, source, nos }: Props & { salle: Salle; erreur: string | null; source: SourceQuestions; nos: EtatServeur<MaQuestion[]> }) {
   const { partie, statut, autreLa, mots, ailleurs } = useSyncExternalStore(salle.abonner, salle.lire)
   const qui: Role = salon.hote ? 0 : 1
   const scores = useServeur<LigneBilan[]>(salon.id, () => bilan(salon.id), { sujets: [SUJET_BILAN] })
@@ -68,6 +83,14 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
   }, [phase, manche, recharger])
   useEffect(() => { if (autreLa) arrive() }, [autreLa]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { scrollTo({ top: 0 }) }, [phase, partie.jeu])
+
+  const avant = useRef(partie)
+  useEffect(() => {
+    const s = sonDe(avant.current, partie, role)
+    avant.current = partie
+    if (s) jouer(s)
+  }, [partie, role])
+  useMusique(phase === 'jeu' && partie.pause === null && !ailleurs && partie.jeu ? ambianceDe(partie.jeu) : null)
 
   // Pendant une manche, garder l'écran du téléphone allumé.
   useEffect(() => {
@@ -97,6 +120,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
         <button className="btn doux petit" onClick={() => (partie.phase === 'choix' ? quitter() : salle.agir({ type: 'menu' }))}>‹ {partie.phase === 'choix' ? 'Quitter' : 'Jeux'}</button>
         {jeu && partie.phase !== 'choix' && <strong className="salon-jeu">{jeu.emoji} {jeu.nom}{partie.phase !== 'regles' && <small> {jeu.niveaux[partie.niveau]}</small>}</strong>}
         <span className={`presence${!hors && autreLa ? ' la' : ''}`} role="status"><i />{lien}</span>
+        <BoutonSon />
         {partie.phase === 'jeu' && <button className="btn doux petit" onClick={() => salle.agir({ type: 'pause', oui: partie.pause === null })}>{partie.pause === null ? '⏸ Pause' : '▶ Reprendre'}</button>}
       </header>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
@@ -130,6 +154,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
               </button>
             ))}
           </div>
+          {jeu.id === 'quiz' && <Questions source={source} salon={salon.id} liste={nos} noms={[moi, salon.nom]} choisi={partie.niveau === NOTRES} />}
           <h3>Qui fait quoi {jeu.asymetrique && <button className="btn doux petit" onClick={() => salle.agir({ type: 'inverser' })}>⇄ Échanger</button>}</h3>
           <div className="qui">
             {([0, 1] as const).map((r) => (
@@ -137,6 +162,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
                 <em>{partie.prets[r === role ? qui : 1 - qui] ? '✓ Prêt' : ' '}</em></div>
             ))}
           </div>
+          <div className="rang"><BoutonMusique /></div>
           <button className={`btn grand${partie.prets[qui] ? ' doux' : ''}`} disabled={hors || !autreLa} onClick={() => salle.agir({ type: 'pret', oui: !partie.prets[qui] })}>
             {!autreLa ? `En attente de ${salon.nom}…` : partie.prets[qui] ? `Prêt ! On attend ${salon.nom}…` : 'Je suis prêt(e)'}
           </button>
@@ -152,6 +178,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
               <p>{hors ? 'La partie reprendra là où elle en était.' : autreLa ? 'Le temps est arrêté.' : `${salon.nom} n’est plus là. La partie est gardée.`}</p>
               {!hors && autreLa && <button className="btn" onClick={() => salle.agir({ type: 'pause', oui: false })}>Reprendre</button>}{' '}
               {!hors && <button className="btn doux" onClick={() => salle.agir({ type: 'rejouer' })}>Recommencer</button>}
+              <div className="rang"><BoutonMusique /></div>
             </div></div>
           )}
           {partie.phase === 'fin' && partie.bilan && (

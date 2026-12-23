@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { jouer } from '../noyau/sons'
 import type { Role } from '../noyau/types'
 
 const RAPIDES = ['👍', '❤️', '😂', '😱', 'Attends !', 'Go !', 'Oui', 'Non']
@@ -34,6 +35,7 @@ export function Papote({ mots, qui, nom, dire }: Props) {
   useEffect(() => {
     if (!dernier) return
     setBulle(dernier)
+    if (dernier.de !== qui) jouer('mot')
     const i = setTimeout(() => setBulle(null), dernier.de === qui ? 1500 : 5000)
     return () => clearTimeout(i)
   }, [dernier, qui])

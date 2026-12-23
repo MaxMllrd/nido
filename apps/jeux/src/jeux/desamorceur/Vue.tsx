@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Repete, useTic } from '../../noyau/outils'
+import { jouer } from '../../noyau/sons'
 import type { PropsVue } from '../../noyau/types'
 import { chrono, COULEURS, LAB, type Action, type Condition, type Couleur, type Etat, type Manuel, type Module } from './logique'
 
@@ -12,6 +13,8 @@ export function Vue(p: PropsVue<Etat, Action>) {
 function Entete({ etat, temps, actif }: PropsVue<Etat, Action>) {
   useTic(200, actif)
   const reste = etat.limite - temps()
+  const s = Math.ceil(reste / 1000)
+  useEffect(() => { if (actif && s > 0 && s <= 30) jouer('tic') }, [s, actif])
   return (
     <div className={`bombe-tete${reste < 30_000 ? ' urgent' : ''}`}>
       <span className="bombe-chrono" role="timer">{chrono(reste)}</span>

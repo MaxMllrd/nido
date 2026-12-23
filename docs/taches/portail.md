@@ -26,7 +26,6 @@ _(rien)_
   de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
   appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
   liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
-- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 ## À faire
 
@@ -65,3 +64,4 @@ _(rien)_
 - Bouton vert « Créer un groupe » + pastilles de notification, menu burger animé sur mobile, cartes d'applis plus voilées de blanc (PR 29, 30, 31, en ligne le 21/12 via la mise en prod groupée PR 35).
 - README complet comme point d’entrée de la doc, et tâches de toutes les applis dans le dépôt, recopiées par un script (PR 36).
 - Gestion des inscriptions : ouvert, sur validation de l'admin, fermé, + adresses autorisées ; contrôlée par la base (PR 45).
+- Image de Homy dans « Mes applis », dans le style des autres (PR 46, en ligne le 22/12).

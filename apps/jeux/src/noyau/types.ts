@@ -54,7 +54,8 @@ export type Jeu<S = any, A = any> = { // eslint-disable-line @typescript-eslint/
   enchaine?: boolean
   /** Duel : l'un contre l'autre. Pas d'étoiles, et on échange les camps à chaque manche. */
   duel?: boolean
-  creer(niveau: number, graine: number): S
+  /** `perso` : ce que le duo a écrit pour ce jeu (questions du quiz), connu de l'appareil de l'hôte. */
+  creer(niveau: number, graine: number, perso?: unknown): S
   agir(s: S, a: A, role: Role, t: number): S
   tic?(s: S, t: number): S
   bilan(s: S, t: number): Bilan | null

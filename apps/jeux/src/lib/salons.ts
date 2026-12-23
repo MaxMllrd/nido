@@ -28,6 +28,12 @@ export const terminer = (id: string, p: Partie) =>
     p_gagne: p.bilan!.gagne, p_etoiles: p.bilan!.etoiles, p_score: Math.round(p.bilan!.score), p_duree: p.bilan!.duree,
   })
 
+export type MaQuestion = { id: string; q: string; r: string[]; mienne: boolean }
+export const SUJET_QUESTIONS = 'jeux.questions'
+export const questions = (salon: string) => rpc<MaQuestion[]>('jeux_questions_lire', { p_salon: salon })
+export const ajouterQuestion = (salon: string, q: string, r: string[]) => rpc<string>('jeux_question_ajouter', { p_salon: salon, p_question: q, p_reponses: r })
+export const retirerQuestion = (id: string) => rpc<boolean>('jeux_question_retirer', { p_id: id })
+
 /** Réessaie en cas de coupure : un résultat de partie ne doit pas se perdre. */
 export async function insister<T>(f: () => Promise<T>, essais = 5): Promise<T> {
   for (let i = 0; ; i++) {
