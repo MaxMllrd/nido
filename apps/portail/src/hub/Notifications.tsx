@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hub } from './auth';
 import { useRelations } from './Social';
+import { useDiscussionsGroupe } from './DiscussionGroupe';
 import { adresseJeux } from './Jeux';
 import { useServeur } from '../lib/serveur';
 import { Toggle } from './ui';
@@ -71,6 +72,7 @@ type Partenaire = { user_id: string; nom: string; salon: string | null; invitati
 export function useNotifications(userId: string, email: string, prefs: PrefsNotifs, jeux: boolean) {
   const [bulles, setBulles] = useState<Bulle[]>([]);
   const { donnees: relations } = useRelations(userId);
+  const { donnees: discussions } = useDiscussionsGroupe(userId);
   const { donnees: invitations } = useServeur<{ id: string }[]>(
     email ? `notifs:${userId}:${email}` : null,
     async () => {
@@ -95,7 +97,7 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
     { client: hub(), ecoutes: [{ table: 'jeux_salons' }], sujets: ['jeux.salons'] },
   );
 
-  const vu = useRef<{ messages: Map<string, string>; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
+  const vu = useRef<{ messages: Map<string, string>; discussions: Map<string, string> | null; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
   const prefsRef = useRef(prefs);
   useEffect(() => {
     prefsRef.current = prefs;
@@ -104,11 +106,13 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
   useEffect(() => {
     if (!relations || !invitations || (jeux && !partenaires)) return;
     const msgs = new Map(relations.filter((r) => r.etat === 'ami' && r.non_lus > 0).map((r) => [r.user_id, r.dernier_message ?? '']));
+    // Discussions de groupe avec du non-lu (null tant que la migration n'est pas appliquée).
+    const discs = new Map((discussions ?? []).filter((d) => d.non_lus > 0).map((d) => [d.groupe_id, d.dernier_message ?? '']));
     const amis = new Set(relations.filter((r) => r.etat === 'recue').map((r) => r.amitie));
     const groupes = new Set(invitations.map((i) => i.id));
     const parties = new Set((partenaires ?? []).filter((p) => p.invitation && p.salon).map((p) => p.salon as string));
     const avant = vu.current;
-    vu.current = { messages: msgs, amis, groupes, jeux: parties };
+    vu.current = { messages: msgs, discussions: discussions === undefined ? null : discs, amis, groupes, jeux: parties };
     if (!avant) return;
 
     const p = prefsRef.current;
@@ -119,6 +123,13 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
       if (quand === undefined || avant.messages.get(r.user_id) === quand) continue;
       if (notifActive(p, 'messages') && !surSocial)
         nouvelles.push({ id: `m:${r.user_id}:${quand}`, type: 'messages', emoji: r.avatar || '💬', titre: r.nom, texte: r.apercu ?? 'Nouveau message', url: '#social' });
+    }
+    // Première lecture des discussions : elle sert de point de départ, pas de notification.
+    for (const d of avant.discussions ? (discussions ?? []) : []) {
+      const quand = discs.get(d.groupe_id);
+      if (quand === undefined || avant.discussions?.get(d.groupe_id) === quand) continue;
+      if (notifActive(p, 'messages') && !surSocial)
+        nouvelles.push({ id: `mg:${d.groupe_id}:${quand}`, type: 'messages', emoji: '💬', titre: d.nom, texte: `${d.auteur ?? ''} : ${d.apercu ?? 'Nouveau message'}`, url: '#groupes' });
     }
     for (const r of relations) {
       if (r.etat !== 'recue' || avant.amis.has(r.amitie)) continue;
@@ -137,7 +148,7 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
     if (!nouvelles.length) return;
     for (const b of nouvelles) if (document.visibilityState === 'hidden') void afficherSysteme(b.titre, b.texte, `/${b.url}`, b.id);
     setBulles((l) => [...l.filter((x) => !nouvelles.some((n) => n.id === x.id)), ...nouvelles].slice(-3));
-  }, [relations, invitations, partenaires, jeux]);
+  }, [relations, discussions, invitations, partenaires, jeux]);
 
   // Une bulle reste 7 secondes.
   useEffect(() => {

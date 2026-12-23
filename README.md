@@ -79,6 +79,7 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 - **Trophées**, attribués par le serveur : premier ami, bien entouré, premier mot, et ceux de Parley (première enquête,
   coupable démasqué, moins de 10 questions, 5 questions ou moins, 10 enquêtes réussies, 7 jours de suite).
 - **Groupes** (couple, famille, amis, motards, projet…) : invitations par e-mail, rôles propriétaire, responsable, membre ou lecteur.
+- **Discussion de groupe** en direct, réservée aux membres du groupe, avec ses messages non lus.
 
 ### IA
 Deux façons de donner une IA aux applis, au choix de chacun :
@@ -273,7 +274,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 3 | 7 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 7 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -283,7 +284,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **5** | **61** | **69** |
+| **Total** | **0** | **6** | **61** | **69** |
 
 ### 🔨 En cours
 
@@ -301,6 +302,11 @@ _Rien pour l’instant._
 - **Lecture du texte des documents, sur l'appareil** (chantier de nuit, 23/12) : à l'ajout d'un PDF ou d'une image, Nido lit
   son texte (Tesseract.js et pdf.js, servis par Nido lui-même : rien ne part ailleurs) pour que la recherche le trouve.
   Bouton « Lire le texte » / « Relire » dans la fiche, texte lu visible. Pas de migration (colonne `texte` déjà prévue).
+- **Discussion de groupe** (chantier de nuit, 23/12) : chaque groupe a sa discussion en direct, lisible par ses membres
+  seulement (quitter le groupe coupe l'accès ; même l'admin ne la lit pas), non-lus sur la carte et dans le menu, bulles de
+  notification (genre « messages »), le responsable du groupe peut effacer un message. **Migration
+  `20261223010000_social_discussions_groupe` à appliquer avant la fusion** (clic de Max) ; sans elle, l'écran n'affiche
+  simplement pas de discussion.
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 **Nido Jeux (jeux à deux)**
@@ -323,7 +329,7 @@ _Rien pour l’instant._
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).
-- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;

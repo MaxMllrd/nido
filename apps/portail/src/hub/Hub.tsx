@@ -277,7 +277,9 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   );
   // Pastille du menu : seulement les genres de notification gardés (rien si tout est coupé).
   const pastilleSocial =
-    (notifActive(notifs, 'messages') ? notifsSocial.messages : 0) + (notifActive(notifs, 'amis') ? notifsSocial.demandes : 0) + (notifActive(notifs, 'groupes') ? notifsSocial.groupes : 0);
+    (notifActive(notifs, 'messages') ? notifsSocial.messages + notifsSocial.messagesGroupes : 0) +
+    (notifActive(notifs, 'amis') ? notifsSocial.demandes : 0) +
+    (notifActive(notifs, 'groupes') ? notifsSocial.invitations : 0);
 
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
