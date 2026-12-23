@@ -8,9 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Recherche de magasins plus solide** (capture de Max, 23/12 : « recherche saturée » avec 95590) : trois serveurs
-  Overpass interrogés en même temps, puis repli sur Nominatim (le service qui trouve déjà la ville). Essayé en vrai sur
-  95590 alors que les serveurs Overpass étaient saturés : Carrefour, Leclerc, Aldi, Lidl de L'Isle-Adam trouvés.
+_(rien)_
 
 ## À faire
 
@@ -25,6 +23,9 @@ _(rien)_
 
 ## Terminé
 
+- **Recherche de magasins plus solide** (PR 66, en ligne le 23/12 ; capture de Max : « recherche saturée » avec 95590) : trois serveurs
+  Overpass interrogés en même temps, puis repli sur Nominatim (le service qui trouve déjà la ville). Essayé en vrai sur
+  95590 alors que les serveurs Overpass étaient saturés : Carrefour, Leclerc, Aldi, Lidl de L'Isle-Adam trouvés.
 - **Écrans plus simples et plus jolis** (demande de Max, PR 63, en ligne le 23/12) : un seul geste par produit, grand bouton « Faire les
   courses », idées par onglets, réglages regroupés, zoom et sélection bloqués hors des champs. Aucune migration.
 - **Première version** (demande de Max, PR 61 et 62, en ligne le 23/12) : liste en tuiles, ajout libre avec correction

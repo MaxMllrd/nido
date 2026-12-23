@@ -317,12 +317,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
-| [Nido Courses](docs/taches/courses.md) | · | 1 | 5 | 2 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 3 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **59** | **99** |
+| **Total** | **0** | **1** | **59** | **100** |
 
 ### 🔨 En cours
 
@@ -333,12 +333,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Nido Courses**
-
-- **Recherche de magasins plus solide** (capture de Max, 23/12 : « recherche saturée » avec 95590) : trois serveurs
-  Overpass interrogés en même temps, puis repli sur Nominatim (le service qui trouve déjà la ville). Essayé en vrai sur
-  95590 alors que les serveurs Overpass étaient saturés : Carrefour, Leclerc, Aldi, Lidl de L'Isle-Adam trouvés.
 
 ### 📋 À faire
 
