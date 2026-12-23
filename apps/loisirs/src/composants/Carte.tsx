@@ -24,9 +24,19 @@ type Props = {
 
 const FRANCE: L.LatLngBoundsExpression = [[42.3, -4.8], [51.1, 8.3]]
 
+/**
+ * Élément de texte pour Leaflet : une chaîne passée à Leaflet (tooltip, icône) y est lue comme du HTML. Les noms
+ * viennent d'OpenStreetMap ou de balades partagées : on les met toujours en texte, jamais en HTML.
+ */
+export function etiquette(texte: string, balise: 'span' | 'div' = 'span'): HTMLElement {
+  const el = document.createElement(balise)
+  el.textContent = texte
+  return el
+}
+
 function icone(r: Repere): L.DivIcon {
   const contenu = r.genre === 'lieu' || r.genre === 'arret' ? (r.emoji ?? '📍') : r.genre === 'depart' ? 'D' : r.genre === 'arrivee' ? 'A' : '•'
-  return L.divIcon({ className: `repere repere-${r.genre}`, html: `<span>${contenu}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] })
+  return L.divIcon({ className: `repere repere-${r.genre}`, html: etiquette(contenu), iconSize: [28, 28], iconAnchor: [14, 14] })
 }
 
 export function Carte({ traces, reperes, cadrage, onClic, onTrace, onRepere, onBouge, focus }: Props) {
@@ -74,7 +84,7 @@ export function Carte({ traces, reperes, cadrage, onClic, onTrace, onRepere, onB
     }
     for (const r of reperes) {
       const mk = L.marker([r.lat, r.lon], { icon: icone(r), title: r.texte, keyboard: true }).addTo(g)
-      if (r.genre === 'lieu' || r.genre === 'arret') mk.bindTooltip(r.texte)
+      if (r.genre === 'lieu' || r.genre === 'arret') mk.bindTooltip(etiquette(r.texte))
       mk.on('click', (e) => { L.DomEvent.stop(e); rappels.current.onRepere?.(r.id) })
     }
   }, [traces, reperes])
