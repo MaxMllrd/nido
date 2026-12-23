@@ -5,6 +5,7 @@ import { adresseJeux } from './Jeux';
 import { useServeur } from '../lib/serveur';
 import { Toggle } from './ui';
 import type { Preferences } from './portail';
+import { estWizz, wizz, wizzPossible } from './wizz';
 
 /**
  * Notifications de Nido : nouveau message, demande d'ami, invitation dans un groupe, invitation à jouer.
@@ -16,14 +17,15 @@ import type { Preferences } from './portail';
  * Rien n'est inventé ici : tout vient des données déjà lues sur le serveur (le serveur a raison).
  */
 
-export type TypeNotif = 'messages' | 'amis' | 'groupes' | 'jeux' | 'trophees';
+export type TypeNotif = 'messages' | 'wizz' | 'amis' | 'groupes' | 'jeux' | 'trophees';
 export type PrefsNotifs = { actives: boolean } & Record<TypeNotif, boolean>;
-export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, amis: true, groupes: true, jeux: true, trophees: true };
+export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, wizz: true, amis: true, groupes: true, jeux: true, trophees: true };
 export const prefsNotifs = (p: Preferences | undefined): PrefsNotifs => ({ ...NOTIFS_DEFAUT, ...(p?.notifications ?? {}) });
 export const notifActive = (p: PrefsNotifs, t: TypeNotif) => p.actives && p[t];
 
 const TYPES: { t: TypeNotif; titre: string; texte: string; emoji: string }[] = [
   { t: 'messages', titre: 'Messages', texte: 'Un ami t’écrit dans le Social.', emoji: '💬' },
+  { t: 'wizz', titre: 'Wizz', texte: 'La fenêtre tremble et ça bourdonne, comme au bon vieux temps.', emoji: '🫨' },
   { t: 'amis', titre: 'Demandes d’ami', texte: 'Quelqu’un veut t’ajouter.', emoji: '🤝' },
   { t: 'groupes', titre: 'Invitations dans un groupe', texte: 'On t’invite dans un couple, une famille…', emoji: '👥' },
   { t: 'jeux', titre: 'Invitations à jouer', texte: 'Un ami t’attend dans Nido Jeux.', emoji: '🎮' },
@@ -95,7 +97,7 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
     { client: hub(), ecoutes: [{ table: 'jeux_salons' }], sujets: ['jeux.salons'] },
   );
 
-  const vu = useRef<{ messages: Map<string, string>; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
+  const vu = useRef<{ messages: Map<string, string>; derniers: Map<string, string>; amis: Set<string>; groupes: Set<string>; jeux: Set<string> } | null>(null);
   const prefsRef = useRef(prefs);
   useEffect(() => {
     prefsRef.current = prefs;
@@ -104,19 +106,29 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
   useEffect(() => {
     if (!relations || !invitations || (jeux && !partenaires)) return;
     const msgs = new Map(relations.filter((r) => r.etat === 'ami' && r.non_lus > 0).map((r) => [r.user_id, r.dernier_message ?? '']));
+    // Dernier message de chaque discussion, lu ou non (un wizz peut être marqué lu aussitôt si la discussion est ouverte).
+    const derniers = new Map(relations.filter((r) => r.etat === 'ami').map((r) => [r.user_id, r.dernier_message ?? '']));
     const amis = new Set(relations.filter((r) => r.etat === 'recue').map((r) => r.amitie));
     const groupes = new Set(invitations.map((i) => i.id));
     const parties = new Set((partenaires ?? []).filter((p) => p.invitation && p.salon).map((p) => p.salon as string));
     const avant = vu.current;
-    vu.current = { messages: msgs, amis, groupes, jeux: parties };
+    vu.current = { messages: msgs, derniers, amis, groupes, jeux: parties };
     if (!avant) return;
 
     const p = prefsRef.current;
     const nouvelles: Bulle[] = [];
     const surSocial = document.visibilityState === 'visible' && location.hash.startsWith('#social');
     for (const r of relations) {
+      const dernier = derniers.get(r.user_id);
+      if (dernier === undefined || avant.derniers.get(r.user_id) === dernier || !estWizz(r.apercu)) continue;
+      // Un wizz secoue même quand la discussion est ouverte : c'est le principe. Pas pour celui qu'on vient d'envoyer d'ici.
+      if (!notifActive(p, 'wizz') || wizzPossible(r.user_id) > 0) continue;
+      if (document.visibilityState === 'visible') wizz();
+      nouvelles.push({ id: `w:${r.user_id}:${dernier}`, type: 'wizz', emoji: '🫨', titre: r.nom, texte: 'T’a envoyé un wizz !', url: '#social' });
+    }
+    for (const r of relations) {
       const quand = msgs.get(r.user_id);
-      if (quand === undefined || avant.messages.get(r.user_id) === quand) continue;
+      if (quand === undefined || avant.messages.get(r.user_id) === quand || estWizz(r.apercu)) continue;
       if (notifActive(p, 'messages') && !surSocial)
         nouvelles.push({ id: `m:${r.user_id}:${quand}`, type: 'messages', emoji: r.avatar || '💬', titre: r.nom, texte: r.apercu ?? 'Nouveau message', url: '#social' });
     }
@@ -152,11 +164,11 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
 export function Bulles({ bulles, fermer }: { bulles: Bulle[]; fermer: (id: string) => void }) {
   if (!bulles.length) return null;
   return (
-    <div className="p-bulles" role="status" aria-live="polite">
+    <div className="p-notif-pile" role="status" aria-live="polite">
       {bulles.map((b) => (
-        <div key={b.id} className="p-bulle">
+        <div key={b.id} className="p-notif-bulle">
           <a href={b.url} onClick={() => fermer(b.id)}>
-            <span className="p-bulle-emoji" aria-hidden>
+            <span className="p-notif-emoji" aria-hidden>
               {b.emoji}
             </span>
             <span>
