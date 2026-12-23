@@ -29,6 +29,13 @@ function icone(r: Repere): L.DivIcon {
   return L.divIcon({ className: `repere repere-${r.genre}`, html: `<span>${contenu}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] })
 }
 
+/** Bulle d'un repère : le nom est affiché tel quel, comme du texte (à utiliser pour tout nom de lieu). */
+function etiquette(texte: string): HTMLElement {
+  const e = document.createElement('span')
+  e.textContent = texte
+  return e
+}
+
 export function Carte({ traces, reperes, cadrage, onClic, onTrace, onRepere, onBouge, focus }: Props) {
   const boiteRef = useRef<HTMLDivElement>(null)
   const carte = useRef<L.Map | null>(null)
@@ -74,7 +81,7 @@ export function Carte({ traces, reperes, cadrage, onClic, onTrace, onRepere, onB
     }
     for (const r of reperes) {
       const mk = L.marker([r.lat, r.lon], { icon: icone(r), title: r.texte, keyboard: true }).addTo(g)
-      if (r.genre === 'lieu') mk.bindTooltip(r.texte)
+      if (r.genre === 'lieu') mk.bindTooltip(etiquette(r.texte))
       mk.on('click', (e) => { L.DomEvent.stop(e); rappels.current.onRepere?.(r.id) })
     }
   }, [traces, reperes])
