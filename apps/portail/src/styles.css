@@ -1962,3 +1962,36 @@ button.shape-card svg path[fill='none'] {
 @media print { .piece-plans { grid-template-columns: 1fr 1fr; } }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 button.primary:hover:not(:disabled) { filter: brightness(1.06); border-color: var(--accent); }
+
+/* Sections repliables : un clic sur l'en-tête */
+.card-head h2 .fold { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+.card-head h2 .fold svg { transition: transform 0.18s; opacity: 0.7; }
+.card-head h2 .fold:hover svg { opacity: 1; }
+.card-head h2 .fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.card.folded .card-head { margin-bottom: 0; }
+.card.folded .card-head h2 .fold svg { transform: rotate(-90deg); }
+.card.folded { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+
+/* Arrondis : curseurs de rayon */
+.radius-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 20px; margin-top: 6px; }
+.radius-field { display: flex; flex-direction: column; gap: 4px; }
+.radius-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 600; color: var(--wood); }
+.radius-inputs { display: flex; align-items: center; gap: 8px; }
+.radius-inputs input[type='range'] { flex: 1; accent-color: var(--accent); }
+.radius-num { display: inline-flex; align-items: center; gap: 4px; }
+.radius-num input { width: 4.2rem; }
+.radius-grid .segmented { margin-top: 6px; }
+
+/* Crayon sur la vue de face */
+.front-editor { position: relative; }
+.front-editor .pencil { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; z-index: 1; }
+.front-editor .pencil.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.front-editor.editing .drawing { outline: 2px dashed rgba(31, 95, 191, 0.35); outline-offset: 4px; border-radius: 8px; }
+.front-editor .shelf-handle:hover { fill: rgba(31, 95, 191, 0.25); }
+.dim-editor { margin-top: 10px; }
+.dim-editor form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.dim-editor label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.dim-editor .dim-input { display: inline-flex; align-items: center; gap: 4px; }
+.dim-editor .dim-input input { width: 6rem; }
+.dim-edit:hover text { fill: #b5652a; }
+.level-switch .fold-all { margin-left: auto; display: inline-flex; gap: 12px; font-size: 0.85rem; }

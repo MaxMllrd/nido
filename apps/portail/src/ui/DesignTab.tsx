@@ -4,9 +4,11 @@ import type { Niche } from '../core/niche';
 import type { Project, ProjectResult } from '../core/project';
 import type { Material } from '../core/types';
 import { Drawing } from './Drawing';
-import { fmtEur, NumberField, Section, Segmented, SelectField, ThicknessField, Toggle } from './fields';
+import { FrontEditor } from './FrontEditor';
+import { fmtEur, foldAll, NumberField, Section, Segmented, SelectField, ThicknessField, Toggle } from './fields';
 import { Warnings } from './Warnings';
 import { ShapeSection } from './ShapeSection';
+import { RoundingSection } from './RoundingSection';
 import { FrontsSection } from './FrontsSection';
 import { ColumnsSection } from './ColumnsSection';
 import { SimpleSections } from './SimpleSections';
@@ -66,6 +68,14 @@ export function DesignTab(props: {
           <span className="muted small">
             {simple ? 'Un modèle, tes cotes, quelques choix : dIAy règle le reste.' : 'Chaque colonne, étagère, tiroir et forme se règle à la main.'}
           </span>
+          <span className="fold-all">
+            <button type="button" className="link" onClick={() => foldAll(true)}>
+              Tout replier
+            </button>
+            <button type="button" className="link" onClick={() => foldAll(false)}>
+              Tout déplier
+            </button>
+          </span>
         </div>
 
         {simple ? <SimpleSections.Presets params={p} setP={setP} /> : <KindSwitch params={p} setP={setP} />}
@@ -110,9 +120,16 @@ export function DesignTab(props: {
         <RoomSection params={p} setP={setP} useNiche={project.useNiche} niche={n} setN={setN} />
 
         {simple ? (
-          <SimpleSections.Rest params={p} setP={setP} materials={materials} plan={result.design.layout?.fronts} />
+          <>
+            <SimpleSections.Rest params={p} setP={setP} materials={materials} plan={result.design.layout?.fronts} />
+            <RoundingSection params={p} setP={setP} simple />
+          </>
         ) : (
           <>
+          <ColumnsSection params={p} setP={setP} layout={result.design.layout} />
+
+          <FrontsSection params={p} setP={setP} plan={result.design.layout?.fronts} />
+
           <Section title="Planches">
             <div className="mat-grid">
               <span className="mat-label">Meuble</span>
@@ -163,11 +180,9 @@ export function DesignTab(props: {
             <Toggle label="Chant sur les bords visibles en façade" checked={p.edgeBandFront} onChange={(v) => setP({ edgeBandFront: v })} />
           </Section>
 
-          <ColumnsSection params={p} setP={setP} layout={result.design.layout} />
-
-          <FrontsSection params={p} setP={setP} plan={result.design.layout?.fronts} />
-
           <ShapeSection params={p} setP={setP} />
+
+          <RoundingSection params={p} setP={setP} simple={false} />
 
           <details className="card advanced">
             <summary>Assemblage et réglages fins</summary>
@@ -241,18 +256,7 @@ export function DesignTab(props: {
               ]}
             />
           </div>
-          {preview === 'front' && (
-            <Drawing
-              title="Vue de face"
-              rects={result.design.elevation}
-              width={out.width}
-              height={out.height}
-              dims={[
-                { dir: 'h', from: 0, to: out.width, at: out.height + Math.max(out.width, out.height) * 0.05 },
-                { dir: 'v', from: 0, to: out.height, at: -Math.max(out.width, out.height) * 0.05 },
-              ]}
-            />
-          )}
+          {preview === 'front' && <FrontEditor design={result.design} params={p} setP={setP} />}
           {preview === 'side' && (
             <Drawing
               title="Profil"

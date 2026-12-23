@@ -109,8 +109,11 @@ export function buildDrillings(p: CabinetParams, d: CabinetDesign): PieceDrillin
       const xLeft = col.x;
       const hiY = Math.min(ceil(xLeft), ceil(xLeft + col.width)) - 64;
       const zs = [insetZ + SYS32_EDGE, interiorDepth - SYS32_EDGE];
+      const sb = L.slopeBack;
+      /** Mansarde vers l'arrière : la rangée du fond s'arrête plus bas que celle de devant. */
+      const hiAt = (z: Mm) => (sb ? Math.min(hiY, sb.front - ((sb.front - sb.back) * z) / L.carcassDepth - t / Math.cos((sb.angle * Math.PI) / 180) - 64) : hiY);
       for (let y = y0 + 64 + SYS32_PITCH * Math.ceil((lo - y0 - 64) / SYS32_PITCH); y <= hiY; y += SYS32_PITCH) {
-        for (const z of zs) holes.push({ x: y, y: z, d: 5, depth: 10, kind: 'taquet' });
+        for (const z of zs) if (y <= hiAt(z)) holes.push({ x: y, y: z, d: 5, depth: 10, kind: 'taquet' });
       }
     }
     // Coulisses de tiroirs : sur l'axe de la coulisse, depuis l'avant du caisson de tiroir.

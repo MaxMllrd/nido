@@ -151,6 +151,11 @@ export function buildAssemblyGuide(
   };
   mach.push(joinTxt[p.joinery].text);
   machTools.add(joinTxt[p.joinery].tool);
+  if (L.slopeBack) {
+    mach.push(
+      `Mansarde (${fmt(L.slopeBack.angle)}°) : le meuble fait ${fmt(L.slopeBack.front)} mm de haut devant et ${fmt(L.slopeBack.back)} mm au fond. Trace la pente sur les côtés${L.dividerX.length ? ' et les montants' : ''} (règle entre les deux hauteurs), coupe à la scie plongeante sur rail, puis coupe les chants avant et arrière du dessus à ${fmt(L.slopeBack.angle)}°. Fais un essai sur une chute.`,
+    );
+  }
   if (L.slope) {
     mach.push(
       `Sous-pente (${fmt(L.slope.angle)}°) : le meuble fait ${fmt(L.slope.left)} mm de haut à gauche et ${fmt(L.slope.right)} mm à droite. Coupe le haut des côtés${L.dividerX.length ? ' et des montants' : ''} et les deux bouts du dessus à ${fmt(L.slope.angle)}° (scie plongeante inclinée ou scie circulaire avec guide). Reporte l'angle sur une chute et fais un essai avant.`,

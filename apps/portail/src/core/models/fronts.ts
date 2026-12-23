@@ -1,3 +1,4 @@
+import { roundedRect, type CornerSet } from '../shapes';
 import type { ElevationRect, HardwareLine, Mm, SheetMaterial, Solid, Warning } from '../types';
 import { round1 } from '../niche';
 
@@ -32,6 +33,10 @@ export interface FrontsParams {
   mount: 'overlay' | 'inset';
   /** Une entrée par colonne, de gauche à droite. Une colonne sans entrée reste ouverte. */
   columns: ColumnFront[];
+  /** Arrondi des coins des portes et façades de tiroir (0 = coins vifs). */
+  radius?: Mm;
+  /** Coins arrondis : tous, ou seulement ceux du haut. */
+  radiusCorners?: CornerSet;
 }
 
 export const defaultColumnFront = (): ColumnFront => ({ kind: 'open', drawers: 3, drawerHeight: 180, hinge: 'auto' });
@@ -285,11 +290,13 @@ type AddPart = (
  */
 export function emitFronts(
   plan: FrontsPlan,
-  ctx: { add: AddPart; front: SheetMaterial; box: SheetMaterial; bottom: SheetMaterial; edgeBand: boolean; tf: Mm },
+  ctx: { add: AddPart; front: SheetMaterial; box: SheetMaterial; bottom: SheetMaterial; edgeBand: boolean; tf: Mm; radius?: Mm; corners?: CornerSet },
   out: { solids: Solid[]; elevation: ElevationRect[]; section: ElevationRect[]; hardware: HardwareLine[] },
 ): void {
   if (!plan.items.length) return;
   const { tf } = ctx;
+  const rad = Math.max(0, ctx.radius ?? 0);
+  const cornerNote = `coins ${ctx.corners === 'top' ? 'du haut ' : ''}arrondis R${round1(rad)} (gabarit et défonceuse à copier, ou ponceuse à bande), chant souple`;
   const allEdges = ctx.edgeBand ? (['front', 'back', 'left', 'right'] as const) : ([] as const);
   // Regroupe les pièces de même nom et mêmes cotes.
   type Pts = [number, number][];
@@ -337,7 +344,10 @@ export function emitFronts(
             [it.x1, tr],
             [it.x0, tl],
           ]
-        : rect(it.x0, it.x1, it.y0, it.y1);
+        : rad > 0
+          ? roundedRect(it.x0, it.x1, it.y0, it.y1, rad, ctx.corners)
+          : rect(it.x0, it.x1, it.y0, it.y1);
+      const rounded = !trapeze && rad > 0;
       const face: Solid = { role: 'door', plane: 'front', pts: doorPts, offset: frontOffset, thickness: tf, move };
       // Poignée verticale côté ouverture, à hauteur de main (vers 1 m du sol) quand la porte est haute.
       const hy = Math.min(it.y1 - 120, Math.max(it.y0 + 120, h > 900 ? 1000 : (it.y0 + it.y1) / 2));
@@ -352,12 +362,12 @@ export function emitFronts(
         1,
         ctx.front,
         allEdges,
-        `${it.hinges} charnières : cuvettes Ø35 × 12 mm, axe à ${String(HINGE_CUP_AXIS).replace('.', ',')} mm du chant côté charnières, à ${HINGE_EDGE} mm du haut et du bas${trapeze ? ' · haut coupé en pente' : ''}`,
+        `${it.hinges} charnières : cuvettes Ø35 × 12 mm, axe à ${String(HINGE_CUP_AXIS).replace('.', ',')} mm du chant côté charnières, à ${HINGE_EDGE} mm du haut et du bas${trapeze ? ' · haut coupé en pente' : ''}${rounded ? ` · ${cornerNote}` : ''}`,
         [face],
         // Contour dans le repère de la pièce : x le long de la hauteur, y le long de la largeur.
-        trapeze ? doorPts.map(([x, y]) => [round1(y - it.y0), round1(x - it.x0)] as [number, number]) : undefined,
+        trapeze || rounded ? doorPts.map(([x, y]) => [round1(y - it.y0), round1(x - it.x0)] as [number, number]) : undefined,
       );
-      out.elevation.push(trapeze ? { x: it.x0, y: it.y0, w, h: longH, role: 'door', hinge: it.hinge, poly: doorPts } : { x: it.x0, y: it.y0, w, h, role: 'door', hinge: it.hinge }, { x: hx - 6, y: hy - 64, w: 12, h: 128, role: 'handle' });
+      out.elevation.push(trapeze || rounded ? { x: it.x0, y: it.y0, w, h: longH, role: 'door', hinge: it.hinge, poly: doorPts } : { x: it.x0, y: it.y0, w, h, role: 'door', hinge: it.hinge }, { x: hx - 6, y: hy - 64, w: 12, h: 128, role: 'handle' });
       out.section.push({ x: outerZ, y: it.y0, w: tf, h, role: 'door' });
       hingeCount[it.hingeType] += it.hinges;
       handles++;
@@ -366,7 +376,8 @@ export function emitFronts(
       const b = it.box;
       const travel = Math.round(b.depth * 0.85);
       const move = { id, kind: 'slide' as const, travel };
-      const face: Solid = { role: 'drawer', plane: 'front', pts: rect(it.x0, it.x1, it.y0, it.y1), offset: frontOffset, thickness: tf, move };
+      const dPts = rad > 0 ? roundedRect(it.x0, it.x1, it.y0, it.y1, rad, ctx.corners) : rect(it.x0, it.x1, it.y0, it.y1);
+      const face: Solid = { role: 'drawer', plane: 'front', pts: dPts, offset: frontOffset, thickness: tf, move };
       const hy = Math.min(it.y1 - 30, it.y0 + h * 0.62);
       const cx = (it.x0 + it.x1) / 2;
       const handle: Solid = { role: 'handle', plane: 'front', pts: rect(cx - 64, cx + 64, hy - 6, hy + 6), offset: handleOffset, thickness: 25, move };
@@ -380,11 +391,11 @@ export function emitFronts(
       const bk: Solid = { ...fb, offset: b.z0 + b.depth - bt };
       const bottom: Solid = { role: 'drawer-box', plane: 'plan', pts: rect(b.x0, b.x0 + b.width, b.z0, b.z0 + b.depth), offset: b.yb, thickness: bb, move };
       out.solids.push(face, handle, sideL, sideR, fb, bk, bottom);
-      part('Façade de tiroir', w, h, 1, ctx.front, allEdges, 'Vissée de l\'intérieur sur l\'avant du tiroir (4 vis 4×30)', [face]);
+      part('Façade de tiroir', w, h, 1, ctx.front, allEdges, `Vissée de l'intérieur sur l'avant du tiroir (4 vis 4×30)${rad > 0 ? ` · ${cornerNote}` : ''}`, [face], rad > 0 ? dPts.map(([x, y]) => [round1(x - it.x0), round1(y - it.y0)] as [number, number]) : undefined);
       part('Côté de tiroir', b.depth, sideH, 2, ctx.box, [], `Coulisse de ${b.depth} mm vissée dessus, alignée en bas et à l'avant`, [sideL, sideR]);
       part('Avant et arrière de tiroir', b.width - 2 * bt, sideH, 2, ctx.box, [], 'Entre les côtés, collé et vissé (2 vis 4×40 par angle)', [fb, bk]);
       part('Fond de tiroir', b.width, b.depth, 1, ctx.bottom, [], 'Vissé sous le tiroir tous les 100 mm', [bottom]);
-      out.elevation.push({ x: it.x0, y: it.y0, w, h, role: 'drawer' }, { x: cx - 64, y: hy - 6, w: 128, h: 12, role: 'handle' });
+      out.elevation.push(rad > 0 ? { x: it.x0, y: it.y0, w, h, role: 'drawer', poly: dPts } : { x: it.x0, y: it.y0, w, h, role: 'drawer' }, { x: cx - 64, y: hy - 6, w: 128, h: 12, role: 'handle' });
       out.section.push({ x: outerZ, y: it.y0, w: tf, h, role: 'drawer' });
       handles++;
       slides.set(b.depth, (slides.get(b.depth) ?? 0) + 1);
