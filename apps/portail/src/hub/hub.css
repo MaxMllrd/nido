@@ -3564,3 +3564,12 @@ a.p-btn {
 .p-retour:hover {
   color: var(--p-ink);
 }
+
+/* Le kit commun bloque la sélection : ces textes-là restent à copier. */
+.p-bulle,
+.p-msg-body,
+.p-social-code strong {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
