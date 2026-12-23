@@ -122,7 +122,8 @@ Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
 ## dIAy, la menuiserie
 
 On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
-- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet) et ne
+- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet, dressing,
+  meuble d’angle, table, banc, établi) et ne
   demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
   largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
 - **Adapter à la pièce** : sous-pente (le dessus, les côtés, les montants, le fond, les étagères et les portes suivent la pente,
@@ -131,7 +132,12 @@ On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et d
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
 - **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
   tout seuls, charnières invisibles, poignées, et tout ce qu’il faut dans le débit, les achats et le guide.
-- **Plan coté** de face et de profil, **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
+- **Tables, bancs et établis** : plateau (une ou deux épaisseurs collées) sur quatre pieds contre-collés reliés par des
+  ceintures, ou sur deux pieds pleins en arche, tablette basse en option. **Dressing** avec penderies (chapelière et tringle),
+  **meuble d’angle en L** (deux ailes, dans le coin de la pièce).
+- **Plan coté** de face et de profil, **plans cotés pièce par pièce** avec les perçages au système 32 (taquets, charnières,
+  coulisses, assemblage), **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
+- **Exports** : feuille de route complète en **PDF**, pièces et panneaux calepinés en **DXF** et **SVG** pour une CNC ou une découpe laser.
 - **Guide de fabrication** étape par étape, avec l’outillage.
 - **Débit** (export CSV) et **calepinage** des pièces sur les panneaux, trait de scie compris.
 - **Achats** avec quantités, pertes et coût estimé. **Stock** de panneaux, chutes et quincaillerie, utilisé en premier.
@@ -270,7 +276,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 6 | 16 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
@@ -279,7 +285,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **3** | **60** | **69** |
+| **Total** | **0** | **4** | **58** | **69** |
 
 ### 🔨 En cours
 
@@ -290,6 +296,10 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
+
+**dIAy (menuiserie)**
+
+- Plans cotés pièce par pièce avec perçages au système 32, exports DXF et SVG (pièces et panneaux calepinés), feuille de route en vrai PDF ; nouveaux meubles : table, banc, établi, dressing (penderies), meuble d'angle en L ; fond coupé en plusieurs parties quand il dépasse un panneau (PR 52) : fusionner la PR
 
 **Nido Jeux (jeux à deux)**
 
@@ -319,21 +329,19 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>dIAy (menuiserie)</b> · 15</summary>
+<summary><b>dIAy (menuiserie)</b> · 13</summary>
 
-- Plans cotés pièce par pièce, et perçages au système 32
-- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Nouveaux modèles de meubles : bloc de tiroirs, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
 - Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
 - Photo d'un meuble → modèle et feuille de route par l'IA
 - Créer un meuble en discutant avec l'IA
-- Vrai export PDF (aujourd'hui : impression du navigateur)
-- Exports DXF / SVG des pièces pour CNC ou découpe laser
 - Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
-- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Meuble d'angle : coin coupé (pan coupé), portes et tiroirs qui s'ouvrent aussi en 3D dans l'aile de retour, vue de face de l'aile de retour
+- Tables : rallonges, plateau rond ou ovale, pieds en bois massif
 - Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 

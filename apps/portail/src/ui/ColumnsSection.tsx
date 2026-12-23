@@ -1,5 +1,5 @@
 import type { CabinetLayout, CabinetParams, ColumnSpec } from '../core/models/cabinet';
-import { NumberField, Section, SelectField } from './fields';
+import { NumberField, Section, SelectField, Toggle } from './fields';
 
 /**
  * Mode complet : l'intérieur colonne par colonne.
@@ -62,7 +62,7 @@ export function ColumnsSection({ params: p, setP, layout }: { params: CabinetPar
               <summary>
                 <strong>{n > 0 ? `Colonne ${c + 1}` : 'Le meuble'}</strong>
                 <span className="muted small">
-                  {lc ? `${lc.width} mm` : ''} · {count} étagère{count > 1 ? 's' : ''}
+                  {lc ? `${lc.width} mm` : ''} · {spec.rail ? 'penderie' : `${count} étagère${count > 1 ? 's' : ''}`}
                   {lc && lc.keptShelfY.length < ys.length ? ` (${ys.length - lc.keptShelfY.length} à la place des tiroirs)` : ''}
                   {spec.width ? ' · largeur fixée' : ''}
                   {spec.shelfY ? ' · hauteurs choisies' : ''}
@@ -78,9 +78,10 @@ export function ColumnsSection({ params: p, setP, layout }: { params: CabinetPar
                     hint={spec.width ? 'fixée à la main' : 'partagée automatiquement'}
                   />
                 )}
-                <NumberField label="Étagères" unit="" value={count} onChange={(v) => setCol(c, { shelves: Math.max(0, Math.min(20, Math.round(v))), shelfY: undefined })} />
+                {!spec.rail && <NumberField label="Étagères" unit="" value={count} onChange={(v) => setCol(c, { shelves: Math.max(0, Math.min(20, Math.round(v))), shelfY: undefined })} />}
               </div>
-              {ys.length > 0 && (
+              <Toggle label="Penderie (chapelière et tringle)" checked={!!spec.rail} onChange={(v) => setCol(c, { rail: v || undefined, shelfY: undefined })} />
+              {!spec.rail && ys.length > 0 && (
                 <div className="fields shelf-list">
                   {/* Du haut vers le bas, comme on regarde le meuble. */}
                   {ys

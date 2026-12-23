@@ -18,7 +18,7 @@ export function RoomSection(props: { params: CabinetParams; setP: (patch: Partia
         checked={slopeOn}
         onChange={(v) => {
           if (useNiche) setN({ followSlope: v });
-          else setP(v ? { slope: { low: 'right', height: Math.round(p.height * 0.55) }, construction: 'sides-full' } : { slope: undefined });
+          else setP(v ? { slope: { low: 'right', height: Math.round(p.height * 0.55) }, construction: 'sides-full', corner: undefined } : { slope: undefined });
         }}
       />
       {slopeOn && useNiche && (
@@ -39,6 +39,29 @@ export function RoomSection(props: { params: CabinetParams; setP: (patch: Partia
           />
           <NumberField label="Hauteur côté bas" value={p.slope.height} step={10} onChange={(v) => setP({ slope: { ...p.slope!, height: v } })} hint={`côté haut : ${p.height} mm`} />
         </div>
+      )}
+      <Toggle
+        label="Meuble d'angle (en L, dans le coin de la pièce)"
+        checked={!!p.corner}
+        onChange={(v) => setP(v ? { corner: { side: 'right', width: Math.max(600, Math.round(p.width * 0.6 / 10) * 10) }, slope: undefined } : { corner: undefined })}
+      />
+      {p.corner && (
+        <>
+          <div className="fields">
+            <SelectField
+              label="Retour"
+              value={p.corner.side}
+              onChange={(v) => setP({ corner: { ...p.corner!, side: v } })}
+              options={[
+                { value: 'right', label: 'Le long du mur de droite' },
+                { value: 'left', label: 'Le long du mur de gauche' },
+              ]}
+            />
+            <NumberField label="Longueur du retour" value={p.corner.width} step={10} onChange={(v) => setP({ corner: { ...p.corner!, width: v } })} hint="depuis la façade de l'aile du fond" />
+            <NumberField label="Profondeur du retour" value={p.corner.depth || p.depth} onChange={(v) => setP({ corner: { ...p.corner!, depth: v === p.depth ? undefined : v } })} />
+          </div>
+          <p className="muted small">L'aile du fond (A) garde les réglages du meuble ; le retour (B) reprend le bois, les étagères et les façades de sa première colonne. La 3D montre les deux ailes.</p>
+        </>
       )}
       <Toggle label="Plinthe le long du mur (encoche à l'arrière des côtés)" checked={skirtOn} onChange={(v) => setP({ wallSkirting: v ? { height: 80, depth: 15 } : undefined })} />
       {skirtOn && p.wallSkirting && (

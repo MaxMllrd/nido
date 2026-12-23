@@ -92,7 +92,7 @@ describe('dessus arrondi et modèles', () => {
     for (const pr of PRESETS) {
       const d = generateCabinet({ ...base(), ...pr.params }, mats);
       expect(d.warnings.filter((w) => w.level === 'error'), pr.id).toEqual([]);
-      expect(d.parts.length, pr.id).toBeGreaterThan(3);
+      expect(d.parts.length, pr.id).toBeGreaterThan(2);
     }
   });
 });

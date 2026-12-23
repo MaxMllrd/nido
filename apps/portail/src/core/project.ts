@@ -89,7 +89,7 @@ export function computeProject(project: Project, materials: Material[], catalog:
   let fit: NicheFit | null = null;
   let params = project.model.params;
 
-  if (project.useNiche) {
+  if (project.useNiche && (!params.kind || params.kind === 'caisson')) {
     fit = fitNiche(project.niche);
     warnings.push(...fit.warnings);
     if (fit.width > 0) {
@@ -136,7 +136,9 @@ export function computeProject(project: Project, materials: Material[], catalog:
 
   const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials: stocks, catalog, wasteRate: project.wasteRate, stock });
   const guide = buildAssemblyGuide(params, design, { nesting, outOfSquare: fit ? Math.max(fit.outOfSquareWidth, fit.outOfSquareHeight) : 0 });
-  const drillings = buildDrillings(params, design);
+  const drillings = design.corner
+    ? design.corner.wings.flatMap((w) => buildDrillings(w.params, w.design).map((x) => ({ ...x, partId: w.ids.get(x.partId) ?? x.partId, label: `${w.label} · ${x.label}` })))
+    : buildDrillings(params, design);
   return { fit, design, guide, cutList, nesting, shopping, drillings, warnings };
 }
 
