@@ -71,7 +71,7 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 
 ## Mise en ligne (22/12/2026)
 
-- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223010000_jeux_questions.sql` : à appliquer.
+- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223030000_jeux_questions.sql` : à appliquer.
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.
