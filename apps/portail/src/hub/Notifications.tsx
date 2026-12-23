@@ -17,9 +17,9 @@ import type { Preferences } from './portail';
  * Rien n'est inventé ici : tout vient des données déjà lues sur le serveur (le serveur a raison).
  */
 
-export type TypeNotif = 'messages' | 'amis' | 'groupes' | 'jeux' | 'trophees';
+export type TypeNotif = 'messages' | 'amis' | 'groupes' | 'jeux' | 'trophees' | 'serveur';
 export type PrefsNotifs = { actives: boolean } & Record<TypeNotif, boolean>;
-export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, amis: true, groupes: true, jeux: true, trophees: true };
+export const NOTIFS_DEFAUT: PrefsNotifs = { actives: true, messages: true, amis: true, groupes: true, jeux: true, trophees: true, serveur: true };
 export const prefsNotifs = (p: Preferences | undefined): PrefsNotifs => ({ ...NOTIFS_DEFAUT, ...(p?.notifications ?? {}) });
 export const notifActive = (p: PrefsNotifs, t: TypeNotif) => p.actives && p[t];
 
@@ -29,6 +29,7 @@ const TYPES: { t: TypeNotif; titre: string; texte: string; emoji: string }[] = [
   { t: 'groupes', titre: 'Invitations dans un groupe', texte: 'On t’invite dans un couple, une famille…', emoji: '👥' },
   { t: 'jeux', titre: 'Invitations à jouer', texte: 'Un ami t’attend dans Nido Jeux.', emoji: '🎮' },
   { t: 'trophees', titre: 'Trophées', texte: 'Tu viens d’en gagner un.', emoji: '🏆' },
+  { t: 'serveur', titre: 'Serveur maison', texte: 'La tour s’est allumée sans demande depuis Nido.', emoji: '⚡️' },
 ];
 
 /* ---------- Notifications du système (par appareil) ---------- */
@@ -69,7 +70,7 @@ type Partenaire = { user_id: string; nom: string; salon: string | null; invitati
  * Compare chaque nouvelle lecture du serveur à la précédente : ce qui est apparu depuis devient une notification.
  * La première lecture sert de point de départ (pas de rafale à l'ouverture).
  */
-export function useNotifications(userId: string, email: string, prefs: PrefsNotifs, jeux: boolean) {
+export function useNotifications(userId: string, email: string, prefs: PrefsNotifs, jeux: boolean, serveur?: { id: number; texte: string }[]) {
   const [bulles, setBulles] = useState<Bulle[]>([]);
   const { donnees: relations } = useRelations(userId);
   const { donnees: discussions } = useDiscussionsGroupe(userId);
@@ -150,6 +151,21 @@ export function useNotifications(userId: string, email: string, prefs: PrefsNoti
     setBulles((l) => [...l.filter((x) => !nouvelles.some((n) => n.id === x.id)), ...nouvelles].slice(-3));
   }, [relations, discussions, invitations, partenaires, jeux]);
 
+  // Serveur : une alerte apparue depuis la première lecture (les anciennes restent sur la pastille et dans l'onglet).
+  const alertesVues = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    if (!serveur) return;
+    const avant = alertesVues.current;
+    alertesVues.current = new Set([...(avant ?? []), ...serveur.map((a) => a.id)]);
+    if (!avant || !notifActive(prefsRef.current, 'serveur')) return;
+    const nouvelles = serveur
+      .filter((a) => !avant.has(a.id))
+      .map((a): Bulle => ({ id: `s:${a.id}`, type: 'serveur', emoji: '⚡️', titre: 'La tour s’est allumée', texte: a.texte, url: '#serveur' }));
+    if (!nouvelles.length) return;
+    for (const b of nouvelles) if (document.visibilityState === 'hidden') void afficherSysteme(b.titre, b.texte, `/${b.url}`, b.id);
+    setBulles((l) => [...l, ...nouvelles].slice(-3));
+  }, [serveur]);
+
   // Une bulle reste 7 secondes.
   useEffect(() => {
     if (!bulles.length) return;
@@ -186,7 +202,7 @@ export function Bulles({ bulles, fermer }: { bulles: Bulle[]; fermer: (id: strin
 
 /* ---------- Réglages › Notifications ---------- */
 
-export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsNotifs; onChange: (p: PrefsNotifs) => void; jeux: boolean }) {
+export function ReglagesNotifications({ prefs, onChange, jeux, serveur }: { prefs: PrefsNotifs; onChange: (p: PrefsNotifs) => void; jeux: boolean; serveur: boolean }) {
   const [permission, setPermission] = useState<NotificationPermission | 'indispo'>(() => (systemeDispo() ? Notification.permission : 'indispo'));
   const [systeme, setSysteme] = useState(systemeVoulu);
   const ios = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -216,7 +232,7 @@ export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsN
         <Toggle checked={prefs.actives} onChange={(actives) => onChange({ ...prefs, actives })} label="Toutes les notifications" />
       </div>
       <ul className="p-notifs-types" aria-disabled={!prefs.actives}>
-        {TYPES.filter((x) => jeux || x.t !== 'jeux').map((x) => (
+        {TYPES.filter((x) => (jeux || x.t !== 'jeux') && (serveur || x.t !== 'serveur')).map((x) => (
           <li key={x.t} className={prefs.actives ? '' : 'off'}>
             <span aria-hidden>{x.emoji}</span>
             <span>
