@@ -6,22 +6,22 @@ export type Rayon =
   | 'fruits-legumes' | 'boulangerie' | 'boucherie' | 'cremerie' | 'surgeles' | 'epicerie' | 'sucre' | 'epices'
   | 'boissons' | 'hygiene' | 'entretien' | 'bebe' | 'animaux' | 'autres'
 
-/** Rayons, dans l'ordre d'un supermarché classique (chaque magasin peut avoir le sien). `teinte` : couleur des tuiles. */
-export const RAYONS: { id: Rayon; nom: string; emoji: string; teinte: number }[] = [
-  { id: 'fruits-legumes', nom: 'Fruits et légumes', emoji: '🥕', teinte: 130 },
-  { id: 'boulangerie', nom: 'Boulangerie', emoji: '🥖', teinte: 35 },
-  { id: 'boucherie', nom: 'Viande, poisson, charcuterie', emoji: '🥩', teinte: 5 },
-  { id: 'cremerie', nom: 'Crèmerie, œufs, fromage', emoji: '🧀', teinte: 48 },
-  { id: 'epicerie', nom: 'Épicerie salée', emoji: '🥫', teinte: 20 },
-  { id: 'epices', nom: 'Épices, huiles, sauces', emoji: '🧂', teinte: 85 },
-  { id: 'sucre', nom: 'Épicerie sucrée, petit-déjeuner', emoji: '🍪', teinte: 325 },
-  { id: 'boissons', nom: 'Boissons', emoji: '🧃', teinte: 205 },
-  { id: 'surgeles', nom: 'Surgelés', emoji: '🧊', teinte: 190 },
-  { id: 'hygiene', nom: 'Hygiène et beauté', emoji: '🧴', teinte: 280 },
-  { id: 'entretien', nom: 'Entretien de la maison', emoji: '🧽', teinte: 230 },
-  { id: 'bebe', nom: 'Bébé', emoji: '🍼', teinte: 345 },
-  { id: 'animaux', nom: 'Animaux', emoji: '🐾', teinte: 25 },
-  { id: 'autres', nom: 'Autres', emoji: '🛒', teinte: 250 },
+/** Rayons, dans l'ordre d'un supermarché classique (chaque magasin peut avoir le sien). `court` : nom sur les onglets ; `teinte` : couleur des tuiles. */
+export const RAYONS: { id: Rayon; nom: string; court: string; emoji: string; teinte: number }[] = [
+  { id: 'fruits-legumes', nom: 'Fruits et légumes', court: 'Fruits, légumes', emoji: '🥕', teinte: 130 },
+  { id: 'boulangerie', nom: 'Boulangerie', court: 'Pain', emoji: '🥖', teinte: 35 },
+  { id: 'boucherie', nom: 'Viande, poisson, charcuterie', court: 'Viande, poisson', emoji: '🥩', teinte: 5 },
+  { id: 'cremerie', nom: 'Crèmerie, œufs, fromage', court: 'Frais', emoji: '🧀', teinte: 48 },
+  { id: 'epicerie', nom: 'Épicerie salée', court: 'Salé', emoji: '🥫', teinte: 20 },
+  { id: 'epices', nom: 'Épices, huiles, sauces', court: 'Épices, sauces', emoji: '🧂', teinte: 85 },
+  { id: 'sucre', nom: 'Épicerie sucrée, petit-déjeuner', court: 'Sucré', emoji: '🍪', teinte: 325 },
+  { id: 'boissons', nom: 'Boissons', court: 'Boissons', emoji: '🧃', teinte: 205 },
+  { id: 'surgeles', nom: 'Surgelés', court: 'Surgelés', emoji: '🧊', teinte: 190 },
+  { id: 'hygiene', nom: 'Hygiène et beauté', court: 'Hygiène', emoji: '🧴', teinte: 280 },
+  { id: 'entretien', nom: 'Entretien de la maison', court: 'Maison', emoji: '🧽', teinte: 230 },
+  { id: 'bebe', nom: 'Bébé', court: 'Bébé', emoji: '🍼', teinte: 345 },
+  { id: 'animaux', nom: 'Animaux', court: 'Animaux', emoji: '🐾', teinte: 25 },
+  { id: 'autres', nom: 'Autres', court: 'Autres', emoji: '🛒', teinte: 250 },
 ]
 export const ORDRE_RAYONS: Rayon[] = RAYONS.map((r) => r.id)
 export const rayon = (id: Rayon) => RAYONS.find((r) => r.id === id) ?? RAYONS[RAYONS.length - 1]

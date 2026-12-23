@@ -48,43 +48,50 @@ export function FeuilleArticle({ article, ajout, magasin, place, lecteur, fermer
   }
   const lien = magasin && lienProduit(magasin, nom)
 
+  const modifiable = !!ajout && !lecteur
+
   return (
     <Feuille titre={`${article.emoji} ${article.nom}`} fermer={enregistrer}>
       {article.recettes.length > 0 && (
-        <p className="discret">🍳 Pour : {article.recettes.join(', ')}{article.quantite && ` (${article.quantite})`}. La quantité suit le nombre de personnes choisi dans Recettes.</p>
+        <p className="discret">Pour {article.recettes.join(', ')}{article.quantite && ` : ${article.quantite}`}. Le nombre de personnes se règle dans <a href="/recettes/#courses">Recettes</a>.</p>
       )}
-      {ajout && !lecteur && (
+      {modifiable && (
         <>
-          <label>Nom<input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={120} /></label>
           <label>Quantité
             <span className="pas">
               <button onClick={() => setQuantite(changerQuantite(quantite, -1))} aria-label="Moins">−</button>
-              <input value={quantite} onChange={(e) => setQuantite(e.target.value)} maxLength={60} placeholder="1, 500 g, 2 paquets…" />
+              <input value={quantite} onChange={(e) => setQuantite(e.target.value)} maxLength={60} placeholder="1, 500 g…" />
               <button onClick={() => setQuantite(changerQuantite(quantite, 1))} aria-label="Plus">+</button>
             </span>
           </label>
-          <label>Note<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Marque, bio, bien mûrs…" /></label>
-          <label>Rayon
-            <select value={rayon} onChange={(e) => setRayon(e.target.value as Rayon)}>
-              {RAYONS.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.nom}</option>)}
-            </select>
-          </label>
+          <label>Précision<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Marque, bio, bien mûrs…" /></label>
         </>
       )}
-      <div className="encart">
-        {magasin && lien ? (
-          <>
-            {!lecteur && <label>📍 Où est-il à {magasin.nom} ?<input value={ou} onChange={(e) => setOu(e.target.value)} maxLength={40} placeholder="Allée 12, au fond à gauche…" /></label>}
-            <a className="bouton" href={lien.url} target="_blank" rel="noreferrer">
-              {lien.direct ? `Prix et disponibilité sur ${lien.site} ↗` : `Chercher sur le web avec « ${lien.site} » ↗`}
-            </a>
-          </>
-        ) : (
-          <button className="lien" onClick={choisirMagasin}>🏪 Choisir mon magasin pour noter où il se trouve</button>
-        )}
-      </div>
+      {magasin && lien && (
+        <a className="bouton" href={lien.url} target="_blank" rel="noreferrer">
+          {lien.direct ? `Voir le prix sur ${lien.site}` : `Chercher sur le web (${lien.site})`} ↗
+        </a>
+      )}
+      {!lecteur && (
+        <details className="options">
+          <summary>Plus d'options</summary>
+          {magasin
+            ? <label>Où est-il à {magasin.nom} ?<input value={ou} onChange={(e) => setOu(e.target.value)} maxLength={40} placeholder="Allée 12, au fond à gauche…" /></label>
+            : <button className="lien" onClick={choisirMagasin}>Choisir mon magasin, pour noter où il se trouve</button>}
+          {modifiable && (
+            <>
+              <label>Nom<input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={120} /></label>
+              <label>Rayon
+                <select value={rayon} onChange={(e) => setRayon(e.target.value as Rayon)}>
+                  {RAYONS.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.nom}</option>)}
+                </select>
+              </label>
+            </>
+          )}
+        </details>
+      )}
       <div className="gestes">
-        {ajout && !lecteur && <button className="danger" onClick={() => { liste({ t: 'retirer', ids: article.ids }); fermer() }}>{article.cleRecette ? 'Retirer mon ajout' : 'Retirer de la liste'}</button>}
+        {modifiable && <button className="doux danger" onClick={() => { liste({ t: 'retirer', ids: article.ids }); fermer() }}>{article.cleRecette ? 'Retirer mon ajout' : 'Retirer'}</button>}
         <button className="principal" onClick={enregistrer}>OK</button>
       </div>
     </Feuille>

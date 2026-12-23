@@ -5,36 +5,24 @@ type Props = {
   nom: string
   detail?: string
   teinte: number
-  /** liste : à prendre ; pris : dans le chariot ; dispo : proposé, pas dans la liste. */
-  etat: 'liste' | 'pris' | 'dispo'
-  ligne?: boolean
-  place?: string
-  recette?: string
+  /** liste : déjà dans la liste (en couleur) ; dispo : proposé (blanc, avec un +). */
+  etat: 'liste' | 'dispo'
+  /** Ce que fait une touche. */
+  action: 'ouvrir' | 'ajouter' | 'enlever' | 'oublier'
   attente?: boolean
-  bloque?: boolean
   onClick: () => void
-  onPlus?: () => void
-  plus?: string
-  titrePlus?: string
 }
+const SIGNES = { ouvrir: '', ajouter: '+', enlever: '✓', oublier: '✕' }
+const DIRE = { ouvrir: 'modifier', ajouter: 'ajouter', enlever: 'dans la liste, enlever', oublier: 'oublier' }
 
-/** Un produit : une touche pour l'ajouter ou le prendre, le petit bouton du coin pour le détail. */
-export function Tuile({ emoji, nom, detail, teinte, etat, ligne, place, recette, attente, bloque, onClick, onPlus, plus = '⋯', titrePlus }: Props) {
-  const action = etat === 'liste' ? 'à prendre' : etat === 'pris' ? 'pris' : 'ajouter'
+/** Un produit. Une seule touche possible, et le petit signe du coin dit ce qu'elle fait. */
+export function Tuile({ emoji, nom, detail, teinte, etat, action, attente, onClick }: Props) {
   return (
-    <div className={`${ligne ? 'ligne-article' : 'tuile'} ${etat}`} style={{ '--t': teinte } as CSSProperties}>
-      <button className="corps" onClick={onClick} disabled={bloque} aria-label={`${nom}${detail ? `, ${detail}` : ''} : ${action}`}>
-        {ligne && <span className="case" aria-hidden>{etat === 'pris' ? '✓' : ''}</span>}
-        <span className="emoji" aria-hidden>{emoji}</span>
-        <span className="mots">
-          <b>{nom}</b>
-          {detail && <small>{detail}</small>}
-          {place && <small className="place">📍 {place}</small>}
-          {attente && <small className="attente-ia">✨ vérifie…</small>}
-        </span>
-        {recette && <span className="signe" title={`Pour : ${recette}`} aria-hidden>🍳</span>}
-      </button>
-      {onPlus && <button className="plus" onClick={onPlus} aria-label={titrePlus ?? `Détail de ${nom}`}>{plus}</button>}
-    </div>
+    <button className={`tuile ${etat} ${action}`} style={{ '--t': teinte } as CSSProperties} onClick={onClick} aria-label={`${nom}${detail ? `, ${detail}` : ''} : ${DIRE[action]}`}>
+      {SIGNES[action] && <span className="signe" aria-hidden>{SIGNES[action]}</span>}
+      <span className="emoji" aria-hidden>{emoji}</span>
+      <b>{nom}</b>
+      {attente ? <small className="attente-ia">vérifie…</small> : detail && <small>{detail}</small>}
+    </button>
   )
 }

@@ -13,7 +13,7 @@ export function Feuille({ titre, fermer, children }: { titre: string; fermer: ()
       <div className="feuille-corps">
         <div className="titre">
           <h2>{titre}</h2>
-          <button onClick={fermer} aria-label="Fermer">✕</button>
+          <button className="rond" onClick={fermer} aria-label="Fermer">✕</button>
         </div>
         {children}
       </div>

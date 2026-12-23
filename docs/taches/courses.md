@@ -23,6 +23,8 @@ _(rien)_
 
 ## Terminé
 
+- **Écrans plus simples et plus jolis** (demande de Max, PR 63, en ligne le 23/12) : un seul geste par produit, grand bouton « Faire les
+  courses », idées par onglets, réglages regroupés, zoom et sélection bloqués hors des champs. Aucune migration.
 - **Première version** (demande de Max, PR 61 et 62, en ligne le 23/12) : liste en tuiles, ajout libre avec correction
   d'orthographe (catalogue, puis IA), habituels, magasin favori avec ordre des rayons et emplacements notés, mode « Au
   magasin », même liste que l'onglet Courses de Recettes. Projet Vercel `nido-courses`, migration

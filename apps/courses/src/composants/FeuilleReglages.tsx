@@ -10,13 +10,15 @@ type Props = {
   faire: (...ops: OpMemoire[]) => void
   fermer: () => void
   lecteur: boolean
-  partage: boolean
+  /** null : rien à partager. */
+  partager: (() => void) | null
   source: SourceIa | null
+  iaLue: boolean
   sansIa: boolean
   changerIa: (sans: boolean) => void
 }
 
-export function FeuilleMagasin({ memoire, faire, fermer, lecteur, partage, source, sansIa, changerIa }: Props) {
+export function FeuilleReglages({ memoire, faire, fermer, lecteur, partager, source, iaLue, sansIa, changerIa }: Props) {
   const [texte, setTexte] = useState('')
   const [trouves, setTrouves] = useState<Trouve[] | null>(null)
   const [etat, setEtat] = useState<'' | 'cherche'>('')
@@ -47,7 +49,9 @@ export function FeuilleMagasin({ memoire, faire, fermer, lecteur, partage, sourc
   }
 
   return (
-    <Feuille titre="🏪 Mon magasin" fermer={fermer}>
+    <Feuille titre="Réglages" fermer={fermer}>
+      {partager && <button className="doux" onClick={partager}>Envoyer la liste à quelqu'un</button>}
+      <h3>Mon magasin</h3>
       {memoire.magasins.length > 0 && (
         <ul className="magasins">
           {memoire.magasins.map((m) => (
@@ -63,13 +67,13 @@ export function FeuilleMagasin({ memoire, faire, fermer, lecteur, partage, sourc
       )}
 
       {!lecteur && (
-        <div className="encart">
-          <h3>{memoire.magasins.length ? 'Ajouter un autre magasin' : 'Trouver mon magasin'}</h3>
+        <details className="options" open={!memoire.magasins.length || undefined} key={memoire.magasins.length}>
+          <summary>{memoire.magasins.length ? 'Ajouter un autre magasin' : 'Trouver mon magasin'}</summary>
           <form onSubmit={(e) => { e.preventDefault(); if (texte.trim().length > 1) void chercher(() => situer(texte)) }}>
             <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Ville ou code postal" aria-label="Ville ou code postal" maxLength={80} />
-            <button disabled={!!etat || texte.trim().length < 2}>Chercher</button>
+            <button className="principal" disabled={!!etat || texte.trim().length < 2}>Chercher</button>
           </form>
-          <button onClick={() => void chercher(maPosition)} disabled={!!etat}>📍 Autour de moi</button>
+          <button className="doux" onClick={() => void chercher(maPosition)} disabled={!!etat}>📍 Autour de moi</button>
           {etat && <p className="discret">Recherche des magasins…</p>}
           {erreur && <p className="erreur" role="alert">{erreur}</p>}
           {trouves && !trouves.length && <p className="discret">Aucun magasin trouvé à moins de 10 km.</p>}
@@ -84,13 +88,13 @@ export function FeuilleMagasin({ memoire, faire, fermer, lecteur, partage, sourc
             <button className="lien" onClick={() => prendre(nouveauMagasin(texte))}>Pas dans la liste ? Ajouter un magasin nommé « {texte.trim()} »</button>
           )}
           <p className="discret">Magasins : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Ta position ou ta ville sert seulement à cette recherche.</p>
-        </div>
+        </details>
       )}
 
       {magasin && (
-        <details className="encart">
-          <summary>Ordre des rayons à {magasin.nom}</summary>
-          <p className="discret">La liste suit cet ordre. En mode « Au magasin », Nido retient aussi ton trajet et propose de le garder.</p>
+        <details className="options">
+          <summary>Ordre des rayons</summary>
+          <p className="discret">Ta liste suit cet ordre à {magasin.nom}. Après tes courses, Nido te propose aussi de garder ton trajet.</p>
           <ol className="ordre">
             {magasin.rayons.map((id, i) => {
               const r = rayon(id)
@@ -110,25 +114,17 @@ export function FeuilleMagasin({ memoire, faire, fermer, lecteur, partage, sourc
         </details>
       )}
 
-      <div className="encart">
-        <h3>Stock et emplacement</h3>
-        <p className="discret">
-          Les enseignes n'ouvrent ni leur stock ni leur plan de rayons aux applis comme Nido. Sur chaque produit (⋯), tu peux noter où il se trouve
-          {partage ? ', et tout le groupe le voit,' : ''} et ouvrir sa page sur le site du magasin pour le prix et la disponibilité.
-        </p>
-      </div>
+      {magasin && <p className="discret">Nido n'a pas accès au stock du magasin. Touche un produit pour ouvrir sa page sur le site, ou noter son allée.</p>}
 
-      <div className="encart">
-        <h3>Orthographe</h3>
-        {source ? (
-          <label className="oui-non">
-            <input type="checkbox" checked={!sansIa} onChange={(e) => changerIa(!e.target.checked)} />
-            <span>Vérifier avec l'IA ({libelle(source)}) les mots que le catalogue ne connaît pas</span>
-          </label>
-        ) : (
-          <p className="discret">Les produits courants sont corrigés sans IA. Pour les autres, <a href="/#ia">branche une IA dans Nido</a>.</p>
-        )}
-      </div>
+      <h3>Orthographe</h3>
+      {source ? (
+        <label className="oui-non">
+          <span>Vérifier les mots inconnus avec l'IA<small>{libelle(source)}</small></span>
+          <input type="checkbox" checked={!sansIa} onChange={(e) => changerIa(!e.target.checked)} />
+        </label>
+      ) : (
+        <p className="discret">Les produits courants sont corrigés tout seuls.{iaLue && <> Pour les autres, <a href="/#ia">branche une IA dans Nido</a>.</>}</p>
+      )}
     </Feuille>
   )
 }

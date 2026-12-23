@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CATALOGUE, classer as classerInconnu, cleArticle, corriger, ORDRE_RAYONS, RAYONS, rayon, type Connu, type Rayon } from '../lib/catalogue'
+import { classer as classerInconnu, cleArticle, corriger, ORDRE_RAYONS, rayon, type Connu, type Rayon } from '../lib/catalogue'
 import type { Etat } from '../lib/depot'
 import type { SourceIa } from '../lib/ia'
 import { articles, dejaLa, finDesCourses, MAX_ARTICLES, recettesDe, texteListe, type Article, type Fiche, type Groupe, type Liste, type Op } from '../lib/liste'
@@ -8,7 +8,9 @@ import { corrigerParIa } from '../lib/orthographe'
 import type { Saisi } from '../lib/saisie'
 import { BarreAjout } from './BarreAjout'
 import { FeuilleArticle } from './FeuilleArticle'
-import { FeuilleMagasin } from './FeuilleMagasin'
+import { FeuilleReglages } from './FeuilleReglages'
+import { Idees } from './Idees'
+import { Ligne } from './Ligne'
 import { Tuile } from './Tuile'
 
 type Props = {
@@ -47,8 +49,6 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
   const [message, setMessage] = useState<Message | null>(null)
   const [enCorrection, setEnCorrection] = useState<string[]>([])
   const [sansIa, setSansIa] = useState(() => localStorage.getItem(SANS_IA) === '1')
-  const [tousHabituels, setTousHabituels] = useState(false)
-  const [rayonOuvert, setRayonOuvert] = useState<Rayon | null>(null)
   const [parcours, setParcours] = useState<Rayon[]>([])
   const [ordreAppris, setOrdreAppris] = useState<Rayon[] | null>(null)
   useEcranAllume(enMagasin)
@@ -171,7 +171,7 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
     }
   }
 
-  /** Tuile des habituels ou du catalogue : une touche l'ajoute, une autre l'enlève. */
+  /** Tuile des idées : une touche l'ajoute, une autre l'enlève. */
   function basculer(p: Connu) {
     const a = dansListe.get(p.cle)
     if (a && !a.coche) {
@@ -209,27 +209,38 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
     } catch { /* partage annulé */ }
   }
 
+  const quitter = () => { setParcours([]); setEnMagasin(false) }
   const article = tout.find((a) => a.cle === ouvert) ?? null
-  const tuile = (a: Article) => (
-    <Tuile
-      key={a.cle} emoji={a.emoji} nom={a.nom} detail={[a.quantite, a.note].filter(Boolean).join(' · ')} teinte={rayon(a.rayon).teinte}
-      etat={a.coche ? 'pris' : 'liste'} ligne={enMagasin} place={place(a)} recette={a.recettes.join(', ')} attente={a.ids.some((i) => enCorrection.includes(i))}
-      bloque={lecteur} onClick={() => cocher(a)} onPlus={() => setOuvert(a.cle)}
-    />
+  const detail = (a: Article) => [a.quantite, a.note].filter(Boolean).join(' · ')
+  const enAttente = (a: Article) => a.ids.some((i) => enCorrection.includes(i))
+  const ligne = (a: Article) => (
+    <Ligne key={a.cle} emoji={a.emoji} nom={a.nom} detail={detail(a)} place={place(a)} pris={a.coche} attente={enAttente(a)} bloque={lecteur} onClick={() => cocher(a)} onPlus={() => setOuvert(a.cle)} />
   )
+  const combien = !liste.pret && !tout.length ? 'Chargement…' : aPrendre.length ? `${aPrendre.length} article${aPrendre.length > 1 ? 's' : ''} à prendre` : pris.length ? 'Tout est dans le chariot' : 'Rien à acheter pour le moment'
 
   return (
     <div className={`appli${enMagasin ? ' en-magasin' : ''}`}>
       <header className="tete">
-        <div className="listes" role="radiogroup" aria-label="Quelle liste">
-          <button role="radio" aria-checked={!groupe} className={!groupe ? 'on' : ''} onClick={() => choisir('perso')}>👤 Ma liste</button>
-          {groupes.map((g) => (
-            <button key={g.id} role="radio" aria-checked={groupe?.id === g.id} className={groupe?.id === g.id ? 'on' : ''} onClick={() => choisir(g.id)}>🏠 {g.nom}</button>
-          ))}
+        <div className="titre">
+          <div className="mots-titre">
+            <h1>{enMagasin ? magasin?.nom ?? 'Au magasin' : 'Courses'}</h1>
+            <p className="discret">{enMagasin ? `${pris.length} sur ${tout.length} dans le chariot` : combien}</p>
+          </div>
+          {enMagasin
+            ? <button className="doux" onClick={quitter}>Quitter</button>
+            : <button className="rond" onClick={() => setReglages(true)} aria-label="Réglages : magasin, partage, orthographe"><IconeReglages /></button>}
         </div>
-        <button className="pastille-magasin" onClick={() => setReglages(true)}>
-          <span aria-hidden>🏪</span> <span className="coupe">{magasin?.nom ?? 'Mon magasin'}</span>
-        </button>
+        {enMagasin && tout.length > 0 && (
+          <div className="avance" role="progressbar" aria-valuemin={0} aria-valuemax={tout.length} aria-valuenow={pris.length} aria-label="Articles pris">
+            <i style={{ width: `${(100 * pris.length) / tout.length}%` }} />
+          </div>
+        )}
+        {!enMagasin && groupes.length > 0 && (
+          <div className="listes" role="radiogroup" aria-label="Quelle liste">
+            <button role="radio" aria-checked={!groupe} onClick={() => choisir('perso')}>Ma liste</button>
+            {groupes.map((g) => <button key={g.id} role="radio" aria-checked={groupe?.id === g.id} onClick={() => choisir(g.id)}>{g.nom}</button>)}
+          </div>
+        )}
       </header>
 
       {!enMagasin && !lecteur && <BarreAjout habituels={m.habituels} dansListe={dansListe} ajouter={ajouter} />}
@@ -237,106 +248,76 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
       {lecteur && <p className="info">Tu peux lire cette liste, pas la modifier (rôle « lecteur » dans le groupe).</p>}
       {(liste.horsLigne || memoire.horsLigne) && (
         <p className="info">
-          📴 Pas de contact avec le serveur : {liste.enAttente ? 'tes changements sont gardés sur cet appareil et partiront tout seuls.' : 'tu vois la dernière version connue.'}
+          Pas de réseau. {liste.enAttente ? 'Tes changements sont gardés et partiront tout seuls.' : 'Tu vois la dernière version connue.'}
         </p>
       )}
       {(liste.erreur || memoire.erreur) && <p className="info erreur" role="alert">{liste.erreur || memoire.erreur}</p>}
       {ordreAppris && magasin && (
         <div className="info question">
-          <span>Garder l'ordre dans lequel tu viens de parcourir les rayons de {magasin.nom} ?</span>
+          <span>Garder ton trajet d'aujourd'hui comme ordre des rayons à {magasin.nom} ?</span>
           <button className="principal" onClick={() => { memoire.faire({ t: 'ordre', id: magasin.id, rayons: ordreAppris }); setOrdreAppris(null) }}>Garder</button>
-          <button onClick={() => setOrdreAppris(null)}>Non</button>
+          <button className="doux" onClick={() => setOrdreAppris(null)}>Non</button>
         </div>
       )}
 
-      <section className="bloc" aria-label="À prendre">
-        <div className="titre">
-          <h1>{aPrendre.length ? `${aPrendre.length} à prendre` : 'Liste vide'}</h1>
-          <div className="gestes">
-            {aPrendre.length > 0 && !enMagasin && <button onClick={() => void partager()} aria-label="Partager la liste">📤</button>}
-            {tout.length > 0 && !lecteur && (
-              <button className={enMagasin ? '' : 'principal'} aria-pressed={enMagasin} onClick={() => { setParcours([]); setEnMagasin(!enMagasin) }}>
-                {enMagasin ? '✕ Quitter' : '🛒 Au magasin'}
-              </button>
-            )}
-          </div>
-        </div>
-        {enMagasin && tout.length > 0 && (
-          <div className="avance" role="progressbar" aria-valuemin={0} aria-valuemax={tout.length} aria-valuenow={pris.length} aria-label="Articles pris">
-            <i style={{ width: `${(100 * pris.length) / tout.length}%` }} />
-          </div>
-        )}
-        {recettes.length > 0 && !enMagasin && (
-          <p className="recettes">
-            {recettes.map((r) => <span key={r.fiche}>🍳 {r.titre} · {r.personnes} pers.</span>)}
-            <a href="/recettes/#courses">Choisir les recettes</a>
-          </p>
-        )}
-        {!liste.pret && !tout.length && <p className="discret">Chargement…</p>}
-        {liste.pret && !aPrendre.length && !pris.length && (
-          <p className="discret">Écris ce qu'il te faut juste au-dessus, ou touche un produit plus bas.</p>
-        )}
-        {/* À la maison : des tuiles serrées, une couleur par rayon. Au magasin : rayon par rayon, dans l'ordre du trajet. */}
-        {!enMagasin && aPrendre.length > 0 && <div className="tuiles">{parRayon.flatMap((x) => x.l).map(tuile)}</div>}
-        {enMagasin && parRayon.map(({ r, l: ici }) => (
-          <div key={r.id} className="rayon">
-            <h2><span aria-hidden>{r.emoji}</span> {r.nom}</h2>
-            <div className="lignes">{ici.map(tuile)}</div>
-          </div>
-        ))}
-      </section>
-
-      {pris.length > 0 && (
-        <section className="bloc" aria-label="Déjà pris">
-          <div className="titre">
-            <h2>✓ Dans le chariot <small>{pris.length}</small></h2>
-            {!lecteur && <button className="principal" onClick={terminer}>Terminer les courses</button>}
-          </div>
-          <div className={enMagasin ? 'lignes' : 'tuiles'}>{pris.map(tuile)}</div>
+      {/* À la maison : des tuiles, une couleur par rayon. Une touche ouvre le produit (quantité, retirer). */}
+      {!enMagasin && (
+        <section className="bloc" aria-label="À prendre">
+          {liste.pret && !tout.length && (
+            <div className="vide">
+              <span aria-hidden>🧺</span>
+              <b>Ta liste est vide</b>
+              {!lecteur && <p className="discret">Écris un produit au-dessus, ou touche une idée juste en dessous.</p>}
+            </div>
+          )}
+          {aPrendre.length > 0 && (
+            <div className="tuiles">
+              {parRayon.flatMap((x) => x.l).map((a) => (
+                <Tuile key={a.cle} emoji={a.emoji} nom={a.nom} detail={detail(a)} teinte={rayon(a.rayon).teinte} etat="liste" attente={enAttente(a)} action="ouvrir" onClick={() => setOuvert(a.cle)} />
+              ))}
+            </div>
+          )}
+          {recettes.length > 0 && (
+            <a className="recettes" href="/recettes/#courses">
+              <span aria-hidden>🍳</span>
+              <span>Pour {recettes.map((r) => `${r.titre} (${r.personnes} pers.)`).join(', ')}</span>
+              <span aria-hidden>›</span>
+            </a>
+          )}
         </section>
       )}
 
-      {!enMagasin && !lecteur && (
-        <>
-          {habituels.length > 0 && (
-            <section className="bloc" aria-label="Habituels">
-              <div className="titre">
-                <h2>Habituels</h2>
-                {habituels.length > 12 && <button className="lien" onClick={() => setTousHabituels(!tousHabituels)}>{tousHabituels ? 'Réduire' : `Tout voir (${habituels.length})`}</button>}
-              </div>
-              <div className="tuiles">
-                {habituels.slice(0, tousHabituels ? undefined : 12).map((h) => (
-                  <Tuile key={h.cle} emoji={h.emoji} nom={h.nom} teinte={rayon(h.rayon).teinte} etat="dispo" onClick={() => basculer(h)}
-                    onPlus={() => memoire.faire({ t: 'oublier', cle: h.cle })} plus="✕" titrePlus={`Oublier ${h.nom}`} />
-                ))}
-              </div>
-            </section>
-          )}
-          <section className="bloc" aria-label="Tous les produits">
-            <div className="titre"><h2>Tous les produits</h2></div>
-            {RAYONS.map((r) => (
-              <div key={r.id} className="tiroir">
-                <button aria-expanded={rayonOuvert === r.id} onClick={() => setRayonOuvert(rayonOuvert === r.id ? null : r.id)}>
-                  <span aria-hidden>{r.emoji}</span> {r.nom} <span className="fleche" aria-hidden>›</span>
-                </button>
-                {rayonOuvert === r.id && (
-                  <div className="tuiles">
-                    {CATALOGUE.filter((p) => p.rayon === r.id).map((p) => {
-                      const a = dansListe.get(p.cle)
-                      return <Tuile key={p.cle} emoji={p.emoji} nom={p.nom} teinte={r.teinte} etat={a && !a.coche ? 'liste' : 'dispo'} onClick={() => basculer(p)} />
-                    })}
-                  </div>
-                )}
-              </div>
-            ))}
-          </section>
-          {iaLue && !source && (
-            <p className="discret pied">
-              La correction de base marche sans IA. Pour les mots que le catalogue ne connaît pas, <a href="/#ia">branche une IA dans Nido</a>.
-            </p>
-          )}
-        </>
+      {/* Au magasin : de grandes lignes à cocher, rayon par rayon, dans l'ordre du trajet. */}
+      {enMagasin && parRayon.map(({ r, l: ici }) => (
+        <section key={r.id} className="rayon">
+          <h2>{r.nom}</h2>
+          <div className="carte">{ici.map(ligne)}</div>
+        </section>
+      ))}
+      {enMagasin && !aPrendre.length && <div className="vide"><span aria-hidden>🎉</span><b>Tu as tout !</b></div>}
+
+      {pris.length > 0 && (
+        <details className="chariot" key={String(enMagasin)}>
+          <summary>Dans le chariot <span className="compte">{pris.length}</span></summary>
+          <div className="carte">{pris.map(ligne)}</div>
+          {!enMagasin && !lecteur && <button className="doux" onClick={terminer}>Terminer les courses</button>}
+        </details>
       )}
+
+      {!enMagasin && !lecteur && <Idees habituels={habituels} dansListe={dansListe} basculer={basculer} oublier={(cle) => memoire.faire({ t: 'oublier', cle })} />}
+
+      <div className="bas">
+        <div aria-live="polite">
+          {message && (
+            <div className="message">
+              <span>{message.texte}</span>
+              {message.annuler && <button onClick={() => { message.annuler!(); setMessage(null) }}>Annuler</button>}
+            </div>
+          )}
+        </div>
+        {!lecteur && !enMagasin && aPrendre.length > 0 && <button className="principal grand" onClick={() => { setParcours([]); setEnMagasin(true); scrollTo(0, 0) }}>Faire les courses</button>}
+        {!lecteur && enMagasin && pris.length > 0 && <button className="principal grand" onClick={terminer}>Terminer les courses</button>}
+      </div>
 
       {article && (
         <FeuilleArticle
@@ -345,19 +326,18 @@ export function Ecran({ liste, memoire, fiches, source, iaLue, groupe, groupes, 
         />
       )}
       {reglages && (
-        <FeuilleMagasin
-          memoire={m} faire={memoire.faire} fermer={() => setReglages(false)} lecteur={lecteur} partage={!!groupe} source={source} sansIa={sansIa}
+        <FeuilleReglages
+          memoire={m} faire={memoire.faire} fermer={() => setReglages(false)} lecteur={lecteur} source={source} iaLue={iaLue} sansIa={sansIa}
+          partager={aPrendre.length ? () => { setReglages(false); void partager() } : null}
           changerIa={(sans) => { localStorage.setItem(SANS_IA, sans ? '1' : '0'); setSansIa(sans) }}
         />
       )}
-      <div className="messages" aria-live="polite">
-        {message && (
-          <div className="message">
-            <span>{message.texte}</span>
-            {message.annuler && <button onClick={() => { message.annuler!(); setMessage(null) }}>Annuler</button>}
-          </div>
-        )}
-      </div>
     </div>
   )
 }
+
+const IconeReglages = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" />
+  </svg>
+)

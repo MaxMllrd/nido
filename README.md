@@ -217,12 +217,12 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 ## Nido Courses, la liste du foyer
 
-- **Des tuiles** : on touche un produit pour l’ajouter, on le retouche quand il est dans le chariot. Les habituels reviennent d’eux-mêmes.
+- **Des tuiles** : on touche un produit pour l’ajouter, on le retouche pour changer la quantité ou le retirer. Les habituels reviennent d’eux-mêmes.
 - **On écrit ce qu’on veut** (« 2 kg de tomates, lait ») : l’orthographe est corrigée par un catalogue, puis par l’IA pour les mots inconnus.
 - **La même liste que l’onglet Courses de Recettes**, perso ou partagée avec le foyer, en direct ; elle continue de marcher sans réseau.
 - **Magasin favori** : ordre des rayons, appris en faisant ses courses, et allée notée pour chaque produit. Le prix et la
   disponibilité s’ouvrent sur le site de l’enseigne.
-- **Mode « Au magasin »** : grandes lignes rayon par rayon, écran qui reste allumé.
+- **« Faire les courses »** : grandes lignes à cocher rayon par rayon, écran qui reste allumé.
 
 Détail : [Nido Courses](apps/courses/README.md).
 
@@ -316,12 +316,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
-| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 1 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **59** | **96** |
+| **Total** | **0** | **1** | **59** | **97** |
 
 ### 🔨 En cours
 
