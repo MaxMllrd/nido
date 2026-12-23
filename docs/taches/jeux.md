@@ -8,10 +8,15 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
+  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
+  avant la fusion : `20261223234500_jeux_mondes.sql`.
 
 ## À faire
 
+- **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
+  plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
+- **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
 

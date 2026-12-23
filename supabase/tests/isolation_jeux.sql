@@ -96,6 +96,31 @@ select test.refuse(format($$select public.jeux_question_ajouter(%L, 'La 201e ?',
 select test.egal(public.jeux_question_retirer(:'question'), true, 'gina retire la sienne');
 reset role;
 
+-- 5 ter. Notre nid : un seul monde par duo, une seule suite possible, un album qui reste.
+select test.en_tant_que('gina');
+select test.egal(public.jeux_monde_lire(:'salon'), null::jsonb, 'pas encore de foyer');
+select test.egal(public.jeux_monde_sauver(:'salon', '{"sid":1,"n":10,"lignee":[],"minute":500,"album":[{"k":1,"m":480,"e":"🏡","x":"Gina s’installe."}]}'), true, 'gina range le foyer');
+select test.egal(public.jeux_monde_sauver(:'salon', '{"sid":1,"n":9,"lignee":[],"album":[]}'), false, 'une version plus ancienne est refusée');
+select test.egal(public.jeux_monde_sauver(:'salon', '{"sid":7,"n":99,"lignee":[],"album":[]}'), false, 'un foyer neuf n''écrase pas l''ancien');
+select test.refuse(format($$select public.jeux_monde_sauver(%L, '{"sid":"a","n":1,"lignee":[],"album":[]}')$$, :'salon'), 'sauvegarde illisible');
+select test.refuse(format($$select public.jeux_monde_sauver(%L, null)$$, :'salon'), 'sauvegarde vide');
+select test.refuse(format($$select public.jeux_monde_sauver(%L, jsonb_build_object('sid', 1, 'n', 11, 'lignee', '[]'::jsonb, 'album', '[]'::jsonb, 'x', (select string_agg(md5(i::text), '') from generate_series(1, 9000) i)))$$, :'salon'), 'sauvegarde trop lourde');
+select test.refuse(format($$update public.jeux_mondes set etat = '{}' where salon = %L$$, :'salon'), 'écriture directe du foyer');
+select test.refuse(format($$insert into public.jeux_souvenirs (salon, k, minute, emoji, texte) values (%L, 9, 1, 'a', 'b')$$, :'salon'), 'écriture directe d''un souvenir');
+reset role;
+select test.en_tant_que('hugo');
+select test.egal((select nom || '|' || minute from public.jeux_mondes_lister()), (select nom from public.jeux_partenaires() where user_id = test.id('gina')) || '|500', 'hugo retrouve le foyer');
+select test.egal(public.jeux_monde_sauver(:'salon', '{"sid":2,"n":15,"lignee":[{"s":1,"n":9}],"album":[]}'), false, 'une suite partie trop tôt est refusée');
+select test.egal(public.jeux_monde_sauver(:'salon', '{"sid":2,"n":15,"lignee":[{"s":1,"n":12}],"minute":600,"album":[{"k":1,"m":0,"e":"❌","x":"Réécrit"},{"k":2,"m":590,"e":"💘","x":"En couple."}]}'), true, 'hugo prend la suite');
+select test.egal((select string_agg(texte, '|' order by k) from public.jeux_souvenirs), 'Gina s’installe.|En couple.', 'l''album s''allonge sans se réécrire');
+select test.egal((select veille ->> 'minute' from public.jeux_mondes), '500', 'copie de la veille gardée');
+reset role;
+select test.en_tant_que('ines');
+select test.egal((select count(*) from public.jeux_mondes) + (select count(*) from public.jeux_souvenirs) + (select count(*) from public.jeux_mondes_lister()), 0::bigint, 'foyer invisible pour ines');
+select test.refuse(format($$select public.jeux_monde_lire(%L)$$, :'salon'), 'ines ne lit pas le foyer');
+select test.refuse(format($$select public.jeux_monde_sauver(%L, '{"sid":2,"n":99,"lignee":[],"album":[]}')$$, :'salon'), 'ines n''écrit pas le foyer');
+reset role;
+
 -- 6. Blocage : plus d'accès, dans les deux sens.
 select test.en_tant_que('hugo');
 select public.social_bloquer(test.id('gina'));
@@ -105,15 +130,18 @@ select test.egal(public.jeux_acces_canal('jeux:' || :'salon'), false, 'blocage :
 select test.refuse($$select public.jeux_ouvrir(test.id('hugo'))$$, 'blocage : plus d''invitation');
 select test.egal((select count(*) from public.jeux_partenaires()), 0::bigint, 'blocage : plus dans la liste');
 select test.egal((select count(*) from public.jeux_questions), 0::bigint, 'blocage : questions invisibles');
+select test.egal((select count(*) from public.jeux_mondes) + (select count(*) from public.jeux_mondes_lister()), 0::bigint, 'blocage : foyer invisible');
 reset role;
 select test.en_tant_que(null);
 select test.refuse($$select public.jeux_partenaires()$$, 'anonyme : rien');
 select test.refuse($$select count(*) from public.jeux_questions$$, 'anonyme : aucune question');
+select test.refuse($$select public.jeux_mondes_lister()$$, 'anonyme : aucun foyer');
 reset role;
 
 delete from realtime.messages;
 delete from auth.users where id in (select id from test.personnes where nom in ('gina', 'hugo', 'ines'));
 select test.egal((select count(*) from public.jeux_salons), 0::bigint, 'comptes supprimés : salons effacés');
 select test.egal((select count(*) from public.jeux_questions), 0::bigint, 'comptes supprimés : questions effacées');
+select test.egal((select count(*) from public.jeux_mondes) + (select count(*) from public.jeux_souvenirs), 0::bigint, 'comptes supprimés : foyer et souvenirs effacés');
 
 \echo Tous les tests de Nido Jeux sont passés.

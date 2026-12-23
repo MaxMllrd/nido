@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import type { Partie } from '../noyau/partie'
+import type { Etat } from '../jeux/nid/logique'
+import type { SouvenirDate } from '../jeux/nid/Vue'
 
 export type Partenaire = {
   user_id: string; nom: string; avatar: string | null; ami: boolean
@@ -51,4 +53,15 @@ export function messageErreur(e: unknown): string {
   if (/fetch|network/i.test(m)) return 'Pas de connexion internet.'
   if (/schema cache|does not exist|could not find/i.test(m)) return 'Nido Jeux n’est pas encore installé sur le serveur.'
   return m.charAt(0).toUpperCase() + m.slice(1)
+}
+
+/* ---------- Notre nid ---------- */
+export type Foyer = { salon: string; autre: string; nom: string; avatar: string | null; minute: number; maj_le: string }
+export const foyers = () => rpc<Foyer[]>('jeux_mondes_lister')
+export const lireMonde = (salon: string) => rpc<Etat | null>('jeux_monde_lire', { p_salon: salon })
+export const sauverMonde = (salon: string, e: Etat) => rpc<boolean>('jeux_monde_sauver', { p_salon: salon, p_etat: e })
+export async function lireAlbum(salon: string): Promise<SouvenirDate[]> {
+  const { data, error } = await supabase.from('jeux_souvenirs').select('k, minute, emoji, texte, cree_le').eq('salon', salon).order('k', { ascending: false }).limit(500)
+  if (error) throw new Error(error.message)
+  return data.map((l) => ({ k: l.k, m: l.minute, e: l.emoji, x: l.texte, quand: l.cree_le }))
 }

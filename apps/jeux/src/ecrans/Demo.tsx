@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import type { Etat } from '../jeux/nid/logique'
+import type { SouvenirDate } from '../jeux/nid/Vue'
 import type { LigneBilan, Partenaire } from '../lib/salons'
 import type { Partie } from '../noyau/partie'
 import { reseauLocal } from '../noyau/reseau'
 import { VueAccueil } from './Accueil'
 import { Echecs } from './Echecs'
+import { Nid } from './Nid'
 import type { SourceQuestions } from './Questions'
 import { Salon } from './Salon'
 
 /**
  * Essai en local sans serveur (npm run dev), dans deux onglets du même navigateur :
- *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur)
+ *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur, &nid pour Notre nid)
  * Absent de la version en ligne.
  */
 const GENS: Partenaire[] = [
@@ -27,9 +30,27 @@ export function Demo() {
   const hote = q.get('demo') !== 'invite'
   const [accueil, setAccueil] = useState(q.has('accueil'))
   const [seul, setSeul] = useState(q.has('seul'))
+  const [nid, setNid] = useState(q.has('nid'))
   const salon = q.get('salon') ?? 'demo'
   if (seul) return <Echecs nom="Max" quitter={() => { setSeul(false); setAccueil(true) }} />
-  if (accueil) return <VueAccueil gens={GENS} erreur={null} jouer={async () => setAccueil(false)} seul={() => setSeul(true)} decliner={async () => {}} />
+  const [moiNom, luiNom] = hote ? ['Max', 'Léa'] : ['Léa', 'Max']
+  const cleNid = `jeux-demo-nid:${salon}`, cleAlbum = `jeux-demo-album:${salon}`
+  const lireNid = () => JSON.parse(localStorage.getItem(cleNid) ?? 'null') as Etat | null
+  if (nid)
+    return (
+      <Nid qui={hote ? 0 : 1} moi={moiNom} autre={luiNom} reseau={() => reseauLocal(`${salon}:nid`, hote ? 'hote' : 'invite', Number(q.get('retard')) || 0)}
+        lire={async () => lireNid()}
+        sauver={async (e) => { // même règle que la fonction SQL jeux_monde_sauver
+          const l = lireNid()
+          if (l && !(l.sid === e.sid ? l.n <= e.n : e.lignee.some((x) => x.s === l.sid && l.n <= x.n))) return false
+          const album = JSON.parse(localStorage.getItem(cleAlbum) ?? '[]') as SouvenirDate[]
+          localStorage.setItem(cleAlbum, JSON.stringify([...album, ...e.album.filter((a) => !album.some((b) => b.k === a.k)).map((a) => ({ ...a, quand: new Date().toISOString() }))]))
+          localStorage.setItem(cleNid, JSON.stringify(e))
+          return true
+        }}
+        album={async () => JSON.parse(localStorage.getItem(cleAlbum) ?? '[]')} inviter={async () => {}} arrive={() => {}} quitter={() => { setNid(false); setAccueil(true) }} />
+    )
+  if (accueil) return <VueAccueil nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={() => setSeul(true)} decliner={async () => {}} />
   const moi = hote ? 'hote' : 'invite'
   const source: SourceQuestions = {
     lire: async () => ecrites().map(({ de, ...x }) => ({ ...x, mienne: de === moi })),
@@ -52,7 +73,7 @@ export function Demo() {
         localStorage.setItem(CLE, JSON.stringify(l))
       }}
       bilan={async () => lignes()} source={source}
-      arrive={() => {}} relancer={async () => {}} quitter={() => setAccueil(true)}
+      arrive={() => {}} relancer={async () => {}} quitter={() => setAccueil(true)} nid={() => setNid(true)}
     />
   )
 }
