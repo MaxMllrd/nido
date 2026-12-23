@@ -8,6 +8,7 @@ import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Coffre, Commun, Ia } from '../coeur/types'
 import { Erreur, jour, pluriel, useAction } from './commun'
+import { nomAppareil, retenirAppareil } from './Deverrouillage'
 import { Icone } from './icones'
 
 const MOT = 'EFFACER'
@@ -240,8 +241,9 @@ function ClesAcces({ session, coffre, relireCoffre }: { session: Session; coffre
       const brute = await ouvrirAvecCode(coffre, code, utilisateur)
       try {
         const { secret, ...ref } = await creerPasskey(coffre.selPrf, passkeysIci(coffre).map((p) => p.credential!))
-        const env = await fermer(brute, secret, utilisateur, { genre: 'passkey', nom: nom.trim() || 'Autre appareil', ...ref })
+        const env = await fermer(brute, secret, utilisateur, { genre: 'passkey', nom: nom.trim() || nomAppareil(), ...ref })
         await magasin.changerCoffre({ ...coffre, enveloppes: [...coffre.enveloppes, env] })
+        retenirAppareil(ref.credential)
         setCode('')
         setNom('')
       } finally {

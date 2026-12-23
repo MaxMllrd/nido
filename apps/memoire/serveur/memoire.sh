@@ -2,6 +2,7 @@
 # Nido Mémoire sur le serveur de la maison. Mode d'emploi : LISEZMOI.md, à côté.
 #   ./memoire.sh verifier             dit ce qui manque ou ne répond pas, sans rien changer
 #   ./memoire.sh installer            installe ou met à jour (sans toucher aux notes)
+#   ./memoire.sh ouvrir | fermer      joignable de partout, ou seulement par les appareils Tailscale
 #   ./memoire.sh autoriser <id>       autorise un compte Nido (son identifiant, visible dans Supabase)
 #   ./memoire.sh copier               copie toutes les notes depuis Supabase, une seule fois
 #   ./memoire.sh sauvegarder <dossier>  les notes et les documents, dans deux fichiers
@@ -175,6 +176,22 @@ place() { [ "$(df --output=avail -k . | tail -1)" -gt 5000000 ]; }
 cles_asymetriques() { curl -fsS -m 15 "$CLES" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["keys"] else 1)'; }
 appli_repond() { curl -fsS -m 10 http://127.0.0.1:8090/ && [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/rest/v1/memoire_coffres)" = 401 ]; }
 https_ouvert() { tailscale serve status | grep -q 8090; }
+# Un inconnu qui trouve l'adresse ne doit obtenir que la page de connexion.
+inconnu_refuse() {
+  local code chemin d
+  for chemin in rest/v1/memoire_coffres rest/v1/memoire_blocs rest/v1/memoire_communs rest/v1/memoire_communs_membres rest/v1/memoire_communs_blocs rest/v1/memoire_fichiers; do
+    code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8090/$chemin") || return 1
+    [ "$code" = 401 ] || return 1
+  done
+  for d in ia/comptes/*/; do
+    [ -d "$d" ] || continue
+    code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8090/ia/$(basename "$d")/modeles") || return 1
+    case "$code" in 401|403|502) ;; *) return 1 ;; esac
+  done
+  # Un envoi démesuré est coupé avant d'atteindre la base.
+  code=$(head -c 3000000 /dev/zero | tr '\0' ' ' | curl -s -m 20 -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @- http://127.0.0.1:8090/rest/v1/memoire_blocs) || return 1
+  [ "$code" = 413 ]
+}
 # Le serveur web rejoint le réseau de chaque OpenCode ; à refaire quand il est recréé.
 relier() {
   local web; web=$(docker compose ps -q web)
@@ -197,7 +214,8 @@ case "${1:-}" in
       echo "Installation :"
       controle "la base répond" base -c 'select 1 from public.memoire_coffres limit 1'
       controle "l'appli répond et refuse les inconnus" appli_repond
-      controle "ouverte à tes appareils (tailscale serve)" https_ouvert
+      controle "un inconnu n'obtient que la page de connexion" inconnu_refuse
+      controle "joignable en https (tailscale)" https_ouvert
       for d in ia/comptes/*/; do
         [ -d "$d" ] || continue
         echo "IA de $(basename "$d") :"
@@ -242,7 +260,19 @@ case "${1:-}" in
     docker compose up -d --build
     docker compose restart api
     relier
-    echo "Prêt sur cette machine. Pour l'ouvrir à tes appareils : sudo tailscale serve --bg 8090"
+    echo "Prêt sur cette machine. Pour l'ouvrir : sudo ./memoire.sh ouvrir (sans rien installer sur les téléphones) ou fermer (Tailscale obligatoire)"
+    ;;
+  ouvrir)
+    # Même adresse que « fermer », mais joignable de partout, sans Tailscale sur les appareils.
+    inconnu_refuse || { echo "Pas ouvert : un inconnu pourrait lire quelque chose, ou l'appli ne répond pas. Lance d'abord ./memoire.sh installer" >&2; exit 1; }
+    tailscale funnel --bg 8090
+    echo "Ouvert : l'adresse marche partout, sans Tailscale. Pour refermer : sudo ./memoire.sh fermer"
+    ;;
+  fermer)
+    tailscale funnel --https=443 off || true
+    tailscale serve --bg 8090
+    if tailscale funnel status 2>/dev/null | grep -qi 'funnel on'; then echo "ENCORE OUVERT : lance sudo tailscale funnel reset" >&2; exit 1; fi
+    echo "Fermé : il faut de nouveau Tailscale sur chaque appareil."
     ;;
   autoriser)
     compte_valable "${2:-}"

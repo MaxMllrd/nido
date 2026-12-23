@@ -60,7 +60,7 @@ export function Memoire({ magasin, local, durable, utilisateur, prenom, avecIa, 
   if (erreur) ecran = <main className="mm-seul"><Erreur texte={`Impossible d’ouvrir ta mémoire : ${erreur}`} onReessayer={relireCoffre} />{sortie}</main>
   else if (coffre === undefined) ecran = <Chargement />
   else if (coffre === null) ecran = <Creation magasin={magasin} local={local} utilisateur={utilisateur} onDepose={relireCoffre} onFini={async (k) => { await relireCoffre(); setCle(k) }} />
-  else if (!session) ecran = <Deverrouillage coffre={coffre} utilisateur={utilisateur} onOuvert={setCle} sortie={sortie} />
+  else if (!session) ecran = <Deverrouillage magasin={magasin} coffre={coffre} utilisateur={utilisateur} relireCoffre={relireCoffre} onOuvert={setCle} sortie={sortie} />
   else {
     ecran = (
       <Ouverture session={session} coffre={coffre} durable={durable} prenom={prenom} avecIa={avecIa} verrouiller={verrouiller} relireCoffre={relireCoffre}

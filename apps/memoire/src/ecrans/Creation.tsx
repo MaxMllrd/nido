@@ -5,6 +5,7 @@ import { creerPasskey, passkeyDisponible } from '../coeur/passkey'
 import { deposer } from '../coeur/demenagement'
 import type { Local } from '../coeur/local'
 import { Avatar } from './Avatar'
+import { nomAppareil, retenirAppareil } from './Deverrouillage'
 import { Erreur, useAction } from './commun'
 
 /** Premier passage : le code de secours, sa vérification, puis Face ID. */
@@ -25,7 +26,8 @@ export function Creation({ magasin, local, utilisateur, onDepose, onFini }: {
     const enveloppes = [await fermer(brute, secretDuCode(normaliserCode(code)!), utilisateur, { genre: 'secours', nom: 'Code de secours' })]
     if (avecPasskey) {
       const { secret, ...ref } = await creerPasskey(selPrf, [])
-      enveloppes.push(await fermer(brute, secret, utilisateur, { genre: 'passkey', nom: 'Premier appareil', ...ref }))
+      enveloppes.push(await fermer(brute, secret, utilisateur, { genre: 'passkey', nom: nomAppareil(), ...ref }))
+      retenirAppareil(ref.credential)
     }
     await magasin.creerCoffre({ selPrf, enveloppes, revision: 1 })
     const cle = await cleDeBlocs(brute)

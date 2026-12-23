@@ -1,4 +1,5 @@
-# Tailscale met le HTTPS devant ; ce port n'est ouvert que sur la machine elle-même.
+# Tailscale met le HTTPS devant ; ce port n'est ouvert que sur la machine elle-même. Après « ./memoire.sh ouvrir », n'importe qui
+# peut demander cette page : tout ce qui est derrière doit donc se défendre seul.
 :80 {
 	encode zstd gzip
 	# Les deux moteurs qui lisent les documents ont leurs propres règles : ils compilent leur programme, mais ne joignent que ce serveur.
@@ -13,7 +14,12 @@
 		Cross-Origin-Resource-Policy same-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag noindex
 		-Server
+	}
+	# Le plus gros envoi normal est un morceau de document (1,5 Mo).
+	request_body {
+		max_size 2MB
 	}
 	handle_path /rest/v1/* {
 		reverse_proxy api:3000

@@ -5,15 +5,20 @@ sert toujours à se connecter. Les notes, elles, ne quittent plus la maison.
 
 ## Installer
 
-Il faut Docker avec Compose, git, et Tailscale sur la tour **et** sur chaque appareil. Dans le dépôt, sur la tour :
+Il faut Docker avec Compose, git et Tailscale sur la tour. Dans le dépôt, sur la tour :
 
 ```bash
 cd apps/memoire/serveur
 ./memoire.sh verifier                            # ce qui manque, sans rien changer ; à relancer en cas de doute
 ./memoire.sh installer
 ./memoire.sh autoriser <identifiant du compte>   # une fois par personne
-sudo tailscale serve --bg 8090                   # adresse https, visible seulement des appareils Tailscale
+./memoire.sh ouvrir                              # adresse https joignable partout, sans rien installer sur les téléphones
 ```
+
+**Ouvert ou fermé.** `ouvrir` passe par Tailscale Funnel : la page de connexion devient visible sur internet, à la même adresse. Un inconnu
+n’obtient rien d’autre : il faut un compte Nido autorisé ici, son mot de passe et son code à 6 chiffres, et les notes restent chiffrées par
+une clé que la tour n’a pas. La commande le vérifie avant d’ouvrir. `./memoire.sh fermer` revient à une adresse visible des seuls appareils
+Tailscale. Ouverte, la tour doit rester à jour (Ubuntu, et `git pull` puis `installer`).
 
 L’identifiant est dans Supabase, Authentication, Users ; l’appli l’affiche aussi au premier essai refusé. Sur l’iPhone, ajouter
 l’adresse à l’écran d’accueil **avant** de se connecter : Safari et l’appli installée ne partagent pas leur copie des notes. 
@@ -25,7 +30,7 @@ l’adresse à l’écran d’accueil **avant** de se connecter : Safari et l’
 1. Dans l’ancienne appli : Réglages, **Télécharger ma mémoire**. On obtient un fichier `.nido`, chiffré.
 2. Ouvrir la nouvelle adresse, se connecter, **déposer le fichier**.
 3. Ouvrir avec le code de secours, puis **Envoyer mes notes à ce serveur**.
-4. Dans les réglages, « Ajouter cet appareil » pour retrouver Face ID : une clé d’accès ne marche qu’à l’adresse où elle est née.
+4. Accepter Face ID quand l’appli le propose, juste après le code : une clé d’accès ne marche qu’à l’adresse où elle est née.
 
 Chacun dépose son fichier. La première personne ramène la base commune. La seconde y revient avec un nouveau code
 d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serveurs ne se parlent pas.
