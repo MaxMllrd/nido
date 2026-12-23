@@ -12,5 +12,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "api", "serveur", "commun"]
+  "include": ["src", "tour", "commun"]
 }

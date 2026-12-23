@@ -46,7 +46,7 @@
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
-| 💬 | **Nido IA** | Maison | Discuter avec une IA ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
+| 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -266,12 +266,12 @@ Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banqu
 
 ## Nido IA, discuter sans panne de quota
 
-- **Une discussion toute simple**, ouverte depuis l’accueil ou l’onglet IA, avec la connexion Nido habituelle : rien à installer, sur téléphone comme sur ordinateur.
-- **Des agents qui se relaient** : Gemini, Mistral, puis les modèles offerts d’OpenCode. Quand l’un n’a plus de quota, le suivant
-  continue la même conversation, et l’appli dit qui a répondu. Chacun choisit son ordre ; un agent payant ne s’allume jamais tout seul.
-- **Sans clé, ça marche déjà** ; les clés de l’onglet IA servent automatiquement.
-- **Conversations gardées** dans Nido, visibles seulement par la personne. La réponse va au bout même si le téléphone se verrouille.
-- **OpenCode tourne sur une machine jetable** chez Vercel, sans outil ni secret, et pas à la maison : aucune porte ouverte sur la tour.
+OpenCode tourne sur la tour ; les agents (Gemini, Mistral, les modèles offerts d’OpenCode, Claude si on l’allume) se relaient.
+
+- **Discuter** : un agent répond ; quand il n’a plus de quota, le suivant continue la même conversation.
+- **Coder** (admin) : on décrit un changement, l’IA le fait sur sa branche dans un espace fermé de 10 Go, avec de fausses données.
+  « Valider » ouvre une pull request, « Jeter » efface tout. Elle ne voit aucune clé et ne met rien en ligne.
+- **Tour éteinte** : tout attend, rien n’est perdu.
 
 Pas encore en ligne. Détail, ce que ça expose et mise en ligne : [Nido IA](apps/ia/README.md).
 
@@ -344,9 +344,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 4 | · |
+| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **68** | **101** |
+| **Total** | **0** | **3** | **69** | **101** |
 
 ### 🔨 En cours
 
@@ -366,9 +366,10 @@ _Rien pour l’instant._
 
 **Nido IA (discuter avec des agents qui se relaient)**
 
-- **Première version** (demande de Max, 23/12, à la place de Nido Mémoire) : discussion simple avec la connexion Nido, OpenCode
-  sur une machine jetable chez Vercel (pas sur la tour), relais entre Gemini, Mistral et les modèles offerts d’OpenCode sans
-  perdre la conversation. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+- **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
+  relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
+  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner
+  après l’onglet Serveur. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ### 📋 À faire
 
@@ -514,16 +515,14 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido IA (discuter avec des agents qui se relaient)</b> · 4</summary>
+<summary><b>Nido IA (discuter avec des agents qui se relaient)</b> · 5</summary>
 
-- **Vérifier en vrai après la mise en ligne** : le réveil de la machine chez Vercel, une vraie clé Gemini, la clé Mistral (elle
-  était refusée le 23/12 sur la tour), les modèles offerts d’OpenCode, et l’iPhone.
+- **Vérifier en vrai après l’installation** : la tour elle-même, une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
+  modèles offerts d’OpenCode, un vrai envoi sur GitHub, un redémarrage de la tour, et l’iPhone.
+- **Voir le résultat à l’écran avant de valider** : l’atelier montre le résumé, les fichiers et les tests, pas encore l’appli.
 - **Photos et documents** dans la discussion.
-- **Atelier de code sur la tour** (demande de Max, 23/12, sur son « go code ») : une copie du dépôt, une branche par fonction ;
-  « Valider » pousse et ouvre la PR, « Jeter » efface tout. Fausses données, clé GitHub et secrets invisibles pour l’IA (un autre
-  programme pousse), aucune mise en ligne, Homy interdite sans l’accord de Léa. S’appuyer sur le programme de la tour de l’onglet
-  Serveur (PR 68), qui appelle Nido sans ouvrir de port. `serveur/opencode.js` et `serveur/relais.js` ne dépendent pas de Vercel.
-- **ChatGPT dans l’équipe** : `ia-relais` n’ouvre pas encore l’adresse que demandent ses modèles récents.
+- **Stockage de photos sur la tour** (250 à 300 Go, idée de Max du 23/12) : la place est laissée libre, rien n’est commencé.
+- **ChatGPT dans l’équipe** : `ia-tour` n’ouvre pas encore l’adresse que demandent ses modèles récents.
 
 </details>
 
@@ -547,7 +546,7 @@ _Rien pour l’instant._
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
-| [`supabase/functions`](supabase/functions) | `ia-relais`, `parley-ai`, `recettes-tiktok`, `publier-logiciel` |
+| [`supabase/functions`](supabase/functions) | `ia-relais`, `ia-tour`, `parley-ai`, `recettes-tiktok`, `publier-logiciel` |
 | [`supabase/tests`](supabase/tests) | tests d’isolation |
 | [`docs/taches`](docs/taches) | les tâches de chaque appli |
 | [`docs/nido-core`](docs/nido-core) | architecture et audit du socle |

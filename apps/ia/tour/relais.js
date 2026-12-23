@@ -1,12 +1,14 @@
 /** Le relais : un agent répond ; s'il ne peut pas, le suivant reprend la même conversation. */
 import { demander } from './opencode.js'
 
-/** Assez pour des dizaines d'échanges, et assez peu pour tenir chez le plus petit modèle et dans ia-relais (1 Mo). */
+/** @typedef {{ auteur: 'moi' | 'ia', texte: string }} Message */
+
+/** Assez pour des dizaines d'échanges, et assez peu pour tenir chez le plus petit modèle et passer le portier (1 Mo). */
 export const PLACE = 200_000
 
 /**
  * La conversation telle que l'agent la reçoit. Trop longue, elle perd son début : les derniers échanges comptent le plus.
- * @param {import('./nido.js').Message[]} messages  le dernier est la question
+ * @param {Message[]} messages  le dernier est la question
  */
 export function enUneDemande(messages, place = PLACE) {
   const question = messages.at(-1)?.texte ?? ''
@@ -31,12 +33,12 @@ export function enUneDemande(messages, place = PLACE) {
 /**
  * @param {import('./opencode.js').Ouvert} ouvert
  * @param {import('../commun/agents.js').Agent[]} agents
- * @param {import('./nido.js').Message[]} messages
+ * @param {Message[]} messages
  * @param {(n: Nouvelle) => void} dire
- * @param {{ attente?: number, limite?: number }} [delais]
+ * @param {{ attente?: number, limite?: number, continuer?: () => boolean }} [reglages]  continuer : faux si la personne a arrêté
  * @returns {Promise<{ texte: string, agent: string | null, passages: Passage[] }>}  agent null : personne n'a pu répondre
  */
-export async function relayer(ouvert, agents, messages, dire, { attente = 40_000, limite = 230_000 } = {}) {
+export async function relayer(ouvert, agents, messages, dire, { attente = 40_000, limite = 230_000, continuer = () => true } = {}) {
   const question = enUneDemande(messages)
   const jusque = Date.now() + limite
   /** @type {Passage[]} */
@@ -45,7 +47,7 @@ export async function relayer(ouvert, agents, messages, dire, { attente = 40_000
     let raison = 'panne'
     for (const modele of agent.modeles) {
       const reste = jusque - Date.now()
-      if (reste < 5_000) return { texte: '', agent: null, passages }
+      if (reste < 5_000 || !continuer()) return { texte: '', agent: null, passages }
       const r = await demander(ouvert, { fournisseur: agent.id, modele, question, attente: Math.min(attente, reste), limite: reste },
         (texte) => dire({ quoi: 'texte', texte }), (session) => dire({ quoi: 'agent', agent: agent.id, session }))
       if ('texte' in r) return { texte: r.texte, agent: agent.id, passages }

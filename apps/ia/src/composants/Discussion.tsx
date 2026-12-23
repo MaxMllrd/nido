@@ -1,19 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { enService } from '../../commun/agents.js'
-import { effacerConversation, lireAgents, lireConversations, lireMessages, sujetMessages, SUJET_AGENTS, SUJET_CONVERSATIONS, type Message, type Passage } from '../lib/donnees'
+import { arreter, demander, effacerConversation, lireAgents, lireConversations, lireMessages, lireReponse, sujetMessages, sujetReponse, SUJET_AGENTS, SUJET_CONVERSATIONS, type Message, type Reponse } from '../lib/donnees'
 import { kit } from '../lib/nido'
-import { arreter, Coupure, poser, type Nouvelle } from '../lib/parler'
 import { apresEcriture, signaler, useServeur } from '../lib/serveur'
 import { supabase } from '../lib/supabase'
 import { Agents } from './Agents'
 import { Croix, Fleche, Menu, Plus, Poubelle, Stop } from './icones'
-import { Bulle, NomAgent, Passages } from './Bulle'
-
-/** Une question sans réponse depuis moins longtemps que ça : la réponse est sans doute en train d'arriver (4 min au plus). */
-const PATIENCE = 5 * 60_000
-
-/** La réponse en train de s'écrire. `question` null : on redemande la réponse à la dernière question. */
-type EnCours = { conversation: string | null; question: string | null; texte: string; agent: string | null; session: string | null; reveil: boolean; passages: Passage[]; apres: number }
+import { Bulle, NomAgent, Passages, TourEteinte } from './Bulle'
 
 const IDEES = ['Que cuisiner avec trois fois rien ?', 'Explique-moi un sujet simplement', 'Aide-moi à écrire un message']
 
@@ -22,11 +15,11 @@ const jourDe = (date: string) => {
   return jours <= 0 ? 'Aujourd’hui' : jours === 1 ? 'Hier' : jours < 7 ? 'Cette semaine' : 'Plus ancien'
 }
 
-export function Discussion({ uid }: { uid: string }) {
+export function Discussion({ uid, allumee, onglets }: { uid: string; allumee: boolean | undefined; onglets: ReactNode }) {
   const [ouverte, setOuverte] = useState<string | null>(() => location.hash.slice(1) || null)
   const [tiroir, setTiroir] = useState(false)
   const [reglages, setReglages] = useState(false)
-  const [enCours, setEnCours] = useState<EnCours | null>(null)
+  const [envoi, setEnvoi] = useState<{ conversation: string | null; question: string | null } | null>(null)
   const [erreur, setErreur] = useState<{ conversation: string | null; message: string } | null>(null)
   const [brouillon, setBrouillon] = useState('')
   const saisie = useRef<HTMLTextAreaElement>(null)
@@ -37,28 +30,26 @@ export function Discussion({ uid }: { uid: string }) {
   const messages = useServeur<Message[]>(ouverte && `ia-messages:${ouverte}`, () => lireMessages(ouverte!), ouverte ? {
     client: supabase, ecoutes: [{ table: 'ia_messages', filtre: `conversation_id=eq.${ouverte}` }], sujets: [sujetMessages(ouverte)], periode: 60_000,
   } : {})
+  const reponse = useServeur<Reponse | null>(ouverte && `ia-reponse:${ouverte}`, () => lireReponse(ouverte!), ouverte ? {
+    client: supabase, ecoutes: [{ table: 'ia_reponses', filtre: `conversation_id=eq.${ouverte}` }], sujets: [sujetReponse(ouverte)], periode: 15_000,
+  } : {})
   const agents = useServeur(`ia-agents:${uid}`, lireAgents, { sujets: [SUJET_AGENTS] })
   const service = agents.donnees && enService(agents.donnees.choix, agents.donnees.cles)
 
   const liste = ouverte ? messages.donnees ?? [] : []
-  const ici = enCours && enCours.conversation === ouverte ? enCours : null
-  // La question envoyée s'affiche tout de suite, puis laisse la place à celle que la base a gardée.
-  const questionVisible = ici?.question != null && !liste.some((m) => m.auteur === 'moi' && m.id > ici.apres)
-  const reponseRecue = ici !== null && liste.some((m) => m.auteur === 'ia' && m.id > ici.apres)
-  const derniere = liste.at(-1)
-  const sansReponse = !ici && derniere?.auteur === 'moi'
-  const [maintenant, setMaintenant] = useState(Date.now)
-  useEffect(() => {
-    if (!sansReponse) return
-    setMaintenant(Date.now())
-    const t = setInterval(() => setMaintenant(Date.now()), 5_000)
-    return () => clearInterval(t)
-  }, [sansReponse, ouverte])
+  const sansReponse = liste.at(-1)?.auteur === 'moi'
+  // Finie, la réponse quitte la file et devient un message : on garde son texte à l'écran le temps de relire les messages.
+  const derniere = useRef<{ id: string | null; r: Reponse | null }>({ id: null, r: null })
+  if (derniere.current.id !== ouverte) derniere.current = { id: ouverte, r: null }
+  if (reponse.donnees) derniere.current.r = reponse.donnees
+  const ici = ouverte && sansReponse ? reponse.donnees ?? derniere.current.r : null
+  const enCours = ici !== null && ici.statut !== 'echec'
+  useEffect(() => { if (ouverte && reponse.pret && !reponse.donnees && derniere.current.r) signaler(sujetMessages(ouverte), SUJET_CONVERSATIONS) }, [reponse.donnees])
+  const question = envoi && envoi.conversation === ouverte ? envoi.question : null
   const messageErreur = erreur && erreur.conversation === ouverte ? erreur.message : null
-  const arriveBientot = sansReponse && !messageErreur && maintenant - Date.parse(derniere!.cree_le) < PATIENCE
 
   // On suit la réponse, sauf si la personne est remontée lire.
-  useEffect(() => { if (colle.current) bas.current?.scrollIntoView({ block: 'end' }) }, [liste.length, ici?.texte, ici?.passages.length, questionVisible, ouverte])
+  useEffect(() => { if (colle.current) bas.current?.scrollIntoView({ block: 'end' }) }, [liste.length, ici?.texte, ici?.passages.length, question, ouverte])
   useEffect(() => {
     const suivre = () => { colle.current = innerHeight + scrollY > document.documentElement.scrollHeight - 80 }
     addEventListener('scroll', suivre, { passive: true })
@@ -77,50 +68,33 @@ export function Discussion({ uid }: { uid: string }) {
     setTiroir(false)
   }
 
-  const demander = async (question: string | null) => {
-    if (enCours || (question !== null && !question.trim())) return
-    let conversation = ouverte
+  const envoyer = async (texte: string | null) => {
+    if (envoi || enCours || (texte !== null && !texte.trim())) return
+    const avant = ouverte
     colle.current = true
     setErreur(null)
     setBrouillon('')
-    setEnCours({ conversation, question, texte: '', agent: null, session: null, reveil: false, passages: [], apres: liste.at(-1)?.id ?? 0 })
-    const changer = (f: (e: EnCours) => Partial<EnCours>) => setEnCours((e) => e && { ...e, ...f(e) })
-    const entendre = (n: Nouvelle) => {
-      if (n.quoi === 'conversation') {
-        const neuve = conversation === null
-        const avant = conversation
-        conversation = n.id
-        changer(() => ({ conversation: n.id }))
-        if (neuve) {
-          history.replaceState(null, '', `#${n.id}`)
-          setOuverte((o) => (o === avant ? n.id : o))
-        }
-        signaler(SUJET_CONVERSATIONS, sujetMessages(n.id))
-      } else if (n.quoi === 'reveil') changer(() => ({ reveil: true }))
-      // Un autre agent reprend : ce que le précédent avait commencé s'efface.
-      else if (n.quoi === 'agent') changer(() => ({ agent: n.agent, session: n.session, texte: '', reveil: false }))
-      else if (n.quoi === 'texte') changer((e) => ({ texte: e.texte + n.texte }))
-      else if (n.quoi === 'passage') changer((e) => ({ passages: [...e.passages, { agent: n.agent, raison: n.raison }], agent: null, session: null, texte: '' }))
-      else if (n.quoi === 'erreur') setErreur({ conversation, message: n.message })
-    }
+    derniere.current = { id: ouverte, r: null }
+    setEnvoi({ conversation: avant, question: texte })
     try {
-      await poser(conversation, question, entendre)
-    } catch (e) {
-      if (!(e instanceof Coupure)) {
-        setErreur({ conversation, message: (e as Error).message })
-        if (question !== null) setBrouillon((b) => b || question)
+      const id = await demander(avant, texte)
+      if (avant === null) {
+        setEnvoi({ conversation: id, question: texte })
+        history.replaceState(null, '', `#${id}`)
+        setOuverte((o) => (o === null ? id : o))
+      } else {
+        const lus = await lireMessages(id).catch(() => null)
+        setOuverte((o) => { if (o === id && lus) messages.remplacer(() => lus); return o })
       }
+      signaler(SUJET_CONVERSATIONS, sujetReponse(id), sujetMessages(id))
+    } catch (e) {
+      setErreur({ conversation: avant, message: (e as Error).message })
+      if (texte !== null) setBrouillon((b) => b || texte)
+      setEnvoi(null)
     }
-    // La réponse gardée par la base remplace celle qui s'écrivait, sans clignoter.
-    if (conversation) {
-      const id = conversation
-      const lus = await lireMessages(id).catch(() => null)
-      setOuverte((o) => { if (o === id && lus) messages.remplacer(() => lus); return o })
-      signaler(SUJET_CONVERSATIONS, sujetMessages(id))
-      await new Promise((r) => setTimeout(r, 50))
-    }
-    setEnCours(null)
   }
+  // La question envoyée s'affiche tout de suite, puis laisse la place à celle que la base a gardée.
+  useEffect(() => { if (envoi?.conversation && envoi.conversation === ouverte && sansReponse) setEnvoi(null) }, [envoi, ouverte, sansReponse])
 
   const effacer = async (id: string, titre: string) => {
     if (!confirm(`Effacer « ${titre} » ?`)) return
@@ -132,7 +106,7 @@ export function Discussion({ uid }: { uid: string }) {
 
   const groupes = Object.entries(Object.groupBy(conversations.donnees ?? [], (c) => jourDe(c.modifiee_le)))
   const prenom = kit()?.displayName()
-  const accueil = !ouverte && !ici
+  const accueil = !ouverte && !envoi
 
   return (
     <div className="appli">
@@ -166,41 +140,44 @@ export function Discussion({ uid }: { uid: string }) {
           </button>
           <button className="rond" aria-label="Nouvelle discussion" onClick={() => { aller(null); saisie.current?.focus() }}><Plus /></button>
         </header>
+        {onglets}
 
         {accueil && (
           <div className="accueil">
             <h1>{prenom ? `Bonjour ${prenom}` : 'Bonjour'}</h1>
-            <p className="discret">De quoi as-tu besoin ?</p>
+            {allumee === false ? <TourEteinte>Tu peux écrire : la réponse viendra dès qu’elle s’allume.</TourEteinte> : <p className="discret">De quoi as-tu besoin ?</p>}
             <div className="idees">{IDEES.map((i) => <button key={i} onClick={() => { setBrouillon(i); saisie.current?.focus() }}>{i}</button>)}</div>
           </div>
         )}
 
         <div className="fil" aria-live="polite">
-          {ouverte && !messages.pret && !ici && <p className="discret">Chargement…</p>}
-          {ouverte && messages.erreur !== undefined && !liste.length && !ici && <p className="erreur">Discussion indisponible. Vérifie ta connexion.</p>}
+          {ouverte && !messages.pret && question === null && <p className="discret">Chargement…</p>}
+          {ouverte && messages.erreur !== undefined && !liste.length && question === null && <p className="erreur">Discussion indisponible. Vérifie ta connexion.</p>}
           {liste.map((m) => <Bulle key={m.id} auteur={m.auteur} texte={m.texte} agent={m.agent} passages={m.passages} />)}
-          {questionVisible && <Bulle auteur="moi" texte={ici.question!} />}
-          {ici && !reponseRecue && (ici.texte
+          {question !== null && !sansReponse && <Bulle auteur="moi" texte={question} />}
+          {enCours && (ici.texte
             ? <Bulle auteur="ia" texte={ici.texte} agent={ici.agent} passages={ici.passages} />
-            : <div className="bulle ia"><Passages passages={ici.passages} /><p className="reflexion"><span className="points"><i /><i /><i /></span> {ici.reveil && !ici.agent ? 'L’IA se réveille, quelques secondes…' : ici.agent ? <><NomAgent id={ici.agent} /> réfléchit</> : null}</p></div>)}
-          {arriveBientot && <div className="bulle ia"><p className="reflexion"><span className="points"><i /><i /><i /></span> La réponse arrive…</p></div>}
+            : <div className="bulle ia"><Passages passages={ici.passages} />{allumee === false
+              ? <TourEteinte>Ta question est gardée : la réponse viendra dès qu’elle s’allume.</TourEteinte>
+              : <p className="reflexion"><span className="points"><i /><i /><i /></span> {ici.agent ? <><NomAgent id={ici.agent} /> réfléchit</> : 'L’IA se réveille, quelques secondes…'}</p>}</div>)}
+          {ici?.statut === 'echec' && <div className="bulle ia"><Passages passages={ici.passages} /><p className="erreur">{ici.arret ? 'Réponse arrêtée.' : 'Aucun agent n’a pu répondre.'}</p></div>}
           {messageErreur && <p className="erreur">{messageErreur}</p>}
-          {sansReponse && !arriveBientot && <button className="doux" onClick={() => void demander(null)}>Redemander la réponse</button>}
+          {sansReponse && !enCours && !envoi && reponse.pret && <button className="doux" onClick={() => void envoyer(null)}>Redemander la réponse</button>}
           <div ref={bas} className="bas" />
         </div>
 
-        <form className="saisie" onSubmit={(e) => { e.preventDefault(); void demander(brouillon) }}>
+        <form className="saisie" onSubmit={(e) => { e.preventDefault(); void envoyer(brouillon) }}>
           <textarea
             ref={saisie} rows={1} value={brouillon} placeholder="Écris ton message" aria-label="Ton message" maxLength={30_000}
             onChange={(e) => setBrouillon(e.target.value)}
             onKeyDown={(e) => {
               // Au clavier d'un ordinateur, Entrée envoie. Au téléphone, elle va à la ligne.
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void demander(brouillon) }
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void envoyer(brouillon) }
             }}
           />
           {enCours
-            ? <button type="button" className="envoyer" aria-label="Arrêter la réponse" disabled={!enCours.session} onClick={() => void arreter(enCours.session!).catch(() => {})}><Stop /></button>
-            : <button className="envoyer" aria-label="Envoyer" disabled={!brouillon.trim()}><Fleche /></button>}
+            ? <button type="button" className="envoyer" aria-label="Arrêter la réponse" disabled={ici.arret} onClick={() => void apresEcriture(arreter(ouverte!), sujetReponse(ouverte!)).catch(() => {})}><Stop /></button>
+            : <button className="envoyer" aria-label="Envoyer" disabled={!brouillon.trim() || !!envoi}><Fleche /></button>}
         </form>
       </main>
 

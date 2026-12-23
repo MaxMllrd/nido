@@ -10,3 +10,4 @@ export const Fleche = () => <Trait><path d="M12 19V5M6 11l6-6 6 6" /></Trait>
 export const Haut = () => <Trait><path d="M6 15l6-6 6 6" /></Trait>
 export const Poubelle = () => <Trait><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></Trait>
 export const Stop = () => <Trait><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /></Trait>
+export const Retour = () => <Trait><path d="M15 5l-7 7 7 7" /></Trait>

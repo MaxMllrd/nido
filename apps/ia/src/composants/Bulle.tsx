@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AGENTS, RAISONS } from '../../commun/agents.js'
@@ -10,6 +10,9 @@ export const NomAgent = ({ id }: { id: string }) => <>{agentDe(id)?.nom ?? id}</
 export const Passages = ({ passages }: { passages: Passage[] }) => <>
   {passages.map((p) => <p key={p.agent} className="passage"><NomAgent id={p.agent} /> {RAISONS[p.raison] ?? RAISONS.panne}, relais passé</p>)}
 </>
+
+/** L'IA tourne sur la tour : éteinte, tout attend. */
+export const TourEteinte = ({ children }: { children: ReactNode }) => <p className="eteinte"><b>La tour est éteinte.</b> {children} <a href="/#serveur">Ouvrir Serveur</a></p>
 
 type Props = { auteur: 'moi' | 'ia'; texte: string; agent?: string | null; passages?: Passage[] }
 

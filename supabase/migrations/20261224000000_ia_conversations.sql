@@ -52,17 +52,15 @@ drop policy if exists "mes conversations" on public.ia_conversations;
 create policy "mes conversations" on public.ia_conversations for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 drop policy if exists "mes messages" on public.ia_messages;
-create policy "mes messages" on public.ia_messages for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "mes messages" on public.ia_messages for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "mes agents" on public.ia_reglages;
 create policy "mes agents" on public.ia_reglages for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 revoke all on public.ia_conversations, public.ia_messages, public.ia_reglages, public.ia_compteur from anon, authenticated;
 grant select, delete, update (titre) on public.ia_conversations to authenticated;
--- Une question passe par ia_demander ; seule la réponse s'ajoute directement.
+-- Une question passe par ia_demander_tour, une réponse est déposée par la tour (migration suivante) : personne n'écrit ici directement.
 grant select on public.ia_messages to authenticated;
-grant insert (conversation_id, auteur, texte, agent, passages) on public.ia_messages to authenticated;
 grant select, insert, update on public.ia_reglages to authenticated;
 
 -- La conversation où l'on vient d'écrire remonte en tête.
@@ -115,8 +113,7 @@ begin
   end if;
   return conv;
 end $$;
-revoke all on function public.ia_demander(uuid, text) from public, anon;
-grant execute on function public.ia_demander(uuid, text) to authenticated;
+revoke all on function public.ia_demander(uuid, text) from public, anon, authenticated;
 
 -- La réponse arrive aussi sur les autres appareils, et au retour sur l'appli.
 do $$ begin

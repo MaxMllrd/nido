@@ -1,10 +1,7 @@
 import { createServer } from 'node:http'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { AGENTS, enService, ranger } from '../commun/agents.js'
-import { pareFeu } from './machine.js'
-import { Refus } from './nido.js'
-import { configuration, raisonDe } from './opencode.js'
-import { arreterReponse, parler } from './parler.js'
+import { arreter, configuration, raisonDe } from './opencode.js'
 import { enUneDemande, relayer } from './relais.js'
 
 /** @type {(() => void)[]} */
@@ -59,7 +56,7 @@ async function fauxOpenCode(modeles) {
   return { ouvert: { url: `http://127.0.0.1:${port}`, motDePasse: 'x' }, questions, effacees }
 }
 const [gemini, mistral, opencode] = AGENTS
-/** @type {import('./nido.js').Message[]} */
+/** @type {import('./relais.js').Message[]} */
 const FIL = [{ auteur: 'moi', texte: 'Je m’appelle Zoé' }, { auteur: 'ia', texte: 'Enchantée Zoé' }, { auteur: 'moi', texte: 'Mon prénom ?' }]
 
 describe('les agents', () => {
@@ -113,61 +110,23 @@ describe('le relais', () => {
   })
 })
 
-describe('ce que la machine peut faire', () => {
-  it('ne sort que vers ia-relais et opencode.ai, et n’a aucun outil ni aucune clé', () => {
-    const p = /** @type {any} */ (pareFeu('a.b.c'))
-    expect(Object.keys(p.allow)).toEqual(['xekskwmyyafnjuumunqc.supabase.co', 'opencode.ai'])
-    expect(p.allow['xekskwmyyafnjuumunqc.supabase.co']).toEqual([
-      { match: { method: ['POST'], path: { startsWith: '/functions/v1/ia-relais/' } }, transform: [{ headers: { authorization: 'Bearer a.b.c' } }] },
-      { response: { statusCode: 403 } },
-    ])
-    const c = configuration('https://r')
-    expect(c.permission).toEqual({ '*': 'deny' })
-    expect(Object.values(c.provider).map((x) => x.options.apiKey)).toEqual(['aucune', 'aucune', 'aucune'])
-  })
-})
-
-describe('une question de bout en bout', () => {
-  /** @param {any} qui @param {any} ouvert */
-  const outils = (qui, ouvert) => {
-    /** @type {Promise<unknown>[]} */
-    const travaux = []
-    return { travaux, connecter: async () => ({ id: 'u', jeton: 'j', choix: async () => [], cles: async () => ['gemini'], messages: async () => FIL, demander: async () => 'conv', repondre: vi.fn(async () => null), ...qui }),
-      ouvrir: async (/** @type {any} */ _q, /** @type {() => void} */ reveil) => { reveil(); return ouvert }, dejaOuverte: async () => ({ ouvert }), garderEnVie: (/** @type {Promise<unknown>} */ t) => { travaux.push(t) } }
-  }
-  const requete = (/** @type {unknown} */ corps, methode = 'POST') => new Request('http://x/ia/api/parler', { method: methode, body: JSON.stringify(corps) })
-
-  it('répond au fil de l’eau et garde la réponse, même si le téléphone est parti', async () => {
-    const o = await fauxOpenCode({ 'gemini-flash-latest': 'Zoé, bien sûr.' })
-    const repondre = vi.fn(async () => null)
-    const t = outils({ repondre }, o.ouvert)
-    const r = await parler(requete({ conversation: null, texte: 'Mon prénom ?' }), t)
-    await r.body?.cancel()
-    await Promise.all(t.travaux)
-    expect(repondre).toHaveBeenCalledWith('conv', { texte: 'Zoé, bien sûr.', agent: 'gemini', passages: [] })
-  })
-  it('dit les étapes dans l’ordre', async () => {
-    const o = await fauxOpenCode({ 'gemini-flash-latest': 'Oui' })
-    const texte = await (await parler(requete({ conversation: null, texte: 'Ça va ?' }), outils({}, o.ouvert))).text()
-    expect([...texte.matchAll(/"quoi":"(\w+)"/g)].map((m) => m[1])).toEqual(['conversation', 'reveil', 'agent', 'texte', 'fini'])
-  })
-  it('refuse sans session, sans agent, ou avec une demande de travers', async () => {
-    const non = { ...outils({}, null), connecter: async () => { throw new Refus(401, 'Reconnecte-toi à Nido.') } }
-    expect((await parler(requete({ conversation: null, texte: 'x' }), non)).status).toBe(401)
-    expect((await parler(requete({ conversation: null, texte: 'x' }), outils({ choix: async () => AGENTS.map((a) => ({ id: a.id, actif: false })) }, null))).status).toBe(409)
-    expect((await parler(requete({ conversation: "x' or 1", texte: 'x' }), outils({}, null))).status).toBe(400)
-    expect((await arreterReponse(requete({ session: '../../config' }, 'DELETE'), outils({}, null))).status).toBe(400)
-  })
+describe('la discussion', () => {
   it('s’arrête à la demande, sans passer à un autre agent', async () => {
     const o = await fauxOpenCode({ 'gemini-flash-latest': null })
-    const t = outils({}, o.ouvert)
-    const r = await parler(requete({ conversation: null, texte: 'x' }), t)
-    const lecteur = /** @type {any} */ (r.body).pipeThrough(new TextDecoderStream()).getReader()
-    let vu = ''
-    while (!vu.includes('ses_1')) vu += (await lecteur.read()).value
+    let continuer = true
+    const r = relayer(o.ouvert, [gemini, mistral], FIL, () => {}, { continuer: () => continuer })
     while (!o.questions.length) await new Promise((ok) => setTimeout(ok, 5))
-    expect((await arreterReponse(requete({ session: 'ses_1' }, 'DELETE'), t)).status).toBe(204)
-    while (!vu.includes('Réponse arrêtée')) vu += (await lecteur.read()).value
+    continuer = false
+    await arreter(o.ouvert, 'ses_1')
+    expect(await r).toEqual({ texte: '', agent: 'gemini', passages: [] })
     expect(o.questions).toHaveLength(1)
+  })
+  it('n’a aucun outil, aucune clé, et ne connaît que le portier', () => {
+    const c = configuration()
+    expect(c.permission).toEqual({ '*': 'deny' })
+    for (const p of Object.values(c.provider)) {
+      expect(p.options.baseURL).toMatch(/^http:\/\/portier:4000\//)
+      expect('apiKey' in p.options ? p.options.apiKey : 'aucune').toBe('aucune')
+    }
   })
 })

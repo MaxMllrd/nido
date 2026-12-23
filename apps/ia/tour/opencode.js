@@ -1,7 +1,4 @@
-/**
- * OpenCode en mode « serveur » : sa configuration, et une question posée à un modèle.
- * Aucun outil : il ne lit pas de fichier, ne lance rien, ne navigue pas. Il ne fait que discuter.
- */
+/** OpenCode : sa configuration, et une question posée à un modèle par son mode « serveur » (la discussion). */
 import { AGENTS } from '../commun/agents.js'
 
 /** @typedef {{ url: string, motDePasse: string }} Ouvert */
@@ -14,38 +11,43 @@ La demande peut commencer par la conversation déjà eue : continue-la naturelle
 
 const LIBRAIRIES = /** @type {Record<string, string>} */ ({ mistral: '@ai-sdk/mistral', anthropic: '@ai-sdk/anthropic' })
 
-/** @param {string} relais  adresse d'ia-relais, qui ajoute la clé de la personne */
-export function configuration(relais) {
-  const tiers = AGENTS.filter((a) => a.cle)
+/** Le portier, seul voisin d'OpenCode : c'est lui qui sort, et la clé est ajoutée encore plus loin (ia-tour). */
+const PORTIER = 'http://portier:4000'
+
+/** Les fournisseurs, tous derrière le portier. @param {string} portier */
+export const fournisseurs = (portier = PORTIER) => ({
+  enabled_providers: AGENTS.map((a) => a.id),
+  provider: Object.fromEntries(AGENTS.map((a) => [a.id, a.cle === null ? { options: { baseURL: `${portier}/zen/v1` } } : {
+    npm: LIBRAIRIES[a.id] ?? '@ai-sdk/openai-compatible',
+    name: a.nom,
+    options: { baseURL: `${portier}/ia/${a.cle}`, apiKey: 'aucune' }, // Pas une vraie clé : elle reste dans le coffre-fort de Nido.
+    models: Object.fromEntries(a.modeles.map((m) => [m, { name: m, tool_call: true, limit: { context: 128_000, output: 16_000 } }])),
+  }])),
+})
+
+/** La discussion : aucun outil. */
+export function configuration(portier = PORTIER) {
   return {
     autoupdate: false,
     share: 'disabled',
-    enabled_providers: AGENTS.map((a) => a.id),
     permission: { '*': 'deny' },
     compaction: { auto: false },
     default_agent: 'nido',
     agent: { nido: { mode: 'primary', prompt: CONSIGNE, permission: { '*': 'deny' } } },
-    provider: Object.fromEntries(tiers.map((a) => [a.id, {
-      npm: LIBRAIRIES[a.id] ?? '@ai-sdk/openai-compatible',
-      name: a.nom,
-      // Pas une vraie clé : la vraie reste dans le coffre-fort de Nido, ia-relais l'ajoute.
-      options: { baseURL: `${relais}/${a.cle}`, apiKey: 'aucune' },
-      models: Object.fromEntries(a.modeles.map((m) => [m, { name: m, limit: { context: 128_000, output: 8_000 } }])),
-    }])),
+    ...fournisseurs(portier),
   }
 }
 
-/** Ce qu'il faut à OpenCode pour démarrer sans rien aller chercher ailleurs. @param {string} motDePasse @param {string} relais */
-export const environnement = (motDePasse, relais) => ({
-  OPENCODE_SERVER_PASSWORD: motDePasse,
-  OPENCODE_CONFIG_CONTENT: JSON.stringify(configuration(relais)),
+/** Ce qu'il faut à OpenCode pour démarrer sans rien aller chercher ailleurs. @param {object} config */
+export const environnement = (config) => ({
+  OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
   OPENCODE_DISABLE_AUTOUPDATE: '1',
   OPENCODE_DISABLE_MODELS_FETCH: '1',
   OPENCODE_DISABLE_LSP_DOWNLOAD: '1',
   OPENCODE_DISABLE_DEFAULT_PLUGINS: '1',
   OPENCODE_DISABLE_EXTERNAL_SKILLS: '1',
   OPENCODE_DISABLE_CLAUDE_CODE: '1',
-  // Sinon il installe des paquets au démarrage : 15 s de processeur pour rien, sur 5 h gratuites par mois.
+  // Sinon il cherche des paquets au démarrage : 15 s de processeur pour rien.
   npm_config_registry: 'http://127.0.0.1:9',
   npm_config_fetch_retries: '0',
 })

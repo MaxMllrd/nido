@@ -8,20 +8,19 @@ _(rien)_
 
 ## Mise en prod
 
-- **Première version** (demande de Max, 23/12, à la place de Nido Mémoire) : discussion simple avec la connexion Nido, OpenCode
-  sur une machine jetable chez Vercel (pas sur la tour), relais entre Gemini, Mistral et les modèles offerts d’OpenCode sans
-  perdre la conversation. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+- **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
+  relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
+  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner
+  après l’onglet Serveur. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ## À faire
 
-- **Vérifier en vrai après la mise en ligne** : le réveil de la machine chez Vercel, une vraie clé Gemini, la clé Mistral (elle
-  était refusée le 23/12 sur la tour), les modèles offerts d’OpenCode, et l’iPhone.
+- **Vérifier en vrai après l’installation** : la tour elle-même, une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
+  modèles offerts d’OpenCode, un vrai envoi sur GitHub, un redémarrage de la tour, et l’iPhone.
+- **Voir le résultat à l’écran avant de valider** : l’atelier montre le résumé, les fichiers et les tests, pas encore l’appli.
 - **Photos et documents** dans la discussion.
-- **Atelier de code sur la tour** (demande de Max, 23/12, sur son « go code ») : une copie du dépôt, une branche par fonction ;
-  « Valider » pousse et ouvre la PR, « Jeter » efface tout. Fausses données, clé GitHub et secrets invisibles pour l’IA (un autre
-  programme pousse), aucune mise en ligne, Homy interdite sans l’accord de Léa. S’appuyer sur le programme de la tour de l’onglet
-  Serveur (PR 68), qui appelle Nido sans ouvrir de port. `serveur/opencode.js` et `serveur/relais.js` ne dépendent pas de Vercel.
-- **ChatGPT dans l’équipe** : `ia-relais` n’ouvre pas encore l’adresse que demandent ses modèles récents.
+- **Stockage de photos sur la tour** (250 à 300 Go, idée de Max du 23/12) : la place est laissée libre, rien n’est commencé.
+- **ChatGPT dans l’équipe** : `ia-tour` n’ouvre pas encore l’adresse que demandent ses modèles récents.
 
 ## Terminé
 
