@@ -2,7 +2,8 @@
  * Wizz, façon messageries des années 2000 : la fenêtre tremble et un bourdonnement retentit.
  * - Un wizz est un message du Social avec un texte spécial (WIZZ) : il passe par social_envoyer, ses droits et
  *   ses limites (30 messages par minute), et reste dans l'historique de la discussion.
- * - Le son est synthétisé ici (Web Audio), aucun fichier d'une autre messagerie n'est utilisé.
+ * - Le son est synthétisé ici (Web Audio), aucun fichier d'une autre messagerie n'est dans le dépôt. Chacun peut
+ *   choisir son propre fichier dans Réglages › Notifications : il reste sur l'appareil (IndexedDB), rien n'est envoyé.
  * - Côté réception, il respecte Réglages › Notifications (genre « Wizz » et coupure générale).
  */
 
@@ -43,70 +44,142 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', deverrouiller);
 }
 
+/* ---------- Son personnalisé (gardé sur cet appareil, jamais envoyé) ---------- */
+
+const BASE = 'nido-wizz';
+const ouvrirBase = () =>
+  new Promise<IDBDatabase>((ok, ko) => {
+    const r = indexedDB.open(BASE, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('son');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+async function base<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  const db = await ouvrirBase();
+  return new Promise<T>((ok, ko) => {
+    const r = f(db.transaction('son', mode).objectStore('son'));
+    r.onsuccess = () => ok(r.result as T);
+    r.onerror = () => ko(r.error);
+  });
+}
+export const TAILLE_MAX_SON = 2 * 1024 * 1024;
+let sonPerso: Blob | null | undefined;
+export async function lireSonPerso(): Promise<Blob | null> {
+  if (sonPerso !== undefined) return sonPerso;
+  try {
+    sonPerso = (await base<Blob | undefined>('readonly', (s) => s.get('perso'))) ?? null;
+  } catch {
+    sonPerso = null;
+  }
+  return sonPerso;
+}
+export async function choisirSonPerso(f: File | null) {
+  if (f && (f.size > TAILLE_MAX_SON || !f.type.startsWith('audio/'))) throw new Error('Choisis un fichier audio de 2 Mo au plus.');
+  await base('readwrite', (s) => (f ? s.put(f, 'perso') : s.delete('perso')));
+  sonPerso = f;
+}
+if (typeof indexedDB !== 'undefined') void lireSonPerso();
+
+function jouerFichier(b: Blob): boolean {
+  try {
+    const url = URL.createObjectURL(b);
+    const a = new Audio(url);
+    a.onended = () => URL.revokeObjectURL(url);
+    void a.play().catch(() => URL.revokeObjectURL(url));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Bourdonnement « brrr-brrr » d'environ 0,8 s : une note grave en dents de scie, hachée très vite
- * (effet de vibreur qui claque), plus un grésillement filtré, en deux salves.
+ * Le son de Nido, recréé de zéro : un seul « drrrrr-ing » d'environ 0,75 s, comme un vibreur qui claque contre une
+ * table. Une note grave hachée très vite (le claquement), des harmoniques métalliques non accordées qui suivent
+ * le même hachage (le tintement), un grésillement filtré, une attaque sèche et une fin qui retombe en hauteur.
  */
-export function jouerWizz() {
+export function jouerWizz(forcerSynthese = false) {
+  if (!forcerSynthese && sonPerso && jouerFichier(sonPerso)) return;
   const ctx = audio();
   if (!ctx) return;
   const t0 = ctx.currentTime + 0.02;
+  const duree = 0.75;
   const sortie = ctx.createGain();
-  sortie.gain.value = 0.32;
-  sortie.connect(ctx.destination);
+  sortie.gain.value = 0.5;
+  const compresseur = ctx.createDynamicsCompressor();
+  sortie.connect(compresseur).connect(ctx.destination);
 
-  // Bruit blanc commun aux deux salves.
-  const duree = 0.85;
+  // Enveloppe générale : attaque sèche, tenue, chute.
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t0);
+  env.gain.exponentialRampToValueAtTime(1, t0 + 0.012);
+  env.gain.setValueAtTime(1, t0 + 0.08);
+  env.gain.exponentialRampToValueAtTime(0.55, t0 + duree * 0.7);
+  env.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  env.connect(sortie);
+
+  // Hachage : ~22 coups par seconde, qui ralentit un peu à la fin (le claquement du vibreur).
+  const hache = ctx.createGain();
+  hache.gain.value = 0;
+  const lfo = ctx.createOscillator();
+  lfo.type = 'square';
+  lfo.frequency.setValueAtTime(23, t0);
+  lfo.frequency.linearRampToValueAtTime(17, t0 + duree);
+  const prof = ctx.createGain();
+  prof.gain.value = 0.5;
+  const decal = ctx.createConstantSource();
+  decal.offset.value = 0.5;
+  lfo.connect(prof).connect(hache.gain);
+  decal.connect(hache.gain);
+  hache.connect(env);
+
+  // Corps grave : deux ondes carrées légèrement désaccordées.
+  const corps = ctx.createBiquadFilter();
+  corps.type = 'bandpass';
+  corps.frequency.value = 520;
+  corps.Q.value = 0.9;
+  corps.connect(hache);
+  const graves = [92, 94.5].map((f) => {
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(f, t0);
+    o.frequency.exponentialRampToValueAtTime(f * 0.86, t0 + duree);
+    o.connect(corps);
+    return o;
+  });
+
+  // Tintement métallique : partiels non harmoniques, plus discrets.
+  const metal = ctx.createGain();
+  metal.gain.value = 0.18;
+  metal.connect(hache);
+  const partiels = [1460, 2210, 3170].map((f, i) => {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t0);
+    o.frequency.exponentialRampToValueAtTime(f * 0.93, t0 + duree);
+    const g = ctx.createGain();
+    g.gain.value = 1 / (i + 1);
+    o.connect(g).connect(metal);
+    return o;
+  });
+
+  // Grésillement.
   const bruit = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duree), ctx.sampleRate);
   const d = bruit.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const gresil = ctx.createBufferSource();
+  gresil.buffer = bruit;
+  const bande = ctx.createBiquadFilter();
+  bande.type = 'bandpass';
+  bande.frequency.value = 3200;
+  bande.Q.value = 2;
+  const gBruit = ctx.createGain();
+  gBruit.gain.value = 0.22;
+  gresil.connect(bande).connect(gBruit).connect(hache);
 
-  const salve = (debut: number, longueur: number, note: number) => {
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, debut);
-    env.gain.exponentialRampToValueAtTime(1, debut + 0.02);
-    env.gain.setValueAtTime(1, debut + longueur - 0.06);
-    env.gain.exponentialRampToValueAtTime(0.0001, debut + longueur);
-    env.connect(sortie);
-
-    // Hachage rapide du volume (le « rrrr » du vibreur).
-    const hache = ctx.createGain();
-    hache.gain.value = 0.5;
-    const lfo = ctx.createOscillator();
-    lfo.type = 'square';
-    lfo.frequency.setValueAtTime(34, debut);
-    lfo.frequency.linearRampToValueAtTime(26, debut + longueur);
-    const prof = ctx.createGain();
-    prof.gain.value = 0.5;
-    lfo.connect(prof).connect(hache.gain);
-    hache.connect(env);
-
-    const grave = ctx.createOscillator();
-    grave.type = 'sawtooth';
-    grave.frequency.setValueAtTime(note, debut);
-    grave.frequency.exponentialRampToValueAtTime(note * 0.82, debut + longueur);
-    const filtre = ctx.createBiquadFilter();
-    filtre.type = 'lowpass';
-    filtre.frequency.value = 900;
-    grave.connect(filtre).connect(hache);
-
-    const gresil = ctx.createBufferSource();
-    gresil.buffer = bruit;
-    const bande = ctx.createBiquadFilter();
-    bande.type = 'bandpass';
-    bande.frequency.value = 2400;
-    bande.Q.value = 1.4;
-    const gBruit = ctx.createGain();
-    gBruit.gain.value = 0.35;
-    gresil.connect(bande).connect(gBruit).connect(hache);
-
-    for (const s of [lfo, grave, gresil]) {
-      s.start(debut);
-      s.stop(debut + longueur + 0.02);
-    }
-  };
-  salve(t0, 0.36, 118);
-  salve(t0 + 0.42, 0.42, 104);
+  for (const s of [lfo, decal, gresil, ...graves, ...partiels]) {
+    s.start(t0);
+    s.stop(t0 + duree + 0.02);
+  }
 }
 
 /* ---------- Tremblement ---------- */

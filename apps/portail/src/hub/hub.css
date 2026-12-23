@@ -3447,3 +3447,26 @@ a.p-btn {
   color: var(--p-muted);
   font-weight: 400;
 }
+.p-son-wizz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--p-line);
+}
+.p-son-wizz > span:first-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+}
+.p-son-wizz small {
+  font-size: 0.85rem;
+}
+.p-son-wizz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

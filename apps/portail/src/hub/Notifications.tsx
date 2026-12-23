@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { hub } from './auth';
 import { useRelations } from './Social';
 import { adresseJeux } from './Jeux';
 import { useServeur } from '../lib/serveur';
 import { Toggle } from './ui';
 import type { Preferences } from './portail';
-import { estWizz, wizz, wizzPossible } from './wizz';
+import { choisirSonPerso, estWizz, jouerWizz, lireSonPerso, wizz, wizzPossible } from './wizz';
 
 /**
  * Notifications de Nido : nouveau message, demande d'ami, invitation dans un groupe, invitation à jouer.
@@ -228,6 +228,7 @@ export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsN
           </li>
         ))}
       </ul>
+      {prefs.actives && prefs.wizz && <SonWizz />}
       <div className="p-row">
         <span>
           Aussi sur cet appareil, hors de l’onglet
@@ -247,6 +248,58 @@ export function ReglagesNotifications({ prefs, onChange, jeux }: { prefs: PrefsN
           label="Notifications du système sur cet appareil"
         />
       </div>
+    </div>
+  );
+}
+
+/** Son du wizz : celui de Nido, ou un fichier choisi sur l'appareil (gardé dans le navigateur, jamais envoyé). */
+function SonWizz() {
+  const [nom, setNom] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    void lireSonPerso().then((b) => setNom(b ? ((b as File).name ?? 'ton fichier') : null));
+  }, []);
+  const choisir = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    e.target.value = '';
+    if (!f) return;
+    setErr(null);
+    try {
+      await choisirSonPerso(f);
+      setNom(f.name);
+      jouerWizz();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  };
+  const retirer = async () => {
+    await choisirSonPerso(null).catch(() => {});
+    setNom(null);
+  };
+  return (
+    <div className="p-son-wizz">
+      <span>
+        <strong>Son du wizz</strong>
+        <small className="p-muted">
+          {nom ? `Ton fichier : ${nom}` : 'Le son de Nido.'} Tu peux mettre le tien (2 Mo au plus) : il reste sur cet appareil, rien n’est envoyé.
+        </small>
+      </span>
+      <span className="p-son-wizz-actions">
+        <button type="button" className="p-btn small ghost" onClick={() => jouerWizz()}>
+          ▶ Écouter
+        </button>
+        <button type="button" className="p-btn small ghost" onClick={() => champ.current?.click()}>
+          Choisir un son…
+        </button>
+        {nom && (
+          <button type="button" className="p-btn small ghost" onClick={() => void retirer()}>
+            Son de Nido
+          </button>
+        )}
+      </span>
+      <input ref={champ} type="file" accept="audio/*" hidden onChange={(e) => void choisir(e)} />
+      {err && <p className="p-error">{err}</p>}
     </div>
   );
 }
