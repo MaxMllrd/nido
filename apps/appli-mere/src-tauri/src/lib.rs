@@ -12,6 +12,8 @@ mod local;
 #[cfg(desktop)]
 mod logiciels;
 #[cfg(desktop)]
+mod maj;
+#[cfg(desktop)]
 mod obd;
 
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -70,6 +72,8 @@ pub fn run() {
       }))
       // Retient la taille et la position de la fenêtre d'une fois sur l'autre.
       .plugin(tauri_plugin_window_state::Builder::default().build())
+      // Mises à jour automatiques (voir src/maj.rs).
+      .plugin(tauri_plugin_updater::Builder::new().build())
       .manage(obd::Etat::default())
       .manage(local::Etat::default())
       .invoke_handler(tauri::generate_handler![
@@ -134,6 +138,10 @@ pub fn run() {
         .center();
 
       fenetre.build()?;
+
+      #[cfg(desktop)]
+      maj::demarrer(app.handle().clone());
+
       Ok(())
     })
     .run(tauri::generate_context!())
