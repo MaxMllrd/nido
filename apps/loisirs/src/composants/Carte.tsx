@@ -7,7 +7,7 @@ import type { Point } from '../lib/geo'
 import { boite } from '../lib/geo'
 
 export type TraceCarte = { id: string; trace: Point[]; actif?: boolean; couleur?: string }
-export type Repere = { id: string; lon: number; lat: number; texte: string; genre: 'depart' | 'arrivee' | 'etape' | 'lieu'; emoji?: string }
+export type Repere = { id: string; lon: number; lat: number; texte: string; genre: 'depart' | 'arrivee' | 'etape' | 'lieu' | 'arret'; emoji?: string }
 
 type Props = {
   traces: TraceCarte[]
@@ -25,7 +25,7 @@ type Props = {
 const FRANCE: L.LatLngBoundsExpression = [[42.3, -4.8], [51.1, 8.3]]
 
 function icone(r: Repere): L.DivIcon {
-  const contenu = r.genre === 'lieu' ? (r.emoji ?? '📍') : r.genre === 'depart' ? 'D' : r.genre === 'arrivee' ? 'A' : '•'
+  const contenu = r.genre === 'lieu' || r.genre === 'arret' ? (r.emoji ?? '📍') : r.genre === 'depart' ? 'D' : r.genre === 'arrivee' ? 'A' : '•'
   return L.divIcon({ className: `repere repere-${r.genre}`, html: `<span>${contenu}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] })
 }
 
@@ -74,7 +74,7 @@ export function Carte({ traces, reperes, cadrage, onClic, onTrace, onRepere, onB
     }
     for (const r of reperes) {
       const mk = L.marker([r.lat, r.lon], { icon: icone(r), title: r.texte, keyboard: true }).addTo(g)
-      if (r.genre === 'lieu') mk.bindTooltip(r.texte)
+      if (r.genre === 'lieu' || r.genre === 'arret') mk.bindTooltip(r.texte)
       mk.on('click', (e) => { L.DomEvent.stop(e); rappels.current.onRepere?.(r.id) })
     }
   }, [traces, reperes])

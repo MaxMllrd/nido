@@ -12,10 +12,11 @@ export type Categorie = {
 
 /** Utiles pendant une balade moto. */
 export const CATEGORIES_BALADE: Categorie[] = [
+  { id: 'essence', nom: 'Essence', emoji: '⛽', filtres: ['["amenity"="fuel"]'] },
+  { id: 'resto', nom: 'Restos', emoji: '🍽️', filtres: ['["amenity"~"^(restaurant|fast_food)$"]["name"]'] },
+  { id: 'cafe', nom: 'Cafés', emoji: '☕', filtres: ['["amenity"~"^(cafe|bar|pub)$"]["name"]'] },
   { id: 'panorama', nom: 'Points de vue', emoji: '🏔️', filtres: ['["tourism"="viewpoint"]'] },
   { id: 'col', nom: 'Cols', emoji: '⛰️', filtres: ['["mountain_pass"="yes"]["name"]'] },
-  { id: 'essence', nom: 'Stations-service', emoji: '⛽', filtres: ['["amenity"="fuel"]'] },
-  { id: 'pause', nom: 'Cafés et restos', emoji: '☕', filtres: ['["amenity"~"^(cafe|restaurant)$"]["name"]'] },
 ]
 
 /** Découverte de loisirs autour d'un point. */
@@ -56,6 +57,9 @@ export function categorieDe(tags: Record<string, string>, cats: Categorie[]): st
   return cats[0]?.id ?? ''
 }
 
+/** Nom affiché quand le lieu n'en a pas dans OpenStreetMap. */
+const NOMS_SANS_NOM: Record<string, string> = { essence: 'Station-service', panorama: 'Point de vue' }
+
 export async function interroger(requete: string, cats: Categorie[], f: typeof fetch = fetch, signal?: AbortSignal): Promise<LieuOsm[]> {
   const json = (await overpass(requete, f, signal)) as { elements: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] }
   return json.elements.flatMap((el) => {
@@ -64,7 +68,7 @@ export async function interroger(requete: string, cats: Categorie[], f: typeof f
     if (lat === undefined || lon === undefined) return []
     const tags = el.tags ?? {}
     const categorie = categorieDe(tags, cats)
-    const nom = tags.name ?? cats.find((c) => c.id === categorie)?.nom.replace(/s$/, '') ?? 'Lieu'
+    const nom = tags.name ?? tags.brand ?? NOMS_SANS_NOM[categorie] ?? cats.find((c) => c.id === categorie)?.nom.replace(/s$/, '') ?? 'Lieu'
     return [{ id: `${el.type}/${el.id}`, nom, categorie, lon, lat, tags }]
   })
 }

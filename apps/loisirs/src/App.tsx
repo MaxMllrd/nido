@@ -12,6 +12,8 @@ import { surveiller, type Surveillance } from './lib/serveur'
 import { listerBalades, viderVieilleCorbeille, type BaladeEnregistree } from './lib/balades'
 import { CATEGORIES_BALADE, CATEGORIES_LOISIRS, interroger, requeteLeLong, type LieuOsm } from './lib/decouvrir'
 import type { Point } from './lib/geo'
+import { memeLieu, MAX_ARRETS, depuisOsm, type Arret } from './lib/arrets'
+import { emojiArret } from './composants/Arrets'
 
 type Onglet = 'balade' | 'mes' | 'decouvrir'
 
@@ -52,6 +54,10 @@ function Loisirs({ moi }: { moi: string }) {
   const [lieux, setLieux] = useState<LieuOsm[]>([])
   const [arretsDe, setArretsDe] = useState<string | null>(null)
   const [infoArrets, setInfoArrets] = useState('')
+  // Arrêts choisis : ceux de la proposition affichée, et ceux de la balade ouverte dans « Mes balades ».
+  const [arretsBalade, setArretsBalade] = useState<Arret[]>([])
+  const [arretsMes, setArretsMes] = useState<Arret[]>([])
+  const [baladeEnregistree, setBaladeEnregistree] = useState(false)
   // Carte
   const [cadrage, setCadrage] = useState(0)
   const [centre, setCentre] = useState<[number, number] | null>(null)
@@ -114,12 +120,33 @@ function Loisirs({ moi }: { moi: string }) {
       const montrees = active ? balades.filter((b) => b.id === active) : balades.slice(0, 30)
       montrees.forEach((b) => traces.push({ id: b.id, trace: b.trace, actif: b.id === active }))
     }
+    const arrets = onglet === 'balade' ? (propositions.length ? arretsBalade : []) : onglet === 'mes' && active ? arretsMes : []
+    arrets.forEach((a, i) => reperes.push({ id: `arret-${i}`, genre: 'arret', lon: a.lon, lat: a.lat, texte: a.nom, emoji: emojiArret(a.categorie) }))
     const cats = arretsDe ? CATEGORIES_BALADE : CATEGORIES_LOISIRS
     for (const l of lieux) {
+      if (arretsDe && arrets.some((a) => a.osm_id === l.id)) continue
       reperes.push({ id: l.id, genre: 'lieu', lon: l.lon, lat: l.lat, texte: l.nom, emoji: cats.find((c) => c.id === l.categorie)?.emoji })
     }
     return { traces, reperes }
-  }, [onglet, propositions, choisie, depart, arrivee, etapes, mode, balades, active, lieux, arretsDe])
+  }, [onglet, propositions, choisie, depart, arrivee, etapes, mode, balades, active, lieux, arretsDe, arretsBalade, arretsMes])
+
+  // Arrêts modifiables là où on est : proposition pas encore enregistrée, ou balade à moi ouverte.
+  const baladeOuverte = balades.find((b) => b.id === active)
+  const arretsModifiables: [Arret[], (a: Arret[]) => void] | null =
+    onglet === 'balade' && propositions.length && !baladeEnregistree ? [arretsBalade, setArretsBalade]
+      : onglet === 'mes' && baladeOuverte && baladeOuverte.user_id === moi ? [arretsMes, setArretsMes] : null
+
+  /** Toucher une icône d'arrêt sur la carte : l'ajoute à la balade, ou la retire si elle y est déjà. */
+  function toucherRepere(id: string) {
+    const arret = id.startsWith('arret-') ? (onglet === 'balade' ? arretsBalade : arretsMes)[Number(id.slice(6))] : undefined
+    const lieu = lieux.find((x) => x.id === id)
+    const p = arret ?? lieu
+    if (p) setFocus({ lon: p.lon, lat: p.lat, n: Date.now() })
+    if (!arretsDe || !arretsModifiables) return
+    const [liste, changer] = arretsModifiables
+    if (arret) changer(liste.filter((x) => !memeLieu(x, arret)))
+    else if (lieu && liste.length < MAX_ARRETS) changer([...liste, depuisOsm(lieu)])
+  }
 
   return (
     <div className="appli">
@@ -139,16 +166,23 @@ function Loisirs({ moi }: { moi: string }) {
             etapes={etapes} setEtapes={(e) => { setEtapes(e); setPropositions([]) }}
             mode={mode} setMode={(m) => { setMode(m); setPropositions([]); setVisee(null) }}
             visee={visee} setVisee={setVisee}
-            propositions={propositions} setPropositions={(p) => { setPropositions(p); setLieux([]); setArretsDe(null); setInfoArrets(''); if (p.length) recadrer() }}
-            choisie={choisie} setChoisie={(i) => { setChoisie(i); setLieux([]); setInfoArrets('') }}
-            onEnregistree={() => void recharger()}
+            propositions={propositions} setPropositions={(p) => { setPropositions(p); setLieux([]); setArretsDe(null); setInfoArrets(''); setArretsBalade([]); setBaladeEnregistree(false); if (p.length) recadrer() }}
+            choisie={choisie} setChoisie={(i) => { if (i !== choisie) { setArretsBalade([]); setBaladeEnregistree(false) } setChoisie(i); setLieux([]); setArretsDe(null); setInfoArrets('') }}
+            remplacer={(i, prop) => setPropositions((ps) => ps.map((x, j) => (j === i ? prop : x)))}
+            arrets={arretsBalade} setArrets={setArretsBalade}
+            trouves={arretsDe === `p${choisie}` ? lieux : []} infoArrets={arretsDe === `p${choisie}` ? infoArrets : ''}
+            onVoir={(l) => setFocus({ lon: l.lon, lat: l.lat, n: Date.now() })}
+            onEnregistree={() => { setBaladeEnregistree(true); void recharger() }}
             onArrets={(p) => void chercherArrets(`p${choisie}`, p.trace)}
           />
         )}
         {onglet === 'mes' && (
           <MesBalades balades={balades} moi={moi} active={active}
-            setActive={(id) => { setActive(id); setLieux([]); setInfoArrets(''); recadrer() }}
+            setActive={(id) => { setActive(id); setLieux([]); setArretsDe(null); setInfoArrets(''); setArretsMes(balades.find((b) => b.id === id)?.arrets ?? []); recadrer() }}
             recharger={recharger} erreurChargement={erreurChargement}
+            arrets={arretsMes} setArrets={setArretsMes}
+            trouves={active && arretsDe === active ? lieux : []} infoArrets={active && arretsDe === active ? infoArrets : ''}
+            onVoir={(l) => setFocus({ lon: l.lon, lat: l.lat, n: Date.now() })}
             onArrets={(b) => void chercherArrets(b.id, b.trace)} />
         )}
         {onglet === 'decouvrir' && (
@@ -167,8 +201,8 @@ function Loisirs({ moi }: { moi: string }) {
             else if (onglet === 'mes') setActive(id)
           }}
           onBouge={(c, r) => { setCentre(c); setRayon(r) }} focus={focus}
-          onRepere={(id) => { const l = lieux.find((x) => x.id === id); if (l) setFocus({ lon: l.lon, lat: l.lat, n: Date.now() }) }} />
-        {infoArrets && <div className="info-arrets" role="status">{infoArrets}</div>}
+          onRepere={toucherRepere} />
+        {infoArrets && <div className="info-arrets" role="status">{infoArrets}{arretsDe && arretsModifiables && lieux.length > 0 ? ' · touche une icône pour l’ajouter' : ''}</div>}
         {visee && <div className="bandeau-visee">👆 Clique sur la carte pour placer {visee === 'depart' ? 'le départ' : visee === 'arrivee' ? 'l’arrivée' : 'une étape'}</div>}
         {onglet === 'balade' && depart && !propositions.length && mode === 'trajet' && arrivee && (
           <div className="bandeau-visee discret-bas">{court(depart.nom)} → {court(arrivee.nom)} : clique sur « Générer »</div>

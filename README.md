@@ -161,7 +161,9 @@ Détail : [Parley](apps/parley/README.md).
 
 - **Balade moto** : une boucle de 30 à 400 km, ou un trajet avec étapes. Trois propositions notées selon les petites routes,
   les virages et le peu de ville. On peut éviter autoroutes, péages, chemins et villes.
-- **Rouler avec un GPS** : tracé exact en GPX, ou liens vers Google Maps et Waze.
+- **Arrêts** : stations-service, restos, cafés, points de vue et cols le long de la route ; on les ajoute à la balade,
+  la route peut passer par eux, et ils sont gardés dans le **carnet de lieux** commun à Nido (pour les futures Resto et Sorties).
+- **Rouler avec un GPS** : tracé exact en GPX (avec les arrêts), ou liens vers Google Maps et Waze.
 - **Mes balades** : enregistrer, annoter, importer un GPX, partager avec un groupe en lecture.
 - **Découvrir** : visites, nature, sport, baignade, culture et points de vue autour de la carte.
 
@@ -238,11 +240,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 11 | 14 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
-| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
+| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | 2 | 6 | 3 |
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **0** | **45** | **57** |
+| **Total** | **0** | **2** | **47** | **57** |
 
 ### 🔨 En cours
 
@@ -250,7 +252,18 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**Nido Loisirs (balades moto)**
+
+- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR XX) : chercher essence, restos, cafés, points de vue
+  et cols le long de la route, les ajouter (liste ou icône sur la carte), les voir dans l'ordre avec leur kilomètre,
+  alerte au-delà de 150 km sans station, « Faire passer la route par les arrêts », arrêts dans le GPX et en liens Waze,
+  arrêts gardés avec la balade (visibles quand elle est partagée) et dans `core_lieux`, le **carnet de lieux commun**
+  que Resto et Sorties réutiliseront. Reste : appliquer la migration `20261223000000_loisirs_arrets_et_lieux` (clic
+  Supabase, de préférence avant la fusion), puis fusionner.
+- **Routage plus fiable** (PR XX) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
+  section, et OSRM seulement pour la section qui ne passe pas (badge « secours sur X km ») ; 6 boucles sur 6 sur les
+  petites routes au lieu de 2 sur 6 lors de l'essai du 23/12. Serveur de lieux de secours (overpass.private.coffee) si
+  overpass-api.de est saturé. Reste : fusionner.
 
 ### 📋 À faire
 
@@ -309,15 +322,14 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Loisirs (balades moto)</b> · 4</summary>
+<summary><b>Nido Loisirs (balades moto)</b> · 6</summary>
 
-- **Points d'arrêt dans les balades moto** (idée de Max, 21/12) : pouvoir choisir des arrêts (essence, nourriture,
-  café, point de vue…) et les intégrer à la balade. Les lieux choisis sont gardés dans un stockage commun et
-  réutilisable, pour servir plus tard aux applis Sorties et Resto (cartographier des lieux sympas).
-  Aujourd'hui, le bouton « ⛽ Arrêts sur la route » montre seulement les lieux le long du tracé, sans les ajouter.
-- **Fiabiliser le routage** : BRouter (serveur bénévole) coupe parfois (« thread-priority-watchdog ») ; notre profil
-  « balade moto » y est temporaire (identifiant `custom_…` oublié par le serveur). Piste : auto-héberger BRouter
-  (voir l'étude serveur maison).
+- **Auto-héberger BRouter** : le serveur public reste un serveur bénévole (refus fréquents aux heures chargées, profil
+  « balade moto » temporaire). Le calcul section par section limite la casse, mais un BRouter à nous (voir l'étude
+  serveur maison) serait plus rapide et sans limite.
+- **Carnet de lieux visible** : un écran « Mes lieux » (favoris, notes, retirer) et le partage d'un lieu avec un groupe.
+- **Arrêts à l'import GPX dans une balade existante**, et arrêts « maison » posés à la main sur la carte (pas seulement OpenStreetMap).
+- **Vérifier le serveur Overpass de secours depuis un navigateur** (pas joignable depuis l'environnement de Claude).
 - **Futur module Sorties** (vision Nido Core).
 - **Futur module Resto** (vision Nido Core), qui réutilisera les points d'intérêt.
 
@@ -354,8 +366,8 @@ _Rien pour l’instant._
 <details>
 <summary><b>Futures applis</b> · 5</summary>
 
-- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs.
-- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto).
+- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR XX).
+- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR XX).
 - **Nido Énergie** : suivi de la consommation du foyer.
 - **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
 - **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).
