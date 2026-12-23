@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { lire, ouvrirSession, type Donnees, type Session } from './coeur/depot'
 import type { Local } from './coeur/local'
 import { HorsLigne, type Magasin } from './coeur/magasin'
@@ -103,6 +103,20 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
     void navigator.storage?.persist?.().catch(() => {})
   }, [session, remplacer])
 
+  // Chaque écran garde sa hauteur : ouvrir Plume depuis le bas des réglages ne doit pas en cacher le haut.
+  const lieuEcran = onglet === 'plume' ? 'plume' : vue.nom
+  const hauteurs = useRef({ ici: lieuEcran as string, notes: 0 })
+  useEffect(() => {
+    const noter = () => { if (hauteurs.current.ici === 'notes') hauteurs.current.notes = scrollY }
+    addEventListener('scroll', noter, { passive: true })
+    return () => removeEventListener('scroll', noter)
+  }, [])
+  useLayoutEffect(() => {
+    if (hauteurs.current.ici === lieuEcran) return
+    hauteurs.current.ici = lieuEcran
+    scrollTo({ top: lieuEcran === 'notes' ? hauteurs.current.notes : 0 })
+  }, [lieuEcran])
+
   if (!donnees) return erreur ? <main className="mm-seul"><Erreur texte={(erreur as Error).message} onReessayer={recharger} /></main> : <Chargement />
 
   const avis = (
@@ -156,7 +170,7 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
           : (
             <main className="mm-page mm-reglages mm-relier">
               <Avatar couleur={donnees.ia?.couleur} rond={false} />
-              <h1 className="mm-grand">{nom} n’est pas encore là</h1>
+              <h1 className="mm-grand">{nom} t’attend</h1>
               <MonIa session={session} donnees={donnees} avecIa={avecIa} onChange={change} />
             </main>
           )}

@@ -141,9 +141,9 @@ const groupes = {}
 for (const x of process.argv.slice(2)) { const [nom, adresse] = x.split('='); const [h, p] = adresse.split(':'); (groupes[nom] ??= []).push(joindre(h, Number(p))) }
 for (const [nom, essais] of Object.entries(groupes)) { const joint = (await Promise.all(essais)).some(Boolean); dire(!joint, nom + (joint ? ' : joignable, alors que la cage devrait l’empêcher' : ' : injoignable')) }
 dire(!(await Promise.race([lookup('example.com').then(() => true, () => false), new Promise((f) => setTimeout(f, 6000, false))])), 'noms de sites : aucun ne se résout')
-// L'entrée du portier, vue du réseau : sans session Nido, même le bon mot de passe ne suffit pas.
+// L'entrée du portier, vue du réseau : même avec le mot de passe d'OpenCode, que la cage connaît, il faut une session Nido.
 const sansSession = await fetch('http://portier:4096/modeles', { headers: { authorization: 'Basic ' + btoa('opencode:' + process.env.MOT) } }).then((r) => r.status, () => 0)
-dire(sansSession === 403, 'le mot de passe seul ne donne pas accès à l’IA, il faut aussi la session Nido')
+dire(sansSession === 403, 'sans session Nido de la bonne personne, pas d’accès à l’IA')
 dire(await portier('/cles', undefined, 'GET') === 403 && await portier('/cles/mistral', {}, 'PUT') === 403, 'la cage ne peut ni voir ni changer les clés')
 dire(await portier('/', undefined, 'GET') === 403, 'le portier refuse autre chose qu’une question')
 dire(await portier('/v1/files', {}) === 403, 'le portier refuse les autres services du fournisseur')
@@ -325,7 +325,7 @@ case "${1:-}" in
         ia "$c" down; rm -r "$d" ;;
       "")
         [ "$(id -u)" = 0 ] || { echo "Relance avec sudo devant : le fichier des clés appartient à un compte à part." >&2; exit 1; }
-        # Relancée : le mot de passe et les clés restent. Avant le 23/12 au soir, les clés étaient dans le .env.
+        # Relancée : les clés restent. Avant le 23/12 au soir, les clés étaient dans le .env.
         ancien() { sed -n "s/^$1=//p" "$d/.env" 2>/dev/null || true; }
         ancienne_cle() { if [ -f "$d/cles-ia/cles.json" ]; then cles_ia "$c" lire "$1"; else ancien "IA_CLE_${1^^}"; fi; }
         demander_cle() {
@@ -340,9 +340,9 @@ case "${1:-}" in
         mistral=$(demander_cle Mistral mistral); google=$(demander_cle "Google (Gemini)" google)
         umask 077; mkdir -p "$d"
         { [ -z "$mistral" ] || echo "mistral $mistral"; [ -z "$google" ] || echo "google $google"; } | cles_ia "$c" ecrire
-        rm -f "$d/defauts.json"
-        passe=$(ancien IA_MOT_DE_PASSE); passe=${passe:-$(openssl rand -hex 24)}
-        printf 'COMPTE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$passe" > "$d/.env"
+        rm -f "$d/defauts.json" "$d/affiche"
+        # Entre la cage et son portier seulement : neuf à chaque fois, et personne n'a à le connaître.
+        printf 'COMPTE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$(openssl rand -hex 24)" > "$d/.env"
         # Aucun outil, aucune permission : il ne sait que répondre à du texte.
         python3 - "$d" <<'PY'
 import json, sys
@@ -382,8 +382,7 @@ PY
           cles_ia "$c" devant "${bons[@]%%/*}"; docker restart "nido-ia-$c" >/dev/null
           printf '\nATTENTION : %s ne répond pas. Ça marche quand même avec %s.\nTu peux changer ou retirer cette clé dans l’appli : Réglages, Mon IA.\n' "${muets[*]}" "${bons[*]}"
         fi
-        if [ ! -f "$d/affiche" ]; then touch "$d/affiche"; printf '\nDans Nido Mémoire : Réglages, Mon IA, colle ce mot de passe (il ne sera plus affiché) :\n%s\n' "$passe"
-        else echo "C'est prêt. Le mot de passe n'a pas changé : rien à refaire dans l'appli."; fi ;;
+        echo "C'est prêt. Dans Nido Mémoire, onglet Plume : « Activer »." ;;
       *) echo "Au choix : marche, arret, retirer, journal." >&2; exit 1 ;;
     esac
     ;;

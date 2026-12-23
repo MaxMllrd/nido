@@ -144,7 +144,7 @@ function Ranger({ session, donnees, base, onChange }: { session: Session; donnee
     setAvant(null)
     setFaites(0)
     conversation.current?.fermer()
-    const acces = accesDe(session, ia.motDePasse)
+    const acces = accesDe(session)
     const c = (conversation.current = new Conversation(acces))
     const p = await proposerRangement(c, base, notes, ordre(ia, await lireModeles(acces)), setFaites)
     setRefusees(new Set())

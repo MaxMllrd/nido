@@ -1,7 +1,7 @@
 /**
  * Tout ce qui entre et sort de l'OpenCode d'une personne passe ici, et rien d'autre. OpenCode est dans une cage : un réseau
  * sans issue, dont ce portier est le seul voisin.
- *   Entrée (4096), depuis l'appli : le mot de passe, une session Nido de cette personne vérifiée par double authentification,
+ *   Entrée (4096), depuis l'appli : une session Nido de cette personne vérifiée par double authentification,
  *     puis seulement la conversation, la liste des modèles et ses clés d'IA (les changer demande en plus un code à 6 chiffres récent).
  *   Sortie (4000), depuis OpenCode : seulement des questions aux IA dont la personne a donné la clé. La clé est ajoutée ici : OpenCode ne l'a pas,
  *     et rien ne permet de la relire.
@@ -78,6 +78,7 @@ async function lireCorps(q) {
   return Buffer.concat(morceaux)
 }
 
+/** Le mot de passe d'OpenCode lui-même, entre la cage, ce portier et les essais de memoire.sh. La personne ne le voit jamais. */
 const attendu = Buffer.from(`Basic ${btoa(`opencode:${process.env.OPENCODE_SERVER_PASSWORD}`)}`)
 function motDePasseBon(q) {
   const recu = Buffer.from(q.headers.authorization ?? '')
@@ -86,7 +87,7 @@ function motDePasseBon(q) {
 
 /**
  * La session Nido de la personne, signée par Supabase : la bonne personne, la double authentification, et pas périmée.
- * Le mot de passe de l'IA, même volé, ne sert donc à rien hors de l'appli ouverte par son propriétaire.
+ * Elle voyage dans un en-tête à part : un autre site ne peut pas la faire envoyer par le navigateur.
  */
 function sessionDe(q) {
   try {
@@ -104,7 +105,7 @@ function sessionDe(q) {
 const RECENT = 5 * 60
 const codeRecent = (session) => Array.isArray(session?.amr) && session.amr.some((x) => x?.method === 'totp' && Math.abs(Date.now() / 1000 - x.timestamp) < RECENT)
 /** Les essais de memoire.sh se lancent dans ce conteneur même : personne d'autre n'y est. */
-const dIci = (q) => ['127.0.0.1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress)
+const dIci = (q) => ['127.0.0.1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress) && motDePasseBon(q)
 
 const ouvert = [['GET', /^\/global\/health$/], ['POST', /^\/session$/], ['POST', /^\/session\/\w+\/message$/], ['DELETE', /^\/session\/\w+$/]]
 
@@ -149,7 +150,6 @@ async function changerCle(q, r, nom, session) {
 const entree = createServer(async (q, r) => {
   try {
     const { pathname } = new URL(q.url, 'http://ia')
-    if (!motDePasseBon(q)) { noter('ENTREE refusée', 'mot de passe'); return repondre(r, 401) }
     const session = sessionDe(q)
     if (!dIci(q) && (!session || (q.headers['sec-fetch-site'] ?? 'same-origin') !== 'same-origin')) { noter('ENTREE refusée', 'session Nido'); return repondre(r, 403) }
     if (q.method === 'GET' && pathname === '/modeles') return repondre(r, 200, await modeles())

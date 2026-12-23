@@ -35,12 +35,11 @@ export function Dialogue({ session, donnees, ia, visible, onChange, onOuvrir }: 
   const bas = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => { conversation.current?.fermer(); conversation.current = null }, [])
-  // Le mot de passe seul : changer de couleur ne relit pas les modèles.
   useEffect(() => {
     let vivant = true
-    lireModeles(accesDe(session, ia.motDePasse)).then((o) => { if (vivant) setOffre(o) }, () => {})
+    lireModeles(accesDe(session)).then((o) => { if (vivant) setOffre(o) }, () => {})
     return () => { vivant = false }
-  }, [session, ia.motDePasse, visible]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session, visible]) // eslint-disable-line react-hooks/exhaustive-deps
   // Accolades voulues : scrollIntoView renvoie une promesse dans les navigateurs récents, que React prendrait pour un nettoyage.
   useEffect(() => { void bas.current?.scrollIntoView({ block: 'end' }) }, [discussion, enCours, envoi.erreur, visible])
 
@@ -66,7 +65,7 @@ export function Dialogue({ session, donnees, ia, visible, onChange, onOuvrir }: 
     if (JSON.stringify(echanges).length > PLEINE) throw new Error('Cette conversation est pleine. Commences-en une nouvelle : celle-ci reste rangée.')
     // Seulement des passages déjà montrés : la liste a pu prendre un temps de retard sur la dernière lettre tapée.
     const joints = proposes.filter((p) => !retirees.has(p.source))
-    const c = (conversation.current ??= new Conversation(accesDe(session, ia.motDePasse)))
+    const c = (conversation.current ??= new Conversation(accesDe(session)))
     const permis = passages.filter((p) => !retirees.has(p.source))
     const dire = (etape: string) => { if (conversation.current === c) setEnCours((v) => v && { ...v, etape }) }
     const trouver: Demande['trouver'] = (r, dejaJointes) => {

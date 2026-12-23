@@ -425,19 +425,19 @@ describe('IA', () => {
   it('le réglage suit sur les autres appareils ; le dernier geste gagne', async () => {
     const max = await personne(new Serveur(), 'max')
     const [a, b] = [max.appareil(), max.appareil()]
-    await reglerIa(a, { actif: true, motDePasse: 'x' })
+    await reglerIa(a, { actif: true })
     await synchroniser(a)
     await synchroniser(b)
-    await reglerIa(a, { actif: false, motDePasse: 'x' })
+    await reglerIa(a, { actif: false })
     await synchroniser(a)
     await reglerIa(b, null)
     await synchroniser(b)
     await synchroniser(a)
     expect((await lire(b)).ia).toEqual((await lire(a)).ia)
-    await reglerIa(b, { actif: true, motDePasse: 'y' })
+    await reglerIa(b, { actif: true, nom: 'Pio' })
     await synchroniser(b)
     await synchroniser(a)
-    expect((await lire(a)).ia).toEqual({ actif: true, motDePasse: 'y' })
+    expect((await lire(a)).ia).toEqual({ actif: true, nom: 'Pio' })
   })
 })
 
@@ -523,11 +523,11 @@ describe('conversations', () => {
     return o
   }
   const offre: Offre = { defauts: ['mistral/a', 'google/b'], modeles: [] }
-  const acces: Acces = { utilisateur: 'max', motDePasse: 'x', jeton: async () => 'jeton-max' }
+  const acces: Acces = { utilisateur: 'max', jeton: async () => 'jeton-max' }
   const joint = (titre: string, texte: string): Joint => ({ ref: { id: titre, version: 'v', titre }, infos: 'i', texte })
   const [un, deux] = [joint('Un', 'texte un'), joint('Deux', 'texte deux')]
   const demande = (question: string, joints: Joint[], plus: Partial<Demande> = {}): Demande =>
-    ({ question, joints, nom: 'Plume', offre, modeles: ordre({ actif: true, motDePasse: 'x' }, offre), relire: (n) => [un, deux].find((x) => x.ref.id === n.id), ...plus })
+    ({ question, joints, nom: 'Plume', offre, modeles: ordre({ actif: true }, offre), relire: (n) => [un, deux].find((x) => x.ref.id === n.id), ...plus })
 
   it('quota épuisé : le modèle suivant reçoit tout le fil, avec les mêmes numéros de passages', async () => {
     const o = opencode()
@@ -584,7 +584,7 @@ describe('conversations', () => {
     for (const m of ['texte un', 'texte deux', 'Ma question : Q']) expect(o.recus.at(-1)!.texte).toContain(m)
   })
   it('l’ordre des modèles suit le réglage', () => {
-    const ia = { actif: true, motDePasse: 'x' }
+    const ia = { actif: true }
     expect(ordre(ia, offre)).toEqual(['mistral/a', 'google/b'])
     expect(ordre({ ...ia, modele: 'google/c' }, offre)).toEqual(['google/c', 'mistral/a'])
     expect(ordre({ ...ia, secours: '' }, offre)).toEqual(['mistral/a'])

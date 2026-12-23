@@ -93,8 +93,8 @@ export function ordre(ia: Ia, offre: Offre | null): (string | undefined)[] {
 }
 
 /** Qui parle, et de quoi le prouver. */
-export type Acces = { utilisateur: string; motDePasse: string; jeton: () => Promise<string> }
-export const accesDe = (s: Session, motDePasse: string): Acces => ({ utilisateur: s.utilisateur, motDePasse, jeton: () => s.magasin.jeton() })
+export type Acces = { utilisateur: string; jeton: () => Promise<string> }
+export const accesDe = (s: Session): Acces => ({ utilisateur: s.utilisateur, jeton: () => s.magasin.jeton() })
 
 const SANS_CLE = 'Ton IA n’a pas encore de clé. Ajoute-la dans Mémoire, Réglages, Mon IA.'
 
@@ -102,20 +102,20 @@ class Perdue extends Error {
   constructor() { super('OpenCode ne retrouve pas la conversation. Réessaie.') }
 }
 
-async function appeler<T>({ utilisateur, motDePasse, jeton }: Acces, methode: string, chemin: string, corps?: unknown, signal?: AbortSignal): Promise<T> {
-  // Le mot de passe ne suffit pas : le portier veut aussi une session Nido vérifiée par double authentification, de la même personne.
+async function appeler<T>({ utilisateur, jeton }: Acces, methode: string, chemin: string, corps?: unknown, signal?: AbortSignal): Promise<T> {
+  // Le portier veut une session Nido vérifiée par double authentification, de la même personne.
   const preuve = await jeton()
   const limite = AbortSignal.timeout(chemin.endsWith('/message') ? 180_000 : 40_000)
   const r = await fetch(`/ia/${utilisateur}${chemin}`, {
     method: methode,
-    headers: { authorization: `Basic ${btoa(`opencode:${motDePasse}`)}`, 'x-nido-session': preuve, ...(corps ? { 'content-type': 'application/json' } : {}) },
+    headers: { 'x-nido-session': preuve, ...(corps ? { 'content-type': 'application/json' } : {}) },
     ...(corps ? { body: JSON.stringify(corps) } : {}),
     signal: signal ? AbortSignal.any([signal, limite]) : limite,
   }).catch((e: unknown) => {
     if (signal?.aborted) throw e
     throw new Error('Ton IA ne répond pas. La tour est peut-être éteinte.')
   })
-  if (r.status === 401) throw new Error('Mot de passe refusé par ton IA. Relie-la de nouveau dans les réglages.')
+  if (r.status === 401) throw new Error('Ton IA a une version trop ancienne. Sur la tour, relance sudo ./memoire.sh ia et ton identifiant.')
   if (r.status === 403) throw new Error('Ta session Nido n’est plus reconnue. Ferme l’appli, rouvre-la, puis réessaie.')
   if (r.status === 404) throw new Perdue()
   if (r.status === 428) throw new Error('Ce code date trop. Tape celui qui est affiché en ce moment.')
@@ -126,7 +126,6 @@ async function appeler<T>({ utilisateur, motDePasse, jeton }: Acces, methode: st
 }
 
 export async function verifierIa(a: Acces): Promise<void> {
-  if (!/^[\x21-\x7e]+$/.test(a.motDePasse)) throw new Error('Ce mot de passe contient un caractère inattendu.')
   await appeler(a, 'GET', '/global/health')
 }
 

@@ -21,7 +21,8 @@ _(rien)_
 - **Troisième lot, demande de Max du 23/12 à 20 h 42** (PR 59) : deux onglets Mémoire et Plume, dossiers, import d’un schéma,
   rangement proposé par Plume, réponses sur le contenu des documents, notes privées, session Nido exigée pour joindre l’IA,
   clé d’API changée depuis l’appli,
-  accès sans Tailscale sur les téléphones (`memoire.sh ouvrir`), Face ID proposé dès le premier passage sur un nouvel appareil.
+  accès sans Tailscale sur les téléphones (`memoire.sh ouvrir`), Face ID proposé dès le premier passage sur un nouvel appareil,
+  Plume activé d’un bouton, sans mot de passe à coller.
   À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia` (le portier a changé).
 
 ## À faire

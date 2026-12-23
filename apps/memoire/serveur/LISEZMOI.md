@@ -41,16 +41,16 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 ## L’IA de chacun
 
 ```bash
-./memoire.sh ia <identifiant>            # demande les clés (Mistral, Google), les essaie, affiche le mot de passe à coller
+./memoire.sh ia <identifiant>            # demande les clés (Mistral, Google), les essaie ; ensuite, « Activer » dans l’onglet Plume
 ./memoire.sh ia <identifiant> arret      # ou : marche, retirer, journal
 ./memoire.sh confinement                 # essaie de sortir de la cage, et dit ce qui tient
 ./memoire.sh urgence                     # coupe toutes les IA, même après un redémarrage
 ```
 
 Une clé suffit ; avec les deux, l’une prend la suite quand le quota de l’autre est épuisé. Relancer la commande pour en ajouter une :
-Entrée garde la clé en place, `-` la retire, et le mot de passe ne change pas.
+Entrée garde la clé en place, `-` la retire.
 
-**Changer sa clé depuis l’appli** : Réglages, Mon IA, « Mes clés », sur téléphone comme sur ordinateur. Il faut le mot de passe de l’IA, sa
+**Changer sa clé depuis l’appli** : Réglages, Mon IA, « Mes clés », sur téléphone comme sur ordinateur. Il faut sa
 propre session Nido et un code à 6 chiffres tapé à l’instant. La clé va droit au portier, qui l’essaie, puis la garde dans
 `ia/comptes/<identifiant>/cles-ia/`. Une clé refusée ne remplace pas l’ancienne. Aucune clé ne ressort jamais, ni vers l’appli ni dans le
 journal. On peut donc aussi installer une IA sans clé (Entrée deux fois) et laisser la personne ajouter la sienne.
@@ -69,9 +69,9 @@ Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe
 - **La cage** contient OpenCode seul : ni terminal, ni outil système, ni droit, ni fichier de la tour, un compte qui n’existe pas
   sur la machine. Son réseau n’a pas d’issue : pas d’internet, de box, de tour, de base ni d’IA voisine, pas même un nom de site.
   1 Go de mémoire, un processeur et demi, 128 programmes au plus. Elle n’a pas la clé API.
-- **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée, il faut le mot de passe de l’IA **et** une
+- **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée, il faut une
   session Nido de la même personne, ouverte avec la double authentification et encore valable. Ensuite, seulement la conversation et la
-  liste des modèles. Un mot de passe volé ne suffit donc pas, et l’autre personne du foyer n’entre pas non plus.
+  liste des modèles. L’autre personne du foyer n’entre pas non plus.
   À la sortie : seulement « demander un texte » au fournisseur du modèle (mistral ou google). Il ajoute la clé, refuse toute question qui
   proposerait un outil au modèle, et s’arrête à 20 questions par minute et 600 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
 - **Journal** : heure, taille et résultat de chaque échange, jamais le contenu.

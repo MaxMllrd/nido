@@ -125,7 +125,7 @@ function Rejoindre({ session, onChange }: { session: Session; onChange: () => Pr
 }
 
 export function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donnees: Donnees; avecIa: boolean; onChange: () => Promise<void> }) {
-  const [motDePasse, setMotDePasse] = useState('')
+  const [absente, setAbsente] = useState(false)
   const { occupe, erreur, lancer } = useAction()
   const { ia } = donnees
   const regler = (v: Parameters<typeof reglerIa>[1]) => lancer(async () => { await reglerIa(session, v); await onChange() })
@@ -136,22 +136,22 @@ export function MonIa({ session, donnees, avecIa, onChange }: { session: Session
         <>
           <label className="mm-case"><input type="checkbox" checked={ia.actif} disabled={occupe} onChange={(e) => void regler({ ...ia, actif: e.target.checked })} /><span>Pouvoir interroger ma mémoire</span></label>
           <p className="mm-note">Ton IA reçoit seulement les passages utiles à ta question, et tu vois lesquels. Désactivée, plus rien ne part.</p>
-          <ClesIa session={session} ia={ia} />
-          <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => void regler(null)}>Oublier cette IA</button>
+          <ClesIa session={session} />
+          <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => void regler(null)}>Remettre l’IA à zéro</button>
         </>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); void lancer(async () => {
-          await verifierIa(accesDe(session, motDePasse.trim()))
-          await reglerIa(session, { actif: true, motDePasse: motDePasse.trim() })
-          setMotDePasse('')
-          await onChange()
-        }) }}>
-          <p>Ton propre OpenCode, avec ta clé et ton modèle. Sur la tour, lance cette commande, puis colle ici le mot de passe qu’elle affiche.</p>
-          <code className="mm-commande">sudo ./memoire.sh ia {session.utilisateur}</code>
-          <label className="mm-champ"><span>Mot de passe de mon IA</span>
-            <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="off" required /></label>
-          <button className="mm-bouton" disabled={occupe}>Relier mon IA</button>
-        </form>
+        <>
+          <p>Ton propre OpenCode, sur la tour, avec ta clé et ton modèle. Il répond à partir de tes notes et de tes documents : seuls les passages utiles à ta question partent chez le fournisseur que tu as choisi.</p>
+          {absente && <>
+            <p>S’il n’est pas encore installé, lance cette commande sur la tour, une seule fois :</p>
+            <code className="mm-commande">sudo ./memoire.sh ia {session.utilisateur}</code>
+          </>}
+          <button type="button" className="mm-bouton" disabled={occupe} onClick={() => void lancer(async () => {
+            try { await verifierIa(accesDe(session)) } catch (e) { setAbsente(true); throw e }
+            await reglerIa(session, { actif: true })
+            await onChange()
+          })}>{absente ? 'Réessayer' : 'Activer'}</button>
+        </>
       )}
       {erreur && <Erreur texte={erreur} />}
     </section>
@@ -159,7 +159,7 @@ export function MonIa({ session, donnees, avecIa, onChange }: { session: Session
 }
 
 /** Les clés d'API de la personne. Elles vivent sur la tour ; ici, on ne sait que lesquelles existent. */
-function ClesIa({ session, ia }: { session: Session; ia: Ia }) {
+function ClesIa({ session }: { session: Session }) {
   const [cles, setCles] = useState<Cles | null | undefined>(undefined)
   const [choix, setChoix] = useState<{ de: Fournisseur; retirer: boolean } | null>(null)
   const [cle, setCle] = useState('')
@@ -167,8 +167,8 @@ function ClesIa({ session, ia }: { session: Session; ia: Ia }) {
   const [fait, setFait] = useState<{ texte: string; avis?: string | null } | null>(null)
   const lecture = useAction()
   const { occupe, erreur, lancer } = useAction()
-  const lire = () => lecture.lancer(async () => setCles(await lireCles(accesDe(session, ia.motDePasse))))
-  useEffect(() => void lire(), [session, ia.motDePasse]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lire = () => lecture.lancer(async () => setCles(await lireCles(accesDe(session))))
+  useEffect(() => void lire(), [session]) // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrir = (c: typeof choix) => { setChoix(c); setCle(''); setCode(''); setFait(null) }
 
   if (lecture.erreur) return <Erreur texte={lecture.erreur} onReessayer={lire} />
@@ -178,7 +178,7 @@ function ClesIa({ session, ia }: { session: Session; ia: Ia }) {
     e.preventDefault()
     const { de, retirer } = choix!
     void lancer(async () => {
-      const acces = accesDe(session, ia.motDePasse)
+      const acces = accesDe(session)
       try { await session.magasin.confirmer(code) } finally { setCode('') }
       if (retirer) {
         setCles(await retirerCle(acces, de))
