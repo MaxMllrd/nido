@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cleDeBlocs, ouvrir, ouvrirAvecCode } from '../coeur/coffre'
 import { passkeysIci, secretPasskey } from '../coeur/passkey'
 import type { Coffre } from '../coeur/types'
+import { Avatar } from './Avatar'
 import { Erreur, useAction } from './commun'
 
 /** Rend la clé brute du coffre avec la clé d'accès de l'appareil. */
@@ -27,7 +28,8 @@ export function Deverrouillage({ coffre, utilisateur, onOuvert, sortie }: {
   })
   return (
     <main className="mm-seul">
-      <h1>Nido Mémoire</h1>
+      <Avatar rond={false} />
+      <h1 className="mm-grand">Nido Mémoire</h1>
       {parCode ? (
         <form onSubmit={(e) => { e.preventDefault(); void ouvrirPar(() => ouvrirAvecCode(coffre, saisie, utilisateur)) }}>
           {!aPasskey && <p>Aucune clé d’accès n’est enregistrée à cette adresse. Ouvre avec ton code, puis ajoute cet appareil dans les réglages.</p>}

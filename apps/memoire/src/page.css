@@ -1,5 +1,5 @@
-body { margin: 0; background: #f4f5fa; }
-@media (prefers-color-scheme: dark) { body { background: #11131c; } }
+body { margin: 0; background: #e3effb; }
+@media (prefers-color-scheme: dark) { body { background: #16202d; } }
 
 /* Ni zoom ni sélection, comme dans le kit commun que cette page ne charge pas exprès. Ce qui se recopie reste sélectionnable. */
 html, body { touch-action: pan-x pan-y; }

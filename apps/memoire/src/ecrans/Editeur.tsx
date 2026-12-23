@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { enregistrer, envoyerVers, type Donnees, type Espace, type Session } from '../coeur/depot'
 import type { Note } from '../coeur/types'
 import { Erreur, useAction } from './commun'
+import { Icone } from './icones'
 
 export type Ouverte = { cle: string; note: Note; espace: Espace; neuve: boolean }
 type Brouillon = { titre: string; texte: string; lien: string; etiquettes: string }
@@ -112,8 +113,8 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
   return (
     <>
       <header className="mm-tete">
-        <button type="button" className="mm-lien" onClick={onFermer}>‹ Notes</button>
-        {!neuve && <button type="button" className="mm-lien" aria-pressed={note.epinglee ?? false} onClick={() => void geste.lancer(() => ranger({ epinglee: note.epinglee ? undefined : true }))}>{note.epinglee ? 'Désépingler' : 'Épingler'}</button>}
+        <button type="button" className="mm-rond" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
+        {!neuve && <button type="button" className="mm-rond" aria-label={note.epinglee ? 'Désépingler' : 'Épingler'} aria-pressed={note.epinglee ?? false} onClick={() => void geste.lancer(() => ranger({ epinglee: note.epinglee ? undefined : true }))}><Icone nom="epingle" plein={note.epinglee} /></button>}
       </header>
       <main className="mm-page mm-editeur">
         {avis}
@@ -129,10 +130,12 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
         <input className="mm-titre" value={b.titre} onChange={ecrire('titre')} placeholder="Titre" aria-label="Titre" maxLength={200} />
         <textarea className="mm-texte" value={b.texte} onChange={ecrire('texte')} placeholder="Écris ici…" aria-label="Texte" maxLength={140_000} autoFocus={ouverte.neuve} />
         {liens.length > 0 && <ul className="mm-liens">{liens.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></li>)}</ul>}
+        <div className="mm-groupe">
         <label className="mm-champ"><span>Lien</span>
           <input type="url" inputMode="url" value={b.lien} onChange={ecrire('lien')} placeholder="https://" autoCapitalize="none" autoCorrect="off" maxLength={2000} /></label>
-        <label className="mm-champ"><span>Étiquettes, séparées par des virgules</span>
-          <input value={b.etiquettes} onChange={ecrire('etiquettes')} placeholder="maison, travaux" autoCapitalize="none" maxLength={300} /></label>
+        <label className="mm-champ"><span>Étiquettes</span>
+          <input value={b.etiquettes} onChange={ecrire('etiquettes')} placeholder="maison, travaux" aria-description="Séparées par des virgules" autoCapitalize="none" maxLength={300} /></label>
+        </div>
         {geste.erreur && <Erreur texte={geste.erreur} />}
         {!neuve && (
           <div className="mm-gestes">

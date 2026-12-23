@@ -2,8 +2,9 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { reglerIa, type Donnees, type Session } from '../coeur/depot'
 import { citees, Conversation, lireModeles, notesPour, type Modele } from '../coeur/ia'
 import type { Ia, Note } from '../coeur/types'
-import { Avatar, COULEURS, NOM } from './Avatar'
+import { Avatar, COULEURS, NOM, teinte } from './Avatar'
 import { Erreur, useAction } from './commun'
+import { Icone } from './icones'
 
 type Bulle = { de: 'moi'; texte: string; notes: Note[] } | { de: 'ia'; texte: string; sources: { numero: number; note: Note }[] }
 const nombre = (n: number) => new Intl.NumberFormat('fr-FR').format(n)
@@ -72,9 +73,9 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
   const basculer = (p: 'assistant' | 'tokens') => setPanneau((v) => (v === p ? null : p))
 
   return (
-    <div className="mm-dialogue">
+    <div className={`mm-dialogue ${teinte(ia.couleur)}`}>
       <header className="mm-tete">
-        <button type="button" className="mm-lien" onClick={onFermer}>‹ Notes</button>
+        <button type="button" className="mm-rond" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
         <button type="button" className="mm-qui" aria-expanded={panneau === 'assistant'} aria-label={`${nom} : personnaliser`} onClick={() => basculer('assistant')}>
           <Avatar couleur={ia.couleur} occupe={envoi.occupe} />
           <span><b>{nom}</b><small>{choisi?.nom ?? (ia.modele ?? 'Mon OpenCode')}</small></span>
@@ -95,7 +96,7 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
             <input defaultValue={nom} maxLength={20} autoComplete="off" onBlur={(e) => { const v = e.target.value.trim(); if (v !== nom) void regler({ nom: v && v !== NOM ? v : undefined }) }} /></label>
           <div className="mm-couleurs" role="group" aria-label="Couleur">
             {COULEURS.map(([id, libelle]) => (
-              <button key={id} type="button" aria-label={libelle} aria-pressed={(ia.couleur ?? 'nuit') === id} disabled={reglage.occupe} onClick={() => void regler({ couleur: id })}><Avatar couleur={id} /></button>
+              <button key={id} type="button" aria-label={libelle} aria-pressed={teinte(ia.couleur) === `mm-t-${id}`} disabled={reglage.occupe} onClick={() => void regler({ couleur: id })}><Avatar couleur={id} /></button>
             ))}
           </div>
           {reglage.erreur && <Erreur texte={reglage.erreur} />}
@@ -114,8 +115,8 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
       <main className="mm-fil" aria-live="polite">
         {!fil.length && (
           <div className="mm-accueil">
-            <Avatar couleur={ia.couleur} />
-            <h2>Que veux-tu retrouver ?</h2>
+            <Avatar couleur={ia.couleur} rond={false} />
+            <h2 className="mm-grand">Que veux‑tu retrouver ?</h2>
             <p>{nom} répond avec les notes que tu lui envoies. La conversation s’efface quand tu sors.</p>
           </div>
         )}
@@ -145,7 +146,7 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
         <div>
           <textarea value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} rows={1} aria-label="Ma question" placeholder={`Demande à ${nom}`}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void envoyer() } }} />
-          <button className="mm-bouton" disabled={envoi.occupe || !question.trim()}>Envoyer</button>
+          <button className="mm-envoi" aria-label="Envoyer" disabled={envoi.occupe || !question.trim()}><Icone nom="envoyer" /></button>
         </div>
       </form>
     </div>
@@ -163,7 +164,7 @@ function Anneau({ tokens, contexte, ouvert, onClick }: { tokens: number; context
         <circle cx="18" cy="18" r="15" />
         {p > 0 && <circle cx="18" cy="18" r="15" className="rempli" pathLength={100} strokeDasharray={`${p} 100`} />}
       </svg>
-      <span>{contexte ? `${p}%` : '–'}</span>
+      <span>{contexte ? p : '–'}{contexte > 0 && <small>%</small>}</span>
     </button>
   )
 }

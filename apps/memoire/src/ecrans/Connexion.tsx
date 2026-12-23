@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Avatar } from './Avatar'
 import { Chargement, Erreur, useAction } from './commun'
 
 function message(brut: string): string {
@@ -25,7 +26,8 @@ export function Connexion() {
           if (error) throw new Error(message(error.message))
         })
       }}>
-        <h1>Nido Mémoire</h1>
+        <Avatar rond={false} />
+        <h1 className="mm-grand">Nido Mémoire</h1>
         <p>Connecte-toi avec ton compte Nido.</p>
         <label className="mm-champ"><span>E-mail</span>
           <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>

@@ -8,6 +8,7 @@ import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Coffre, Commun } from '../coeur/types'
 import { Erreur, jour, pluriel, useAction } from './commun'
+import { Icone } from './icones'
 
 const MOT = 'EFFACER'
 
@@ -19,10 +20,10 @@ export function Reglages({ avecIa, session, coffre, donnees, avis, onChange, rel
   return (
     <>
       <header className="mm-tete">
-        <button type="button" className="mm-lien" onClick={onFermer}>‹ Notes</button>
-        <h1>Réglages</h1>
+        <button type="button" className="mm-rond" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
       </header>
       <main className="mm-page mm-reglages">
+        <h1 className="mm-grand">Réglages</h1>
         {avis}
         {donnees.commun ? <BaseCommune session={session} commun={donnees.commun.ref} onChange={onChange} /> : <AjouterCommune session={session} onChange={onChange} />}
         <MonIa session={session} donnees={donnees} avecIa={avecIa} onChange={onChange} />

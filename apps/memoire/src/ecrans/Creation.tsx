@@ -4,6 +4,7 @@ import type { Magasin } from '../coeur/magasin'
 import { creerPasskey, passkeyDisponible } from '../coeur/passkey'
 import { deposer } from '../coeur/demenagement'
 import type { Local } from '../coeur/local'
+import { Avatar } from './Avatar'
 import { Erreur, useAction } from './commun'
 
 /** Premier passage : le code de secours, sa vérification, puis Face ID. */
@@ -50,7 +51,8 @@ export function Creation({ magasin, local, utilisateur, onDepose, onFini }: {
     <main className="mm-seul">
       {etape === 'intro' && (
         <section>
-          <h1>Crée ta mémoire</h1>
+          <Avatar rond={false} />
+          <h1 className="mm-grand">Crée ta mémoire</h1>
           <p>Tes notes seront chiffrées sur cet appareil avant d’être envoyées. Personne d’autre ne pourra les lire, pas même un administrateur de Nido.</p>
           <p>Tu l’ouvriras avec Face ID. Un code de secours te servira si tu perds ton téléphone.</p>
           <button type="button" className="mm-bouton" onClick={() => setEtape('code')}>Commencer</button>
