@@ -8,11 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Première version** (demande de Max, 23/12) : liste en tuiles, ajout libre avec correction d'orthographe (catalogue, puis
-  IA), habituels, magasin favori avec ordre des rayons et emplacements notés, mode « Au magasin », même liste que l'onglet
-  Courses de Recettes. Reste à faire, dans l'ordre : appliquer la migration `20261223100000_courses_memoire`, fusionner,
-  créer le projet Vercel `courses` (Root Directory `apps/courses`, « Vercel Authentication » désactivée, domaine
-  `courses-mx-m6.vercel.app`), puis activer l'appli dans Admin › Applis.
+_(rien)_
 
 ## À faire
 
@@ -27,4 +23,7 @@ _(rien)_
 
 ## Terminé
 
-_(rien)_
+- **Première version** (demande de Max, PR 61 et 62, en ligne le 23/12) : liste en tuiles, ajout libre avec correction
+  d'orthographe (catalogue, puis IA), habituels, magasin favori avec ordre des rayons et emplacements notés, mode « Au
+  magasin », même liste que l'onglet Courses de Recettes. Projet Vercel `nido-courses`, migration
+  `20261223100000_courses_memoire`.

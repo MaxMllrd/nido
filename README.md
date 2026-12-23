@@ -42,7 +42,7 @@
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
-| 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | `/courses/` (bientôt en ligne) | [`apps/courses`](apps/courses) |
+| 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -316,12 +316,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
-| [Nido Courses](docs/taches/courses.md) | · | 1 | 5 | · |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 1 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **59** | **95** |
+| **Total** | **0** | **1** | **59** | **96** |
 
 ### 🔨 En cours
 
@@ -332,14 +332,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Nido Courses**
-
-- **Première version** (demande de Max, 23/12) : liste en tuiles, ajout libre avec correction d'orthographe (catalogue, puis
-  IA), habituels, magasin favori avec ordre des rayons et emplacements notés, mode « Au magasin », même liste que l'onglet
-  Courses de Recettes. Reste à faire, dans l'ordre : appliquer la migration `20261223100000_courses_memoire`, fusionner,
-  créer le projet Vercel `courses` (Root Directory `apps/courses`, « Vercel Authentication » désactivée, domaine
-  `courses-mx-m6.vercel.app`), puis activer l'appli dans Admin › Applis.
 
 ### 📋 À faire
 
@@ -517,7 +509,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | `homy` | `apps/homy` |
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
-| `courses` (à créer) | `apps/courses` |
+| `nido-courses` | `apps/courses` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

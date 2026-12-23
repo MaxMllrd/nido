@@ -92,11 +92,11 @@
     },
     {
       "source": "/courses/",
-      "destination": "https://courses-mx-m6.vercel.app/courses/"
+      "destination": "https://nido-courses.vercel.app/courses/"
     },
     {
       "source": "/courses/:path*",
-      "destination": "https://courses-mx-m6.vercel.app/courses/:path*"
+      "destination": "https://nido-courses.vercel.app/courses/:path*"
     }
   ],
   "headers": [
