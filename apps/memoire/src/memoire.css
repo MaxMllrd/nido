@@ -1,0 +1,88 @@
+/* Tout est sous .memoire, comme les autres modules : rien ne déborde sur la page qui l'accueille. */
+.memoire {
+  --mm-fond: #f4f5fa; --mm-carte: #fff; --mm-encre: #191c2b; --mm-doux: #5b6078; --mm-trait: #dcdfeb;
+  --mm-ton: #41508f; --mm-sur-ton: #fff; --mm-alerte: #a83221; --mm-alerte-fond: #fbeae6;
+  min-height: 100dvh; background: var(--mm-fond); color: var(--mm-encre); color-scheme: light;
+  font: 400 1rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  .memoire {
+    --mm-fond: #11131c; --mm-carte: #1b1e2b; --mm-encre: #eceef7; --mm-doux: #a0a6be; --mm-trait: #2f3447;
+    --mm-ton: #a9b6f2; --mm-sur-ton: #141829; --mm-alerte: #ff9e8c; --mm-alerte-fond: #3a1f1a; color-scheme: dark;
+  }
+}
+.memoire *, .memoire *::before { box-sizing: border-box; }
+.memoire.voile > * { visibility: hidden; }
+.memoire h1, .memoire h2, .memoire p, .memoire ul, .memoire ol { margin: 0; padding: 0; }
+.memoire h1 { font-size: 1.5rem; line-height: 1.2; text-wrap: balance; }
+.memoire h2 { font-size: 1.2rem; line-height: 1.3; }
+.memoire section, .memoire form { display: grid; gap: 16px; }
+.memoire button, .memoire input, .memoire textarea { font: inherit; color: inherit; }
+.memoire button { cursor: pointer; }
+.memoire button:disabled { opacity: 0.5; cursor: default; }
+.memoire :focus-visible { outline: 3px solid var(--mm-ton); outline-offset: 2px; }
+
+.mm-seul { max-width: 420px; margin: 0 auto; padding: max(12dvh, 32px) 24px 32px; display: grid; gap: 16px; }
+.mm-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 20px 4px; }
+.mm-tete > div { display: flex; gap: 16px; }
+.memoire .mm-tete h1 { font-size: 1.15rem; min-width: 0; overflow-wrap: anywhere; }
+.mm-page { max-width: 720px; margin: 0 auto; padding: 8px 20px calc(104px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+.mm-page > * { min-width: 0; }
+.mm-reglages { gap: 36px; padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+
+.mm-bouton { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 12px; background: var(--mm-ton); font-weight: 600; }
+.memoire .mm-bouton { color: var(--mm-sur-ton); }
+.memoire .mm-bouton.danger { background: var(--mm-alerte); color: var(--mm-carte); }
+.mm-lien { min-height: 44px; padding: 8px 4px; border: 0; background: none; font-weight: 600; justify-self: start; text-align: left; }
+.mm-seul .mm-lien { justify-self: stretch; text-align: center; }
+.memoire .mm-lien { color: var(--mm-ton); }
+.memoire .mm-lien.danger { color: var(--mm-alerte); }
+.memoire .mm-lien.mm-discret { color: var(--mm-doux); font-weight: 400; }
+.mm-bas { position: fixed; inset: auto 0 0; display: grid; justify-items: center; padding: 28px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--mm-fond) 45%); pointer-events: none; }
+.mm-bas .mm-bouton { width: 100%; max-width: 320px; pointer-events: auto; }
+
+.mm-champ { display: grid; gap: 6px; }
+.mm-champ > span { font-size: 0.9rem; font-weight: 600; }
+.mm-champ input, .mm-recherche { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--mm-trait); border-radius: 12px; background: var(--mm-carte); }
+.memoire ::placeholder { color: var(--mm-doux); opacity: 1; }
+.mm-aide summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; font-weight: 600; }
+.memoire .mm-aide > :not(summary) { margin-top: 8px; }
+.memoire .mm-code { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mm-code li { padding: 12px 4px; border-radius: 10px; background: var(--mm-carte); border: 1px solid var(--mm-trait); text-align: center; font: 600 1.05rem/1.2 ui-monospace, Menlo, Consolas, monospace; }
+
+.mm-bases { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 12px; background: var(--mm-trait); }
+.mm-bases button { min-height: 44px; border: 0; border-radius: 10px; background: none; }
+.mm-bases button[aria-pressed='true'] { background: var(--mm-carte); font-weight: 650; }
+.mm-puces { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 3px 20px; scrollbar-width: none; }
+.mm-puces button { min-height: 44px; padding: 0 16px; border: 1px solid var(--mm-trait); border-radius: 22px; background: var(--mm-carte); white-space: nowrap; }
+.memoire .mm-puces button[aria-pressed='true'] { background: var(--mm-ton); border-color: var(--mm-ton); color: var(--mm-sur-ton); }
+
+.mm-liste, .mm-rangs, .mm-liens { list-style: none; }
+.mm-liste, .mm-rangs { background: var(--mm-carte); border-radius: 14px; overflow: hidden; }
+.mm-liste li + li, .mm-rangs li + li { border-top: 1px solid var(--mm-trait); }
+.mm-liste button { display: grid; gap: 2px; width: 100%; padding: 14px 16px; border: 0; background: none; text-align: left; }
+.mm-liste button:focus-visible { outline-offset: -3px; }
+.mm-liste b, .mm-liste span { min-width: 0; overflow-wrap: anywhere; }
+.mm-liste b { font-weight: 600; }
+.mm-liste span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mm-liste small, .mm-rangs small { color: var(--mm-doux); font-size: 0.85rem; overflow-wrap: anywhere; }
+.mm-rangs li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px; }
+.mm-rangs li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mm-rangs li > span:not(:first-child) { display: flex; gap: 14px; flex: none; }
+.mm-rangs b { display: block; font-weight: 600; }
+.mm-rangs small { display: block; }
+
+.memoire .mm-titre, .memoire .mm-texte { width: 100%; padding: 0; border: 0; background: none; outline: none; }
+.memoire .mm-titre { font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.memoire .mm-texte { min-height: 38dvh; resize: none; field-sizing: content; font-size: 1.05rem; line-height: 1.6; }
+.mm-liens li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-liens a { display: inline-block; min-height: 32px; color: var(--mm-ton); }
+.mm-gestes { display: grid; border-top: 1px solid var(--mm-trait); padding-top: 8px; }
+
+.mm-note, .mm-attente, .mm-etat { color: var(--mm-doux); font-size: 0.9rem; }
+.mm-attente { padding: 32px; text-align: center; }
+.mm-etat { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mm-trait); }
+.mm-erreur { padding: 12px 16px; border-radius: 12px; background: var(--mm-alerte-fond); display: grid; gap: 8px; }
+.memoire .mm-erreur, .memoire .mm-erreur .mm-lien { color: var(--mm-alerte); }
+.memoire .mm-vide { padding: 10dvh 12px 0; text-align: center; justify-items: center; }
+.mm-vide p { color: var(--mm-doux); max-width: 36ch; }

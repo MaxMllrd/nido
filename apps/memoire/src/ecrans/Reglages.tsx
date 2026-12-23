@@ -1,0 +1,220 @@
+import { useEffect, useState } from 'react'
+import { fermer, ouvrirAvecCode } from '../coeur/coffre'
+import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
+import { effacer, enregistrer, type Donnees, type Session } from '../coeur/depot'
+import { fichiers, zip } from '../coeur/export'
+import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
+import type { Coffre, Commun } from '../coeur/types'
+import { Erreur, jour, pluriel, useAction } from './commun'
+
+const MOT = 'EFFACER'
+
+export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffre, onEfface, onFermer, sortie }: {
+  session: Session; coffre: Coffre; donnees: Donnees; avis: React.ReactNode; onChange: () => Promise<void>
+  relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onFermer: () => void; sortie: React.ReactNode
+}) {
+  return (
+    <>
+      <header className="mm-tete">
+        <button type="button" className="mm-lien" onClick={onFermer}>‹ Notes</button>
+        <h1>Réglages</h1>
+      </header>
+      <main className="mm-page mm-reglages">
+        {avis}
+        {donnees.commun ? <BaseCommune session={session} commun={donnees.commun.ref} onChange={onChange} /> : <AjouterCommune session={session} onChange={onChange} />}
+        <ClesAcces session={session} coffre={coffre} relireCoffre={relireCoffre} />
+        <Corbeille session={session} donnees={donnees} onChange={onChange} />
+        <section>
+          <h2>Exporter</h2>
+          <p>Un fichier zip avec une note par fichier Markdown, lisible par Obsidian et la plupart des applis de notes. Il n’est plus chiffré : range-le en lieu sûr.</p>
+          <button type="button" className="mm-lien" onClick={() => exporter(donnees)}>Télécharger toutes mes notes</button>
+        </section>
+        <ToutEffacer session={session} donnees={donnees} onEfface={onEfface} />
+        {sortie}
+      </main>
+    </>
+  )
+}
+
+function exporter(d: Donnees) {
+  const adresse = URL.createObjectURL(zip(fichiers([{ nom: 'Ma base', notes: d.perso.notes }, { nom: 'Commune', notes: d.commun?.notes ?? [] }])))
+  const a = document.createElement('a')
+  a.href = adresse
+  a.download = `memoire-${new Date().toISOString().slice(0, 10)}.zip`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(adresse), 60_000)
+}
+
+function BaseCommune({ session, commun, onChange }: { session: Session; commun: Commun; onChange: () => Promise<void> }) {
+  const { communs } = session.magasin
+  const [personnes, setPersonnes] = useState<number | null>(null)
+  const [invitation, setInvitation] = useState<{ code: string; expire: string } | null>(null)
+  const [confirmer, setConfirmer] = useState(false)
+  const invite = useAction()
+  const depart = useAction()
+  useEffect(() => void communs.personnes(commun.id).then(setPersonnes, () => {}), [communs, commun.id])
+  const seul = personnes === 1
+  return (
+    <section>
+      <h2>Base commune</h2>
+      {personnes !== null && <p>{seul ? 'Toi seulement, pour l’instant.' : personnes ? `${personnes} personnes, dont toi. Chacune peut tout lire et tout modifier.` : 'Tu n’en fais plus partie sur le serveur.'}</p>}
+      {invitation ? (
+        <>
+          <p>Donne ce code à l’autre personne, de préférence de vive voix ou sur papier. Il sert une seule fois, jusqu’au {
+            new Intl.DateTimeFormat('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(invitation.expire))}.</p>
+          <ol className="mm-code">{invitation.code.split('-').map((g, i) => <li key={i}>{g}</li>)}</ol>
+          <p className="mm-note">Elle ouvre sa propre mémoire, puis Réglages, « Rejoindre avec un code ». Le code ne sera plus affiché.</p>
+          <button type="button" className="mm-lien danger" disabled={invite.occupe}
+            onClick={() => void invite.lancer(async () => { await communs.annuler(commun.id); setInvitation(null) })}>Annuler l’invitation</button>
+        </>
+      ) : personnes !== 0 && (
+        <button type="button" className="mm-bouton" disabled={invite.occupe}
+          onClick={() => void invite.lancer(async () => setInvitation(await inviter(communs, commun)))}>Inviter quelqu’un</button>
+      )}
+      {invite.erreur && <Erreur texte={invite.erreur} />}
+      {depart.erreur && <Erreur texte={depart.erreur} />}
+      {confirmer && <p>{seul ? 'Tu es la seule personne à y avoir accès : la quitter efface définitivement ses notes.' : 'Tu n’y auras plus accès. Elle reste intacte pour l’autre personne.'}</p>}
+      <button type="button" className="mm-lien danger" disabled={depart.occupe || personnes === null} onClick={() => confirmer
+        ? void depart.lancer(async () => { await quitter(session, commun.id); await onChange() })
+        : setConfirmer(true)}>{!confirmer ? 'Quitter la base commune' : seul ? 'Confirmer : tout effacer' : 'Confirmer le départ'}</button>
+    </section>
+  )
+}
+
+function AjouterCommune({ session, onChange }: { session: Session; onChange: () => Promise<void> }) {
+  const [code, setCode] = useState('')
+  const creation = useAction()
+  const entree = useAction()
+  return (
+    <section>
+      <h2>Base commune</h2>
+      <p>Des notes à deux, à côté de ta base, qui reste privée. Chacun l’ouvre avec sa propre clé d’accès.</p>
+      <button type="button" className="mm-bouton" disabled={creation.occupe}
+        onClick={() => void creation.lancer(async () => { await creerCommun(session); await onChange() })}>Créer une base commune</button>
+      {creation.erreur && <Erreur texte={creation.erreur} />}
+      <details className="mm-aide">
+        <summary>Rejoindre avec un code</summary>
+        <form onSubmit={(e) => { e.preventDefault(); void entree.lancer(async () => { await rejoindre(session, code); await onChange() }) }}>
+          <label className="mm-champ"><span>Code d’invitation</span>
+            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} required /></label>
+          {entree.erreur && <Erreur texte={entree.erreur} />}
+          <button className="mm-bouton" disabled={entree.occupe}>Rejoindre</button>
+        </form>
+      </details>
+    </section>
+  )
+}
+
+function ClesAcces({ session, coffre, relireCoffre }: { session: Session; coffre: Coffre; relireCoffre: () => Promise<void> }) {
+  const { magasin, utilisateur } = session
+  const [disponible, setDisponible] = useState(false)
+  const [code, setCode] = useState('')
+  const [nom, setNom] = useState('')
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null)
+  const ajout = useAction()
+  const retrait = useAction()
+  useEffect(() => void passkeyDisponible().then(setDisponible), [])
+  const passkeys = coffre.enveloppes.filter((e) => e.genre === 'passkey')
+  const ajouter = (e: React.FormEvent) => {
+    e.preventDefault()
+    void ajout.lancer(async () => {
+      const brute = await ouvrirAvecCode(coffre, code, utilisateur)
+      try {
+        const { secret, ...ref } = await creerPasskey(coffre.selPrf, passkeysIci(coffre).map((p) => p.credential!))
+        const env = await fermer(brute, secret, utilisateur, { genre: 'passkey', nom: nom.trim() || 'Autre appareil', ...ref })
+        await magasin.changerCoffre({ ...coffre, enveloppes: [...coffre.enveloppes, env] })
+        setCode('')
+        setNom('')
+      } finally {
+        brute.fill(0)
+        await relireCoffre()
+      }
+    })
+  }
+  return (
+    <section>
+      <h2>Clés d’accès</h2>
+      {passkeys.length > 0 && (
+        <ul className="mm-rangs">
+          {passkeys.map((p) => (
+            <li key={p.id}>
+              <span><b>{p.nom}</b><small>{p.domaine}</small></span>
+              <button type="button" className="mm-lien danger" disabled={retrait.occupe} onClick={() => aConfirmer === p.id
+                ? void retrait.lancer(async () => {
+                  try { await magasin.changerCoffre({ ...coffre, enveloppes: coffre.enveloppes.filter((x) => x.id !== p.id) }) } finally { setAConfirmer(null); await relireCoffre() }
+                })
+                : setAConfirmer(p.id)}>{aConfirmer === p.id ? 'Confirmer le retrait' : 'Retirer'}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!passkeys.length && <p className="mm-note">Aucune : ta mémoire s’ouvre seulement avec ton code de secours.</p>}
+      {retrait.erreur && <Erreur texte={retrait.erreur} />}
+      {disponible && (
+        <details className="mm-aide">
+          <summary>Ajouter cet appareil</summary>
+          <form onSubmit={ajouter}>
+            <label className="mm-champ"><span>Code de secours</span>
+              <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} required /></label>
+            <label className="mm-champ"><span>Nom de l’appareil</span>
+              <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} placeholder="Mon ordinateur" /></label>
+            {ajout.erreur && <Erreur texte={ajout.erreur} />}
+            <button className="mm-bouton" disabled={ajout.occupe}>Créer la clé d’accès</button>
+          </form>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function Corbeille({ session, donnees, onChange }: { session: Session; donnees: Donnees; onChange: () => Promise<void> }) {
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null)
+  const { occupe, erreur, lancer } = useAction()
+  const jetees = [donnees.perso, ...(donnees.commun ? [donnees.commun] : [])].flatMap((b) => b.notes.filter((n) => n.supprimeeLe).map((note) => ({ note, espace: b.espace })))
+  if (!jetees.length) return null
+  return (
+    <section>
+      <h2>Corbeille</h2>
+      <p>{pluriel(jetees.length, 'note')}. Rien ne s’efface tout seul.</p>
+      {erreur && <Erreur texte={erreur} />}
+      <ul className="mm-rangs">
+        {jetees.map(({ note, espace }) => (
+          <li key={note.id}>
+            <span><b>{note.titre || 'Sans titre'}</b><small>{espace === donnees.perso.espace ? '' : 'Commune · '}Jetée le {jour(note.supprimeeLe!)}</small></span>
+            <span>
+              <button type="button" className="mm-lien" disabled={occupe} onClick={() => void lancer(async () => {
+                const { supprimeeLe: _, ...reste } = note
+                await enregistrer(session, espace, reste)
+                await onChange()
+              })}>Remettre</button>
+              <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => aConfirmer === note.id
+                ? void lancer(async () => { await effacer(session, espace, note.id); await onChange() })
+                : setAConfirmer(note.id)}>{aConfirmer === note.id ? 'Confirmer' : 'Effacer'}</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ToutEffacer({ session, donnees, onEfface }: { session: Session; donnees: Donnees; onEfface: () => Promise<void> }) {
+  const [mot, setMot] = useState('')
+  const { occupe, erreur, lancer } = useAction()
+  return (
+    <section>
+      <h2>Tout effacer</h2>
+      <p>Supprime ta base et toutes tes notes, sur le serveur et sur cet appareil{donnees.commun ? '. Tu quittes aussi la base commune' : ''}. C’est définitif.</p>
+      <form onSubmit={(e) => { e.preventDefault(); void lancer(async () => {
+        if (donnees.commun) await session.magasin.communs.quitter(donnees.commun.ref.id)
+        await session.magasin.effacerTout()
+        await onEfface()
+      }) }}>
+        <label className="mm-champ"><span>Écris {MOT} pour confirmer</span>
+          <input value={mot} onChange={(e) => setMot(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
+        {erreur && <Erreur texte={erreur} />}
+        <button className="mm-bouton danger" disabled={occupe || mot.trim().toUpperCase() !== MOT}>Effacer ma mémoire</button>
+      </form>
+    </section>
+  )
+}

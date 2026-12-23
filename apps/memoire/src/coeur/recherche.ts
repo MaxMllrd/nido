@@ -1,0 +1,51 @@
+/** Recherche par mots, faite sur l'appareil : rien de ce qu'on cherche ne part sur le réseau. */
+import type { Note } from './types'
+
+/** Sans accents ni majuscules. */
+export const simplifier = (s: string) => s.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/\p{M}/gu, '')
+
+/** Les mots d'une recherche, sans la marque du pluriel : « recettes » trouve « recette ». */
+export const motsDe = (s: string): string[] =>
+  simplifier(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m))
+
+/** Un espace devant chaque mot : on cherche des débuts de mots (« été » ne doit pas trouver « prêtée »). */
+const enMots = (s: string) => ` ${simplifier(s).split(/[^\p{L}\p{N}]+/u).join(' ')}`
+
+type Indexee = { titre: string; etiquettes: string; reste: string }
+// Une note modifiée est un nouvel objet : elle est donc réindexée toute seule.
+const index = new WeakMap<Note, Indexee>()
+function indexer(n: Note): Indexee {
+  let i = index.get(n)
+  if (!i) index.set(n, (i = { titre: enMots(n.titre), etiquettes: enMots(n.etiquettes.join(' ')), reste: enMots(`${n.texte} ${n.lien ?? ''}`) }))
+  return i
+}
+
+/** Notes qui contiennent tous les mots : ceux du titre comptent le plus, puis ceux des étiquettes. */
+export function chercher<T extends { note: Note }>(liste: T[], recherche: string): T[] {
+  const mots = motsDe(recherche).map((m) => ` ${m}`)
+  if (!mots.length) return liste
+  return liste
+    .flatMap((x) => {
+      const i = indexer(x.note)
+      let score = 0
+      for (const m of mots) {
+        const points = i.titre.includes(m) ? 9 : i.etiquettes.includes(m) ? 4 : i.reste.includes(m) ? 1 : 0
+        if (!points) return []
+        score += points
+      }
+      return [{ x, score }]
+    })
+    .sort((a, b) => b.score - a.score) // tri stable : à égalité, l'ordre de la liste reste
+    .map(({ x }) => x)
+}
+
+/** Un passage du texte autour du premier mot trouvé, ou le début. */
+export function extrait(n: Note, recherche: string, longueur = 140): string {
+  const texte = n.texte.replace(/\s+/g, ' ').trim()
+  const mots = motsDe(recherche)
+  // Un caractère simplifié peut en devenir deux (œ) : la position est approchée, ce qui suffit pour un extrait.
+  const simple = simplifier(texte)
+  const place = Math.min(...mots.map((m) => simple.search(new RegExp(`(?<![\\p{L}\\p{N}])${m}`, 'u'))).filter((i) => i >= 0), Infinity)
+  const debut = place === Infinity || place < longueur / 2 ? 0 : place - 40
+  return (debut ? '…' : '') + texte.slice(debut, debut + longueur) + (texte.length > debut + longueur ? '…' : '')
+}

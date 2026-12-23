@@ -1,0 +1,9 @@
+{
+  "name": "Nido Mémoire",
+  "short_name": "Mémoire",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5fa",
+  "theme_color": "#41508f",
+  "icons": [{ "src": "/icone.png", "sizes": "180x180", "type": "image/png" }]
+}
