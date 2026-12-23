@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Nido Mémoire sur le serveur de la maison. Mode d'emploi : LISEZMOI.md, à côté.
+#   ./memoire.sh verifier             dit ce qui manque ou ne répond pas, sans rien changer
 #   ./memoire.sh installer            installe ou met à jour (sans toucher aux notes)
 #   ./memoire.sh autoriser <id>       autorise un compte Nido (son identifiant, visible dans Supabase)
 #   ./memoire.sh copier               copie toutes les notes depuis Supabase, une seule fois
@@ -52,6 +53,39 @@ compte_valable() {
 }
 # L'OpenCode du compte $1. Chacun a son réseau : ils ne se voient pas entre eux, et aucun ne voit la base.
 ia() { local c=$1; shift; docker compose -p "nido-ia-$c" -f ia/compose.yml --env-file "ia/comptes/$c/.env" "$@"; }
+# Pose une vraie question (sans aucune note) à l'OpenCode du compte $1 : une clé ou un modèle refusé se voit ici.
+essayer_ia() {
+  timeout 90 docker exec -i "nido-ia-$1" node --input-type=module <<'JS'
+const base = 'http://127.0.0.1:4096'
+const headers = { authorization: 'Basic ' + btoa('opencode:' + process.env.OPENCODE_SERVER_PASSWORD), 'content-type': 'application/json' }
+const lire = async (methode, chemin, corps) => {
+  const r = await fetch(base + chemin, { method: methode, headers, body: corps && JSON.stringify(corps) })
+  if (!r.ok) throw new Error('OpenCode répond par une erreur ' + r.status)
+  return r.json()
+}
+try {
+  for (let i = 0; ; i++) {
+    try { await lire('GET', '/global/health'); break } catch (e) { if (i > 40) throw new Error('OpenCode ne démarre pas'); await new Promise((f) => setTimeout(f, 1000)) }
+  }
+  const { id } = await lire('POST', '/session', { title: 'Essai' })
+  const r = await lire('POST', `/session/${id}/message`, { agent: 'memoire', parts: [{ type: 'text', text: 'Réponds seulement : prêt.' }] })
+  await lire('DELETE', `/session/${id}`)
+  const e = r.info?.error
+  if (e) throw new Error(e.data?.message ?? e.name)
+  if (!r.parts?.some((p) => p.type === 'text' && p.text?.trim())) throw new Error('réponse vide')
+  console.log('  ok      ' + r.info.modelID + ' a répondu')
+} catch (e) { console.log('  ERREUR  ' + e.message); process.exitCode = 1 }
+JS
+}
+# Une ligne par contrôle : « constat » « commande ».
+controle() {
+  local quoi=$1; shift
+  if "$@" >/dev/null 2>&1; then echo "  ok      $quoi"; else echo "  MANQUE  $quoi"; manque=1; fi
+}
+place() { [ "$(df --output=avail -k . | tail -1)" -gt 5000000 ]; }
+cles_asymetriques() { curl -fsS -m 15 "$CLES" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["keys"] else 1)'; }
+appli_repond() { curl -fsS -m 10 http://127.0.0.1:8090/ && [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/rest/v1/memoire_coffres)" = 401 ]; }
+https_ouvert() { tailscale serve status | grep -q 8090; }
 # Le serveur web rejoint le réseau de chaque OpenCode ; à refaire quand il est recréé.
 relier() {
   local web; web=$(docker compose ps -q web)
@@ -62,6 +96,26 @@ relier() {
 }
 
 case "${1:-}" in
+  verifier)
+    manque=
+    echo "Avant d'installer :"
+    controle "Docker répond (sinon : sudo devant la commande)" docker info
+    controle "Docker Compose" docker compose version
+    for o in openssl curl python3; do controle "$o" command -v "$o"; done
+    controle "au moins 5 Go libres" place
+    controle "clés de connexion Nido joignables et asymétriques" cles_asymetriques
+    if [ -f .env ]; then
+      echo "Installation :"
+      controle "la base répond" base -c 'select 1 from public.memoire_coffres limit 1'
+      controle "l'appli répond et refuse les inconnus" appli_repond
+      controle "ouverte à tes appareils (tailscale serve)" https_ouvert
+      for d in ia/comptes/*/; do
+        [ -d "$d" ] || continue
+        echo "IA de $(basename "$d") :"; essayer_ia "$(basename "$d")" || manque=1
+      done
+    fi
+    [ -z "$manque" ] && echo "Tout est bon." || exit 1
+    ;;
   installer)
     command -v docker >/dev/null || { echo "Docker n'est pas installé." >&2; exit 1; }
     umask 077
@@ -123,7 +177,8 @@ case "${1:-}" in
         docker network disconnect "nido-ia-$c" "$(docker compose ps -q web)" 2>/dev/null || true
         ia "$c" down; rm -r "$d" ;;
       "")
-        read -rp "Modèle, sous la forme fournisseur/modèle (liste : https://models.dev) : " modele
+        read -rp "Modèle, sous la forme fournisseur/modèle (Entrée = mistral/mistral-small-latest) : " modele
+        modele=${modele:-mistral/mistral-small-latest}
         [[ "$modele" =~ ^[a-z0-9-]+/[A-Za-z0-9._:/-]+$ ]] || { echo "Forme attendue : fournisseur/modèle." >&2; exit 1; }
         read -rsp "Clé API de cette personne (rien ne s'affiche ; vide pour un modèle sans clé) : " cle; echo
         [[ "$cle" =~ ^[A-Za-z0-9._-]*$ ]] || { echo "Cette clé contient un caractère inattendu." >&2; exit 1; }
@@ -150,9 +205,11 @@ PY
         # Lu par le conteneur sous un autre compte ; la clé n'y est pas.
         chmod 755 ia/comptes "$d"; chmod 644 "$d/opencode.json"
         ia "$c" up -d --build --force-recreate; relier
+        echo "Essai d'une question…"
+        essayer_ia "$c" || { echo "Vérifie la clé et le modèle, puis relance cette commande." >&2; exit 1; }
         printf '\nDans Nido Mémoire : Réglages, Mon IA, colle ce mot de passe (il ne sera plus affiché) :\n%s\n' "$passe" ;;
       *) echo "Au choix : marche, arret, retirer." >&2; exit 1 ;;
     esac
     ;;
-  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac

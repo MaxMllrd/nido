@@ -21,7 +21,8 @@ async function modeles(authorization) {
   const { providers } = await r.json()
   const { model } = JSON.parse(readFileSync('opencode.json', 'utf8'))
   const liste = providers.flatMap((p) => Object.values(p.models)
-    .filter((m) => m.status !== 'deprecated' && m.capabilities?.output?.text !== false)
+    // Ni les modèles retirés, ni ceux qui ne discutent pas (voix, images, calcul de ressemblance).
+    .filter((m) => m.status !== 'deprecated' && m.capabilities?.output?.text !== false && m.limit?.context && !/embed|-tts|-live/.test(m.id))
     .map((m) => ({ id: `${p.id}/${m.id}`, nom: m.name, contexte: m.limit?.context ?? 0, gratuit: !m.cost?.input && !m.cost?.output })))
   return [200, { defaut: model, modeles: liste.sort((a, b) => a.nom.localeCompare(b.nom)) }]
 }

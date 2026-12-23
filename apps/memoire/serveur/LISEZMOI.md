@@ -9,12 +9,14 @@ Il faut Docker avec Compose, git, et Tailscale sur la tour **et** sur chaque app
 
 ```bash
 cd apps/memoire/serveur
+./memoire.sh verifier                            # ce qui manque, sans rien changer ; à relancer en cas de doute
 ./memoire.sh installer
 ./memoire.sh autoriser <identifiant du compte>   # une fois par personne
 sudo tailscale serve --bg 8090                   # adresse https, visible seulement des appareils Tailscale
 ```
 
-L’identifiant s’affiche dans l’appli, au premier essai refusé. Relancer `installer` met à jour, sans toucher aux notes.
+L’identifiant est dans Supabase, Authentication, Users ; l’appli l’affiche aussi au premier essai refusé. Sur l’iPhone, ajouter
+l’adresse à l’écran d’accueil **avant** de se connecter : Safari et l’appli installée ne partagent pas leur copie des notes. Relancer `installer` met à jour, sans toucher aux notes.
 
 ## Déménager par glisser-déposer
 
@@ -32,7 +34,7 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 ## L’IA de chacun
 
 ```bash
-./memoire.sh ia <identifiant>            # demande le modèle et la clé, affiche le mot de passe à coller dans l’appli
+./memoire.sh ia <identifiant>            # demande le modèle et la clé, les essaie, affiche le mot de passe à coller
 ./memoire.sh ia <identifiant> arret      # ou : marche, retirer
 ```
 
