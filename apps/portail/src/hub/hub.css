@@ -3304,3 +3304,263 @@ a.p-btn {
   background: #ef4444;
   color: #fff;
 }
+
+/* Notifications : bulles en haut à droite, réglages */
+.p-notif-pile {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100% - 24px));
+}
+.p-notif-bulle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 12px;
+  border-radius: 16px;
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow-hi);
+  animation: p-pop 0.3s ease both;
+}
+.p-notif-bulle a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.p-notif-bulle a > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.p-notif-bulle small {
+  color: var(--p-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-notif-emoji {
+  font-size: 1.5rem;
+}
+@media (max-width: 860px) {
+  .p-notif-pile {
+    top: 72px;
+    right: 12px;
+  }
+}
+.p-notifs-reglages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.p-notifs-reglages > .p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.p-notifs-reglages > .p-row > span {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+.p-notifs-aide {
+  font-weight: 400;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.p-notifs-types {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-notifs-types li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  transition: opacity 0.2s;
+}
+.p-notifs-types li.off {
+  opacity: 0.45;
+}
+.p-notifs-types li > span:first-child {
+  font-size: 1.3rem;
+}
+.p-notifs-types li > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.p-notifs-types small {
+  color: var(--p-muted);
+}
+
+/* Documents : lecture du texte sur l'appareil (OCR local) */
+.p-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.p-check input {
+  margin-top: 3px;
+  accent-color: var(--p-accent);
+}
+.p-ocr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 180px;
+}
+.p-ocr progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--p-accent);
+}
+.p-doc-texte .p-groupe-actions {
+  align-items: center;
+  gap: 10px;
+}
+.p-doc-texte-lu summary {
+  cursor: pointer;
+  color: var(--p-muted);
+  font-size: 0.9rem;
+}
+.p-doc-texte-lu pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--p-fill);
+  margin: 8px 0 0;
+}
+
+/* Social : discussion de groupe, dans la carte du groupe */
+.p-chat.p-chat-groupe {
+  position: static;
+  height: min(56vh, 460px);
+  border: 1px solid var(--p-line);
+  border-radius: 16px;
+  margin-bottom: 14px;
+  background: var(--p-card-solid);
+}
+.p-bulle-auteur {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--p-accent);
+  margin-bottom: 2px;
+}
+.p-groupe-apercu {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rubriques Outils et Admin : onglets en haut de page (chacun garde son adresse) */
+.p-sous-onglets {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 22px;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.p-sous-onglets a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  color: var(--p-muted);
+  font-weight: 550;
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.p-sous-onglets a:hover {
+  color: var(--p-ink);
+}
+.p-sous-onglets a.on {
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.p-sous-onglet-icone {
+  display: inline-flex;
+}
+.p-sous-onglet-icone svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 520px) {
+  .p-sous-onglets a {
+    padding: 8px 11px;
+  }
+}
+
+/* Accueil : vignette d'un regroupement (Atelier, Détente, Cuisine) */
+.p-card-media-groupe {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  place-items: stretch;
+}
+.p-card-media-groupe img {
+  min-width: 0;
+}
+.p-card-media-groupe .p-card-big-icon {
+  display: grid;
+  place-items: center;
+}
+.p-card-media-groupe.n1 .p-card-big-icon {
+  font-size: 64px;
+}
+.p-card-media-groupe.n2 .p-card-big-icon,
+.p-card-media-groupe.n3 .p-card-big-icon {
+  font-size: 44px;
+}
+.p-card-onglets {
+  margin-top: 4px;
+}
+.p-card-onglets .p-pill {
+  gap: 6px;
+}
+.p-retour {
+  display: inline-flex;
+  margin-bottom: 8px;
+  color: var(--p-muted);
+  text-decoration: none;
+  font-weight: 550;
+}
+.p-retour:hover {
+  color: var(--p-ink);
+}

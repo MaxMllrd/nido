@@ -59,16 +59,21 @@ _Captures faites avec des données d’exemple._
 ## Le portail
 
 La porte d’entrée : on se connecte une fois, et toutes les applis s’ouvrent avec le même compte. Menu à gauche sur
-ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau.
+ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau. Cinq entrées seulement : **Accueil**,
+**Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
+avec des onglets en haut de page.
 
-### Mes applis
-- Applis rangées par **catégorie** (Bricolage, Learning, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+### Accueil (Mes applis)
+- Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+- Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
+  (Recettes). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
 - Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
 - Dossiers, étiquettes, notes, recherche en français, **versions** successives d’un même document.
+- **Texte lu sur l’appareil** (PDF, scans, photos) : la recherche trouve aussi ce qui est écrit dedans. Rien n’est envoyé ailleurs.
 - Partage d’un document précis avec un groupe, en lecture ou en écriture. Corbeille de 30 jours.
 
 ### Social
@@ -78,6 +83,7 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 - **Trophées**, attribués par le serveur : premier ami, bien entouré, premier mot, et ceux de Parley (première enquête,
   coupable démasqué, moins de 10 questions, 5 questions ou moins, 10 enquêtes réussies, 7 jours de suite).
 - **Groupes** (couple, famille, amis, motards, projet…) : invitations par e-mail, rôles propriétaire, responsable, membre ou lecteur.
+- **Discussion de groupe** en direct, réservée aux membres du groupe, avec ses messages non lus.
 
 ### IA
 Deux façons de donner une IA aux applis, au choix de chacun :
@@ -93,6 +99,9 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
 
 ### Réglages
 - **Profil** : prénom, nom, surnom, avatar. **Apparence** : thème clair, sombre ou automatique, couleur, densité, animations.
+- **Notifications** : un interrupteur général qui coupe tout (bulles, bandeaux, pastilles du menu, notifications de
+  l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
+  Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
 
@@ -104,7 +113,7 @@ Réservé aux administrateurs, avec un code de double authentification.
 - **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
 - **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
-  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base.
+  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -271,7 +280,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 6 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 7 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -281,7 +290,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **5** | **62** | **70** |
+| **Total** | **0** | **9** | **63** | **70** |
 
 ### 🔨 En cours
 
@@ -291,6 +300,24 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
+- **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
+  bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
+  invitations dans un groupe, invitations à jouer, trophées). **Pastille rouge sur Admin** quand une inscription attend
+  ta validation. Bulles dans le portail, notifications du téléphone ou du PC
+  quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
+- **Lecture du texte des documents, sur l'appareil** (chantier de nuit, 23/12) : à l'ajout d'un PDF ou d'une image, Nido lit
+  son texte (Tesseract.js et pdf.js, servis par Nido lui-même : rien ne part ailleurs) pour que la recherche le trouve.
+  Bouton « Lire le texte » / « Relire » dans la fiche, texte lu visible. Pas de migration (colonne `texte` déjà prévue).
+- **Discussion de groupe** (chantier de nuit, 23/12) : chaque groupe a sa discussion en direct, lisible par ses membres
+  seulement (quitter le groupe coupe l'accès ; même l'admin ne la lit pas), non-lus sur la carte et dans le menu, bulles de
+  notification (genre « messages »), le responsable du groupe peut effacer un message. **Migration
+  `20261223010000_social_discussions_groupe` à appliquer avant la fusion** (clic de Max) ; sans elle, l'écran n'affiche
+  simplement pas de discussion.
+- **Menu et accueil allégés** (chantier de nuit, 23/12, proposition validée par Max) : menu à cinq entrées (Accueil,
+  Social, Outils = Documents + IA + Suggestion, Réglages, Admin = Console + Messages + Analytics, avec des onglets en haut
+  de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
+  appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
+  liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 **Nido Loisirs (balades moto)**
@@ -316,16 +343,20 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 6</summary>
+<summary><b>Portail et Nido Core</b> · 7</summary>
 
+- **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
+  qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
+  et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
-- **Pastille sur Admin** dans le menu quand une inscription attend d'être validée (aujourd'hui seulement sur l'onglet Inscriptions).
-- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
+  par la base. Demande un clic de Max (secret + migration).
+- **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
-  - OCR local des documents (Tesseract.js) ;
   - documents du véhicule d'Auto dIAg dans le service Documents ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;

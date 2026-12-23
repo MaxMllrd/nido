@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { PERIODE_SANS_DIRECT, surveiller, type Surveillance } from '../lib/serveur';
+import { lireTexte, lisible } from './ocr';
 
 /**
  * Documents (Nido Core) : un seul endroit pour les fichiers de toutes les applis.
@@ -22,6 +23,7 @@ export type Doc = {
   dossier: string | null;
   tags: string[];
   notes: string | null;
+  texte?: string | null;
   version: number;
   chemin: string;
   mime: string;
@@ -87,6 +89,26 @@ async function deposer(userId: string, f: File): Promise<string> {
   const { error } = await hub().storage.from(BUCKET).upload(chemin, f, { contentType: typeFichier(f), upsert: false });
   if (error) throw new Error(/mime|type/i.test(error.message) ? 'type de fichier non accepté' : error.message);
   return chemin;
+}
+
+/** Lit le texte du fichier sur l'appareil et l'enregistre dans la fiche, pour la recherche. */
+async function lireEtEnregistrer(id: string, fichier: Blob, mime: string, progres: (etape: string, part: number) => void) {
+  const texte = await lireTexte(fichier, mime, progres);
+  // Chaîne vide acceptée : elle efface un ancien texte (nouvelle version sans texte lisible).
+  await rpc('core_document_modifier', { p_document: id, p_texte: texte });
+  return texte;
+}
+
+/** Progression d'une lecture en cours. */
+function Lecture({ etape, part }: { etape: string; part: number }) {
+  return (
+    <div className="p-ocr" role="status">
+      <small>
+        {etape}… {Math.round(part * 100)} %
+      </small>
+      <progress max={1} value={part} />
+    </div>
+  );
 }
 
 export function DocumentsPage({ userId }: { userId: string }) {
@@ -182,7 +204,7 @@ export function DocumentsPage({ userId }: { userId: string }) {
       <Ajout userId={userId} plein={utilise >= QUOTA} onAjoute={() => void relire()} onErreur={(m) => setErr(messageErreur(m))} />
 
       <div className="p-docs-filtres">
-        <input type="search" placeholder="Chercher (titre, étiquette, notes…)" value={recherche} onChange={(e) => setRecherche(e.target.value)} aria-label="Chercher" />
+        <input type="search" placeholder="Chercher (titre, étiquette, texte du document…)" value={recherche} onChange={(e) => setRecherche(e.target.value)} aria-label="Chercher" />
         <select value={module} onChange={(e) => setModule(e.target.value)} aria-label="Appli">
           <option value="">Toutes les applis</option>
           {Object.entries(MODULES).map(([id, l]) => (
@@ -269,6 +291,8 @@ function Ajout({ userId, plein, onAjoute, onErreur }: { userId: string; plein: b
   const [dossier, setDossier] = useState('');
   const [tags, setTags] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [lire, setLire] = useState(true);
+  const [lecture, setLecture] = useState<{ etape: string; part: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const choisir = (f: File | null) => {
@@ -283,13 +307,23 @@ function Ajout({ userId, plein, onAjoute, onErreur }: { userId: string; plein: b
     let chemin: string | null = null;
     try {
       chemin = await deposer(userId, fichier);
-      await rpc('core_document_ajouter', {
+      const id = await rpc<string>('core_document_ajouter', {
         p_chemin: chemin,
         p_titre: titre.trim() || fichier.name,
         p_module: module,
         p_dossier: dossier.trim() || null,
         p_tags: decouperTags(tags),
       });
+      chemin = null; // la fiche existe : le fichier reste, même si la lecture échoue
+      const mime = typeFichier(fichier);
+      if (lire && lisible(mime)) {
+        setLecture({ etape: 'Lecture du texte', part: 0 });
+        try {
+          await lireEtEnregistrer(id, fichier, mime, (etape, part) => setLecture({ etape, part }));
+        } catch (err) {
+          onErreur(`Document ajouté, mais son texte n’a pas pu être lu (${(err as Error).message}). Tu pourras réessayer depuis sa fiche.`);
+        }
+      }
       choisir(null);
       setDossier('');
       setTags('');
@@ -301,6 +335,7 @@ function Ajout({ userId, plein, onAjoute, onErreur }: { userId: string; plein: b
       onErreur((err as Error).message);
     } finally {
       setEnvoi(false);
+      setLecture(null);
     }
   };
 
@@ -323,8 +358,18 @@ function Ajout({ userId, plein, onAjoute, onErreur }: { userId: string; plein: b
             <input value={dossier} onChange={(e) => setDossier(e.target.value)} maxLength={100} placeholder="Dossier (facultatif)" aria-label="Dossier" />
           </div>
           <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Étiquettes, séparées par des virgules" aria-label="Étiquettes" />
+          {lisible(typeFichier(fichier)) && (
+            <label className="p-check">
+              <input type="checkbox" checked={lire} onChange={(e) => setLire(e.target.checked)} disabled={envoi} />
+              <span>
+                Lire le texte pour la recherche
+                <small className="p-muted"> : sur cet appareil, rien n’est envoyé à personne d’autre.</small>
+              </span>
+            </label>
+          )}
+          {lecture && <Lecture {...lecture} />}
           <button className="p-btn" disabled={envoi}>
-            {envoi ? 'Envoi…' : `Ajouter (${tailleLisible(fichier.size)})`}
+            {lecture ? 'Lecture…' : envoi ? 'Envoi…' : `Ajouter (${tailleLisible(fichier.size)})`}
           </button>
         </>
       )}
@@ -360,6 +405,26 @@ function DocLigne({
   const [groupe, setGroupe] = useState('');
   const [droit, setDroit] = useState('lecture');
   const version = useRef<HTMLInputElement>(null);
+  const [lecture, setLecture] = useState<{ etape: string; part: number } | null>(null);
+  const [erreurLecture, setErreurLecture] = useState<string | null>(null);
+  const relire = async (fichier?: Blob, mime = doc.mime) => {
+    if (!lisible(mime)) return;
+    setErreurLecture(null);
+    setLecture({ etape: 'Téléchargement', part: 0 });
+    try {
+      let f = fichier;
+      if (!f) {
+        const { data, error } = await hub().storage.from(BUCKET).download(doc.chemin);
+        if (error || !data) throw new Error(error?.message ?? 'fichier indisponible');
+        f = data;
+      }
+      await agir(() => lireEtEnregistrer(doc.id, f, mime, (etape, part) => setLecture({ etape, part })));
+    } catch (e) {
+      setErreurLecture((e as Error).message);
+    } finally {
+      setLecture(null);
+    }
+  };
   const nomGroupe = (id: string | null) => groupes.find((g) => g.id === id)?.nom ?? 'un groupe';
 
   return (
@@ -426,10 +491,40 @@ function DocLigne({
                         await effacerFichiers([chemin]).catch(() => {});
                         throw err;
                       }
-                    }).then(() => version.current && (version.current.value = ''));
+                    })
+                      .then(() => version.current && (version.current.value = ''))
+                      // Le texte de l'ancienne version ne correspond plus : on relit la nouvelle (si elle se lit).
+                      .then(() => {
+                        if (doc.texte && lisible(typeFichier(f))) return relire(f, typeFichier(f));
+                      });
                   }}
                 />
               </div>
+
+              {lisible(doc.mime) && (
+                <div className="p-row p-doc-texte">
+                  <span className="p-row-label">Texte</span>
+                  {lecture ? (
+                    <Lecture {...lecture} />
+                  ) : (
+                    <span className="p-groupe-actions">
+                      <span className="p-muted">
+                        {doc.texte ? `${doc.texte.split(/\s+/).filter(Boolean).length} mots lus, trouvables par la recherche.` : doc.texte === '' ? 'Aucun texte trouvé.' : 'Pas encore lu.'}
+                      </span>
+                      <button type="button" className="p-btn ghost small" disabled={occupe} onClick={() => void relire()}>
+                        {doc.texte == null ? 'Lire le texte' : 'Relire'}
+                      </button>
+                    </span>
+                  )}
+                </div>
+              )}
+              {erreurLecture && <p className="p-error">Lecture impossible : {erreurLecture}</p>}
+              {doc.texte && !lecture && (
+                <details className="p-doc-texte-lu">
+                  <summary>Voir le texte lu</summary>
+                  <pre>{doc.texte.slice(0, 4000)}{doc.texte.length > 4000 ? '\n…' : ''}</pre>
+                </details>
+              )}
 
               <div className="p-row">
                 <span className="p-row-label">Partage</span>

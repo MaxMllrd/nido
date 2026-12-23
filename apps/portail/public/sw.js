@@ -1,5 +1,5 @@
 // Service worker minimal : met en cache l'appli pour un usage hors connexion.
-const CACHE = 'diay-v3';
+const CACHE = 'diay-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
@@ -31,5 +31,18 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(req).then((r) => r || caches.match('./index.html'))),
+  );
+});
+
+// Clic sur une notification de Nido : on revient sur l'onglet ouvert, ou on en ouvre un, à la bonne page.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((liste) => {
+      const ouvert = liste.find((c) => new URL(c.url).origin === self.location.origin);
+      if (ouvert) return ouvert.focus().then((c) => (c && 'navigate' in c ? c.navigate(url) : c));
+      return self.clients.openWindow(url);
+    }),
   );
 });

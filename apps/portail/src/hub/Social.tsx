@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import { GroupesPage } from './Groupes';
+import { useDiscussionsGroupe } from './DiscussionGroupe';
 import { adresseJeux } from './Jeux';
 import { Pastille } from './Pastille';
 import { apresEcriture, signaler, useServeur } from '../lib/serveur';
@@ -96,9 +97,13 @@ export function useNotifsSocial(userId: string, email: string) {
     },
     { client: hub(), ecoutes: [{ table: 'core_invitations' }], sujets: ['core.groupes'] },
   );
-  const amis = (relations ?? []).reduce((n, r) => n + r.non_lus + (r.etat === 'recue' ? 1 : 0), 0);
-  const groupes = invitations ?? 0;
-  return { amis, groupes, total: amis + groupes };
+  const { donnees: discussions } = useDiscussionsGroupe(userId);
+  const messagesGroupes = (discussions ?? []).reduce((n, d) => n + d.non_lus, 0);
+  const messages = (relations ?? []).reduce((n, r) => n + r.non_lus, 0);
+  const demandes = (relations ?? []).filter((r) => r.etat === 'recue').length;
+  const amis = messages + demandes;
+  const groupes = (invitations ?? 0) + messagesGroupes;
+  return { amis, groupes, total: amis + groupes, messages, demandes, invitations: invitations ?? 0, messagesGroupes };
 }
 
 /* ---------- Page ---------- */
@@ -148,7 +153,7 @@ export function SocialPage({
           <button key={id} role="tab" aria-selected={onglet === id} className={onglet === id ? 'on' : ''} onClick={() => go(id)}>
             {label}
             {id === 'amis' && <Pastille nombre={notifs.amis} titre="Messages non lus et demandes d’ami" />}
-            {id === 'groupes' && <Pastille nombre={notifs.groupes} titre="Invitations à un groupe" />}
+            {id === 'groupes' && <Pastille nombre={notifs.groupes} titre="Invitations et messages de groupe" />}
           </button>
         ))}
       </div>
