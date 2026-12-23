@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
 import type { Lieu } from '../lib/geocodage'
 import { genererBoucles, type Direction, type Proposition } from '../lib/boucle'
-import { messageIle, noteBalade, REGLAGES_DEFAUT, variantesTrajet, type Reglages, type Routes } from '../lib/routage'
+import { calculer, messageIle, noteBalade, REGLAGES_DEFAUT, variantesTrajet, type Reglages, type Routes } from '../lib/routage'
 import { enregistrer, type BaladeEnregistree } from '../lib/balades'
 import { ChampLieu } from './ChampLieu'
 import { Etoiles, Stats } from './Stats'
 import { EnvoyerGps } from './EnvoyerGps'
 import { formatDistance } from '../lib/geo'
+import { pointsAvecArrets, type Arret } from '../lib/arrets'
+import { garderDansCarnet } from '../lib/lieux'
+import type { LieuOsm } from '../lib/decouvrir'
+import { Arrets } from './Arrets'
 
 export type Visee = 'depart' | 'arrivee' | 'etape' | null
 
@@ -20,6 +24,11 @@ type Props = {
   choisie: number; setChoisie: (i: number) => void
   onEnregistree: (b: BaladeEnregistree) => void
   onArrets: (p: Proposition) => void
+  /** Remplace une proposition (route recalculée par les arrêts) sans effacer les arrêts choisis. */
+  remplacer: (i: number, prop: Proposition) => void
+  arrets: Arret[]; setArrets: (a: Arret[]) => void
+  trouves: LieuOsm[]; infoArrets: string
+  onVoir: (p: { lon: number; lat: number }) => void
 }
 
 const DIRECTIONS: [Direction, string][] = [
@@ -39,6 +48,7 @@ export function Generateur(p: Props) {
   const [erreur, setErreur] = useState('')
   const [nom, setNom] = useState('')
   const [enreg, setEnreg] = useState<'non' | 'en cours' | 'ok'>('non')
+  const [detour, setDetour] = useState(false)
   const annul = useRef<AbortController | null>(null)
 
   const setReglages = (r: Reglages) => { setReglagesEtat(r); localStorage.setItem('loisirs.reglages', JSON.stringify(r)) }
@@ -79,11 +89,27 @@ export function Generateur(p: Props) {
     }
   }
 
+  /** La route passe par les arrêts : on les glisse dans les points de passage et on recalcule. */
+  async function faireDetour() {
+    if (!choisie || !p.arrets.length) return
+    setDetour(true); setErreur('')
+    try {
+      const pts = pointsAvecArrets(choisie.points, choisie.trace, p.arrets)
+      const it = await calculer(pts, reglages)
+      p.remplacer(p.choisie, { ...choisie, ...it, points: pts })
+    } catch (e) {
+      setErreur(messageIle(e, ['Le départ', ...p.arrets.map((a) => a.nom), 'L’arrivée']).message)
+    } finally { setDetour(false) }
+  }
+
   async function sauver() {
     if (!choisie) return
     setEnreg('en cours'); setErreur('')
     try {
-      const b = await enregistrer({
+      // Les arrêts rejoignent d'abord le carnet de lieux commun (réutilisable par Resto, Sorties…).
+      const arrets = p.arrets.length ? await garderDansCarnet(p.arrets) : []
+      if (arrets.length) p.setArrets(arrets)
+      const b = await enregistrer({ arrets,
         nom: nom || 'Balade', notes: '', genre: p.mode, points: choisie.points, trace: choisie.trace,
         distance_m: choisie.distance_m, duree_s: choisie.duree_s, denivele_m: choisie.denivele_m, sinuosite: choisie.sinuosite,
         options: { ...reglages, ...(p.mode === 'boucle' ? { km, direction } : {}) }, source: choisie.source,
@@ -168,6 +194,7 @@ export function Generateur(p: Props) {
                   <Etoiles sinuosite={it.sinuosite} />
                   {it.routes && <span className="discret">🌿 {Math.round(it.routes.petites * 100)} % petites routes</span>}
                   {it.denivele_m > 0 && <span className="discret">↗ {it.denivele_m} m</span>}
+ {it.source !== 'osrm' && !!it.secours_m && <span className="badge" title="Le serveur BRouter était saturé sur une partie du trajet : ce morceau a été calculé par OSRM, qui peut prendre de plus grandes routes">secours sur {formatDistance(it.secours_m)}</span>}
                   {it.source === 'osrm' && <span className="badge" title="BRouter n'a pas répondu : itinéraire de secours calculé par OSRM, qui peut passer par l'autoroute et les grandes routes">secours</span>}
                 </button>
               </li>
@@ -186,9 +213,12 @@ export function Generateur(p: Props) {
                 <button className="principal" onClick={sauver} disabled={enreg !== 'non'}>
                   {enreg === 'ok' ? '✓ Enregistrée' : enreg === 'en cours' ? 'Enregistrement…' : '💾 Enregistrer'}
                 </button>
-                <button onClick={() => p.onArrets(choisie)}>⛽ Arrêts sur la route</button>
               </div>
-              <EnvoyerGps nom={nom} trace={choisie.trace} />
+              {enreg === 'ok' && <p className="discret">Balade enregistrée : ses arrêts se modifient maintenant dans « Mes balades ».</p>}
+              <Arrets trace={choisie.trace} arrets={p.arrets} setArrets={enreg === 'ok' ? undefined : p.setArrets}
+                trouves={p.trouves} info={p.infoArrets} onChercher={() => p.onArrets(choisie)} onVoir={p.onVoir}
+                onDetour={faireDetour} detourEnCours={detour} />
+              <EnvoyerGps nom={nom} trace={choisie.trace} arrets={p.arrets} />
             </div>
           )}
         </>

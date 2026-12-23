@@ -58,6 +58,8 @@ await obd.ouvrir('COM4', { mode: 'kkl' });          // câble KKL, ensuite même
 
 ## Installer Nido
 
+Guide pas à pas pour tout le monde : [INSTALLER.md](INSTALLER.md) (joint aussi à chaque release).
+
 Dans [Releases](https://github.com/Nido-LM/nido/releases), la dernière « Nido x.y.z » :
 - **Windows** : `Nido_x.y.z_x64-setup.exe` (installation pour l'utilisateur, sans droits administrateur).
   Windows peut afficher « éditeur inconnu » : « Informations complémentaires » > « Exécuter quand même ».

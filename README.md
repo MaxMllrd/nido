@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -41,8 +41,11 @@
 | 🔧 | **Auto dIAg** | Bricolage | Diagnostic et entretien, voitures et motos | [`/mecanique/`](https://diay-ten.vercel.app/mecanique/) | [`apps/auto-diag`](apps/auto-diag) |
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
-| 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
+| 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -57,16 +60,21 @@ _Captures faites avec des données d’exemple._
 ## Le portail
 
 La porte d’entrée : on se connecte une fois, et toutes les applis s’ouvrent avec le même compte. Menu à gauche sur
-ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau.
+ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau. Cinq entrées seulement : **Accueil**,
+**Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
+avec des onglets en haut de page.
 
-### Mes applis
-- Applis rangées par **catégorie** (Bricolage, Learning, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+### Accueil (Mes applis)
+- Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+- Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
+  (Recettes et Courses). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
 - Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
 - Dossiers, étiquettes, notes, recherche en français, **versions** successives d’un même document.
+- **Texte lu sur l’appareil** (PDF, scans, photos) : la recherche trouve aussi ce qui est écrit dedans. Rien n’est envoyé ailleurs.
 - Partage d’un document précis avec un groupe, en lecture ou en écriture. Corbeille de 30 jours.
 
 ### Social
@@ -76,6 +84,7 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 - **Trophées**, attribués par le serveur : premier ami, bien entouré, premier mot, et ceux de Parley (première enquête,
   coupable démasqué, moins de 10 questions, 5 questions ou moins, 10 enquêtes réussies, 7 jours de suite).
 - **Groupes** (couple, famille, amis, motards, projet…) : invitations par e-mail, rôles propriétaire, responsable, membre ou lecteur.
+- **Discussion de groupe** en direct, réservée aux membres du groupe, avec ses messages non lus.
 
 ### IA
 Deux façons de donner une IA aux applis, au choix de chacun :
@@ -91,6 +100,9 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
 
 ### Réglages
 - **Profil** : prénom, nom, surnom, avatar. **Apparence** : thème clair, sombre ou automatique, couleur, densité, animations.
+- **Notifications** : un interrupteur général qui coupe tout (bulles, bandeaux, pastilles du menu, notifications de
+  l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
+  Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
 
@@ -101,6 +113,8 @@ Réservé aux administrateurs, avec un code de double authentification.
 - **Vue d’ensemble** : qui est en ligne, connexions passées, temps par appli.
 - **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
+- **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
+  l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -118,9 +132,27 @@ Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
 ## dIAy, la menuiserie
 
 On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
+- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet, dressing,
+  meuble d’angle, table, banc, établi) et ne
+  demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
+  largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
+- **Adapter à la pièce** : sous-pente à gauche, à droite ou **mansarde vers l'arrière** (le dessus, les côtés, les montants,
+  le fond, les étagères et les portes suivent la pente, avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière
+  des côtés pour passer par-dessus la plinthe du mur.
+- **Crayon sur la vue de face** : on fait glisser les étagères à la main (calées tous les 32 mm si elles sont mobiles) et on touche
+  une cote pour la changer (largeur, hauteur, largeur d'une colonne, espace entre deux étagères).
+- **Arrondis** réglables au curseur : coins des portes et tiroirs (les 4 ou ceux du haut), coin avant des côtés, coins du dessus
+  et des étagères, arêtes. Les sections de l'écran se replient d'un clic sur leur titre.
 - **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
-- **Plan coté** de face et de profil, **vue 3D** et vue éclatée, export STL pour SketchUp.
+- **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
+  tout seuls, charnières invisibles, poignées, et tout ce qu’il faut dans le débit, les achats et le guide.
+- **Tables, bancs et établis** : plateau (une ou deux épaisseurs collées) sur quatre pieds contre-collés reliés par des
+  ceintures, ou sur deux pieds pleins en arche, tablette basse en option. **Dressing** avec penderies (chapelière et tringle),
+  **meuble d’angle en L** (deux ailes, dans le coin de la pièce).
+- **Plan coté** de face et de profil, **plans cotés pièce par pièce** avec les perçages au système 32 (taquets, charnières,
+  coulisses, assemblage), **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
+- **Exports** : feuille de route complète en **PDF**, pièces et panneaux calepinés en **DXF** et **SVG** pour une CNC ou une découpe laser.
 - **Guide de fabrication** étape par étape, avec l’outillage.
 - **Débit** (export CSV) et **calepinage** des pièces sur les panneaux, trait de scie compris.
 - **Achats** avec quantités, pertes et coût estimé. **Stock** de panneaux, chutes et quincaillerie, utilisé en premier.
@@ -133,7 +165,9 @@ Détail : [dIAy](apps/portail/README.md) · [architecture du moteur](apps/portai
 
 Diagnostic multimarque avec un adaptateur ELM327, et carnet d’entretien complet.
 - **Introduction** : dit si le véhicule est lisible, quoi acheter, et propose de petits tutos.
-- **Mon garage** : voitures, motos et scooters (36 marques de motos), avec photo, plaque, VIN et kilométrage.
+- **Mon garage** : voitures, motos et scooters (36 marques de motos), avec photo (la sienne, qui suit le compte sur tous
+  ses appareils, ou celle du modèle), plaque, VIN et kilométrage, et les **documents du véhicule** (carte grise, factures,
+  contrôles techniques…) rangés dans les Documents de Nido.
 - **Diagnostic** : lecture et effacement des codes défaut, expliqués en français simple avec les pièces à vérifier et leur
   prix indicatif ; état pour le contrôle technique ; mesures en direct avec courbes ; performances.
 - **Travaux** : entretien à prévoir selon l’âge et les kilomètres, réparations, assistant d’intervention, compte rendu par mail.
@@ -161,7 +195,9 @@ Détail : [Parley](apps/parley/README.md).
 
 - **Balade moto** : une boucle de 30 à 400 km, ou un trajet avec étapes. Trois propositions notées selon les petites routes,
   les virages et le peu de ville. On peut éviter autoroutes, péages, chemins et villes.
-- **Rouler avec un GPS** : tracé exact en GPX, ou liens vers Google Maps et Waze.
+- **Arrêts** : stations-service, restos, cafés, points de vue et cols le long de la route ; on les ajoute à la balade,
+  la route peut passer par eux, et ils sont gardés dans le **carnet de lieux** commun à Nido (pour les futures Resto et Sorties).
+- **Rouler avec un GPS** : tracé exact en GPX (avec les arrêts), ou liens vers Google Maps et Waze.
 - **Mes balades** : enregistrer, annoter, importer un GPX, partager avec un groupe en lecture.
 - **Découvrir** : visites, nature, sport, baignade, culture et points de vue autour de la carte.
 
@@ -169,12 +205,54 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
 
 ## Nido Recettes, de TikTok à l’assiette
 
-- On colle le lien d’un TikTok : l’IA lit la description, les sous-titres et des images de la vidéo, puis écrit la recette
-  (ingrédients, quantités, étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
+- On colle le lien d’un TikTok (vidéo ou carrousel photo), d’un Short YouTube, d’un Reel Instagram ou d’une page de
+  recette : l’IA lit la description, les sous-titres et les images, puis écrit la recette (ingrédients, quantités,
+  étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
 - **Nombre de personnes réglable**, avec des arrondis de cuisine.
 - **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
+- **Envoyer dans Courses** : les ingrédients partent dans la liste de Nido Courses, perso ou du foyer, pour le nombre de
+  personnes choisi.
 
 Détail : [Nido Recettes](apps/recettes/README.md).
+
+## Nido Courses, la liste du foyer
+
+- **Des tuiles** : on touche un produit pour l’ajouter, on le retouche pour changer la quantité ou le retirer. Les habituels reviennent d’eux-mêmes.
+- **On écrit ce qu’on veut** (« 2 kg de tomates, lait ») : l’orthographe est corrigée par un catalogue, puis par l’IA pour les mots inconnus.
+- **Perso ou partagée avec le foyer**, en direct ; elle continue de marcher sans réseau.
+- **Les recettes de Nido Recettes** y envoient leurs ingrédients, additionnés entre eux et avec le reste de la liste.
+- **Magasin favori** : ordre des rayons, appris en faisant ses courses, et allée notée pour chaque produit. Le prix et la
+  disponibilité s’ouvrent sur le site de l’enseigne.
+- **23 rayons comme en magasin** : fromages, yaourts, traiteur (pâte à pizza), charcuterie, poisson, apéritif, pâtisserie…
+  et non un grand rayon « frais » ; chaque produit va dans le sien, et on peut le changer.
+- **« Faire les courses »** : grandes lignes à cocher rayon par rayon, écran qui reste allumé.
+
+Détail : [Nido Courses](apps/courses/README.md).
+
+## Nido Jeux, dix jeux à deux
+
+- **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
+  grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
+- **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
+- **Une invitation** arrive dans le portail quand quelqu’un veut jouer. Si l’un des deux se déconnecte, la partie attend.
+- **Le quiz accepte vos propres questions**, et chaque jeu a ses sons et sa musique, qu'on coupe d'un bouton.
+- **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
+
+Détail : [Nido Jeux](apps/jeux/README.md).
+
+## Nido Banque, ses comptes dans un coffre
+
+Version de test, séparée des autres applis, à sa propre adresse : <https://nido-banque.vercel.app>.
+
+- **Un coffre par personne**, ouvert avec Face ID ou un code de secours. Tout est chiffré sur l’appareil : ni l’administrateur
+  ni l’autre personne du foyer ne peuvent le lire.
+- **Un coffre commun** pour un compte joint, où l’on entre par invitation et que chacun ouvre avec son propre Face ID.
+- **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
+- **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
+- **Opérations par mois**, totaux et recherche.
+
+Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
+Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
 
 ## Homy, la maison
 
@@ -192,7 +270,8 @@ Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait
 - se **mettre à jour toute seule** : à l’ouverture, elle propose la nouvelle version et l’installe en un clic
   (paquet vérifié par signature).
 
-Chaque page n’a que les droits dont elle a besoin. Le premier installeur (0.4) est prêt à publier ; la version Android est en pause.
+Chaque page n’a que les droits dont elle a besoin. Installer : [guide pas à pas](apps/appli-mere/INSTALLER.md).
+La version Android est en pause.
 
 Détail : [appli mère](apps/appli-mere/README.md).
 
@@ -203,7 +282,7 @@ Ce que toutes les applis partagent, dans une seule base Supabase (PostgreSQL) :
 | Brique | Rôle |
 | --- | --- |
 | Compte et session | une connexion pour tout le site |
-| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis |
+| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis ; pas de zoom ni de sélection par erreur (sauf Homy) |
 | Groupes et partages | ouvrir **une** ressource à une personne ou un groupe ; être dans un groupe ne partage rien tout seul |
 | Documents | un service de fichiers pour toutes les applis |
 | Relais d’IA | `ia-relais` appelle l’IA avec la clé de la personne, sans jamais la montrer au navigateur |
@@ -215,6 +294,7 @@ Détail : [architecture](docs/nido-core/architecture.md) · [audit et risques](d
 
 - Chaque table a ses règles d’accès (RLS), et des [tests d’isolation](supabase/tests) vérifient que personne ne lit les données d’un autre.
 - Double authentification pour tous, **obligatoire pour administrer**.
+- Inscriptions ouvertes, sur validation de l’admin ou fermées, contrôlées par la base à la création de chaque compte.
 - Clés d’IA dans un coffre-fort côté serveur ; un navigateur ne peut pas les relire.
 - Journaux effacés après une durée réglable. Export et suppression du compte par chacun.
 - Le dépôt est **public** : aucun secret, mot de passe ou e-mail perso dans le code.
@@ -236,15 +316,18 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 5 | 15 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 11 | 14 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 23 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
-| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
-| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 1 |
+| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
+| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | 1 | 3 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| **Total** | **0** | **1** | **43** | **57** |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
+| **Total** | **0** | **2** | **57** | **101** |
 
 ### 🔨 En cours
 
@@ -252,24 +335,32 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
+**dIAy (menuiserie)**
+
+- Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
 **Appli mère (Windows, Mac, Linux)**
 
-- **Version 0.4 : mises à jour automatiques + écran d'ouverture aux couleurs Nido** (PR 39). Avant de publier :
+- **Version 0.4 : mises à jour automatiques, écran d'ouverture aux couleurs Nido, guide d'installation (INSTALLER.md, joint à la release)** (PR 39). Avant de publier :
   Max crée sa clé de mise à jour et les deux secrets du dépôt (pas à pas dans le README de l'appli), puis fusion et tag `nido-v0.4.0`.
 
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 5</summary>
+<summary><b>Portail et Nido Core</b> · 7</summary>
 
+- **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
+  qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
+  et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
-- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
+  par la base. Demande un clic de Max (secret + migration).
+- **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
-  - OCR local des documents (Tesseract.js) ;
-  - documents du véhicule d'Auto dIAg dans le service Documents ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
   - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).
@@ -277,28 +368,28 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>dIAy (menuiserie)</b> · 11</summary>
+<summary><b>dIAy (menuiserie)</b> · 13</summary>
 
-- Plans cotés pièce par pièce, et perçages au système 32
-- Portes et tiroirs, avec leur quincaillerie (charnières, coulisses)
-- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Nouveaux modèles de meubles : bloc de tiroirs, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
 - Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
 - Photo d'un meuble → modèle et feuille de route par l'IA
 - Créer un meuble en discutant avec l'IA
-- Vrai export PDF (aujourd'hui : impression du navigateur)
-- Exports DXF / SVG des pièces pour CNC ou découpe laser
+- Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
+- Coupe de côté du Plan : y montrer les façades et les tiroirs
+- Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
+- Meuble d'angle : coin coupé (pan coupé), portes et tiroirs qui s'ouvrent aussi en 3D dans l'aile de retour, vue de face de l'aile de retour
+- Tables : rallonges, plateau rond ou ovale, pieds en bois massif
+- Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 </details>
 
 <details>
-<summary><b>Auto dIAg (auto et moto)</b> · 4</summary>
+<summary><b>Auto dIAg (auto et moto)</b> · 2</summary>
 
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
-- **Synchroniser la photo du véhicule** entre le PC et la version en ligne (elle reste aujourd'hui sur l'appareil).
-- **Documents du véhicule** : ranger carte grise, factures, contrôles techniques… de chaque véhicule dans le service Documents de Nido (coffre privé, 150 Mo par personne), visibles depuis la fiche du véhicule.
 - **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
 
 </details>
@@ -314,34 +405,45 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Loisirs (balades moto)</b> · 4</summary>
+<summary><b>Nido Loisirs (balades moto)</b> · 6</summary>
 
-- **Points d'arrêt dans les balades moto** (idée de Max, 21/12) : pouvoir choisir des arrêts (essence, nourriture,
-  café, point de vue…) et les intégrer à la balade. Les lieux choisis sont gardés dans un stockage commun et
-  réutilisable, pour servir plus tard aux applis Sorties et Resto (cartographier des lieux sympas).
-  Aujourd'hui, le bouton « ⛽ Arrêts sur la route » montre seulement les lieux le long du tracé, sans les ajouter.
-- **Fiabiliser le routage** : BRouter (serveur bénévole) coupe parfois (« thread-priority-watchdog ») ; notre profil
-  « balade moto » y est temporaire (identifiant `custom_…` oublié par le serveur). Piste : auto-héberger BRouter
-  (voir l'étude serveur maison).
+- **Auto-héberger BRouter** : le serveur public reste un serveur bénévole (refus fréquents aux heures chargées, profil
+  « balade moto » temporaire). Le calcul section par section limite la casse, mais un BRouter à nous (voir l'étude
+  serveur maison) serait plus rapide et sans limite.
+- **Carnet de lieux visible** : un écran « Mes lieux » (favoris, notes, retirer) et le partage d'un lieu avec un groupe.
+- **Arrêts à l'import GPX dans une balade existante**, et arrêts « maison » posés à la main sur la carte (pas seulement OpenStreetMap).
+- **Vérifier le serveur Overpass de secours depuis un navigateur** (pas joignable depuis l'environnement de Claude).
 - **Futur module Sorties** (vision Nido Core).
 - **Futur module Resto** (vision Nido Core), qui réutilisera les points d'intérêt.
 
 </details>
 
 <details>
-<summary><b>Nido Recettes (TikTok)</b> · 7</summary>
+<summary><b>Nido Recettes</b> · 5</summary>
 
 - **Vérifier depuis les serveurs Supabase** : la lecture TikTok (page, sous-titres, vidéo) marche en local, et la
   fonction est déployée ; reste à l'essayer en ligne avec un vrai TikTok (TikTok peut bloquer certains serveurs).
-- **Carrousels photo** : envoyer les photos du carrousel à l'IA (aujourd'hui seulement leur texte).
 - **Transcrire l'audio quand TikTok ne fournit pas de sous-titres** : télécharger le son et le faire écouter
   à l'IA (Gemini accepte l'audio). Plus fragile et plus lourd : à faire après le premier essai réel.
 - **Partager depuis l'iPhone** : raccourci iOS « Envoyer à Nido Recettes » (une appli web n'a pas de bouton Partager).
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses** : cocher les ingrédients et les envoyer dans une liste partagée du foyer.
-- **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
+- **Partager depuis Android** : déclarer l'appli comme cible de partage (PWA « share_target »).
+
+</details>
+
+<details>
+<summary><b>Nido Courses</b> · 5</summary>
+
+- **Vérifier en vrai** : la correction avec une vraie clé d'IA, la recherche de magasins, et les liens vers Carrefour,
+  Auchan, Intermarché et Lidl (essayés seulement avec un faux serveur, ces sites sont bloqués depuis l'atelier de Claude).
+- **Prix et disponibilité Carrefour dans l'appli** : demanderait l'accès à Carrefour Agent Connect (bêta, candidature avec une
+  société et un e-mail professionnel). Même là, l'emplacement en rayon n'est pas fourni.
+- **Liens directs vers d'autres enseignes** (E.Leclerc, Système U, Monoprix…) : adresse de recherche à vérifier ; en
+  attendant, l'appli ouvre une recherche web.
+- **Prévenir le foyer** : notification « je pars faire les courses » ou « liste mise à jour ».
+- **Photo d'un article** : pour montrer la bonne marque à l'autre.
 
 </details>
 
@@ -360,11 +462,30 @@ _Rien pour l’instant._
 <details>
 <summary><b>Futures applis</b> · 5</summary>
 
-- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs.
-- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto).
+- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR 56).
+- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR 56).
 - **Nido Énergie** : suivi de la consommation du foyer.
 - **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
 - **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).
+
+</details>
+
+<details>
+<summary><b>Nido Banque (version de test)</b> · 5</summary>
+
+- **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
+- **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
+- **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
+- **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
+- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
+
+</details>
+
+<details>
+<summary><b>Nido Jeux (jeux à deux)</b> · 2</summary>
+
+- **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
+- **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
 
 </details>
 
@@ -376,7 +497,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -399,6 +520,8 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | `loisirs` | `apps/loisirs` |
 | `homy` | `apps/homy` |
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
+| `jeux` | `apps/jeux` |
+| `nido-courses` | `apps/courses` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

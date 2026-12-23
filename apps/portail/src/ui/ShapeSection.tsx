@@ -30,12 +30,6 @@ export function ShapeSection({ params, setP }: { params: CabinetParams; setP: (p
           <NumberField label="Profondeur en haut" value={sh.topDepth} onChange={(v) => set({ topDepth: v })} hint={`en bas : ${params.depth} mm`} />
         </div>
       )}
-      {sh.sideProfile === 'rounded' && (
-        <div className="fields">
-          <NumberField label="Rayon de l'arrondi" value={sh.sideRadius} step={10} onChange={(v) => set({ sideRadius: v })} hint="coin avant du haut" />
-        </div>
-      )}
-
       <ShapeRow label="Avant des étagères (vu de dessus)">
         <ShapeCard on={sh.shelfFront === 'straight'} label="Droit" onClick={() => set({ shelfFront: 'straight' })}>
           <path d="M4 14h32v14H4z" />
@@ -47,11 +41,6 @@ export function ShapeSection({ params, setP }: { params: CabinetParams; setP: (p
           <path d="M4 28V16Q20 6 36 16v12z" />
         </ShapeCard>
       </ShapeRow>
-      {sh.shelfFront === 'rounded' && (
-        <div className="fields">
-          <NumberField label="Rayon des coins" value={sh.shelfRadius} step={5} onChange={(v) => set({ shelfRadius: v })} />
-        </div>
-      )}
       {sh.shelfFront === 'bow' && (
         <div className="fields">
           <NumberField label="Galbe au milieu" value={sh.shelfBow} step={5} onChange={(v) => set({ shelfBow: v })} hint="de combien le milieu avance" />
@@ -87,21 +76,12 @@ export function ShapeSection({ params, setP }: { params: CabinetParams; setP: (p
         </>
       )}
 
-      <ShapeRow label="Arêtes">
-        <ShapeCard on={sh.edgeRound === 0} label="Vives" onClick={() => set({ edgeRound: 0 })}>
-          <path d="M8 8h24v24H8z" />
-        </ShapeCard>
-        {[2, 6, 10].map((r) => (
-          <ShapeCard key={r} on={sh.edgeRound === r} label={`Arrondi ${r}`} onClick={() => set({ edgeRound: r })}>
-            <rect x="8" y="8" width="24" height="24" rx={r / 1.4 + 1} />
-          </ShapeCard>
-        ))}
-      </ShapeRow>
+      <p className="muted small">Les rayons des arrondis (côtés, dessus, étagères, portes, arêtes) se règlent dans « Arrondis ».</p>
     </Section>
   );
 }
 
-function ShapeRow(props: { label: string; children: ReactNode }) {
+export function ShapeRow(props: { label: string; children: ReactNode }) {
   return (
     <div className="shape-row">
       <span className="shape-row-label">{props.label}</span>
@@ -112,7 +92,7 @@ function ShapeRow(props: { label: string; children: ReactNode }) {
   );
 }
 
-function ShapeCard(props: { on: boolean; label: string; onClick: () => void; children: ReactNode }) {
+export function ShapeCard(props: { on: boolean; label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" role="radio" aria-checked={props.on} className={`shape-card ${props.on ? 'on' : ''}`} onClick={props.onClick}>
       <svg viewBox="0 0 40 40" aria-hidden>

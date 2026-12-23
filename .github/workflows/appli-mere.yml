@@ -109,8 +109,16 @@ jobs:
           tagName: ${{ env.PUBLIER == 'true' && (env.DEFINITIVE == 'true' && github.ref_name || 'nido-v__VERSION__') || '' }}
           releaseName: ${{ env.DEFINITIVE == 'true' && 'Nido __VERSION__' || 'Nido __VERSION__ (bêta)' }}
           releaseBody: |
-            L'appli mère : connecte-toi une fois et retrouve toutes tes applis, tes réglages et ton thème, comme sur le site.
-            Windows : « Nido_..._x64-setup.exe ». Mac : le « .dmg » (première ouverture : clic droit > Ouvrir). Android : le « .apk ».
+            **Nido, tout ton monde bien au chaud** : connecte-toi avec ton compte du site et retrouve toutes tes applis, tes réglages et ton thème.
+
+            ### Installer en 3 étapes
+            1. Dans **Assets** ci-dessous, prends ton fichier : Windows `…_x64-setup.exe` · Mac `…_universal.dmg` · Linux `….AppImage`.
+            2. **Windows** : écran bleu « Windows a protégé votre ordinateur » → *Informations complémentaires* → *Exécuter quand même*.
+               **Mac** : glisse Nido dans Applications, puis *clic droit sur Nido → Ouvrir* la première fois.
+            3. Connecte-toi avec le même e-mail et mot de passe que sur le site.
+
+            Ensuite Nido se met à jour tout seul. Guide complet avec les cas particuliers : `Guide-installation-Nido.md` dans Assets,
+            ou [INSTALLER.md](https://github.com/Nido-LM/nido/blob/main/apps/appli-mere/INSTALLER.md).
           releaseDraft: false
           prerelease: ${{ env.DEFINITIVE != 'true' }}
           releaseCommitish: ${{ github.sha }}
@@ -136,6 +144,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
       - name: Publier latest.json pour les mises à jour
         run: |
           set -euo pipefail
@@ -145,6 +154,9 @@ jobs:
             jq -e --arg p "$p" '.platforms[$p].signature | length > 0' latest.json >/dev/null \
               || { echo "::error::latest.json sans $p"; exit 1; }
           done
+          # Guide d'installation joint à la release de la version.
+          cp apps/appli-mere/INSTALLER.md Guide-installation-Nido.md
+          gh release upload "${{ github.ref_name }}" Guide-installation-Nido.md --clobber
           if ! gh release view nido-maj >/dev/null 2>&1; then
             gh release create nido-maj --title "Nido : mises à jour automatiques" \
               --notes "Release technique : contient latest.json, lu par l'appli mère pour se mettre à jour. Les installeurs sont dans les releases « Nido x.y.z »." \

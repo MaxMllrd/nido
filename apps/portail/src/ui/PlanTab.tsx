@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import type { Project, ProjectResult } from '../core/project';
 import { Drawing, Template, type Dim } from './Drawing';
 import { Viewer3DLazy } from './Viewer3DLazy';
-import { Section } from './fields';
+import { download, Section } from './fields';
+import { countHoles, HOLE_LABEL, type HoleKind } from '../core/drilling';
+import { partsDxf, pieceSvg } from '../core/exports';
+import { slug } from './CutListTab';
 
 export function PlanTab({ project, result }: { project: Project; result: ProjectResult }) {
   const { design, guide } = result;
@@ -17,11 +21,12 @@ export function PlanTab({ project, result }: { project: Project; result: Project
     { dir: 'h', from: 0, to: W, at: H + off },
     { dir: 'v', from: 0, to: H, at: -off * 1.6 },
   ];
-  const colStarts = [L.t, ...L.dividerX.map((x) => x + L.t)];
-  colStarts.forEach((x) => front.push({ dir: 'h', from: x, to: x + L.columnWidth, at: -off * 0.8 }));
-  if (L.shelfY.length) {
+  L.columns.forEach((c) => front.push({ dir: 'h', from: c.x, to: c.x + c.width, at: -off * 0.8 }));
+  // Vides entre étagères de la première colonne (cotés à gauche du dessin).
+  const firstYs = L.columns[0]?.keptShelfY ?? L.shelfY;
+  if (firstYs.length) {
     let prev = L.y0;
-    for (const y of L.shelfY) {
+    for (const y of firstYs) {
       front.push({ dir: 'v', from: prev, to: L.y0 + y, at: -off * 0.6 });
       prev = L.y0 + y + L.shelfThickness;
     }
@@ -40,7 +45,7 @@ export function PlanTab({ project, result }: { project: Project; result: Project
 
   return (
     <div className="stack">
-      <Section title="Plan du meuble" aside={<button className="no-print" onClick={() => window.print()}>Imprimer / PDF</button>}>
+      <Section title="Plan du meuble" aside={<PdfButton project={project} result={result} />}>
         <div className="plans">
           <figure>
             <Drawing title="Vue de face" rects={design.elevation} width={W} height={H} dims={front} />
@@ -74,6 +79,8 @@ export function PlanTab({ project, result }: { project: Project; result: Project
         </Section>
       )}
 
+      <PiecePlans project={project} result={result} />
+
       <Section title="Fabrication et assemblage">
         <ol className="guide">
           {guide.steps.map((st, i) => (
@@ -102,6 +109,78 @@ export function PlanTab({ project, result }: { project: Project; result: Project
           ))}
         </ul>
       </Section>
+    </div>
+  );
+}
+
+/** Plans cotés pièce par pièce : contour, cotes et perçages au système 32, exportables en SVG et DXF. */
+function PiecePlans({ project, result }: { project: Project; result: ProjectResult }) {
+  const { design, drillings } = result;
+  const counts = countHoles(drillings);
+  const summary = (Object.keys(counts) as HoleKind[]).filter((k) => counts[k]).map((k) => `${HOLE_LABEL[k]} : ${counts[k]}`);
+  // Une planche par pièce physique percée, puis une par pièce du débit sans perçage.
+  const drilledIds = new Set(drillings.map((d) => d.partId));
+  const sheets = [
+    ...drillings.map((d) => ({ key: `${d.partId}-${d.label}`, part: design.parts.find((x) => x.id === d.partId)!, drill: d, title: `${d.partId} · ${d.label}` })),
+    ...design.parts.filter((x) => !drilledIds.has(x.id)).map((x) => ({ key: x.id, part: x, drill: undefined, title: `${x.id} · ${x.name} ×${x.quantity}` })),
+  ].filter((x) => x.part);
+  const base = slug(project.name);
+  return (
+    <Section
+      title="Plans cotés pièce par pièce"
+      aside={
+        <div className="actions no-print">
+          <button onClick={() => download(`${base}-pieces.dxf`, partsDxf(design.parts, drillings), 'application/dxf')}>Toutes les pièces (DXF)</button>
+        </div>
+      }
+    >
+      <p className="muted small">
+        Chaque pièce vue de sa face percée, cotes en mm. Perçages au système 32 : rangées à 37 mm du chant avant, pas de 32 mm. Trou plein : traversant.
+        {summary.length ? ` ${summary.join(' · ')}.` : ' Aucun perçage particulier.'} Le DXF (calques CONTOUR, PERCAGE, TEXTE) s'ouvre dans les logiciels de CNC et de découpe laser.
+      </p>
+      <div className="piece-plans">
+        {sheets.map((s) => {
+          const svg = pieceSvg(s.part, s.drill, { title: s.title });
+          return (
+            <figure key={s.key} className="piece-plan">
+              <div className="piece-svg" dangerouslySetInnerHTML={{ __html: svg }} />
+              <figcaption>
+                <span>{s.title}</span>
+                <button className="link no-print" onClick={() => download(`${base}-${slug(s.title)}.svg`, svg, 'image/svg+xml')}>
+                  SVG
+                </button>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+/** Feuille de route complète en PDF (débit, achats, montage, plans cotés, calepinage). */
+export function PdfButton({ project, result }: { project: Project; result: ProjectResult }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="actions no-print">
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const { exportProjectPdf } = await import('./pdfExport');
+            await exportProjectPdf(project, result);
+          } catch (e) {
+            alert(`PDF impossible : ${(e as Error).message ?? e}`);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? 'PDF en cours…' : 'Feuille de route PDF'}
+      </button>
+      <button onClick={() => window.print()}>Imprimer</button>
     </div>
   );
 }

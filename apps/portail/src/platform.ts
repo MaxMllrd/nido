@@ -30,3 +30,24 @@ export async function saveTextFile(filename: string, content: string, mime: stri
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Enregistre un fichier binaire (PDF…) : boîte « Enregistrer sous » sur le logiciel, téléchargement sur le web. */
+export async function saveBinaryFile(filename: string, data: Uint8Array, mime: string): Promise<void> {
+  if (isDesktop) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    const { writeFile } = await import('@tauri-apps/plugin-fs');
+    const ext = filename.split('.').pop() ?? '';
+    const path = await save({ defaultPath: filename, filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [] });
+    if (path) await writeFile(path, data);
+    return;
+  }
+  const blob = new Blob([data as BlobPart], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

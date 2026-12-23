@@ -1,6 +1,7 @@
 // Fiche recette en PDF (A4), fabriquée dans le navigateur avec jsPDF : rien n'est envoyé à un service.
 import { jsPDF } from 'jspdf'
 import type { Recette, Source } from './recette'
+import { credit } from './recette'
 
 // Les polices intégrées de jsPDF ne connaissent que l'alphabet Windows-1252 : on remplace le reste.
 const CP1252 = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
@@ -167,7 +168,7 @@ export function fabriquerPdf(r: Recette, s: Source, photo?: string | null): jsPD
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8)
     couleur(GRIS)
-    const pied = pourPdf(`D'après la vidéo TikTok${auteur ? ' de ' + auteur : ''} · ${s.lien}`)
+    const pied = pourPdf(`D'après ${credit(s, auteur)} · ${s.lien}`)
     doc.text(doc.splitTextToSize(pied, largeur - 18)[0] as string, M, H - 7)
     doc.text(`${p}/${pages}`, L - M, H - 7, { align: 'right' })
   }

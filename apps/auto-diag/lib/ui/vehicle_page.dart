@@ -6,6 +6,7 @@ import '../data/car_look.dart';
 import '../data/car_photo.dart';
 import '../data/catalog.dart';
 import '../data/vehicle.dart';
+import 'vehicle_docs_card.dart';
 import 'vehicle_photo.dart';
 
 /// Fiche « Mon véhicule » du véhicule sélectionné.
@@ -264,7 +265,9 @@ class _VehicleFormState extends State<VehicleForm> {
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
         child: Text(
           switch (_photoSource) {
-            PhotoSource.mine => 'Ta photo, gardée sur cet appareil.',
+            PhotoSource.mine => widget.state.sync.signedIn
+                ? 'Ta photo, rangée dans tes Documents Nido : elle suit ton compte sur tous tes appareils.'
+                : 'Ta photo, gardée sur cet appareil. Connecte-toi à Nido pour la retrouver sur tes autres appareils.',
             PhotoSource.model => 'Photo du modèle (Wikipédia, licence libre) : la couleur et les finitions peuvent différer. Mets ta propre photo avec « Ma photo ».',
             null => v.make.isEmpty || v.model.isEmpty
                 ? 'Pas encore de photo : renseigne la marque et le modèle, ou mets ta propre photo avec « Ma photo ».'
@@ -322,7 +325,7 @@ class _VehicleFormState extends State<VehicleForm> {
       XTypeGroup(label: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'], mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], uniformTypeIdentifiers: ['public.image']),
     ]);
     if (f == null) return;
-    final err = await CarPhotos().saveOwn(widget.vehicle, await f.readAsBytes());
+    final err = await CarPhotos().saveOwn(widget.vehicle, await f.readAsBytes(), fileName: f.name);
     if (mounted) setState(() => _photoMsg = err);
   }
 
@@ -353,6 +356,8 @@ class _VehicleFormState extends State<VehicleForm> {
         ]),
         const SizedBox(height: 12),
         _hero(theme, v, narrow),
+        const SizedBox(height: 16),
+        VehicleDocsCard(key: ValueKey('docs-${v.id}-${widget.state.sync.signedIn}'), state: widget.state, vehicle: v),
         const SizedBox(height: 20),
         SegmentedButton<String>(
           showSelectedIcon: false,

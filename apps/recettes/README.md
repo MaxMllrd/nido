@@ -2,13 +2,20 @@
 
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-recettes-de-tiktok-à-lassiette). Ici : le détail de Nido Recettes. Tâches : [docs/taches/recettes.md](../../docs/taches/recettes.md).
 
-On colle le lien d'un TikTok, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
+On colle le lien d'un TikTok (vidéo ou carrousel photo), d'un Short YouTube, d'un Reel Instagram ou d'une page de
+recette, l'appli en tire la recette (ingrédients, quantités, étapes) avec l'IA de la personne,
 puis on la télécharge en PDF ou on la range dans les Documents Nido. Si la vidéo n'est pas une recette, l'IA dit ce
 que c'est et en fait un résumé. Adresse : `/recettes/`.
 
 ## Comment ça marche
 
-1. **Lecture du TikTok** : Edge Function `supabase/functions/recettes-tiktok` (TikTok refuse les appels du navigateur).
+1. **Lecture du lien** : Edge Function `supabase/functions/recettes-tiktok` (ces sites refusent les appels du navigateur).
+   Autres sources (`sources.ts`) : Shorts YouTube (page publique : titre, description, sous-titres ; miniature),
+   Reels Instagram (page « embed » publique : légende, image), sites de recettes (recette schema.org si le site en
+   publie une, sinon le texte de l'article ; https seulement, pas d'adresse IP ni de réseau interne, adresse IP
+   réelle vérifiée à chaque redirection). `/recettes-tiktok/images` passe au navigateur les photos d'un carrousel
+   TikTok, la photo d'un site, l'image d'un Reel ou la miniature d'un Short ; le navigateur les réduit pour l'IA.
+   Pour TikTok :
    Elle lit la page publique de la vidéo : description, auteur et, quand TikTok en fournit, les **sous-titres
    automatiques** (ce qui est dit dans la vidéo). Seules les adresses TikTok sont ouvertes. Pas d'accès officiel :
    si TikTok change sa page, on garde au moins la description (oEmbed), et la personne peut coller du texte à la main.
@@ -28,8 +35,12 @@ que c'est et en fait un résumé. Adresse : `/recettes/`.
 5. **Mes recettes** : table privée `recettes_fiches` (migration `20261221140000_recettes_fiches.sql`), relue sur le
    serveur après chaque écriture (`src/lib/serveur.ts`). Le PDF rangé va dans `core_documents` (module `perso`,
    dossier « Recettes »).
+7. **Envoyer dans Courses** (`src/lib/versCourses.ts`, `src/composants/VersCourses.tsx`) : la recette rejoint la liste de
+   [Nido Courses](../courses/README.md), perso ou d'un groupe, avec son nombre de personnes. Une liste de groupe reçoit
+   une copie des ingrédients (la recette reste privée). L'envoi part toujours de la dernière version du serveur et ne
+   touche pas aux articles ajoutés dans Courses. `src/lib/courses.ts` (regroupement des ingrédients) est commun aux deux applis.
 
-Raccourci : `/recettes/?url=<lien TikTok>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
+Raccourci : `/recettes/?url=<lien>` lance l'analyse tout seul (pour un raccourci iOS ou un partage).
 
 ## Lancer et tester
 

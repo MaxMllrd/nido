@@ -92,6 +92,25 @@
   transition: none !important;
 }
 
+/*
+ * Ni zoom ni sélection (posé par kit.js, sauf pour Homy). « :where » ne pèse rien : la moindre règle d'une appli
+ * l'emporte (carte, jeu, texte à copier…).
+ */
+:where(:root[data-gestes]),
+:where(:root[data-gestes] *) {
+  touch-action: pan-x pan-y;
+}
+:where(:root[data-gestes] body) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:where(:root[data-gestes] :is(input, textarea, [contenteditable], pre, code, blockquote, .selectionnable)) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* Impression : toujours en clair, quel que soit le thème choisi. */
 @media print {
   :root[data-theme] {

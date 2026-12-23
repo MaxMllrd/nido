@@ -1,5 +1,5 @@
 import { saveTextFile } from '../platform';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Material } from '../core/types';
 
 export function NumberField(props: {
@@ -67,14 +67,60 @@ export function Toggle(props: { label: string; checked: boolean; onChange: (v: b
   );
 }
 
-export function Section(props: { title: string; children: ReactNode; aside?: ReactNode; className?: string }) {
+/** Sections repliées, mémorisées sur l'appareil (par titre). */
+const FOLD_KEY = 'diay.replie';
+const readFolded = (): Record<string, boolean> => {
+  try {
+    return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+
+const FOLD_EVENT = 'diay-replie';
+/** Replie (true) ou déplie (false) toutes les cartes affichées. */
+export function foldAll(folded: boolean) {
+  window.dispatchEvent(new CustomEvent(FOLD_EVENT, { detail: folded }));
+}
+
+/**
+ * Carte titrée. Un clic sur l'en-tête replie ou déplie la carte (choix gardé sur l'appareil),
+ * sauf si `fixed` est passé.
+ */
+export function Section(props: { title: string; children: ReactNode; aside?: ReactNode; className?: string; fixed?: boolean; defaultFolded?: boolean }) {
+  const [folded, setFolded] = useState<boolean>(() => !props.fixed && (readFolded()[props.title] ?? !!props.defaultFolded));
+  const save = (next: boolean) => {
+    setFolded(next);
+    const all = readFolded();
+    all[props.title] = next;
+    localStorage.setItem(FOLD_KEY, JSON.stringify(all));
+  };
+  const toggle = () => save(!folded);
+  useEffect(() => {
+    if (props.fixed) return;
+    const on = (e: Event) => save(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener(FOLD_EVENT, on);
+    return () => window.removeEventListener(FOLD_EVENT, on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.fixed, props.title]);
   return (
-    <section className={`card ${props.className ?? ''}`}>
+    <section className={`card ${folded ? 'folded' : ''} ${props.className ?? ''}`}>
       <header className="card-head">
-        <h2>{props.title}</h2>
-        {props.aside}
+        {props.fixed ? (
+          <h2>{props.title}</h2>
+        ) : (
+          <h2>
+            <button type="button" className="fold" aria-expanded={!folded} onClick={toggle}>
+              <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {props.title}
+            </button>
+          </h2>
+        )}
+        {!folded && props.aside}
       </header>
-      {props.children}
+      {!folded && props.children}
     </section>
   );
 }

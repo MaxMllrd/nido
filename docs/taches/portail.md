@@ -12,20 +12,46 @@ _(rien)_
 
 ## À faire
 
+- **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
+  qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
+  et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
+
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
-- **Social, suite** : discussions de groupe, pièces jointes dans le chat, notifications hors de l'appli.
+- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
+  par la base. Demande un clic de Max (secret + migration).
+- **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
-  - OCR local des documents (Tesseract.js) ;
-  - documents du véhicule d'Auto dIAg dans le service Documents ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
   - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).
 
 ## Terminé
 
+- **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
+  textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
+  de Loisirs et la 3D de dIAy gardent leur propre zoom.
+- **En ligne le 23/12** : PR 47, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
+- **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
+  bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
+  invitations dans un groupe, invitations à jouer, trophées). **Pastille rouge sur Admin** quand une inscription attend
+  ta validation. Bulles dans le portail, notifications du téléphone ou du PC
+  quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
+- **Lecture du texte des documents, sur l'appareil** (chantier de nuit, 23/12) : à l'ajout d'un PDF ou d'une image, Nido lit
+  son texte (Tesseract.js et pdf.js, servis par Nido lui-même : rien ne part ailleurs) pour que la recherche le trouve.
+  Bouton « Lire le texte » / « Relire » dans la fiche, texte lu visible. Pas de migration (colonne `texte` déjà prévue).
+- **Discussion de groupe** (chantier de nuit, 23/12) : chaque groupe a sa discussion en direct, lisible par ses membres
+  seulement (quitter le groupe coupe l'accès ; même l'admin ne la lit pas), non-lus sur la carte et dans le menu, bulles de
+  notification (genre « messages »), le responsable du groupe peut effacer un message. Migration
+  `20261223010000_social_discussions_groupe`.
+- **Menu et accueil allégés** (chantier de nuit, 23/12, proposition validée par Max) : menu à cinq entrées (Accueil,
+  Social, Outils = Documents + IA + Suggestion, Réglages, Admin = Console + Messages + Analytics, avec des onglets en haut
+  de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
+  appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
+  liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
 - Refonte du portail, connexion unique, kit commun aux sous-applis (thème, profil, barre).
 - Suggestions en messages internes + onglet Messages de l'admin.
 - Panel admin avancé : utilisateurs, sanctions compte et IP, blocage d'appli, annonces en pop-up, journal (PR 3).
@@ -41,3 +67,5 @@ _(rien)_
 - Social : amis par code, discussion en direct, blocage, signalement, trophées (PR 27).
 - Bouton vert « Créer un groupe » + pastilles de notification, menu burger animé sur mobile, cartes d'applis plus voilées de blanc (PR 29, 30, 31, en ligne le 21/12 via la mise en prod groupée PR 35).
 - README complet comme point d’entrée de la doc, et tâches de toutes les applis dans le dépôt, recopiées par un script (PR 36).
+- Gestion des inscriptions : ouvert, sur validation de l'admin, fermé, + adresses autorisées ; contrôlée par la base (PR 45).
+- Image de Homy dans « Mes applis », dans le style des autres (PR 46, en ligne le 22/12).

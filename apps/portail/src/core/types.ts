@@ -100,7 +100,9 @@ export interface ElevationRect {
   y: Mm;
   w: Mm;
   h: Mm;
-  role: 'side' | 'top' | 'bottom' | 'shelf' | 'divider' | 'plinth' | 'back';
+  role: 'side' | 'top' | 'bottom' | 'shelf' | 'divider' | 'plinth' | 'back' | 'door' | 'drawer' | 'drawer-box' | 'handle';
+  /** Porte : côté des charnières (dessiné par le triangle d'ouverture). */
+  hinge?: 'left' | 'right';
   /** Contour réel dans le repère du dessin, quand la pièce n'est pas un rectangle. */
   poly?: [number, number][];
 }
@@ -119,6 +121,14 @@ export interface Solid {
   pts: [number, number][];
   offset: Mm;
   thickness: Mm;
+  /**
+   * Pièce mobile (porte, tiroir) : toutes les pièces de même `id` bougent ensemble.
+   * hinge : tourne autour de l'axe vertical x (à la face du caisson), `dir` 1 = charnières à gauche.
+   * slide : sort vers l'avant de `travel` mm.
+   */
+  move?: { id: string; kind: 'hinge'; x: Mm; dir: 1 | -1 } | { id: string; kind: 'slide'; travel: Mm };
+  /** Pièce d'un sous-ensemble tourné (aile d'un meuble d'angle) : quart de tour autour de la verticale, puis translation (x, z). */
+  place?: { rotY: number; x: Mm; z: Mm };
 }
 
 /** Résultat d'un modèle paramétrique : ce que l'atelier doit produire. */
@@ -135,4 +145,6 @@ export interface Design {
   stocks: SheetMaterial[];
   /** Volumes pour la vue 3D. */
   solids?: Solid[];
+  /** Profondeur la plus en avant occupée (meuble d'angle : l'aile de retour avance dans la pièce). 0 par défaut. */
+  zMin?: Mm;
 }

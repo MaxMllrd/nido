@@ -29,6 +29,16 @@
       "source": "/recettes",
       "destination": "/recettes/",
       "permanent": false
+    },
+    {
+      "source": "/jeux",
+      "destination": "/jeux/",
+      "permanent": false
+    },
+    {
+      "source": "/courses",
+      "destination": "/courses/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -71,6 +81,22 @@
     {
       "source": "/recettes/:path*",
       "destination": "https://recettes-mx-m6.vercel.app/recettes/:path*"
+    },
+    {
+      "source": "/jeux/",
+      "destination": "https://jeux-phi.vercel.app/jeux/"
+    },
+    {
+      "source": "/jeux/:path*",
+      "destination": "https://jeux-phi.vercel.app/jeux/:path*"
+    },
+    {
+      "source": "/courses/",
+      "destination": "https://nido-courses.vercel.app/courses/"
+    },
+    {
+      "source": "/courses/:path*",
+      "destination": "https://nido-courses.vercel.app/courses/:path*"
     }
   ],
   "headers": [

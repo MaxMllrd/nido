@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { calculer, lireBrouter, lireRoutes, noteBalade, REGLAGES_DEFAUT, urlBrouter, urlOsrm, variantesTrajet } from './routage'
+import { assembler, calculer, lireBrouter, lireRoutes, noteBalade, REGLAGES_DEFAUT, urlBrouter, urlOsrm, variantesTrajet } from './routage'
 import { oublierProfilMoto } from './profilMoto'
 import { genererBoucles, capsPropositions } from './boucle'
 import { destination, type Point } from './geo'
@@ -93,6 +93,37 @@ describe('routage', () => {
   it('erreur claire si aucun service ne répond', async () => {
     const f = serveurs(() => new Response('down', { status: 503 }))
     await expect(calculer(pts, REGLAGES_DEFAUT, { f, attente: 0 })).rejects.toThrow(/Aucun service/)
+  })
+  it('saturé sur toute la boucle : calcule section par section', async () => {
+    const trois: [number, number][] = [[5.72, 45.19], [5.8, 45.25], [5.9, 45.3]]
+    const tailles: number[] = []
+    const f = serveurs((u) => {
+      const lonlats = new URL(u).searchParams.get('lonlats')!.split('|')
+      tailles.push(lonlats.length)
+      if (lonlats.length > 2) return new Response('operation killed by thread-priority-watchdog after 0 seconds', { status: 400 })
+      return json(reponseBrouter(lonlats.map((x) => x.split(',').map(Number) as Point), 10000))
+    })
+    const it = await calculer(trois, REGLAGES_DEFAUT, { f, attente: 0 })
+    expect(it).toMatchObject({ source: 'brouter', distance_m: 20000, duree_s: 7200 })
+    expect(it.trace).toHaveLength(3) // le point commun n'est pas doublé
+    expect(it.secours_m).toBeUndefined()
+    expect(tailles).toEqual([3, 3, 2, 2]) // 2 essais d'un coup, puis les 2 sections
+  })
+  it('une section qui ne passe pas est calculée seule par OSRM', async () => {
+    const trois: [number, number][] = [[5.72, 45.19], [5.8, 45.25], [5.9, 45.3]]
+    const f = serveurs((u) => {
+      if (u.includes('osrm')) return json({ code: 'Ok', routes: [{ distance: 4000, duration: 300, geometry: { coordinates: [[5.8, 45.25], [5.9, 45.3]] } }] })
+      const lonlats = new URL(u).searchParams.get('lonlats')!.split('|')
+      if (lonlats.length > 2 || lonlats[0].startsWith('5.8')) return new Response('operation killed by thread-priority-watchdog after 0 seconds', { status: 400 })
+      return json(reponseBrouter(lonlats.map((x) => x.split(',').map(Number) as Point), 16000))
+    })
+    const it = await calculer(trois, REGLAGES_DEFAUT, { f, attente: 0 })
+    expect(it).toMatchObject({ source: 'brouter', distance_m: 20000, secours_m: 4000 })
+  })
+  it('assemble la part de petites routes au prorata des distances', () => {
+    const a = { trace: [[0, 0], [1, 0]] as Point[], distance_m: 3000, duree_s: 1, denivele_m: 10, sinuosite: 0, source: 'brouter' as const, routes: { petites: 1, grandes: 0, urbain: 0 } }
+    const b = { ...a, trace: [[1, 0], [2, 0]] as Point[], distance_m: 1000, routes: { petites: 0, grandes: 1, urbain: 1 } }
+    expect(assembler([a, b]).routes).toEqual({ petites: 0.75, grandes: 0.25, urbain: 0.25 })
   })
   it('lit la part de petites routes, grandes routes et ville', () => {
     const entete = ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags', 'Time', 'Energy']

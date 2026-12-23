@@ -29,6 +29,8 @@ export interface CabinetShape {
   footWidth: Mm;
   /** Arrondi des arêtes visibles à la défonceuse (0 = arêtes vives). */
   edgeRound: Mm;
+  /** Coins avant du dessus arrondis, vus de dessus (dessus qui couvre les côtés). 0 = coins vifs. */
+  topRadius?: Mm;
 }
 
 export const defaultShape = (): CabinetShape => ({
@@ -44,7 +46,7 @@ export const defaultShape = (): CabinetShape => ({
 });
 
 export function isShaped(s: CabinetShape): boolean {
-  return s.sideProfile !== 'straight' || s.shelfFront !== 'straight' || s.base !== 'plinth' || s.edgeRound > 0;
+  return s.sideProfile !== 'straight' || s.shelfFront !== 'straight' || s.base !== 'plinth' || s.edgeRound > 0 || (s.topRadius ?? 0) > 0;
 }
 
 /** Points d'un arc de cercle (angles en radians, sens direct), extrémités comprises. */
@@ -154,4 +156,23 @@ export function rect(w: number, h: number): Pt[] {
     [w, h],
     [0, h],
   ];
+}
+
+/** Quels coins arrondir sur une façade : tous, ou seulement ceux du haut. */
+export type CornerSet = 'all' | 'top';
+
+/**
+ * Rectangle aux coins arrondis (comme l'outil « arrondir les angles » d'un logiciel de dessin).
+ * Coins listés dans le sens direct à partir du bas gauche ; un rayon trop grand est limité à la moitié du petit côté.
+ */
+export function roundedRect(x0: number, x1: number, y0: number, y1: number, r: number, corners: CornerSet = 'all'): Pt[] {
+  const rr = Math.max(0, Math.min(r, (x1 - x0) / 2, (y1 - y0) / 2));
+  if (rr < 0.5) return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const low = corners === 'all';
+  return clean([
+    ...(low ? arc(x0 + rr, y0 + rr, rr, Math.PI, 1.5 * Math.PI) : [[x0, y0] as Pt]),
+    ...(low ? arc(x1 - rr, y0 + rr, rr, 1.5 * Math.PI, 2 * Math.PI) : [[x1, y0] as Pt]),
+    ...arc(x1 - rr, y1 - rr, rr, 0, 0.5 * Math.PI),
+    ...arc(x0 + rr, y1 - rr, rr, 0.5 * Math.PI, Math.PI),
+  ]);
 }

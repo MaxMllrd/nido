@@ -1,9 +1,10 @@
 import type { CatalogItem } from './catalog';
 import { buildCutList, type CutList } from './cutlist';
-import { fitNiche, type Niche, type NicheFit } from './niche';
+import { fitNiche, round1, type Niche, type NicheFit } from './niche';
 import { nestParts, type NestingOptions, type NestingResult } from './nesting';
 import { defaultCabinetParams, generateCabinet, type CabinetDesign, type CabinetParams } from './models/cabinet';
 import { buildAssemblyGuide, type AssemblyGuide } from './assembly';
+import { buildDrillings, type PieceDrilling } from './drilling';
 import { buildShoppingList, type ShoppingList } from './shopping';
 import type { Material, Warning } from './types';
 import { splitLegacyId } from './materials';
@@ -48,6 +49,8 @@ export interface ProjectResult {
   cutList: CutList;
   nesting: Map<string, NestingResult>;
   shopping: ShoppingList;
+  /** Perçages pièce par pièce (système 32). */
+  drillings: PieceDrilling[];
   warnings: Warning[];
 }
 
@@ -86,11 +89,18 @@ export function computeProject(project: Project, materials: Material[], catalog:
   let fit: NicheFit | null = null;
   let params = project.model.params;
 
-  if (project.useNiche) {
+  if (project.useNiche && (!params.kind || params.kind === 'caisson')) {
     fit = fitNiche(project.niche);
     warnings.push(...fit.warnings);
     if (fit.width > 0) {
       params = { ...params, width: fit.width, height: fit.height };
+      // Sous-pente : le meuble prend la hauteur des deux côtés, son dessus suit la pente.
+      const n = project.niche;
+      if (n.followSlope && n.heightLeft > 0 && n.heightRight > 0 && Math.abs(n.heightLeft - n.heightRight) >= 10) {
+        const high = round1(Math.max(n.heightLeft, n.heightRight) - n.topClearance);
+        const low = round1(Math.min(n.heightLeft, n.heightRight) - n.topClearance);
+        params = { ...params, height: high, slope: { low: n.heightLeft < n.heightRight ? 'left' : 'right', height: low }, construction: 'sides-full' };
+      }
       if (params.depth > fit.depth) {
         warnings.push({ level: 'warning', message: `Le meuble (${params.depth} mm) est plus profond que la niche (${fit.depth} mm) : il dépassera.` });
       }
@@ -126,7 +136,10 @@ export function computeProject(project: Project, materials: Material[], catalog:
 
   const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials: stocks, catalog, wasteRate: project.wasteRate, stock });
   const guide = buildAssemblyGuide(params, design, { nesting, outOfSquare: fit ? Math.max(fit.outOfSquareWidth, fit.outOfSquareHeight) : 0 });
-  return { fit, design, guide, cutList, nesting, shopping, warnings };
+  const drillings = design.corner
+    ? design.corner.wings.flatMap((w) => buildDrillings(w.params, w.design).map((x) => ({ ...x, partId: w.ids.get(x.partId) ?? x.partId, label: `${w.label} · ${x.label}` })))
+    : buildDrillings(params, design);
+  return { fit, design, guide, cutList, nesting, shopping, drillings, warnings };
 }
 
 /** Fichier de projet portable (.diay.json) : le projet plus les matières et prix qu'il utilise. */

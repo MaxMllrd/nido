@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { supprimerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
 import { FicheRecette } from './FicheRecette'
+import type { PontCourses } from './VersCourses'
 
-type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean }
+type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean; pont: PontCourses }
 
-export function MesRecettes({ fiches, erreur, pret }: Props) {
+export function MesRecettes({ fiches, erreur, pret, pont }: Props) {
   const [ouverte, setOuverte] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('')
 
@@ -36,6 +37,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
           source={{ ...fiche.source, lien: fiche.lien }}
           ficheId={fiche.id}
           photo={fiche.photo}
+          pont={pont}
           documentId={fiche.document_id}
           onSupprimer={async () => {
             if (!confirm(`Supprimer « ${fiche.titre} » ? Le PDF éventuellement rangé reste dans tes documents.`)) return
@@ -56,7 +58,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
         <input type="search" placeholder="Chercher un plat, un ingrédient…" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
       )}
       {!fiches?.length ? (
-        <p className="discret centre">Pas encore de recette. Colle un lien TikTok dans « Nouvelle recette ».</p>
+        <p className="discret centre">Pas encore de recette. Colle un lien TikTok, YouTube, Instagram ou d'un site de recettes dans « Nouvelle recette ».</p>
       ) : (
         <ul className="grille">
           {liste.map((f) => (
@@ -71,6 +73,7 @@ export function MesRecettes({ fiches, erreur, pret }: Props) {
                 <span className="discret petit">
                   {new Date(f.cree_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                   {f.document_id ? ' · 🗂️ dans Documents' : ''}
+                  {pont.personnes(f.id) ? ' · 🛒 dans Courses' : ''}
                 </span>
               </button>
             </li>

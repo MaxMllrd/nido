@@ -2,18 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { App as Menuiserie } from '../ui/App';
 import { LogicielAppliMere, logicielsAppliMere } from './LogicielAppliMere';
 import { PortalBar } from './PortalBar';
-import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
+import { authMessage, hub, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
+import { BandeauJeux } from './Jeux';
+import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
+import { ongletDe, regrouper, regroupement, type Regroupement } from './regroupements';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
-import { BanScreen, useStatut } from './Statut';
+import { AttenteScreen, BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
 import {
   shareWithApps,
@@ -48,7 +51,7 @@ import {
   type Preferences,
   type Profile,
 } from './portail';
-import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur';
+import { PERIODE_AVEC_DIRECT, surveiller, useServeur } from '../lib/serveur';
 import './hub.css';
 
 /**
@@ -61,7 +64,7 @@ const MENUISERIE_HASH = '#menuiserie';
 type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
 const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
-const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
+const pageFromHash = (): Page => (location.hash === '#outils' ? 'documents' : location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
 const socialOngletFromHash = (): OngletSocial => (location.hash === '#groupes' ? 'groupes' : location.hash.startsWith('#social?trophees') ? 'trophees' : 'amis');
 const iaOngletFromHash = (): IaOnglet => (location.hash === '#ia-cles' ? 'cles' : 'locale');
 
@@ -125,6 +128,7 @@ export function Hub() {
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (statut.banni) return <BanScreen statut={statut} />;
+  if (statut.inscription) return <AttenteScreen refusee={statut.inscription === 'refusee'} onRetour={statut.effacer} />;
   if (!session) return <Login />;
   if (!assurance) return <div className="p-boot" aria-busy="true" />;
   if (assurance.requis === 'aal2' && assurance.actuel !== 'aal2') return <CodeDoubleAuth onOk={relireAssurance} onSortir={() => void signOut()} />;
@@ -259,6 +263,25 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
+  const jeux = apps.some((a) => a.id === 'jeux');
+  const notifs = prefsNotifs(profile?.preferences);
+  const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux);
+  // Admin : inscriptions qui attendent sa validation (table lisible par l'admin seulement), en direct.
+  const { donnees: inscriptionsEnAttente = 0 } = useServeur<number>(
+    isAdmin ? `inscriptions:${userId}` : null,
+    async () => {
+      const { count, error } = await hub().from('portail_inscriptions').select('user_id', { count: 'exact', head: true }).eq('statut', 'en_attente');
+      if (error) throw error;
+      return count ?? 0;
+    },
+    { client: hub(), ecoutes: [{ table: 'portail_inscriptions' }], sujets: ['admin.inscriptions'] },
+  );
+  // Pastille du menu : seulement les genres de notification gardés (rien si tout est coupé).
+  const pastilleSocial =
+    (notifActive(notifs, 'messages') ? notifsSocial.messages + notifsSocial.messagesGroupes : 0) +
+    (notifActive(notifs, 'amis') ? notifsSocial.demandes : 0) +
+    (notifActive(notifs, 'groupes') ? notifsSocial.invitations : 0);
+
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
   const setHidden = (id: string, masquee: boolean) => updateApps([{ ...prefFor(id), masquee }]);
@@ -273,9 +296,39 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   return (
     <div className="p-shell" data-menu={menu}>
-      <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
-      <BandeauTrophee userId={userId} />
+      <Nav
+        page={page}
+        name={name}
+        avatar={profile?.avatar ?? ''}
+        email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode}
+        unread={notifs.actives ? unread : 0}
+        social={pastilleSocial}
+        inscriptions={notifs.actives ? inscriptionsEnAttente : 0}
+      />
+      {notifActive(notifs, 'trophees') && <BandeauTrophee userId={userId} />}
+      {jeux && notifActive(notifs, 'jeux') && <BandeauJeux userId={userId} />}
+      <Bulles bulles={bulles} fermer={fermer} />
       <main className="p-main" key={page}>
+        {rubriqueDe(page) === 'outils' && (
+          <SousOnglets
+            page={page}
+            onglets={[
+              { page: 'documents', label: 'Documents', icon: <IconFile /> },
+              { page: 'ia', label: 'IA', icon: <IconIa /> },
+              { page: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
+            ]}
+          />
+        )}
+        {rubriqueDe(page) === 'admin' && (isAdmin || adminSansCode) && (
+          <SousOnglets
+            page={page}
+            onglets={[
+              { page: 'admin', label: 'Console', icon: <IconShield />, pastille: notifs.actives ? inscriptionsEnAttente : 0 },
+              { page: 'messages', label: 'Messages', icon: <IconInbox />, pastille: notifs.actives ? unread : 0 },
+              { page: 'analytics', label: 'Analytics', icon: <IconChart /> },
+            ]}
+          />
+        )}
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
           <SettingsPage
@@ -288,6 +341,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
             onApps={updateApps}
             keys={keys}
             onKeysChanged={() => void refreshKeys()}
+            jeux={jeux}
           />
         )}
         {page === 'reglages' && !profile && <div className="p-skeleton" />}
@@ -302,7 +356,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -312,19 +366,59 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   );
 }
 
-const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
-  { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
-  { id: 'documents', label: 'Documents', icon: <IconFile /> },
-  { id: 'social', label: 'Social', icon: <IconUsers /> },
-  { id: 'ia', label: 'IA', icon: <IconIa /> },
-  { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
-  { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
-  { id: 'admin', label: 'Admin', icon: <IconShield />, admin: true },
-  { id: 'analytics', label: 'Analytics', icon: <IconChart />, admin: true },
-  { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
+/**
+ * Menu allégé (demande de Max, 23/12) : cinq entrées. Documents, IA et Suggestion sont réunis dans « Outils »,
+ * Console, Messages et Analytics dans « Admin », avec des onglets en haut de page. Les anciennes adresses
+ * (#documents, #ia, #messages, #analytics…) marchent toujours et ouvrent le bon onglet.
+ */
+type Rubrique = 'applis' | 'social' | 'outils' | 'reglages' | 'admin';
+const NAV: { id: Rubrique; href: string; label: string; icon: ReactNode; admin?: boolean }[] = [
+  { id: 'applis', href: '#', label: 'Accueil', icon: <IconGrid /> },
+  { id: 'social', href: '#social', label: 'Social', icon: <IconUsers /> },
+  { id: 'outils', href: '#documents', label: 'Outils', icon: <IconTools /> },
+  { id: 'reglages', href: '#reglages', label: 'Réglages', icon: <IconGear /> },
+  { id: 'admin', href: '#admin', label: 'Admin', icon: <IconShield />, admin: true },
 ];
+const rubriqueDe = (p: Page): Rubrique =>
+  p === 'groupes' ? 'social' : p === 'documents' || p === 'ia' || p === 'suggestion' ? 'outils' : p === 'messages' || p === 'analytics' ? 'admin' : p;
 
-function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Page; name: string; avatar: string; email: string; isAdmin: boolean; unread: number; social: number }) {
+/** Onglets en haut des rubriques Outils et Admin : chacun garde sa propre adresse. */
+function SousOnglets({ page, onglets }: { page: Page; onglets: { page: Page; label: string; icon: ReactNode; pastille?: number }[] }) {
+  return (
+    <nav className="p-tabs p-sous-onglets" aria-label="Onglets de la rubrique">
+      {onglets.map((o) => (
+        <a key={o.page} href={`#${o.page}`} className={page === o.page ? 'on' : ''} aria-current={page === o.page ? 'page' : undefined}>
+          <span className="p-sous-onglet-icone" aria-hidden>
+            {o.icon}
+          </span>
+          {o.label}
+          <Pastille nombre={o.pastille ?? 0} titre={o.label} />
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Nav({
+  page,
+  name,
+  avatar,
+  email,
+  isAdmin,
+  unread,
+  social,
+  inscriptions = 0,
+}: {
+  page: Page;
+  name: string;
+  avatar: string;
+  email: string;
+  isAdmin: boolean;
+  unread: number;
+  social: number;
+  /** Inscriptions en attente de validation (admin seulement). */
+  inscriptions?: number;
+}) {
   // Sur mobile, le menu est caché derrière le bouton ☰ (en haut à droite) ; sur grand écran, il reste à gauche.
   const [ouvert, setOuvert] = useState(false);
   const fermer = () => setOuvert(false);
@@ -346,8 +440,9 @@ function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Pag
     };
   }, [ouvert]);
 
-  const total = social + (isAdmin ? unread : 0);
+  const total = social + (isAdmin ? unread + inscriptions : 0);
   const items = NAV.filter((n) => !n.admin || isAdmin);
+  const rubrique = rubriqueDe(page);
 
   return (
     <>
@@ -377,10 +472,10 @@ function Nav({ page, name, avatar, email, isAdmin, unread, social }: { page: Pag
           <ul>
             {items.map((n, i) => (
               <li key={n.id} className={n.admin ? 'p-nav-admin' : undefined} style={{ '--i': i } as CSSProperties}>
-                <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={fermer}>
+                <a href={n.href} className={rubrique === n.id ? 'on' : ''} aria-current={rubrique === n.id ? 'page' : undefined} onClick={fermer}>
                   <span className="p-nav-icon">
                     {n.icon}
-                    {n.id === 'messages' && <Pastille nombre={unread} position="coin" titre="Messages non lus" />}
+                    {n.id === 'admin' && <Pastille nombre={unread + inscriptions} position="coin" titre="Messages non lus et inscriptions à valider" />}
                     {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
                   </span>
                   <span>{n.label}</span>
@@ -430,7 +525,15 @@ function AppsPage({
   const [showHidden, setShowHidden] = useState(false);
   const [q, setQ] = useState('');
   const shown = q ? visible.filter((a) => `${a.nom} ${a.atelier} ${a.description}`.toLowerCase().includes(q.toLowerCase())) : visible;
+  // Accueil allégé : les applis d'un regroupement (Atelier, Détente, Cuisine) partagent une vignette.
+  // Pendant une recherche, on montre les applis une par une.
+  const vignettes = regrouper(shown).map((v) =>
+    v.type === 'app' ? { id: v.app.id, categorie: v.app.categorie, v } : { id: `groupe:${v.groupe.id}`, categorie: v.groupe.categorie, v },
+  );
+  const espace = regroupement(location.hash.slice(1));
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  if (espace) return <EspacePage groupe={espace} apps={espace.membres.flatMap((m) => visible.filter((a) => a.id === m.id))} onHide={onHide} />;
 
   return (
     <div className="p-page">
@@ -467,7 +570,7 @@ function AppsPage({
         </div>
       ) : (
         <div className="p-cats">
-          {groupByCategorie(shown).map((g, gi, all) => (
+          {groupByCategorie(q ? shown.map((a) => ({ id: a.id, categorie: a.categorie, v: { type: 'app' as const, app: a } })) : vignettes).map((g, gi, all) => (
             <section key={g.categorie.id} className="p-cat" aria-labelledby={all.length > 1 ? `cat-${g.categorie.id}` : undefined}>
               {/* Une seule catégorie : le titre n'apporte rien, la grille suffit. */}
               {all.length > 1 && (
@@ -477,9 +580,14 @@ function AppsPage({
                 </h2>
               )}
               <div className="p-grid">
-                {g.apps.map((a, i) => (
-                  <AppCard key={a.id} app={a} index={all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i} onHide={() => onHide(a.id, true)} />
-                ))}
+                {g.apps.map(({ id, v }, i) => {
+                  const index = all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i;
+                  return v.type === 'app' ? (
+                    <AppCard key={id} app={v.app} index={index} onHide={() => onHide(v.app.id, true)} />
+                  ) : (
+                    <GroupeCard key={id} groupe={v.groupe} apps={v.apps} index={index} />
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -509,6 +617,72 @@ function AppsPage({
   );
 }
 
+/** Vignette d'un regroupement : un onglet par appli (ouvre l'appli), la vignette ouvre l'espace du regroupement. */
+function GroupeCard({ groupe, apps, index }: { groupe: Regroupement; apps: App[]; index: number }) {
+  const seule = apps.length === 1 ? apps[0] : null;
+  const ouvrir = () => (seule ? openApp(seule) : (location.hash = groupe.id));
+  return (
+    <article className="p-card p-card-groupe" style={{ '--c': groupe.couleur, '--cl': groupe.couleurClaire, '--i': index } as CSSProperties}>
+      <button className="p-card-hit" onClick={ouvrir} aria-label={seule ? `Ouvrir ${seule.nom}` : `Ouvrir l’espace ${groupe.nom}`} />
+      <div className={`p-card-media p-card-media-groupe n${Math.min(apps.length, 3)}`}>
+        {apps.slice(0, 3).map((a) =>
+          a.miniature ? <img key={a.id} src={a.miniature} alt="" loading="lazy" /> : <span key={a.id} className="p-card-big-icon">{a.icone}</span>,
+        )}
+      </div>
+      <div className="p-card-body">
+        <div className="p-card-title">
+          <span className="p-card-icon" aria-hidden>
+            {groupe.icone}
+          </span>
+          <div>
+            <h2>{groupe.nom}</h2>
+            <small>{seule ? seule.nom : `${apps.length} applis`}</small>
+          </div>
+          <span className="p-card-go" aria-hidden>
+            {seule ? '↗' : '›'}
+          </span>
+        </div>
+        <p>{groupe.description}</p>
+        {!seule && (
+          <div className="p-card-dl p-card-onglets" role="group" aria-label={`Applis de ${groupe.nom}`}>
+            {apps.map((a) => (
+              <button key={a.id} className="p-pill" onClick={() => openApp(a)} title={`Ouvrir ${a.nom}`}>
+                <span aria-hidden>{a.icone}</span> {ongletDe(groupe, a.id)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Espace d'un regroupement (#atelier, #detente…) : ses applis en grand, avec téléchargements et options. */
+function EspacePage({ groupe, apps, onHide }: { groupe: Regroupement; apps: App[]; onHide: (id: string, hidden: boolean) => void }) {
+  return (
+    <div className="p-page">
+      <a className="p-retour" href="#">
+        ‹ Accueil
+      </a>
+      <header className="p-hero">
+        <h1>
+          <span aria-hidden>{groupe.icone}</span> {groupe.nom}
+        </h1>
+        <p className="p-sub">{groupe.description}</p>
+      </header>
+      {apps.length === 0 ? (
+        <div className="p-empty">Les applis de cet espace sont masquées (Réglages › Mes applis).</div>
+      ) : (
+        <div className="p-grid">
+          {apps.map((a, i) => (
+            <AppCard key={a.id} app={a} index={i} onglet={ongletDe(groupe, a.id)} onHide={() => onHide(a.id, true)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** « dIAy » -> d<b>IA</b>y : le « IA » des noms est mis en valeur. */
 function AppName({ name }: { name: string }) {
   const i = name.indexOf('IA');
@@ -524,7 +698,7 @@ function AppName({ name }: { name: string }) {
 
 const PLATFORM_LABEL: Record<Platform, string> = { windows: 'Windows', mac: 'Mac' };
 
-function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () => void }) {
+function AppCard({ app, index, onHide, onglet }: { app: App; index: number; onHide: () => void; onglet?: string }) {
   const folder = app.logiciel ?? undefined;
   const mine = visitorPlatform();
   const [dls, setDls] = useState<Partial<Record<Platform, Download>> | undefined>(undefined);
@@ -559,7 +733,7 @@ function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () =
             <h2>
               <AppName name={app.nom} />
             </h2>
-            <small>{app.atelier}</small>
+            <small>{onglet ?? app.atelier}</small>
           </div>
           <span className="p-card-go" aria-hidden>
             ↗
@@ -611,6 +785,7 @@ function SettingsPage(props: {
   onApps: (changes: AppPref[]) => void;
   keys: ApiKey[];
   onKeysChanged: () => void;
+  jeux: boolean;
 }) {
   const { profile, onProfile, onPrefs, saved } = props;
   const p = profile.preferences;
@@ -624,7 +799,7 @@ function SettingsPage(props: {
       </header>
 
       <nav className="p-settings-toc" aria-label="Sections des réglages">
-        {['Profil', 'Apparence', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
+        {['Profil', 'Apparence', 'Notifications', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
           <a key={t} href={`#reglages`} onClick={(e) => (e.preventDefault(), document.getElementById(sectionId(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
             {t}
           </a>
@@ -678,6 +853,10 @@ function SettingsPage(props: {
         <Row label="Animations">
           <Toggle checked={p.animations} onChange={(animations) => onPrefs({ animations })} label="Animations" />
         </Row>
+      </Section>
+
+      <Section title="Notifications" hint="Un interrupteur général, puis un par genre. Retrouvé sur tous tes appareils.">
+        <ReglagesNotifications prefs={prefsNotifs(p)} onChange={(notifications) => onPrefs({ notifications })} jeux={props.jeux} />
       </Section>
 
       <Section title="Mes applis" hint="Masque celles qui ne te servent pas et range-les dans ton ordre.">
@@ -1044,8 +1223,24 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
    Connexion / création de compte
    ========================================================================= */
 
+/** Mode d'inscription choisi par l'admin (lu sans être connecté). Par défaut « ouvert » si la base ne répond pas. */
+function useModeInscription(): 'ouvert' | 'validation' | 'ferme' {
+  const [m, setM] = useState<'ouvert' | 'validation' | 'ferme'>('ouvert');
+  useEffect(() => {
+    let vivant = true;
+    void Promise.resolve(hub().rpc('portail_inscription_mode')).then(({ data, error }) => {
+      if (vivant && !error && (data === 'validation' || data === 'ferme' || data === 'ouvert')) setM(data);
+    }, () => {});
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  return m;
+}
+
 function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
+  const inscription = useModeInscription();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [prenom, setPrenom] = useState('');
@@ -1068,6 +1263,17 @@ function Login() {
           options: { emailRedirectTo: location.origin, data: { prenom: prenom.trim() } },
         });
         if (error) throw error;
+        if (inscription === 'validation') {
+          // Compte bloqué côté serveur jusqu'à la validation : on ne garde pas de session.
+          if (data.session) await auth.signOut().catch(() => {});
+          setMsg({
+            ok: true,
+            text: data.session
+              ? 'Demande envoyée ! L’administrateur doit valider ton compte avant que tu puisses entrer.'
+              : 'Demande envoyée ! Confirme ton adresse avec le lien reçu par e-mail, puis attends que l’administrateur valide ton compte.',
+          });
+          return;
+        }
         if (data.session && prenom.trim()) {
           await saveProfile(data.session.user.id, { prenom: prenom.trim(), nom: '', surnom: '', avatar: '', preferences: cachedPrefs() }).catch(() => {});
         }
@@ -1107,7 +1313,9 @@ function Login() {
         </div>
       </section>
       <form className="p-auth-card" onSubmit={submit}>
-        {mode !== 'reset' ? (
+        {mode !== 'reset' && inscription === 'ferme' ? (
+          <h2>Se connecter</h2>
+        ) : mode !== 'reset' ? (
           <div className="p-seg wide" role="tablist">
             <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'on' : ''} onClick={() => (setMode('in'), setMsg(null))}>
               Se connecter
@@ -1132,9 +1340,11 @@ function Login() {
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           />
         )}
-        <button className="p-btn big" type="submit" disabled={busy}>
-          {busy ? <span className="p-spin" /> : mode === 'in' ? 'Se connecter' : mode === 'up' ? 'Créer mon compte' : 'Recevoir le lien'}
+        {mode === 'up' && inscription === 'validation' && <p className="p-auth-note">Les nouveaux comptes sont validés par l’administrateur avant de pouvoir entrer.</p>}
+        <button className="p-btn big" type="submit" disabled={busy || (mode === 'up' && inscription === 'ferme')}>
+          {busy ? <span className="p-spin" /> : mode === 'in' ? 'Se connecter' : mode === 'up' ? (inscription === 'validation' ? 'Demander un compte' : 'Créer mon compte') : 'Recevoir le lien'}
         </button>
+        {mode === 'in' && inscription === 'ferme' && <p className="p-auth-note">Les inscriptions sont fermées pour le moment.</p>}
         {msg && <p className={msg.ok ? 'p-ok' : 'p-error'}>{msg.text}</p>}
         <button type="button" className="p-link" onClick={() => (setMode(mode === 'reset' ? 'in' : 'reset'), setMsg(null))}>
           {mode === 'reset' ? '← Retour' : 'Mot de passe oublié ?'}
@@ -1294,6 +1504,14 @@ function IconInbox() {
     <svg {...svg}>
       <path d="M22 12h-6l-2 3h-4l-2-3H2" />
       <path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z" />
+    </svg>
+  );
+}
+function IconTools() {
+  return (
+    <svg {...svg}>
+      <path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6 13.6 22l-2.3-2.3a4 4 0 0 0-5-5L4 12.4 12.4 4z" />
+      <path d="M2 2l5 5" />
     </svg>
   );
 }

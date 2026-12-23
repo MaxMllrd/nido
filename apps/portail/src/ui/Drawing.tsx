@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from 'react';
 import type { ElevationRect } from '../core/types';
 
 const FILL: Record<ElevationRect['role'], string> = {
@@ -8,7 +9,14 @@ const FILL: Record<ElevationRect['role'], string> = {
   shelf: '#e6c79f',
   plinth: '#a8794e',
   back: '#b98a5e',
+  door: '#ecd3ae',
+  drawer: '#ecd3ae',
+  'drawer-box': '#d8b88f',
+  handle: '#5b5148',
 };
+
+/** Façades : dessinées par-dessus le caisson, un peu transparentes pour deviner l'intérieur. */
+const FRONT_ROLES = new Set<ElevationRect['role']>(['door', 'drawer']);
 
 /** Ligne de cote. Coordonnées métier (y depuis le sol). `at` = position de la ligne sur l'autre axe. */
 export interface Dim {
@@ -17,13 +25,30 @@ export interface Dim {
   to: number;
   at: number;
   label?: string;
+  /** Cote modifiable (mode crayon) : identifiant passé à `onDimClick`. */
+  key?: string;
+  /** Cote sélectionnée (mise en évidence). */
+  active?: boolean;
 }
 
 /**
  * Dessin technique 2D coté : rectangles des pièces + lignes de cote.
  * `background` dessine la silhouette (ex. le côté vu de profil) en clair.
  */
-export function Drawing(props: { rects: ElevationRect[]; width: number; height: number; dims: Dim[]; title?: string; background?: ElevationRect['role'] }) {
+export function Drawing(props: {
+  rects: ElevationRect[];
+  width: number;
+  height: number;
+  dims: Dim[];
+  title?: string;
+  background?: ElevationRect['role'];
+  /** Mode crayon : clic sur une cote modifiable. */
+  onDimClick?: (d: Dim) => void;
+  /** Calque dessiné par-dessus (poignées de déplacement…), dans le repère du dessin. */
+  overlay?: (ctx: { Y: (y: number) => number; size: number; stroke: number }) => ReactNode;
+  svgRef?: Ref<SVGSVGElement>;
+  className?: string;
+}) {
   const { rects, width, height, dims, background } = props;
   if (!rects.length) return <p className="muted">Pas de dessin : vérifie les cotes.</p>;
   const size = Math.max(width, height);
@@ -41,21 +66,20 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
   const Y = (y: number) => height - y;
 
   return (
-    <svg className="drawing" viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label={props.title}>
+    <svg ref={props.svgRef} className={`drawing ${props.className ?? ''}`} viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label={props.title}>
       {rects.map((r, i) => {
         const isBg = background && r.role === background;
-        if (r.poly)
-          return (
-            <polygon
+        const box = r.poly ? (
+          <polygon
               key={i}
               points={r.poly.map(([x, y]) => `${x},${Y(y)}`).join(' ')}
               fill={isBg ? '#f3e6d4' : FILL[r.role]}
+              fillOpacity={FRONT_ROLES.has(r.role) ? 0.86 : undefined}
               stroke="#6b4a2b"
               strokeWidth={stroke}
               strokeLinejoin="round"
             />
-          );
-        return (
+        ) : (
           <rect
             key={i}
             x={r.x}
@@ -63,23 +87,45 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
             width={r.w}
             height={r.h}
             fill={isBg ? '#f3e6d4' : FILL[r.role]}
+            fillOpacity={FRONT_ROLES.has(r.role) ? 0.86 : undefined}
             stroke="#6b4a2b"
             strokeWidth={stroke}
           />
+        );
+        if (!r.hinge) return box;
+        // Convention du dessin de menuiserie : la pointe du triangle montre le côté des charnières.
+        const tipX = r.hinge === 'left' ? r.x : r.x + r.w;
+        const openX = r.hinge === 'left' ? r.x + r.w : r.x;
+        return (
+          <g key={i}>
+            {box}
+            <polyline
+              points={`${openX},${Y(r.y + r.h)} ${tipX},${Y(r.y + r.h / 2)} ${openX},${Y(r.y)}`}
+              fill="none"
+              stroke="#6b4a2b"
+              strokeWidth={stroke}
+              strokeDasharray={`${size * 0.012} ${size * 0.008}`}
+              opacity={0.7}
+            />
+          </g>
         );
       })}
       {dims.map((d, i) => {
         const tick = size * 0.012;
         const label = d.label ?? fmt(Math.abs(d.to - d.from));
+        const editable = !!(d.key && props.onDimClick);
+        const color = d.active ? '#b5652a' : editable ? '#1f5fbf' : '#222';
+        const click = editable ? { onClick: () => props.onDimClick!(d), style: { cursor: 'pointer' } as const, className: 'dim-edit' } : {};
         if (d.dir === 'h') {
           const y = Y(d.at);
           const mid = (d.from + d.to) / 2;
           return (
-            <g key={i} stroke="#444" strokeWidth={stroke}>
+            <g key={i} stroke={editable ? color : '#444'} strokeWidth={stroke} {...click}>
               <line x1={d.from} y1={y} x2={d.to} y2={y} />
               <line x1={d.from} y1={y - tick} x2={d.from} y2={y + tick} />
               <line x1={d.to} y1={y - tick} x2={d.to} y2={y + tick} />
-              <text x={mid} y={y - tick * 0.8} fontSize={font} textAnchor="middle" fill="#222" stroke="none">
+              {editable && <rect x={Math.min(d.from, d.to)} y={y - font * 1.3} width={Math.abs(d.to - d.from)} height={font * 1.6} fill="transparent" stroke="none" />}
+              <text x={mid} y={y - tick * 0.8} fontSize={font} textAnchor="middle" fill={color} stroke="none" textDecoration={editable ? 'underline' : undefined} fontWeight={d.active ? 700 : undefined}>
                 {label}
               </text>
             </g>
@@ -90,16 +136,18 @@ export function Drawing(props: { rects: ElevationRect[]; width: number; height: 
         const y2 = Y(d.to);
         const mid = (y1 + y2) / 2;
         return (
-          <g key={i} stroke="#444" strokeWidth={stroke}>
+          <g key={i} stroke={editable ? color : '#444'} strokeWidth={stroke} {...click}>
             <line x1={x} y1={y1} x2={x} y2={y2} />
             <line x1={x - tick} y1={y1} x2={x + tick} y2={y1} />
             <line x1={x - tick} y1={y2} x2={x + tick} y2={y2} />
-            <text x={x - tick * 0.8} y={mid} fontSize={font} textAnchor="middle" fill="#222" stroke="none" transform={`rotate(-90 ${x - tick * 0.8} ${mid})`}>
+            {editable && <rect x={x - font * 1.3} y={Math.min(y1, y2)} width={font * 1.6} height={Math.abs(y2 - y1)} fill="transparent" stroke="none" />}
+            <text x={x - tick * 0.8} y={mid} fontSize={font} textAnchor="middle" fill={color} stroke="none" textDecoration={editable ? 'underline' : undefined} fontWeight={d.active ? 700 : undefined} transform={`rotate(-90 ${x - tick * 0.8} ${mid})`}>
               {label}
             </text>
           </g>
         );
       })}
+      {props.overlay?.({ Y, size, stroke })}
     </svg>
   );
 }

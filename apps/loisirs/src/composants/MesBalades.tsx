@@ -7,6 +7,12 @@ import { denivele, formatDistance, longueur, sinuosite } from '../lib/geo'
 import { lireGpx } from '../lib/gpx'
 import { Etoiles, Stats } from './Stats'
 import { EnvoyerGps } from './EnvoyerGps'
+import { Arrets } from './Arrets'
+import { arretsPourBase } from '../lib/balades'
+import { pointsAvecArrets, type Arret } from '../lib/arrets'
+import { garderDansCarnet } from '../lib/lieux'
+import { calculer, messageIle, REGLAGES_DEFAUT, type Reglages } from '../lib/routage'
+import type { LieuOsm } from '../lib/decouvrir'
 
 type Props = {
   balades: BaladeEnregistree[]
@@ -16,9 +22,12 @@ type Props = {
   recharger: () => Promise<void>
   erreurChargement: string
   onArrets: (b: BaladeEnregistree) => void
+  arrets: Arret[]; setArrets: (a: Arret[]) => void
+  trouves: LieuOsm[]; infoArrets: string
+  onVoir: (p: { lon: number; lat: number }) => void
 }
 
-export function MesBalades({ balades, moi, active, setActive, recharger, erreurChargement, onArrets }: Props) {
+export function MesBalades({ balades, moi, active, setActive, recharger, erreurChargement, onArrets, ...arr }: Props) {
   const [erreur, setErreur] = useState('')
   const [corbeille, setCorbeille] = useState<BaladeEnregistree[] | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -32,7 +41,7 @@ export function MesBalades({ balades, moi, active, setActive, recharger, erreurC
       const nouvelle = await enregistrer({
         nom: g.nom, notes: '', genre: 'import', points: g.points ?? [], trace: g.trace,
         distance_m: Math.round(longueur(g.trace)), duree_s: 0, denivele_m: denivele(g.trace), sinuosite: sinuosite(g.trace),
-        options: {}, source: 'gpx',
+        options: {}, source: 'gpx', arrets: g.arrets ?? [],
       })
       await recharger()
       setActive(nouvelle.id)
@@ -77,7 +86,7 @@ export function MesBalades({ balades, moi, active, setActive, recharger, erreurC
           </ul>
         </>
       ) : b ? (
-        <Detail b={b} aMoi={b.user_id === moi} retour={() => setActive(null)} agir={agir} onArrets={() => onArrets(b)} />
+        <Detail b={b} aMoi={b.user_id === moi} retour={() => setActive(null)} agir={agir} onArrets={() => onArrets(b)} {...arr} />
       ) : (
         <>
           {!balades.length && !erreurChargement && <p className="discret">Aucune balade pour l’instant. Génère-en une dans « Balade moto » ou importe un fichier GPX.</p>}
@@ -108,9 +117,31 @@ function Liste({ titre, items, setActive }: { titre: string; items: BaladeEnregi
   )
 }
 
-function Detail({ b, aMoi, retour, agir, onArrets }: {
+function Detail({ b, aMoi, retour, agir, onArrets, arrets, setArrets, trouves, infoArrets, onVoir }: {
   b: BaladeEnregistree; aMoi: boolean; retour: () => void; agir: (f: () => Promise<unknown>) => Promise<void>; onArrets: () => void
+  arrets: Arret[]; setArrets: (a: Arret[]) => void; trouves: LieuOsm[]; infoArrets: string; onVoir: (p: { lon: number; lat: number }) => void
 }) {
+  const [detour, setDetour] = useState(false)
+  const arretsModifies = JSON.stringify(arretsPourBase(arrets)) !== JSON.stringify(arretsPourBase(b.arrets ?? []))
+  // Une balade importée (GPX) n'a pas de points de passage calculés : on ne peut pas refaire sa route.
+  const peutDetour = aMoi && b.source !== 'gpx' && b.points.length >= 2
+
+  async function faireDetour() {
+    if (!confirm('La route de cette balade va être recalculée pour passer par les arrêts. Continuer ?')) return
+    setDetour(true)
+    await agir(async () => {
+      try {
+        const pts = pointsAvecArrets(b.points, b.trace, arrets)
+        const it = await calculer(pts, { ...REGLAGES_DEFAUT, ...(b.options as Partial<Reglages>) })
+        const a = await garderDansCarnet(arrets)
+        setArrets(a)
+        await modifier(b.id, { arrets: a, points: pts, trace: it.trace, distance_m: it.distance_m, duree_s: it.duree_s, denivele_m: it.denivele_m, sinuosite: it.sinuosite })
+      } catch (e) {
+        throw messageIle(e, ['Le départ', ...arrets.map((x) => x.nom), 'L’arrivée'])
+      } finally { setDetour(false) }
+    })
+  }
+
   const [nom, setNom] = useState(b.nom)
   const [notes, setNotes] = useState(b.notes)
   const [groupes, setGroupes] = useState<Groupe[]>([])
@@ -148,10 +179,15 @@ function Detail({ b, aMoi, retour, agir, onArrets }: {
         </>
       )}
       <Stats {...b} />
-      <div className="ligne enroule">
-        <button onClick={onArrets}>⛽ Arrêts sur la route</button>
-      </div>
-      <EnvoyerGps nom={b.nom} trace={b.trace} notes={b.notes} />
+      <Arrets trace={b.trace} arrets={arrets} setArrets={aMoi ? setArrets : undefined} trouves={trouves} info={infoArrets}
+        onChercher={onArrets} onVoir={onVoir} onDetour={peutDetour ? faireDetour : undefined} detourEnCours={detour} />
+      {aMoi && arretsModifies && (
+        <div className="ligne enroule">
+          <button className="principal" onClick={() => agir(async () => { const a = await garderDansCarnet(arrets); setArrets(a); await modifier(b.id, { arrets: a }) })}>💾 Enregistrer les arrêts</button>
+          <button className="lien" onClick={() => setArrets(b.arrets ?? [])}>Annuler</button>
+        </div>
+      )}
+      <EnvoyerGps nom={b.nom} trace={b.trace} notes={b.notes} arrets={arrets} />
 
       {aMoi && (
         <section className="partage">
