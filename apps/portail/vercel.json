@@ -39,6 +39,11 @@
       "source": "/courses",
       "destination": "/courses/",
       "permanent": false
+    },
+    {
+      "source": "/ia",
+      "destination": "/ia/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -97,6 +102,14 @@
     {
       "source": "/courses/:path*",
       "destination": "https://nido-courses.vercel.app/courses/:path*"
+    },
+    {
+      "source": "/ia/",
+      "destination": "https://nido-ia.vercel.app/ia/"
+    },
+    {
+      "source": "/ia/:path*",
+      "destination": "https://nido-ia.vercel.app/ia/:path*"
     }
   ],
   "headers": [
