@@ -127,7 +127,7 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
           </div>
         ) : <p className="mm-note">{espace === donnees.perso.espace ? 'Dans ma base, visible par moi seulement' : `Dans la base commune${note.auteur ? `, écrite par ${note.auteur}` : ''}`}</p>)}
         <input className="mm-titre" value={b.titre} onChange={ecrire('titre')} placeholder="Titre" aria-label="Titre" maxLength={200} />
-        <textarea className="mm-texte" value={b.texte} onChange={ecrire('texte')} placeholder="Écris ici…" aria-label="Texte" maxLength={200_000} autoFocus={ouverte.neuve} />
+        <textarea className="mm-texte" value={b.texte} onChange={ecrire('texte')} placeholder="Écris ici…" aria-label="Texte" maxLength={140_000} autoFocus={ouverte.neuve} />
         {liens.length > 0 && <ul className="mm-liens">{liens.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></li>)}</ul>}
         <label className="mm-champ"><span>Lien</span>
           <input type="url" inputMode="url" value={b.lien} onChange={ecrire('lien')} placeholder="https://" autoCapitalize="none" autoCorrect="off" maxLength={2000} /></label>

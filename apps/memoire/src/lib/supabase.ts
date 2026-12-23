@@ -15,11 +15,14 @@ export const supabase = createClient(ADRESSE, 'sb_publishable_lQ8LRXqUnlJ9HbBnIB
   global: { fetch: avecLimite },
 })
 
+/** Servie par le serveur de la maison (compilée avec VITE_MEMOIRE_MAISON=1). */
+export const MAISON = Boolean(import.meta.env.VITE_MEMOIRE_MAISON)
+
 /**
- * Où sont les notes : sur Supabase, ou sur le serveur de la maison. Dans ce cas l'appli est compilée avec
- * VITE_MEMOIRE_MAISON=1 et servie par ce serveur, qui répond à la même adresse (voir serveur/LISEZMOI.md).
+ * Où sont les notes : sur Supabase, ou sur le serveur de la maison. Dans ce cas ce serveur sert
+ * aussi l'appli, à la même adresse (voir serveur/LISEZMOI.md).
  */
-export const donnees = import.meta.env.VITE_MEMOIRE_MAISON
+export const donnees = MAISON
   ? createClient(location.origin, 'maison', {
       accessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
       global: { fetch: avecLimite },

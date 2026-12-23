@@ -6,7 +6,7 @@ import { chiffrer, dechiffrer } from './coffre'
 import { espaceCommun } from './commun'
 import type { Attente, Local } from './local'
 import type { Magasin, MagasinBlocs } from './magasin'
-import type { Bloc, Commun, Contenu, Note } from './types'
+import type { Bloc, Commun, Contenu, Ia, Note } from './types'
 
 /** Une base : la sienne (« perso ») ou la commune (son identifiant). */
 export type Espace = {
@@ -54,6 +54,7 @@ export type Donnees = {
   perso: Base
   /** La base commune dont on a la clé. */
   commun: (Base & { ref: Commun }) | null
+  ia: Ia | null
   /** Écritures que le serveur n'a pas encore. */
   enAttente: number
   /** Blocs qu'on n'a pas pu déchiffrer (abîmés ou modifiés hors de l'appli). */
@@ -74,13 +75,14 @@ export async function lire(s: Session): Promise<Donnees> {
     .sort((a, b) => b.modifieLe.localeCompare(a.modifieLe) || a.id.localeCompare(b.id))
   const miens = await contenus(s.perso)
   const ref = miens.flatMap((c) => (c?.genre === 'commun' ? [c.commun] : [])).sort((a, b) => a.id.localeCompare(b.id))[0]
+  const ia = miens.flatMap((c) => (c?.genre === 'ia' ? [c.ia] : []))[0] ?? null
   let commun: Donnees['commun'] = null
   if (ref) {
     let espace = s.communs.get(ref.id)
     if (!espace) s.communs.set(ref.id, (espace = espaceCommun(s.magasin.communs, ref)))
     commun = { ref, espace: await espace, notes: notesDe(await contenus(await espace)) }
   }
-  return { perso: { espace: s.perso, notes: notesDe(miens) }, commun, enAttente, abimes }
+  return { perso: { espace: s.perso, notes: notesDe(miens) }, commun, ia, enAttente, abimes }
 }
 
 export async function preparer(e: Espace, id: string, base: number, contenu: Contenu, apres?: Attente['apres']): Promise<Attente> {
@@ -112,6 +114,14 @@ export async function modifier(
 export const nouvelleNote = (auteur?: string): Note => {
   const t = new Date().toISOString()
   return { id: crypto.randomUUID(), version: '', titre: '', texte: '', etiquettes: [], creeLe: t, modifieLe: t, ...(auteur && { auteur }) }
+}
+
+/** Un seul réglage par personne : son bloc a toujours le même identifiant, tiré de la personne. */
+export async function reglerIa(s: Session, ia: Ia | null): Promise<void> {
+  const o = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`nido-memoire/v1/ia/${s.utilisateur}`)))
+  const h = [...o.subarray(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('')
+  const id = h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+  await modifier(s, s.perso, id, () => (ia ? { genre: 'ia', ia } : { genre: 'vide' }))
 }
 
 const datee = (n: Note): Note => ({ ...n, version: crypto.randomUUID(), modifieLe: new Date().toISOString() })

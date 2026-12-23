@@ -49,3 +49,20 @@ export function extrait(n: Note, recherche: string, longueur = 140): string {
   const debut = place === Infinity || place < longueur / 2 ? 0 : place - 40
   return (debut ? '…' : '') + texte.slice(debut, debut + longueur) + (texte.length > debut + longueur ? '…' : '')
 }
+
+const VIDES = new Set(motsDe('au aux avec ce ces cet cette dans de des du elle en est et etait etre fait il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou où par pas pour qu que quel quelle quels quelles qui quoi sa se ses son sont sur ta te tes toi ton tu un une vos votre vous ai as avait avons ont comment combien quand pourquoi est-ce dit dis donne cherche trouve note notes'))
+
+/** Pour une question en phrase : les notes qui ont au moins un de ses mots, les mots rares comptant le plus. */
+export function extraitsDe(notes: Note[], question: string): Note[] {
+  const mots = [...new Set(motsDe(question))].filter((m) => m.length > 1 && !VIDES.has(m)).map((m) => ` ${m}`)
+  const vues = notes.map((n) => ({ n, i: indexer(n) }))
+  const poids = mots.map((m) => {
+    const avec = vues.filter(({ i }) => i.titre.includes(m) || i.etiquettes.includes(m) || i.reste.includes(m)).length
+    return avec ? Math.log(1 + notes.length / avec) : 0
+  })
+  return vues
+    .map(({ n, i }) => ({ n, score: mots.reduce((t, m, k) => t + poids[k] * (i.titre.includes(m) ? 3 : i.etiquettes.includes(m) ? 2 : i.reste.includes(m) ? 1 : 0), 0) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.n)
+}

@@ -5,7 +5,7 @@ import { localIndexedDB, localMemoire, type Local } from './coeur/local'
 import { HorsLigne, magasinSupabase } from './coeur/magasin'
 import { Chargement } from './ecrans/commun'
 import { CodeConnexion, Connexion } from './ecrans/Connexion'
-import { CLE_SESSION, donnees, supabase } from './lib/supabase'
+import { CLE_SESSION, donnees, MAISON, supabase } from './lib/supabase'
 
 /** Dernière personne connectée avec sa double authentification : sans réseau, on ouvre directement sa copie chiffrée. */
 const DERNIER = 'memoire.dernier'
@@ -79,5 +79,5 @@ export function App() {
   if (!utilisateur) return <div className="memoire">{session === undefined ? <Chargement /> : <Connexion />}</div>
   if (connecte && niveau && niveau !== 'aal2') return <div className="memoire"><CodeConnexion onOk={relire} onSortir={() => void sortir()} /></div>
   if ((connecte && !niveau && connecte !== dernier) || !magasin || local?.de !== utilisateur) return <div className="memoire"><Chargement /></div>
-  return <Memoire key={utilisateur} magasin={magasin} local={local.copie} durable={local.durable} utilisateur={utilisateur} prenom={prenom} onSortir={sortir} />
+  return <Memoire key={utilisateur} magasin={magasin} local={local.copie} durable={local.durable} utilisateur={utilisateur} prenom={prenom} avecIa={MAISON} onSortir={sortir} />
 }

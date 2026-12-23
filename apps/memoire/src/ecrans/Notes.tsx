@@ -8,9 +8,9 @@ import type { Ouverte } from './Editeur'
 type Base = 'tout' | 'perso' | 'commun'
 const PAGE = 100
 
-export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, verrouiller }: {
+export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander, verrouiller }: {
   donnees: Donnees; prenom: string; avis: React.ReactNode
-  onOuvrir: (o: Ouverte) => void; onReglages: () => void; verrouiller: () => void
+  onOuvrir: (o: Ouverte) => void; onReglages: () => void; onDemander?: () => void; verrouiller: () => void
 }) {
   const [base, setBase] = useState<Base>('tout')
   const [etiquette, setEtiquette] = useState<string | null>(null)
@@ -89,7 +89,10 @@ export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, verrouiller
         )}
         {trouvees.length > montrees && <button type="button" className="mm-lien" onClick={() => setMontrees((n) => n + PAGE)}>Afficher la suite</button>}
       </main>
-      <div className="mm-bas"><button type="button" className="mm-bouton" onClick={creer}>Nouvelle note</button></div>
+      <div className="mm-bas">
+        {onDemander && <button type="button" className="mm-bouton second" onClick={onDemander}>Demander à mon IA</button>}
+        <button type="button" className="mm-bouton" onClick={creer}>Nouvelle note</button>
+      </div>
     </>
   )
 }

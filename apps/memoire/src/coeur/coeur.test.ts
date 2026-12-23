@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre } from './commun'
 import { deposer, emporter } from './demenagement'
-import { effacer, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, type Session } from './depot'
+import { effacer, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, reglerIa, type Session } from './depot'
 import { fichiers, zip } from './export'
+import { notesPour } from './ia'
 import { localMemoire } from './local'
 import { Conflit, HorsLigne, type Magasin, type MagasinBlocs } from './magasin'
 import { chercher, extrait } from './recherche'
@@ -388,6 +389,32 @@ describe('recherche', () => {
   })
   it('extrait autour du mot trouvé', () => {
     expect(extrait(note('x', `${'a '.repeat(200)}trésor caché`), 'tresor')).toMatch(/^….*trésor caché$/)
+  })
+})
+
+describe('IA', () => {
+  it('ne propose que les notes qui parlent de la question, les mots rares d’abord', () => {
+    const l = [note('Peinture du salon', 'RAL 9010'), note('Salon de l’auto', 'dimanche'), note('Cadeau de Léa', 'bague'), note('Chambre', 'peinture bleue')]
+    expect(notesPour(l, 'Quelle est la peinture que nous avons prise pour le salon ?').map((n) => n.titre)[0]).toBe('Peinture du salon')
+    expect(notesPour(l, 'Quelle est la peinture du salon ?').map((n) => n.titre)).not.toContain('Cadeau de Léa')
+    expect(notesPour(l, 'où est-ce que je dois être ?')).toEqual([])
+  })
+  it('le réglage suit sur les autres appareils ; le dernier geste gagne', async () => {
+    const max = await personne(new Serveur(), 'max')
+    const [a, b] = [max.appareil(), max.appareil()]
+    await reglerIa(a, { actif: true, motDePasse: 'x' })
+    await synchroniser(a)
+    await synchroniser(b)
+    await reglerIa(a, { actif: false, motDePasse: 'x' })
+    await synchroniser(a)
+    await reglerIa(b, null)
+    await synchroniser(b)
+    await synchroniser(a)
+    expect((await lire(b)).ia).toEqual((await lire(a)).ia)
+    await reglerIa(b, { actif: true, motDePasse: 'y' })
+    await synchroniser(b)
+    await synchroniser(a)
+    expect((await lire(a)).ia).toEqual({ actif: true, motDePasse: 'y' })
   })
 })
 

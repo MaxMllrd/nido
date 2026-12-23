@@ -1,0 +1,69 @@
+# Nido Mémoire
+
+> 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md). Ici : les notes.
+
+Ses notes et ses liens, retrouvables par leurs mots. Une base par personne, plus une base commune. Tout est chiffré sur
+l’appareil. Destination finale : [le serveur de la maison](serveur/LISEZMOI.md). Supabase peut servir en attendant.
+
+## Ce qu’elle fait
+
+- **Notes et liens**, avec étiquettes et épingle, enregistrés tout seuls. Corbeille sans effacement automatique.
+- **Trois bases** : la sienne, celle de l’autre (invisible), la commune. On copie ou on déplace une note de l’une à l’autre.
+- **Recherche** sur l’appareil : sans accents, au pluriel, dans le titre, le texte, le lien et les étiquettes.
+- **Serveur éteint** : on lit, on cherche et on écrit quand même. Tout part dès qu’il répond.
+- **Emporter sa mémoire** : un seul fichier `.nido`, chiffré, à déposer dans l’appli d’un autre serveur.
+- **Mon IA** (serveur de la maison) : une question en français, les notes utiles, une réponse qui cite ses sources. Chacun a son
+  propre OpenCode, avec sa clé et son modèle, qu’il active ou coupe dans ses réglages.
+- **Verrouillage** après 15 minutes sans activité ou 5 minutes hors de l’appli.
+
+Suite prévue : [les tâches](../../docs/taches/memoire.md).
+
+## Qui peut lire quoi
+
+| Où | Ce qui s’y trouve |
+| --- | --- |
+| L’appareil, mémoire ouverte | Les notes, en mémoire vive seulement |
+| L’appareil, mémoire fermée | La copie chiffrée (IndexedDB), et le prénom |
+| Le serveur (Supabase ou la tour) | Des blocs chiffrés, leur nombre, leur propriétaire, qui partage une base avec qui, les noms des appareils |
+| Le fichier `.nido` | La même chose, sans plus |
+| Mon OpenCode, puis l’IA choisie | **En clair** : la question et les notes cochées, rien d’autre |
+
+- Une clé au hasard (AES-256-GCM) chiffre chaque note. Sa taille est arrondie à 2 Kio.
+- Cette clé est enfermée par la clé d’accès (WebAuthn PRF) ou le code de secours (160 bits). Même montage que
+  [Nido Banque](../banque/README.md), dont vient ce code, coffre commun compris.
+- Chaque bloc est lié à sa base, son identifiant et sa révision : le serveur ne peut pas les échanger.
+- Le serveur exige la double authentification, et ne montre à chacun que ses lignes.
+
+**Limites.** Sans clé d’accès **ni** code de secours, les notes sont perdues. Celui qui peut mettre en ligne une version piégée de
+l’appli pourrait voler la clé à l’ouverture. Un serveur malhonnête pourrait cacher des notes à un appareil neuf. Safari peut
+effacer la copie d’un site non visité depuis longtemps : poser l’appli sur l’écran d’accueil l’évite, et le serveur garde tout.
+5000 notes et 30 Mo par base ; 140 000 caractères par note.
+
+## Synchronisation
+
+- L’appareil écrit d’abord chez lui, puis envoie. Chaque écriture est la révision suivante : on ne s’écrase pas en silence.
+- Même note changée à deux endroits : les deux versions restent, la seconde en « (copie) ».
+- **Aucun bloc ne se supprime.** Effacer une note vide son bloc. Un bloc absent du serveur est donc un bloc perdu (panne,
+  vieille sauvegarde), et l’appareil le lui rend.
+- Tant que le serveur est éteint, l’autre personne ne voit pas les nouvelles notes communes.
+
+## Mon IA
+
+L’appareil cherche les notes proches de la question (huit au plus) et les montre. On en décoche si on veut. Elles partent
+seulement en appuyant sur « Demander ». OpenCode n’a ni la clé, ni outil, ni accès à la base ; la conversation est effacée dès la
+réponse. Ce que l’IA choisie fait des notes dépend de **ses** conditions : certaines offres gratuites s’entraînent avec ce qu’elles
+reçoivent. Dans la base commune, chacun envoie les notes à sa propre IA.
+
+## Le code
+
+- `src/coeur` : chiffrement, bases, copie de l’appareil (`local`), alignement (`synchro`), recherche, déménagement, IA. Testé.
+- `src/coeur/magasin.ts` : le seul endroit qui connaît le serveur. Il parle PostgREST, présent sur Supabase comme sur la tour.
+- `serveur/` : l’installation sur la tour.
+- Tables : `memoire_*`, dans `supabase/migrations/20261223120000_memoire.sql`. PostgreSQL ordinaire : le fichier s’installe tel quel ailleurs.
+
+`npm install`, puis `npm run dev`, `npm test`, `npm run build`.
+
+## Pourquoi une adresse à part
+
+Sous l’adresse de Nido, une faille dans n’importe quelle autre appli pourrait lire les notes ouvertes. À sa propre adresse, avec une
+politique de contenu stricte et aucun script extérieur, non.

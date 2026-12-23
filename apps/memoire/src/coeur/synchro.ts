@@ -129,6 +129,12 @@ async function departager(s: Session, e: Espace, a: Attente): Promise<boolean> {
     if (await s.local.poser(e.nom, a.id, a.jeton, suite, distant)) return envoyerUn(s, e, suite)
     return false
   }
+  if (mien?.genre === 'ia') {
+    // Un réglage, pas un texte : le dernier geste gagne.
+    const suite = await preparer(e, a.id, distant.revision, mien)
+    if (await s.local.poser(e.nom, a.id, a.jeton, suite, distant)) return envoyerUn(s, e, suite)
+    return false
+  }
   if (mien?.genre === 'note') {
     const copie = sien?.genre === 'vide' ? { ...mien.note, id: crypto.randomUUID() } : enCopie(mien.note)
     await modifier(s, e, copie.id, () => ({ genre: 'note', note: copie }))

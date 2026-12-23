@@ -25,11 +25,9 @@ _(rien)_
   - **État** : allumée ou éteinte, processeur, mémoire, disque, température, dernière sauvegarde.
   - **Services** : liste, démarrer, arrêter, redémarrer, journaux récents, mises à jour en attente, alertes.
 - **OpenCode sur la tour** (idée de Max, 23/12) : agent de code open source dans un environnement isolé, sans accès aux
-  données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ».
-- **Second brain dans Nido** (idée de Max, 23/12) : notes, liens et documents réunis, retrouvables par une recherche et
-  interrogeables par l’IA, d’abord sur l’appareil, chiffrés, pour 0 €. Réutilise Documents, la lecture de texte et `ia-relais`.
-  Une base par personne (Max, Léa) et une base commune, sur le modèle du coffre commun de Nido Banque.
+  données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ». Celui de Nido Mémoire, sans aucun outil, est à part (voir [memoire.md](memoire.md)).
 
 ## Terminé
 
+- **Second brain** : lancé le 23/12 sous le nom Nido Mémoire, a maintenant sa propre liste ([memoire.md](memoire.md)).
 - **Recettes TikTok** : lancée le 21/12, a maintenant sa propre liste ([recettes.md](recettes.md)).

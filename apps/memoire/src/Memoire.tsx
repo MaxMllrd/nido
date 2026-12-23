@@ -7,6 +7,7 @@ import type { Coffre } from './coeur/types'
 import { useServeur } from './lib/serveur'
 import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
+import { Demander } from './ecrans/Demander'
 import { Editeur, type Ouverte } from './ecrans/Editeur'
 import { Notes } from './ecrans/Notes'
 import { Reglages } from './ecrans/Reglages'
@@ -18,8 +19,10 @@ import './memoire.css'
 const SUJET = 'memoire'
 
 /** Toute la mémoire. Elle ne connaît ni Supabase ni la tour : on lui donne un magasin et la copie de l'appareil. */
-export function Memoire({ magasin, local, durable, utilisateur, prenom, onSortir }: {
-  magasin: Magasin; local: Local; durable: boolean; utilisateur: string; prenom: string; onSortir: () => Promise<void>
+export function Memoire({ magasin, local, durable, utilisateur, prenom, avecIa, onSortir }: {
+  magasin: Magasin; local: Local; durable: boolean; utilisateur: string; prenom: string
+  /** Le serveur propose un OpenCode par personne. */
+  avecIa: boolean; onSortir: () => Promise<void>
 }) {
   const [coffre, setCoffre] = useState<Coffre | null | undefined>(undefined)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -52,17 +55,17 @@ export function Memoire({ magasin, local, durable, utilisateur, prenom, onSortir
   else if (!session) ecran = <Deverrouillage coffre={coffre} utilisateur={utilisateur} onOuvert={setCle} sortie={sortie} />
   else {
     ecran = (
-      <Ouverture session={session} coffre={coffre} durable={durable} prenom={prenom} verrouiller={verrouiller} relireCoffre={relireCoffre}
+      <Ouverture session={session} coffre={coffre} durable={durable} prenom={prenom} avecIa={avecIa} verrouiller={verrouiller} relireCoffre={relireCoffre}
         onEfface={async () => { await local.vider(); setCle(null); await relireCoffre() }} sortie={sortie} />
     )
   }
   return <div className={`memoire${voile ? ' voile' : ''}`}>{ecran}</div>
 }
 
-export type Vue = { nom: 'notes' } | { nom: 'reglages' } | { nom: 'note'; ouverte: Ouverte }
+export type Vue = { nom: 'notes' } | { nom: 'reglages' } | { nom: 'demander' } | { nom: 'note'; ouverte: Ouverte }
 
-function Ouverture({ session, coffre, durable, prenom, verrouiller, relireCoffre, onEfface, sortie }: {
-  session: Session; coffre: Coffre; durable: boolean; prenom: string; verrouiller: () => void
+function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, relireCoffre, onEfface, sortie }: {
+  session: Session; coffre: Coffre; durable: boolean; prenom: string; avecIa: boolean; verrouiller: () => void
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; sortie: React.ReactNode
 }) {
   const [vue, setVue] = useState<Vue>({ nom: 'notes' })
@@ -100,13 +103,17 @@ function Ouverture({ session, coffre, durable, prenom, verrouiller, relireCoffre
   if (vue.nom === 'note') {
     return <Editeur key={vue.ouverte.cle} session={session} donnees={donnees} ouverte={vue.ouverte} prenom={prenom} avis={avis} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
   }
+  if (vue.nom === 'demander' && donnees.ia) {
+    return <Demander utilisateur={session.utilisateur} donnees={donnees} ia={donnees.ia} onFermer={() => setVue({ nom: 'notes' })} />
+  }
   if (vue.nom === 'reglages') {
     return (
-      <Reglages session={session} coffre={coffre} donnees={donnees} avis={avis} onChange={change} relireCoffre={relireCoffre}
+      <Reglages avecIa={avecIa} session={session} coffre={coffre} donnees={donnees} avis={avis} onChange={change} relireCoffre={relireCoffre}
         onEfface={onEfface} onFermer={() => setVue({ nom: 'notes' })} sortie={sortie} />
     )
   }
-  return <Notes donnees={donnees} prenom={prenom} avis={avis} onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} verrouiller={verrouiller} />
+  return <Notes donnees={donnees} prenom={prenom} avis={avis} onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} verrouiller={verrouiller}
+    onDemander={avecIa && donnees.ia?.actif ? () => setVue({ nom: 'demander' }) : undefined} />
 }
 
 /** Une ligne, seulement quand il y a quelque chose à savoir. */

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
-import { effacer, enregistrer, type Donnees, type Session } from '../coeur/depot'
+import { effacer, enregistrer, reglerIa, type Donnees, type Session } from '../coeur/depot'
 import { emporter } from '../coeur/demenagement'
+import { verifierIa } from '../coeur/ia'
 import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Coffre, Commun } from '../coeur/types'
@@ -10,8 +11,8 @@ import { Erreur, jour, pluriel, useAction } from './commun'
 
 const MOT = 'EFFACER'
 
-export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffre, onEfface, onFermer, sortie }: {
-  session: Session; coffre: Coffre; donnees: Donnees; avis: React.ReactNode; onChange: () => Promise<void>
+export function Reglages({ avecIa, session, coffre, donnees, avis, onChange, relireCoffre, onEfface, onFermer, sortie }: {
+  avecIa: boolean; session: Session; coffre: Coffre; donnees: Donnees; avis: React.ReactNode; onChange: () => Promise<void>
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onFermer: () => void; sortie: React.ReactNode
 }) {
   const depart = useAction()
@@ -24,6 +25,7 @@ export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffr
       <main className="mm-page mm-reglages">
         {avis}
         {donnees.commun ? <BaseCommune session={session} commun={donnees.commun.ref} onChange={onChange} /> : <AjouterCommune session={session} onChange={onChange} />}
+        <MonIa session={session} donnees={donnees} avecIa={avecIa} onChange={onChange} />
         <ClesAcces session={session} coffre={coffre} relireCoffre={relireCoffre} />
         <Corbeille session={session} donnees={donnees} onChange={onChange} />
         <section>
@@ -117,6 +119,39 @@ function Rejoindre({ session, onChange }: { session: Session; onChange: () => Pr
         <button className="mm-bouton" disabled={occupe}>Rejoindre</button>
       </form>
     </details>
+  )
+}
+
+function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donnees: Donnees; avecIa: boolean; onChange: () => Promise<void> }) {
+  const [motDePasse, setMotDePasse] = useState('')
+  const { occupe, erreur, lancer } = useAction()
+  const { ia } = donnees
+  const regler = (v: Parameters<typeof reglerIa>[1]) => lancer(async () => { await reglerIa(session, v); await onChange() })
+  return (
+    <section>
+      <h2>Mon IA</h2>
+      {!avecIa ? <p>Pour poser des questions à tes notes. Elle arrive avec le serveur de la maison, où chacun a son propre OpenCode, avec sa clé.</p> : ia ? (
+        <>
+          <label className="mm-case"><input type="checkbox" checked={ia.actif} disabled={occupe} onChange={(e) => void regler({ ...ia, actif: e.target.checked })} /><span>Pouvoir interroger mes notes</span></label>
+          <p className="mm-note">À chaque question, tu vois les notes qui partent vers ton IA. Désactivée, plus rien ne part.</p>
+          <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => void regler(null)}>Oublier cette IA</button>
+        </>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); void lancer(async () => {
+          await verifierIa(session.utilisateur, motDePasse.trim())
+          await reglerIa(session, { actif: true, motDePasse: motDePasse.trim() })
+          setMotDePasse('')
+          await onChange()
+        }) }}>
+          <p>Ton propre OpenCode, avec ta clé et ton modèle. Sur la tour, lance cette commande, puis colle ici le mot de passe qu’elle affiche.</p>
+          <code className="mm-commande">./memoire.sh ia {session.utilisateur}</code>
+          <label className="mm-champ"><span>Mot de passe de mon IA</span>
+            <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="off" required /></label>
+          <button className="mm-bouton" disabled={occupe}>Relier mon IA</button>
+        </form>
+      )}
+      {erreur && <Erreur texte={erreur} />}
+    </section>
   )
 }
 

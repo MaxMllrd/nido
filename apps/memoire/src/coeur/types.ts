@@ -19,10 +19,14 @@ export type Note = {
 /** Une base commune dont on est membre : sa clé, rangée dans la base personnelle. */
 export type Commun = { id: string; cle: string }
 
+/** Son propre OpenCode, sur le serveur de la maison. Rangé dans la base personnelle : tous ses appareils le retrouvent. */
+export type Ia = { actif: boolean; motDePasse: string }
+
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
 export type Contenu =
   | { genre: 'note'; note: Note }
   | { genre: 'commun'; commun: Commun }
+  | { genre: 'ia'; ia: Ia }
   /** Note effacée pour de bon : le contenu a disparu, la place reste. Un bloc absent du serveur n'est donc jamais une suppression. */
   | { genre: 'vide' }
 

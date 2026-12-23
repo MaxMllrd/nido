@@ -1,0 +1,22 @@
+# Lancé par ../memoire.sh ia, une fois par personne : son conteneur, son réseau, sa clé.
+services:
+  ia:
+    build: .
+    image: nido-memoire-ia
+    container_name: nido-ia-${COMPTE:?}
+    restart: unless-stopped
+    environment:
+      IA_CLE: ${IA_CLE-}
+      OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
+      OPENCODE_DISABLE_AUTOUPDATE: "1"
+    volumes: ["./comptes/${COMPTE}/opencode.json:/travail/opencode.json:ro"]
+    # Rien n'est écrit sur le disque : les questions disparaissent avec le conteneur, au plus tard.
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=512m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    networks: [ia]
+networks:
+  ia: { name: "nido-ia-${COMPTE}" }

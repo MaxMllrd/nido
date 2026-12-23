@@ -3,3 +3,4 @@ dist
 serveur/.env
 serveur/cles.json
 serveur/sauvegardes
+serveur/ia

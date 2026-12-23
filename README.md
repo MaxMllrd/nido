@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido Mémoire](#nido-mémoire-ses-notes-et-celles-du-foyer) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -46,6 +46,7 @@
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
+| 🧠 | **Nido Mémoire** | — | Ses notes et celles du foyer, chiffrées, avec sa propre IA | pas encore en ligne | [`apps/memoire`](apps/memoire) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -254,6 +255,18 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
 
+## Nido Mémoire, ses notes et celles du foyer
+
+Première version, pas encore en ligne. Faite pour vivre sur le serveur de la maison ; Supabase peut servir en attendant.
+
+- **Une base par personne et une base commune**, chiffrées sur l’appareil, ouvertes avec Face ID ou un code de secours.
+- **Notes, liens et étiquettes**, avec une recherche instantanée qui ne quitte pas l’appareil.
+- **Marche serveur éteint** : on lit et on écrit, tout se synchronise ensuite. Deux versions d’une même note sont gardées toutes les deux.
+- **Déménagement par glisser-déposer** : toute sa mémoire dans un fichier chiffré, à déposer sur un autre serveur.
+- **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : on lui pose une question, il répond avec les notes choisies.
+
+Détail et limites : [Nido Mémoire](apps/memoire/README.md). Installation sur la tour : [mode d’emploi](apps/memoire/serveur/LISEZMOI.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -296,7 +309,7 @@ Détail : [architecture](docs/nido-core/architecture.md) · [audit et risques](d
 - Journaux effacés après une durée réglable. Export et suppression du compte par chacun.
 - Le dépôt est **public** : aucun secret, mot de passe ou e-mail perso dans le code.
 
-Ce n’est **pas** du chiffrement de bout en bout : le serveur peut techniquement lire les données. Les limites connues sont dans [l’audit](docs/nido-core/audit.md).
+Sauf dans Nido Banque et Nido Mémoire, ce n’est **pas** du chiffrement de bout en bout : le serveur peut techniquement lire les données. Les limites connues sont dans [l’audit](docs/nido-core/audit.md).
 
 ## Sauvegardes
 
@@ -320,11 +333,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
+| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 1 | 7 | · |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
-| [Futures applis](docs/taches/futures-applis.md) | · | · | 8 | 1 |
+| [Futures applis](docs/taches/futures-applis.md) | · | · | 7 | 2 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **63** | **101** |
+| **Total** | **0** | **2** | **69** | **102** |
 
 ### 🔨 En cours
 
@@ -335,6 +349,14 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Nido Mémoire (second brain)**
+
+- **Première version** (PR 59, go de Max du 23/12) : notes et liens chiffrés, une base par personne et une commune, recherche,
+  hors ligne, déménagement par fichier, un OpenCode par personne. Il reste à choisir où commencer :
+  - **sur la tour** : `apps/memoire/serveur/memoire.sh installer`, une fois l’accès Tailscale réglé ;
+  - **ou sur Supabase d’abord** : migrations `20261223120000_memoire` et `20261223120100_memoire_vignette`, projet Vercel
+    `nido-memoire` (dossier `apps/memoire`, « Vercel Authentication » désactivée), puis activer la vignette (`portail_apps.actif`).
 
 ### 📋 À faire
 
@@ -440,6 +462,19 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Mémoire (second brain)</b> · 7</summary>
+
+- **Essai réel** : Face ID et écran d’accueil sur iPhone, à deux, puis une vraie IA avec OpenCode.
+- **Démarrer et arrêter son OpenCode depuis Nido** : avec l’appli « Serveur ». Pour l’instant, une commande sur la tour.
+- **Documents de Nido dans la recherche**, avec la lecture de texte déjà faite.
+- **Recherche par le sens**, pas seulement par les mots.
+- **Récupération par mail et par Léa** (deux moitiés de clé) : proposée le 23/12, pas validée.
+- **Ajouter un lien depuis le menu Partager** du téléphone.
+- **Sauvegarde automatique** hors de la tour.
+
+</details>
+
+<details>
 <summary><b>Appli mère (Windows, Mac, Linux)</b> · 5</summary>
 
 - **Installeurs signés** (risque S7 de Nido Core) : signature Windows et Mac pour éviter les alertes « éditeur inconnu ». À étudier : solution gratuite possible ou non.
@@ -451,7 +486,7 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Futures applis</b> · 8</summary>
+<summary><b>Futures applis</b> · 7</summary>
 
 - **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR 56).
 - **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR 56).
@@ -466,10 +501,7 @@ _Rien pour l’instant._
   - **État** : allumée ou éteinte, processeur, mémoire, disque, température, dernière sauvegarde.
   - **Services** : liste, démarrer, arrêter, redémarrer, journaux récents, mises à jour en attente, alertes.
 - **OpenCode sur la tour** (idée de Max, 23/12) : agent de code open source dans un environnement isolé, sans accès aux
-  données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ».
-- **Second brain dans Nido** (idée de Max, 23/12) : notes, liens et documents réunis, retrouvables par une recherche et
-  interrogeables par l’IA, d’abord sur l’appareil, chiffrés, pour 0 €. Réutilise Documents, la lecture de texte et `ia-relais`.
-  Une base par personne (Max, Léa) et une base commune, sur le modèle du coffre commun de Nido Banque.
+  données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ». Celui de Nido Mémoire, sans aucun outil, est à part (voir [memoire.md](memoire.md)).
 
 </details>
 
@@ -503,7 +535,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/memoire`](apps/memoire), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |

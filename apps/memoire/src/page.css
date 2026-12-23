@@ -4,5 +4,5 @@ body { margin: 0; background: #f4f5fa; }
 /* Ni zoom ni sélection, comme dans le kit commun que cette page ne charge pas exprès. Ce qui se recopie reste sélectionnable. */
 html, body { touch-action: pan-x pan-y; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea, .mm-code, .mm-liens { -webkit-user-select: text; user-select: text; }
+input, textarea, .mm-code, .mm-commande, .mm-reponse, .mm-liens { -webkit-user-select: text; user-select: text; }
 .mm-liens { -webkit-touch-callout: default; }

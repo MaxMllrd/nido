@@ -38,9 +38,15 @@
 .memoire .mm-lien { color: var(--mm-ton); }
 .memoire .mm-lien.danger { color: var(--mm-alerte); }
 .memoire .mm-lien.mm-discret { color: var(--mm-doux); font-weight: 400; }
-.mm-bas { position: fixed; inset: auto 0 0; display: grid; justify-items: center; padding: 28px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--mm-fond) 45%); pointer-events: none; }
-.mm-bas .mm-bouton { width: 100%; max-width: 320px; pointer-events: auto; }
+.mm-bas { position: fixed; inset: auto 0 0; display: flex; justify-content: center; gap: 10px; padding: 28px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--mm-fond) 45%); pointer-events: none; }
+.mm-bas .mm-bouton { flex: 1; max-width: 320px; pointer-events: auto; }
 
+.memoire .mm-bouton.second { background: var(--mm-carte); color: var(--mm-ton); border: 1px solid var(--mm-trait); }
+.mm-case { display: flex; gap: 12px; align-items: center; min-height: 44px; }
+.mm-case input { flex: none; width: 22px; height: 22px; accent-color: var(--mm-ton); }
+.mm-commande { padding: 12px 14px; border-radius: 10px; background: var(--mm-carte); border: 1px solid var(--mm-trait); font: 0.85rem/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.mm-question { width: 100%; min-height: 88px; padding: 12px 14px; border: 1px solid var(--mm-trait); border-radius: 12px; background: var(--mm-carte); resize: none; field-sizing: content; }
+.memoire .mm-reponse { padding: 16px; border-radius: 14px; background: var(--mm-carte); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mm-champ { display: grid; gap: 6px; }
 .mm-champ > span { font-size: 0.9rem; font-weight: 600; }
 .mm-champ input, .mm-recherche { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--mm-trait); border-radius: 12px; background: var(--mm-carte); }
@@ -91,3 +97,7 @@
 .memoire .mm-erreur, .memoire .mm-erreur .mm-lien { color: var(--mm-alerte); }
 .memoire .mm-vide { padding: 10dvh 12px 0; text-align: center; justify-items: center; }
 .mm-vide p { color: var(--mm-doux); max-width: 36ch; }
+.mm-envoi { display: grid; margin: 0; padding: 0; border: 0; min-width: 0; }
+.mm-envoi legend { padding: 0 0 4px; font-size: 0.9rem; font-weight: 600; }
+.mm-envoi small { color: var(--mm-doux); }
+.memoire .mm-sources { padding-left: 1.6em; color: var(--mm-doux); font-size: 0.9rem; }
