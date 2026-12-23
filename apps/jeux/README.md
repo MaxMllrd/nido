@@ -3,7 +3,8 @@
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md#nido-jeux-dix-jeux-à-deux). Ici : le détail de Nido Jeux. Tâches : [docs/taches/jeux.md](../../docs/taches/jeux.md).
 
 Dix petits jeux coopératifs pour deux personnes, chacune sur son appareil. On joue avec un ami du Social ou un membre
-de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre l'ordinateur. Adresse : `/jeux/`.
+de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre l'ordinateur,
+et **Notre nid**, un jeu de vie à deux qui dure. Adresse : `/jeux/`.
 
 | Jeu | Principe | Niveaux |
 | --- | --- | :-: |
@@ -18,6 +19,7 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 | 🧱 Construis-le | décrire un modèle de blocs à celui qui construit | 6 |
 | 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange (370 questions), et les questions du duo |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
+| 🏡 Notre nid | un foyer à faire vivre, seul ou à deux | sans fin |
 
 ## Comment ça marche
 
@@ -56,6 +58,32 @@ changement d'état, sans rien ajouter aux messages échangés. Réglages gardés
 
 **Ajouter des niveaux** : toujours à la fin de la liste, le rang d'un niveau sert à ranger ses scores.
 
+## Notre nid
+
+Un seul foyer par duo, qu'on retrouve où on l'a laissé (`#nid=<salon>`). Il ne passe pas par `partie.ts` : pas de manche,
+pas de fin. Code dans `src/jeux/nid`, écran dans `src/ecrans/Nid.tsx`.
+
+| Fichier | Contenu |
+| --- | --- |
+| `catalogue.ts` | besoins, compétences, caractères, métiers, actions, gestes, meubles, envies, apparence |
+| `maison.ts` | terrain, murs, chemins, place des meubles |
+| `logique.ts` | règles pures : `creer`, `agir`, `tic`, `presence` |
+| `dessin.ts`, `Scene.tsx` | rendu en perspective sur un canvas, sans image |
+| `src/noyau/foyer.ts` | qui fait passer le temps, échanges, sauvegarde |
+
+- **Temps** : à vitesse normale, une minute du jeu par demi-seconde ; la plus lente des deux vitesses choisies gagne. Une
+  semaine du jeu compte pour un an. Le temps ne passe que si quelqu'un joue. L'absent vit sa vie en autonomie.
+- **Un seul appareil mène** : le premier arrivé fait passer le temps et envoie les différences ; s'il s'en va, l'autre
+  prend la suite avec sa copie. Page cachée = parti.
+- **Sauvegarde** : toutes les 20 secondes et en partant, dans `jeux_mondes`. `jeux_monde_sauver` n'accepte qu'une suite
+  directe de ce qu'il a (`sid`, `n`, `lignee`) : deux copies ne peuvent pas s'écraser. Une copie de la veille est gardée.
+  Tant que le foyer n'a pas pu être lu, rien ne démarre.
+- **Album** : `jeux_souvenirs` garde chaque souvenir, sans jamais le réécrire.
+- **Faire évoluer** : les sauvegardes durent des mois. Ne jamais renommer un identifiant du catalogue ; pour changer la
+  forme de l'état, augmenter `format` et convertir les anciennes dans `creer`.
+
+En local : `/jeux/?demo=hote&nid` et `/jeux/?demo=invite&nid`.
+
 ## Lancer et tester
 
 ```bash
@@ -71,7 +99,8 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 
 ## Mise en ligne (22/12/2026)
 
-- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223030000_jeux_questions.sql` : à appliquer.
+- Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223030000_jeux_questions.sql` : appliquée le 23/12.
+- `20261223234500_jeux_mondes.sql` (Notre nid) : à appliquer avant de fusionner.
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.

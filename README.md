@@ -43,7 +43,7 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
@@ -244,6 +244,9 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
   grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
+- **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
+  maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
+  y jouer seul.
 - **Une invitation** arrive dans le portail quand quelqu’un veut jouer. Si l’un des deux se déconnecte, la partie attend.
 - **Le quiz accepte vos propres questions**, et chaque jeu a ses sons et sa musique, qu'on coupe d'un bouton.
 - **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
@@ -348,8 +351,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **67** | **102** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
+| **Total** | **0** | **4** | **69** | **102** |
 
 ### 🔨 En cours
 
@@ -373,6 +376,12 @@ _Rien pour l’instant._
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
   Base, Edge Function et site en ligne le 23/12 ; restent l’installation sur la tour, puis l’activation dans Admin › Applis. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+
+**Nido Jeux (jeux à deux)**
+
+- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
+  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
+  avant la fusion : `20261223234500_jeux_mondes.sql`.
 
 ### 📋 À faire
 
@@ -531,8 +540,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 2</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
 
+- **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
+  plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
+- **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
 

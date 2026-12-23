@@ -1,6 +1,8 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 
 export type Genre = 'etat' | 'action' | 'bonjour' | 'reel' | 'mot' | 'prise'
+/** Le salon des mini-jeux et « Notre nid » partagent le canal du duo, mais pas leurs messages. */
+export type Lieu = 'salon' | 'nid'
 export type Statut = 'connexion' | 'ouvert' | 'coupe'
 
 /** Tuyau entre les deux appareils d'un salon. */
@@ -43,7 +45,7 @@ function diffuseur() {
  * Temps réel Supabase : canal PRIVÉ « jeux:<salon> ». Seules les deux personnes du salon peuvent le rejoindre
  * (policies sur realtime.messages, voir la migration …_jeux_coop.sql).
  */
-export function reseauSupabase(client: SupabaseClient, salon: string, moi: string, lui: string): Reseau {
+export function reseauSupabase(client: SupabaseClient, salon: string, moi: string, lui: string, lieu: Lieu = 'salon'): Reseau {
   const d = diffuseur()
   let canal: RealtimeChannel | null = null
   let ferme = false
@@ -57,18 +59,18 @@ export function reseauSupabase(client: SupabaseClient, salon: string, moi: strin
     const c = client.channel(`jeux:${salon}`, { config: { private: true, broadcast: { self: false }, presence: { key: moi } } })
     canal = c
     c.on('broadcast', { event: 'm' }, ({ payload }) => {
-      const m = payload as { g: Genre; d: unknown }
-      if (canal === c) d.recevoir(m.g, m.d)
+      const m = payload as { g: Genre; d: unknown; l?: Lieu }
+      if (canal === c && (m.l ?? 'salon') === lieu) d.recevoir(m.g, m.d)
     })
     c.on('presence', { event: 'sync' }, () => {
-      if (canal === c) d.etat(d.statut, lui in c.presenceState())
+      if (canal === c) d.etat(d.statut, (c.presenceState<{ lieu?: Lieu }>()[lui] ?? []).some((p) => (p.lieu ?? 'salon') === lieu))
     })
     c.subscribe((s) => {
       if (canal !== c || ferme) return
       if (s === 'SUBSCRIBED') {
         attente = 1000
         d.etat('ouvert', d.la)
-        void c.track({ depuis: Date.now() })
+        void c.track({ depuis: Date.now(), lieu })
       } else {
         // Coupure : on referme et on rouvre un canal neuf, de plus en plus lentement.
         d.etat('coupe', false)
@@ -84,7 +86,7 @@ export function reseauSupabase(client: SupabaseClient, salon: string, moi: strin
 
   return {
     envoyer(g, donnees) {
-      if (canal && d.statut === 'ouvert') void canal.send({ type: 'broadcast', event: 'm', payload: { g, d: donnees } })
+      if (canal && d.statut === 'ouvert') void canal.send({ type: 'broadcast', event: 'm', payload: { g, d: donnees, l: lieu } })
     },
     ecouter: d.ecouter,
     presence: d.presence,
@@ -115,6 +117,7 @@ export function reseauLocal(salon: string, moi: string, retard = 0): Reseau {
     if (m.g !== 'la' && m.g !== 'parti') d.recevoir(m.g, m.d)
   }
   const battre = () => {
+    if (!ouvert) return
     poster({ de: moi, g: 'la' })
     if (vu && Date.now() - vu > 4000) d.etat('ouvert', false)
   }

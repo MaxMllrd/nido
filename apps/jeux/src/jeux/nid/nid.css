@@ -1,0 +1,68 @@
+/* Notre nid occupe tout l'écran sous la barre de Nido : la maison, puis le bandeau, les onglets et un panneau. */
+.foyer { position: fixed; inset: calc(var(--a-bar-h, 52px) + env(safe-area-inset-top)) 0 0; z-index: 10; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); background: var(--a-bg, #f6f6f9); }
+.foyer-page { overflow-y: auto; display: block; padding-bottom: 40px; }
+.foyer .salon-tete { padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); flex-wrap: nowrap; }
+.foyer .salon-tete .presence { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nid-scene { position: relative; overflow: hidden; min-height: 0; }
+.nid-toile { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
+.nid-zoom { position: absolute; left: 8px; bottom: 8px; display: grid; gap: 6px; }
+.nid-zoom button { width: 38px; height: 38px; border-radius: 12px; border: 0; background: color-mix(in srgb, var(--a-surface, #fff) 82%, transparent); font-weight: 700; }
+.nid-haut { position: absolute; inset: 8px 8px auto; display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none; }
+.nid-haut > * { pointer-events: auto; background: color-mix(in srgb, var(--a-surface, #fff) 90%, transparent); border-radius: 12px; padding: 5px 10px; font-size: .86rem; white-space: nowrap; }
+.nid-date { display: grid; line-height: 1.2; } .nid-date small { font-size: .74rem; }
+.nid-vitesse { display: flex; padding: 3px !important; } .nid-vitesse button { border: 0; background: none; border-radius: 9px; min-width: 34px; height: 34px; padding: 0 5px; font-size: .7rem; letter-spacing: -3px; text-indent: -3px; color: var(--a-muted, #6b6b7b); }
+.nid-vitesse .on { background: var(--a-accent, #6d5efc); color: var(--a-accent-ink, #fff); } .nid-vitesse .vrai-v:not(.on) { box-shadow: inset 0 0 0 2px var(--a-accent, #6d5efc); }
+.nid-infos { position: absolute; left: 8px; right: 8px; top: 60px; display: grid; gap: 5px; justify-items: center; pointer-events: none; }
+.nid-infos p { background: color-mix(in srgb, var(--a-surface, #fff) 93%, transparent); padding: 6px 12px; border-radius: 12px; font-size: .88rem; animation: arrive .2s; max-width: 460px; } .nid-infos button { pointer-events: auto; padding: 4px; }
+.nid-menu { position: absolute; z-index: 3; width: min(270px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow-y: auto; padding: 10px; display: grid; gap: 2px; box-shadow: var(--a-shadow-hi, 0 16px 36px #0004); left: clamp(8px, var(--px) + 14px, 100% - 278px); bottom: 8px; animation: arrive .15s; }
+.nid-menu header { display: flex; justify-content: space-between; padding: 0 4px 4px; } .nid-menu header .lien { text-decoration: none; padding: 2px 8px; }
+.nid-menu > small { padding: 0 4px 4px; }
+.nid-menu [role=menuitem] { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: none; border-radius: 10px; padding: 8px; min-height: 42px; } .nid-menu [role=menuitem] > span:nth-child(2) { flex: 1; } .nid-menu [role=menuitem] span small { display: block; font-size: .78rem; }
+.nid-menu [role=menuitem]:not(:disabled):hover { background: var(--a-fill, #0000000d); }
+/* Dans le panneau, pas sur la maison : un doigt qui vise une case ne doit pas acheter. */
+.nid-pose { position: sticky; top: -12px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: -12px -14px 8px; padding: 9px 10px; background: var(--a-surface, #fff); border-bottom: 1px solid var(--a-line, #0001); }
+.nid-demande { position: absolute; z-index: 4; left: 50%; top: 26%; translate: -50% 0; width: min(330px, calc(100% - 24px)); text-align: center; box-shadow: var(--a-shadow-hi, 0 16px 36px #0004); animation: arrive .2s; }
+
+.nid-bandeau { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'v b' 'v f'; column-gap: 10px; row-gap: 4px; padding: 7px 10px 5px; background: var(--a-surface, #fff); border-top: 1px solid var(--a-line, #0001); }
+.nid-visage { grid-area: v; border: 3px solid var(--h); border-radius: 50%; width: 58px; height: 58px; padding: 0; overflow: hidden; background: var(--a-fill, #0000000d); align-self: center; display: grid; place-items: center; }
+.nid-besoins { grid-area: b; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; } .nid-besoins span { display: grid; justify-items: center; gap: 1px; } .nid-besoins em { font-style: normal; font-size: .88rem; line-height: 1.25; }
+.jauge { display: block; width: 100%; height: 6px; border-radius: 4px; background: var(--a-fill, #0001); overflow: hidden; } .jauge i { display: block; height: 100%; border-radius: 4px; transition: width .4s; }
+.nid-file { grid-area: f; display: flex; gap: 5px; overflow-x: auto; min-height: 32px; align-items: center; scrollbar-width: none; } .nid-file button { flex: none; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 10px; background: var(--a-fill, #0000000d); height: 32px; padding: 0 9px; font-size: .78rem; } .nid-file .en-cours { background: var(--a-accent-soft, #6d5efc22); } .nid-file .vide { font-size: .82rem; color: var(--a-muted, #6b6b7b); }
+.nid-onglets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--a-surface, #fff); padding: 2px 6px max(6px, env(safe-area-inset-bottom)); } .foyer.ouvert .nid-onglets { padding-bottom: 4px; }
+.nid-onglets button { border: 0; background: none; display: grid; justify-items: center; font-size: .74rem; padding: 4px 0; border-radius: 12px; } .nid-onglets span { font-size: 1.2rem; line-height: 1.3; } .nid-onglets .on { background: var(--a-accent-soft, #6d5efc22); font-weight: 650; }
+.nid-panneau { height: 42dvh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px max(16px, env(safe-area-inset-bottom)); background: var(--a-surface, #fff); border-top: 1px solid var(--a-line, #0001); }
+.nid-panneau.p-chantier { height: 34dvh; } .nid-panneau h3 { font-size: .98rem; margin: 14px 0 6px; } .nid-panneau p { margin: 6px 0; font-size: .92rem; }
+.nid-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .nid-tete h2 { font-size: 1.15rem; } .nid-tete .btn { margin-left: auto; }
+.nid-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 16px; font-size: .88rem; }
+.nid-puces { display: flex; flex-wrap: wrap; gap: 6px; } .nid-puces span { background: color-mix(in srgb, #3fae6a 18%, transparent); padding: 2px 9px; border-radius: 9px; font-size: .84rem; } .nid-puces .mal { background: color-mix(in srgb, #dd5148 18%, transparent); }
+.nid-liste, .nid-metiers, .nid-album { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .nid-liste li { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: .92rem; } .nid-liste li > canvas + span { flex: 1; } .nid-liste span small + small { display: block; }
+.nid-auto { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .9rem; } .nid-auto input { flex: none; width: 20px; min-height: 20px; height: 20px; }
+.nid-metiers { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin-top: 10px; } .nid-metiers button { width: 100%; height: 100%; text-align: left; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; border: 1px solid var(--a-line, #0001); border-radius: 14px; background: none; padding: 9px 12px; } .nid-metiers span { grid-row: span 3; font-size: 1.5rem; align-self: center; }
+.nid-album { margin-top: 10px; } .nid-album li { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 14px; background: var(--a-fill, #0000000d); } .nid-album li.neuf { box-shadow: inset 3px 0 0 var(--a-accent, #6d5efc); } .nid-album li > span { font-size: 1.4rem; } .nid-album p { margin: 0; } .nid-album small { display: block; }
+.nid-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .nid-cats button { flex: none; border: 0; border-radius: 10px; padding: 7px 12px; background: var(--a-fill, #0000000d); font-size: .86rem; } .nid-cats .on, .nid-choix .mot.on { background: var(--a-accent, #6d5efc); color: var(--a-accent-ink, #fff); }
+.nid-aide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--a-muted, #6b6b7b); } .nid-teintes { display: flex; gap: 6px; }
+.nid-outils { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; } .nid-outils button, .nid-boutique button { border: 1px solid var(--a-line, #0001); background: none; border-radius: 13px; padding: 7px 5px; display: grid; justify-items: center; align-content: start; font-size: .82rem; gap: 2px; text-align: center; } .nid-outils span { font-size: 1.25rem; } .nid-outils i { width: 28px; height: 28px; border-radius: 7px; }
+.nid-outils .on, .nid-boutique .on { border-color: var(--a-accent, #6d5efc); background: var(--a-accent-soft, #6d5efc22); }
+.nid-boutique { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .nid-boutique canvas { width: 64px; height: 46px; } .nid-boutique strong { font-weight: 600; }
+.pastille { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--a-line, #0002); padding: 0; } .pastille.on { outline: 3px solid var(--a-accent, #6d5efc); outline-offset: 1px; }
+.nid-createur { max-width: 620px; margin: 14px auto; display: grid; gap: 12px; } .nid-createur header { display: flex; gap: 14px; align-items: center; } .nid-createur h2 { font-size: 1.25rem; } .nid-createur header .btn { margin-top: 8px; } .nid-createur header canvas { border-radius: 24px; background: var(--a-fill, #0000000d); flex: none; } .nid-panneau .nid-createur { border: 0; padding: 0; margin: 0 auto; }
+.nid-nom { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.nid-choix, .nid-traits { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; } .nid-choix legend, .nid-traits legend { font-size: .88rem; font-weight: 600; margin-bottom: 6px; padding: 0; } .nid-choix .mot { border: 0; border-radius: 10px; padding: 7px 12px; background: var(--a-fill, #0000000d); font-size: .9rem; }
+.nid-traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } .nid-traits button { text-align: left; border: 1px solid var(--a-line, #0001); border-radius: 13px; background: none; padding: 8px 11px; display: grid; } .nid-traits .on { border-color: var(--a-accent, #6d5efc); background: var(--a-accent-soft, #6d5efc22); }
+.nid-foyer { border: 2px solid color-mix(in srgb, #e2638f 45%, transparent); background: linear-gradient(120deg, color-mix(in srgb, #ffd9a8 34%, var(--a-surface, #fff)), color-mix(in srgb, #ffc4d6 34%, var(--a-surface, #fff))); display: grid; gap: 10px; }
+.nid-foyer .gens { margin: 0; }
+
+/* Réactions : au-dessus du bandeau et des onglets. */
+.foyer ~ .papote { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px); }
+@media (max-width: 899px) { .foyer.ouvert .nid-bandeau { display: none; } .foyer.ouvert ~ .papote { bottom: calc(42dvh + 70px); } }
+
+@media (min-width: 900px) {
+  .foyer.ouvert ~ .papote { right: 398px; }
+  .foyer { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) 0; } .foyer.ouvert { grid-template-columns: minmax(0, 1fr) 390px; }
+  .foyer > * { grid-column: 1; } .foyer .salon-tete { grid-column: 1 / -1; }
+  .nid-panneau, .nid-panneau.p-chantier { grid-column: 2; grid-row: 2 / -1; height: auto; border-top: 0; border-left: 1px solid var(--a-line, #0001); }
+  .nid-bandeau { grid-template: auto / auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'v b f'; align-items: center; column-gap: 18px; } .nid-besoins .jauge { height: 8px; } .nid-onglets { grid-template-columns: repeat(5, 110px); justify-content: center; }
+}
+.nid-coupure { position: fixed; z-index: 30; left: 50%; translate: -50% 0; top: calc(var(--a-bar-h, 52px) + env(safe-area-inset-top) + 108px); background: var(--a-ink, #111); color: var(--a-bg, #fff); padding: 8px 14px; border-radius: 12px; font-size: .9rem; }
+.foyer:has(.nid-menu, .nid-demande) ~ .papote > .papote-bouton { visibility: hidden; }
+@media (max-width: 430px) { .nid-haut { gap: 4px; inset: 8px 6px auto; } .nid-haut > * { padding: 5px 7px; font-size: .8rem; } .nid-vitesse button { min-width: 29px; padding: 0 3px; } }
