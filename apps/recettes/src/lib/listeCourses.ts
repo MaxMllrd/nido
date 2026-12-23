@@ -18,7 +18,8 @@ export type ChoixRecette = {
   base?: number
   ingredients?: Ingredient[]
 }
-export type Ajout = { id: string; texte: string; coche: boolean }
+/** Nido Courses (apps/courses) écrit dans la même liste et y range en plus quantité, note, rayon et emoji : on les garde. */
+export type Ajout = { id: string; texte: string; coche: boolean; quantite?: string }
 export type Courses = {
   selection: ChoixRecette[]
   coches: string[]

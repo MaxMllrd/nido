@@ -1,0 +1,27 @@
+name: Nido Courses – tests et compilation
+
+# Vérifie que Nido Courses compile et passe ses tests, seulement si apps/courses change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/courses/**', 'apps/recettes/src/lib/**', '.github/workflows/courses-ci.yml']
+  pull_request:
+    paths: ['apps/courses/**', 'apps/recettes/src/lib/**', '.github/workflows/courses-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/courses
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/courses/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

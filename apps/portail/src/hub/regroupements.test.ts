@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { regrouper } from './regroupements';
 
-const apps = ['mecanique', 'menuiserie', 'anglais', 'homy', 'banque', 'loisirs', 'recettes', 'jeux'].map((id) => ({ id }));
+const apps = ['mecanique', 'menuiserie', 'anglais', 'homy', 'banque', 'loisirs', 'recettes', 'jeux', 'courses'].map((id) => ({ id }));
 
 describe('regroupements de l’accueil', () => {
   it('réunit les applis sous Atelier, Détente et Cuisine ; Homy et Banque restent seules', () => {
@@ -13,7 +13,7 @@ describe('regroupements de l’accueil', () => {
     expect(detente?.type === 'groupe' && detente.apps.map((a) => a.id)).toEqual(['jeux', 'anglais', 'loisirs']);
   });
   it('ignore les applis masquées : un regroupement vide disparaît', () => {
-    const v = regrouper(apps.filter((a) => a.id !== 'recettes'));
+    const v = regrouper(apps.filter((a) => a.id !== 'recettes' && a.id !== 'courses'));
     expect(v.some((x) => x.type === 'groupe' && x.groupe.id === 'cuisine')).toBe(false);
   });
 });

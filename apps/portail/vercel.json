@@ -34,6 +34,11 @@
       "source": "/jeux",
       "destination": "/jeux/",
       "permanent": false
+    },
+    {
+      "source": "/courses",
+      "destination": "/courses/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -84,6 +89,14 @@
     {
       "source": "/jeux/:path*",
       "destination": "https://jeux-phi.vercel.app/jeux/:path*"
+    },
+    {
+      "source": "/courses/",
+      "destination": "https://courses-mx-m6.vercel.app/courses/"
+    },
+    {
+      "source": "/courses/:path*",
+      "destination": "https://courses-mx-m6.vercel.app/courses/:path*"
     }
   ],
   "headers": [

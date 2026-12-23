@@ -20,7 +20,7 @@ const DEBUT = '<!-- taches:debut (généré par scripts/taches.mjs, ne pas modif
 const FIN = '<!-- taches:fin -->';
 const SECTIONS = ['En cours', 'Mise en prod', 'À faire', 'Terminé'];
 /** Ordre d'affichage ; une liste absente d'ici s'ajoute à la fin, par ordre alphabétique. */
-const ORDRE = ['portail', 'diay', 'auto-diag', 'parley', 'loisirs', 'recettes', 'appli-mere', 'futures-applis'];
+const ORDRE = ['portail', 'diay', 'auto-diag', 'parley', 'loisirs', 'recettes', 'courses', 'appli-mere', 'futures-applis'];
 
 function arreter(message) {
   console.error(`taches : ${message}`);
