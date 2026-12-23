@@ -344,8 +344,8 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
-  alerte si la tour s'allume sans demande. Reste, dans l'ordre : appliquer la migration `20261223200000_serveur`, fusionner,
-  lancer la commande affichée par l'onglet sur la tour, donner l'accès simple à Léa. Mode d'emploi : `docs/serveur.md`.
+  alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
+  commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 
 **dIAy (menuiserie)**
 
