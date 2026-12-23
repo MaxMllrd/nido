@@ -356,6 +356,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'ia' && (
           <IaPage
             onglet={iaOngletFromHash()}
+            discuter={apps.find((a) => a.id === 'ia')?.adresse}
             prefs={profile?.preferences ?? cachedPrefs()}
             onPrefs={updatePrefs}
             keys={keys}
