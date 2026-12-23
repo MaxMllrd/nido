@@ -123,3 +123,21 @@ describe('tiroirs', () => {
     expect(handles[1].x).toBeLessThan(doors[1].x + doors[1].w / 2);
   });
 });
+
+describe('façades arrondies', () => {
+  it('portes aux 4 coins arrondis : contour de découpe et dessin suivent le rayon', () => {
+    const d = generateCabinet(base({ fronts: { mount: 'overlay', radius: 40, columns: [col({ kind: 'doors' })] } }), mats);
+    const p = part(d.parts, 'Porte')!;
+    expect(p.outline && p.outline.length).toBeGreaterThan(8);
+    const door = d.elevation.find((r) => r.role === 'door')!;
+    expect(door.poly && door.poly.length).toBeGreaterThan(8);
+  });
+  it('tiroirs arrondis seulement en haut', () => {
+    const d = generateCabinet(base({ fronts: { mount: 'overlay', radius: 20, radiusCorners: 'top', columns: [col({ kind: 'drawers', drawers: 3 })] } }), mats);
+    const f = d.parts.find((x) => /Façade de tiroir/.test(x.name))!;
+    expect(f.outline).toBeTruthy();
+    const ys = f.outline!.map((q) => q[1]);
+    // Bas droit : deux coins pile à y = 0.
+    expect(ys.filter((y) => Math.abs(y - Math.min(...ys)) < 0.01).length).toBeGreaterThanOrEqual(2);
+  });
+});

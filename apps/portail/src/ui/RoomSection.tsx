@@ -14,7 +14,7 @@ export function RoomSection(props: { params: CabinetParams; setP: (patch: Partia
   return (
     <Section title="Adapter à la pièce">
       <Toggle
-        label="Plafond en pente (sous-pente)"
+        label="Plafond en pente (sous-pente, mansarde)"
         checked={slopeOn}
         onChange={(v) => {
           if (useNiche) setN({ followSlope: v });
@@ -35,9 +35,16 @@ export function RoomSection(props: { params: CabinetParams; setP: (patch: Partia
             options={[
               { value: 'left', label: 'À gauche' },
               { value: 'right', label: 'À droite' },
+              { value: 'back', label: 'Au fond (mansarde)' },
             ]}
           />
-          <NumberField label="Hauteur côté bas" value={p.slope.height} step={10} onChange={(v) => setP({ slope: { ...p.slope!, height: v } })} hint={`côté haut : ${p.height} mm`} />
+          <NumberField
+            label={p.slope.low === 'back' ? 'Hauteur au fond' : 'Hauteur côté bas'}
+            value={p.slope.height}
+            step={10}
+            onChange={(v) => setP({ slope: { ...p.slope!, height: v } })}
+            hint={p.slope.low === 'back' ? `devant : ${p.height} mm (la hauteur du meuble)` : `côté haut : ${p.height} mm`}
+          />
         </div>
       )}
       <Toggle

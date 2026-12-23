@@ -135,8 +135,13 @@ On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et d
   meuble d’angle, table, banc, établi) et ne
   demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
   largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
-- **Adapter à la pièce** : sous-pente (le dessus, les côtés, les montants, le fond, les étagères et les portes suivent la pente,
-  avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière des côtés pour passer par-dessus la plinthe du mur.
+- **Adapter à la pièce** : sous-pente à gauche, à droite ou **mansarde vers l'arrière** (le dessus, les côtés, les montants,
+  le fond, les étagères et les portes suivent la pente, avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière
+  des côtés pour passer par-dessus la plinthe du mur.
+- **Crayon sur la vue de face** : on fait glisser les étagères à la main (calées tous les 32 mm si elles sont mobiles) et on touche
+  une cote pour la changer (largeur, hauteur, largeur d'une colonne, espace entre deux étagères).
+- **Arrondis** réglables au curseur : coins des portes et tiroirs (les 4 ou ceux du haut), coin avant des côtés, coins du dessus
+  et des étagères, arêtes. Les sections de l'écran se replient d'un clic sur leur titre.
 - **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
 - **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
@@ -294,7 +299,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 22 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 13 | 20 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
@@ -303,7 +308,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **0** | **54** | **95** |
+| **Total** | **0** | **1** | **54** | **95** |
 
 ### 🔨 En cours
 
@@ -311,7 +316,9 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**dIAy (menuiserie)**
+
+- Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 ### 📋 À faire
 
