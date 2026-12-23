@@ -287,9 +287,12 @@ Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait
 - brancher un **adaptateur auto** (Bluetooth, USB, Wi-Fi, câble KKL) pour Auto dIAg ;
 - parler à une **IA locale** sans blocage ;
 - installer, ouvrir et mettre à jour les **logiciels complets** ;
-- enregistrer des fichiers où l’on veut.
+- enregistrer des fichiers où l’on veut ;
+- se **mettre à jour toute seule** : à l’ouverture, elle propose la nouvelle version et l’installe en un clic
+  (paquet vérifié par signature).
 
-Chaque page n’a que les droits dont elle a besoin. Aucun installeur n’est encore publié, et la version Android est en pause.
+Chaque page n’a que les droits dont elle a besoin. Installer : [guide pas à pas](apps/appli-mere/INSTALLER.md).
+La version Android est en pause.
 
 Détail : [appli mère](apps/appli-mere/README.md).
 
@@ -341,12 +344,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
+| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **69** | **101** |
+| **Total** | **0** | **3** | **67** | **102** |
 
 ### 🔨 En cours
 
@@ -368,7 +371,8 @@ _Rien pour l’instant._
 
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
-  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
+  Base et Edge Function en ligne le 23/12 ; restent le projet Vercel et l’installation sur la tour. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ### 📋 À faire
 
@@ -478,13 +482,14 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Appli mère (Windows, Mac, Linux)</b> · 5</summary>
+<summary><b>Appli mère (Windows, Mac, Linux)</b> · 3</summary>
 
-- **Installeurs signés** (risque S7 de Nido Core) : signature Windows et Mac pour éviter les alertes « éditeur inconnu ». À étudier : solution gratuite possible ou non.
-- **Mises à jour automatiques** de l'appli mère (module updater de Tauri, absent pour l'instant) : l'appli se met à jour seule depuis les Releases GitHub.
-- **Premier vrai build 0.3** : aucun installeur Nido n'a encore été publié dans les Releases de Nido-LM/nido (les minutes GitHub Actions étaient épuisées). Le dépôt est maintenant public et les workflows tournent de nouveau (vérifié le 21/12) : à lancer depuis Actions › « Appli mère « Nido » » › Run workflow.
+- **Signature « éditeur » Windows et Mac** (risque S7 de Nido Core) : enlève les alertes « éditeur inconnu ». Rien de gratuit
+  et simple : Windows = Azure Artifact Signing (abonnement mensuel payant) ou SignPath Foundation (gratuit pour les projets
+  open source sous licence reconnue, sur dossier) ; Mac = compte Apple Developer (99 $ par an). En attendant : alertes à
+  contourner une fois (« Exécuter quand même », clic droit > Ouvrir). Les mises à jour, elles, sont déjà vérifiées par signature.
+- **Bouton « Rechercher une mise à jour »** dans les réglages du portail quand on est dans l'appli (aujourd'hui : au lancement et toutes les 6 h).
 - **Android** (en pause) : APK avec clé de signature fixe (secrets `ANDROID_KEYSTORE` à créer) ; le dongle OBD n'y marche pas encore (module natif à écrire).
-- **Écran d'ouverture aux couleurs actuelles** : l'écran « Ouverture… / Pas de connexion » est encore marron alors que le portail est violet.
 
 </details>
 

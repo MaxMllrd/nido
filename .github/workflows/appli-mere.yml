@@ -85,18 +85,40 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libdbus-1-dev
       - run: npm install
         working-directory: apps/appli-mere
+      # Clé qui signe les mises à jour automatiques (voir README de l'appli mère).
+      - name: Clé de signature des mises à jour
+        env:
+          CLE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          if [ -z "$CLE" ]; then
+            echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY absent : impossible de signer les mises à jour. Voir apps/appli-mere/README.md, « Mises à jour automatiques »."
+            exit 1
+          fi
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/appli-mere
           args: ${{ matrix.args }}
+          # Mise à jour Windows par l'installeur NSIS (installation par utilisateur, sans droits admin).
+          updaterJsonPreferNsis: true
           # '' = pas de publication (seulement les artefacts ci-dessous).
           tagName: ${{ env.PUBLIER == 'true' && (env.DEFINITIVE == 'true' && github.ref_name || 'nido-v__VERSION__') || '' }}
           releaseName: ${{ env.DEFINITIVE == 'true' && 'Nido __VERSION__' || 'Nido __VERSION__ (bêta)' }}
           releaseBody: |
-            L'appli mère : connecte-toi une fois et retrouve toutes tes applis, tes réglages et ton thème, comme sur le site.
-            Windows : « Nido_..._x64-setup.exe ». Mac : le « .dmg » (première ouverture : clic droit > Ouvrir). Android : le « .apk ».
+            **Nido, tout ton monde bien au chaud** : connecte-toi avec ton compte du site et retrouve toutes tes applis, tes réglages et ton thème.
+
+            ### Installer en 3 étapes
+            1. Dans **Assets** ci-dessous, prends ton fichier : Windows `…_x64-setup.exe` · Mac `…_universal.dmg` · Linux `….AppImage`.
+            2. **Windows** : écran bleu « Windows a protégé votre ordinateur » → *Informations complémentaires* → *Exécuter quand même*.
+               **Mac** : glisse Nido dans Applications, puis *clic droit sur Nido → Ouvrir* la première fois.
+            3. Connecte-toi avec le même e-mail et mot de passe que sur le site.
+
+            Ensuite Nido se met à jour tout seul. Guide complet avec les cas particuliers : `Guide-installation-Nido.md` dans Assets,
+            ou [INSTALLER.md](https://github.com/Nido-LM/nido/blob/main/apps/appli-mere/INSTALLER.md).
           releaseDraft: false
           prerelease: ${{ env.DEFINITIVE != 'true' }}
           releaseCommitish: ${{ github.sha }}
@@ -110,6 +132,37 @@ jobs:
             apps/appli-mere/src-tauri/target/release/bundle/appimage/*.AppImage
             apps/appli-mere/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
+
+  # Version définitive (tag nido-v*) : copie latest.json dans la release fixe
+  # « nido-maj », celle que lisent les appli mères installées pour se mettre à jour.
+  # Les bêtas (lancement manuel) ne sont jamais proposées en mise à jour.
+  mise-a-jour:
+    needs: ordinateurs
+    if: startsWith(github.ref, 'refs/tags/nido-v')
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publier latest.json pour les mises à jour
+        run: |
+          set -euo pipefail
+          gh release download "${{ github.ref_name }}" --pattern latest.json --dir .
+          # Contrôle : les trois systèmes doivent être présents.
+          for p in windows-x86_64 darwin-aarch64 darwin-x86_64 linux-x86_64; do
+            jq -e --arg p "$p" '.platforms[$p].signature | length > 0' latest.json >/dev/null \
+              || { echo "::error::latest.json sans $p"; exit 1; }
+          done
+          # Guide d'installation joint à la release de la version.
+          cp apps/appli-mere/INSTALLER.md Guide-installation-Nido.md
+          gh release upload "${{ github.ref_name }}" Guide-installation-Nido.md --clobber
+          if ! gh release view nido-maj >/dev/null 2>&1; then
+            gh release create nido-maj --title "Nido : mises à jour automatiques" \
+              --notes "Release technique : contient latest.json, lu par l'appli mère pour se mettre à jour. Les installeurs sont dans les releases « Nido x.y.z »." \
+              --prerelease --latest=false
+          fi
+          gh release upload nido-maj latest.json --clobber
 
   # En pause : lancé seulement à la main (onglet Actions > « Run workflow » > cocher Android).
   android:
