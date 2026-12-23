@@ -8,8 +8,8 @@ Adresse : `/courses/`, dans la vignette « Cuisine » du portail.
 ## Comment ça marche
 
 1. **Une seule liste avec Recettes** (`src/lib/liste.ts`). Pas de table en double : l'appli lit et écrit `recettes_courses`
-   (liste perso) et `recettes_courses_groupe` (liste du foyer). Les ingrédients des recettes choisies dans Nido Recettes
-   arrivent donc ici, réunis avec l'article du même nom. Dans `ajouts`, Courses range en plus quantité, note, rayon et emoji.
+   (liste perso) et `recettes_courses_groupe` (liste du foyer). Nido Recettes y envoie ses recettes : leurs ingrédients
+   arrivent ici, réunis avec l'article du même nom, et le nombre de personnes se règle ici aussi (`FeuilleRecettes.tsx`). Dans `ajouts`, Courses range en plus quantité, note, rayon et emoji.
 2. **Ajout libre** (`saisie.ts`) : « 2 kg de tomates, lait x3 et du pain » donne trois articles. On peut dicter ou coller une liste.
 3. **Orthographe**, en deux temps :
    - le catalogue (`catalogue.ts`, environ 290 produits et quelques marques) corrige tout de suite, gratuitement et sans réseau ;

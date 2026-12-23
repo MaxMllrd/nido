@@ -103,6 +103,11 @@ describe('liste commune avec Recettes', () => {
     expect(oeufs[0]).toMatchObject({ quantite: '6 + 6', ids: ['1'], recettes: ['Quiche'] })
     expect(a.map((x) => x.nom)).toEqual(expect.arrayContaining(['Fromage', 'Fromage râpé']))
   })
+  it('change le nombre de personnes d’une recette, ou l’enlève avec ses ingrédients', () => {
+    const l: Liste = { selection: [{ fiche: 'f', personnes: 2, titre: 'Omelette', base: 2, ingredients: [{ nom: 'œufs', quantite: '4' }] }], coches: [], ajouts: [] }
+    expect(articles(appliquer(l, { t: 'personnes', fiche: 'f', n: 4 }), [])[0].quantite).toBe('8')
+    expect(articles(appliquer(l, { t: 'retirer-recette', fiche: 'f' }), [])).toEqual([])
+  })
   it('terminer enlève ce qui est pris, et la recette seulement quand tout est pris', () => {
     const lardons = articles(l, [quiche]).find((x) => x.nom === 'Lardons')!
     const un = appliquer(l, { t: 'cocher', ids: [], cle: lardons.cleRecette, valeur: true })

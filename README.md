@@ -210,8 +210,8 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
   étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
 - **Nombre de personnes réglable**, avec des arrondis de cuisine.
 - **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
-- **Liste de courses** : les ingrédients des recettes choisies, fusionnés et additionnés, rangés par rayon, à cocher ;
-  perso ou **partagée avec le foyer**, en direct.
+- **Envoyer dans Courses** : les ingrédients partent dans la liste de Nido Courses, perso ou du foyer, pour le nombre de
+  personnes choisi.
 
 Détail : [Nido Recettes](apps/recettes/README.md).
 
@@ -219,7 +219,8 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 - **Des tuiles** : on touche un produit pour l’ajouter, on le retouche pour changer la quantité ou le retirer. Les habituels reviennent d’eux-mêmes.
 - **On écrit ce qu’on veut** (« 2 kg de tomates, lait ») : l’orthographe est corrigée par un catalogue, puis par l’IA pour les mots inconnus.
-- **La même liste que l’onglet Courses de Recettes**, perso ou partagée avec le foyer, en direct ; elle continue de marcher sans réseau.
+- **Perso ou partagée avec le foyer**, en direct ; elle continue de marcher sans réseau.
+- **Les recettes de Nido Recettes** y envoient leurs ingrédients, additionnés entre eux et avec le reste de la liste.
 - **Magasin favori** : ordre des rayons, appris en faisant ses courses, et allée notée pour chaque produit. Le prix et la
   disponibilité s’ouvrent sur le site de l’enseigne.
 - **« Faire les courses »** : grandes lignes à cocher rayon par rayon, écran qui reste allumé.
@@ -315,13 +316,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
-| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
+| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **1** | **59** | **98** |
+| **Total** | **0** | **1** | **59** | **99** |
 
 ### 🔨 En cours
 

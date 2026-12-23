@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { supprimerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
-import { FicheRecette, type AuxCourses } from './FicheRecette'
+import { FicheRecette } from './FicheRecette'
+import type { PontCourses } from './VersCourses'
 
-type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean } & AuxCourses
+type Props = { fiches: Fiche[] | undefined; erreur: unknown; pret: boolean; pont: PontCourses }
 
-export function MesRecettes({ fiches, erreur, pret, ...auxCourses }: Props) {
+export function MesRecettes({ fiches, erreur, pret, pont }: Props) {
   const [ouverte, setOuverte] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('')
 
@@ -36,7 +37,7 @@ export function MesRecettes({ fiches, erreur, pret, ...auxCourses }: Props) {
           source={{ ...fiche.source, lien: fiche.lien }}
           ficheId={fiche.id}
           photo={fiche.photo}
-          {...auxCourses}
+          pont={pont}
           documentId={fiche.document_id}
           onSupprimer={async () => {
             if (!confirm(`Supprimer « ${fiche.titre} » ? Le PDF éventuellement rangé reste dans tes documents.`)) return
@@ -72,7 +73,7 @@ export function MesRecettes({ fiches, erreur, pret, ...auxCourses }: Props) {
                 <span className="discret petit">
                   {new Date(f.cree_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                   {f.document_id ? ' · 🗂️ dans Documents' : ''}
-                  {auxCourses.dansCourses?.(f.id) ? ' · 🛒 dans les courses' : ''}
+                  {pont.personnes(f.id) ? ' · 🛒 dans Courses' : ''}
                 </span>
               </button>
             </li>

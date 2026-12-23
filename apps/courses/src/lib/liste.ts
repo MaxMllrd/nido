@@ -1,5 +1,5 @@
-// La liste de courses. C'est LA MÊME que l'onglet Courses de Nido Recettes (tables recettes_courses et
-// recettes_courses_groupe) : ce qu'on ajoute ici s'y voit, et les ingrédients des recettes choisies là-bas arrivent ici.
+// La liste de courses. Tables recettes_courses (perso) et recettes_courses_groupe (foyer), où Nido Recettes
+// envoie aussi ses recettes (apps/recettes/src/lib/versCourses.ts) : leurs ingrédients arrivent ici.
 //  - selection : les recettes choisies ; coches : leurs ingrédients déjà pris (clés de Recettes) ;
 //  - ajouts : les articles ajoutés à la main. Nido Courses y range en plus quantité, note, rayon et emoji.
 import { classer, cleArticle, cleRecette, estRayon, type Rayon } from './catalogue'
@@ -26,6 +26,9 @@ export type Op =
   | { t: 'remplacer'; id: string; par: Ajout[] }
   | { t: 'retirer'; ids: string[] }
   | { t: 'cocher'; ids: string[]; cle?: string; valeur: boolean }
+  /** Recette envoyée par Nido Recettes : son nombre de personnes, ou on l'enlève. */
+  | { t: 'personnes'; fiche: string; n: number }
+  | { t: 'retirer-recette'; fiche: string }
   /** Fin des courses : les articles pris quittent la liste, avec les recettes dont tout est pris. */
   | { t: 'terminer'; ids: string[]; fiches: string[]; cles: string[] }
 
@@ -44,6 +47,10 @@ export function appliquer(l: Liste, op: Op): Liste {
       const coches = op.cle === undefined ? l.coches : op.valeur ? [...new Set([...l.coches, op.cle])] : l.coches.filter((c) => c !== op.cle)
       return { ...l, coches, ajouts: l.ajouts.map((a) => (op.ids.includes(a.id) ? { ...a, coche: op.valeur } : a)) }
     }
+    case 'personnes':
+      return { ...l, selection: l.selection.map((s) => (s.fiche === op.fiche ? { ...s, personnes: Math.min(50, Math.max(1, op.n)) } : s)) }
+    case 'retirer-recette':
+      return { ...l, selection: l.selection.filter((s) => s.fiche !== op.fiche) }
     case 'terminer':
       return {
         ...l,
