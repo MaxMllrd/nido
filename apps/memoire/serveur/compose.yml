@@ -1,0 +1,38 @@
+name: nido-memoire
+services:
+  base:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${MDP_BASE:?lance ./memoire.sh installer}
+    volumes: [donnees:/var/lib/postgresql]
+    networks: [interne]
+    healthcheck:
+      test: pg_isready -U postgres -h 127.0.0.1
+      interval: 5s
+      retries: 20
+  api:
+    image: postgrest/postgrest:v16.8
+    restart: unless-stopped
+    depends_on: { base: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${MDP_API:?}@base:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: "@/cles.json"
+      PGRST_JWT_AUD: authenticated
+      PGRST_OPENAPI_MODE: disabled
+    volumes: ["./cles.json:/cles.json:ro"]
+    networks: [interne]
+  web:
+    build: { context: .., dockerfile: serveur/Dockerfile }
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["127.0.0.1:8090:80"]
+    networks: [interne, sortie]
+volumes:
+  donnees:
+networks:
+  # Ni la base ni l'API ne peuvent sortir sur internet ou être jointes depuis la maison.
+  interne: { internal: true }
+  sortie:

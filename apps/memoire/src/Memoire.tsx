@@ -48,7 +48,7 @@ export function Memoire({ magasin, local, durable, utilisateur, prenom, onSortir
   let ecran
   if (erreur) ecran = <main className="mm-seul"><Erreur texte={`Impossible d’ouvrir ta mémoire : ${erreur}`} onReessayer={relireCoffre} />{sortie}</main>
   else if (coffre === undefined) ecran = <Chargement />
-  else if (coffre === null) ecran = <Creation magasin={magasin} utilisateur={utilisateur} onFini={async (k) => { await relireCoffre(); setCle(k) }} />
+  else if (coffre === null) ecran = <Creation magasin={magasin} local={local} utilisateur={utilisateur} onDepose={relireCoffre} onFini={async (k) => { await relireCoffre(); setCle(k) }} />
   else if (!session) ecran = <Deverrouillage coffre={coffre} utilisateur={utilisateur} onOuvert={setCle} sortie={sortie} />
   else {
     ecran = (
@@ -121,9 +121,9 @@ function Etat({ souci, donnees, session, onReessayer, onRendu }: {
       {souci instanceof BasePerdue ? (
         <div className="mm-erreur" role="alert">
           <p>{souci.message} Les notes de cet appareil sont intactes.</p>
-          <p>Si le serveur a été réinstallé, tu peux les lui rendre. Si tu as tout effacé ou quitté la base commune depuis un autre appareil, retire-la dans les réglages.</p>
+          <p>Si c’est un nouveau serveur, ou s’il a été réinstallé, envoie-les lui. Si tu as tout effacé ou quitté la base commune depuis un autre appareil, retire-la dans les réglages.</p>
           {erreur && <p>{erreur}</p>}
-          <button type="button" className="mm-lien" disabled={occupe} onClick={() => void lancer(async () => { await rendreLaBase(session, souci.espace); await onRendu() })}>Rendre mes notes au serveur</button>
+          <button type="button" className="mm-lien" disabled={occupe} onClick={() => void lancer(async () => { try { await rendreLaBase(session, souci.espace) } finally { await onRendu() } })}>Envoyer mes notes à ce serveur</button>
         </div>
       ) : souci instanceof HorsLigne ? (
         <p className="mm-etat" role="status">Serveur injoignable. {n ? `${pluriel(n, 'changement')} partir${n > 1 ? 'ont' : 'a'} dès qu’il répondra.` : 'Tu peux lire et écrire quand même.'}</p>

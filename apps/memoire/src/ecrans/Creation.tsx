@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { cleDeBlocs, fermer, hasard, normaliserCode, nouveauCode, secretDuCode, versB64 } from '../coeur/coffre'
 import type { Magasin } from '../coeur/magasin'
 import { creerPasskey, passkeyDisponible } from '../coeur/passkey'
+import { deposer } from '../coeur/demenagement'
+import type { Local } from '../coeur/local'
 import { Erreur, useAction } from './commun'
 
 /** Premier passage : le code de secours, sa vérification, puis Face ID. */
-export function Creation({ magasin, utilisateur, onFini }: {
-  magasin: Magasin; utilisateur: string; onFini: (cle: CryptoKey) => Promise<void>
+export function Creation({ magasin, local, utilisateur, onDepose, onFini }: {
+  magasin: Magasin; local: Local; utilisateur: string; onDepose: () => Promise<void>; onFini: (cle: CryptoKey) => Promise<void>
 }) {
   const [etape, setEtape] = useState<'intro' | 'code' | 'verifier' | 'passkey'>('intro')
   const [code] = useState(nouveauCode)
@@ -30,6 +32,11 @@ export function Creation({ magasin, utilisateur, onFini }: {
     await onFini(cle)
   })
 
+  const recevoir = (f: File | undefined) => f && void lancer(async () => {
+    await deposer(await f.text(), utilisateur, local)
+    await onDepose()
+  })
+
   const groupes = code.split('-')
   const verifier = (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,6 +54,14 @@ export function Creation({ magasin, utilisateur, onFini }: {
           <p>Tes notes seront chiffrées sur cet appareil avant d’être envoyées. Personne d’autre ne pourra les lire, pas même un administrateur de Nido.</p>
           <p>Tu l’ouvriras avec Face ID. Un code de secours te servira si tu perds ton téléphone.</p>
           <button type="button" className="mm-bouton" onClick={() => setEtape('code')}>Commencer</button>
+          <label className="mm-fichier"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); recevoir(e.dataTransfer.files[0]) }}>
+            <span>Tu en as déjà une ?</span>
+            <small>Dépose ici son fichier (.nido), ou touche pour le choisir.</small>
+            <input type="file" disabled={occupe} onChange={(e) => { recevoir(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          {erreur && <Erreur texte={erreur} />}
         </section>
       )}
       {etape === 'code' && (

@@ -51,6 +51,13 @@ async function aligner(s: Session, e: Espace): Promise<void> {
 
 /** Le serveur a perdu ce bloc, ou n'en a qu'une vieille révision : on remet ce qu'on a au-dessus de `base`. */
 async function rendre(s: Session, e: Espace, b: Bloc, base: number): Promise<void> {
+  if (base > 0) {
+    // Un autre appareil a pu passer avant nous, puis continuer d'écrire : sa version plus récente reste. Si on a une
+    // écriture en attente, le serveur la refusera et elle deviendra une copie.
+    const [distant] = await e.distant.lireBlocs([b.id])
+    const [sien, mien] = [distant && (await lireBloc(s, e, distant)), await lireBloc(s, e, b)]
+    if (sien?.genre === 'note' && mien?.genre === 'note' && (sien.note.version === mien.note.version || sien.note.modifieLe > mien.note.modifieLe)) return s.local.garder(e.nom, [distant])
+  }
   for (;;) {
     const attente = (await s.local.attentes(e.nom)).find((a) => a.id === b.id)
     if (attente?.base === base) return
@@ -143,5 +150,11 @@ export async function rendreLaBase(s: Session, espace: string): Promise<void> {
       throw new Error('La base commune existe toujours sur le serveur. Demande une nouvelle invitation à l’autre personne.')
     })
   }
-  await synchroniser(s)
+  try {
+    await synchroniser(s)
+  } catch (e) {
+    // La base personnelle est revenue ; la commune manque aussi : on la rend dans la foulée.
+    if (espace !== s.perso.nom || !(e instanceof BasePerdue) || e.espace === s.perso.nom) throw e
+    await rendreLaBase(s, e.espace)
+  }
 }

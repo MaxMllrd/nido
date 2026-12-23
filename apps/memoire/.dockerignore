@@ -1,0 +1,5 @@
+node_modules
+dist
+serveur/.env
+serveur/cles.json
+serveur/sauvegardes

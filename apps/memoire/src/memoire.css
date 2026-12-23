@@ -45,6 +45,11 @@
 .mm-champ > span { font-size: 0.9rem; font-weight: 600; }
 .mm-champ input, .mm-recherche { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--mm-trait); border-radius: 12px; background: var(--mm-carte); }
 .memoire ::placeholder { color: var(--mm-doux); opacity: 1; }
+.mm-fichier { position: relative; display: grid; gap: 4px; padding: 18px 16px; border: 2px dashed var(--mm-trait); border-radius: 16px; text-align: center; cursor: pointer; }
+.mm-fichier > span { font-weight: 600; }
+.mm-fichier small { color: var(--mm-doux); font-size: 0.9rem; }
+.mm-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mm-fichier:focus-within { outline: 3px solid var(--mm-ton); outline-offset: 2px; }
 .mm-aide summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; font-weight: 600; }
 .memoire .mm-aide > :not(summary) { margin-top: 8px; }
 .memoire .mm-code { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -81,7 +86,7 @@
 
 .mm-note, .mm-attente, .mm-etat { color: var(--mm-doux); font-size: 0.9rem; }
 .mm-attente { padding: 32px; text-align: center; }
-.mm-etat { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mm-trait); }
+.memoire .mm-etat { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--mm-trait); }
 .mm-erreur { padding: 12px 16px; border-radius: 12px; background: var(--mm-alerte-fond); display: grid; gap: 8px; }
 .memoire .mm-erreur, .memoire .mm-erreur .mm-lien { color: var(--mm-alerte); }
 .memoire .mm-vide { padding: 10dvh 12px 0; text-align: center; justify-items: center; }

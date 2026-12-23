@@ -1,0 +1,23 @@
+# Tailscale met le HTTPS devant ; ce port n'est ouvert que sur la machine elle-même.
+:80 {
+	encode zstd gzip
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://xekskwmyyafnjuumunqc.supabase.co; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types memoire"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv
+		header /index.html Cache-Control no-cache
+		header /sw.js Cache-Control no-cache
+		file_server
+	}
+}

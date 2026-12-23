@@ -6,7 +6,7 @@
 import { chiffrer, cleDeBlocs, deB64, fermer, hasard, normaliserCode, nouveauCode, ouvrir, secretDuCode, versB64 } from './coffre'
 import { lire, oublierCommun, type Espace, type Session } from './depot'
 import type { Communs } from './magasin'
-import { synchroniser } from './synchro'
+import { BasePerdue, synchroniser } from './synchro'
 import type { Commun } from './types'
 
 const texte = new TextEncoder()
@@ -39,14 +39,16 @@ async function garderPuis(s: Session, commun: Commun, suite: () => Promise<void>
   await synchroniser(s)
 }
 
-/** Ces gestes changent qui a accès à quoi : ils se font en ligne, sur des données à jour. */
-const unSeul = async (s: Session) => {
-  await synchroniser(s)
-  if ((await lire(s)).commun) throw new Error('Tu as déjà une base commune.')
+/** Ces gestes changent qui a accès à quoi : ils se font en ligne, sur des données à jour. Rend la base déjà connue. */
+const aJour = async (s: Session): Promise<Commun | null> => {
+  // Avoir la clé d'une base commune dont on n'est pas membre est normal ici : on vient justement y (re)entrer.
+  await synchroniser(s).catch((e) => { if (!(e instanceof BasePerdue) || e.espace === s.perso.nom) throw e })
+  return (await lire(s)).commun?.ref ?? null
 }
+const DEJA = 'Tu as déjà une base commune.'
 
 export async function creerCommun(s: Session): Promise<void> {
-  await unSeul(s)
+  if (await aJour(s)) throw new Error(DEJA)
   const commun = { id: crypto.randomUUID(), cle: versB64(hasard(32)) }
   await garderPuis(s, commun, () => s.magasin.communs.creer(commun.id))
 }
@@ -65,11 +67,17 @@ export async function rejoindre(s: Session, saisie: string): Promise<void> {
   const { communs } = s.magasin
   const code = normaliserCode(saisie)
   if (!code) throw new Error('Il manque des caractères : le code en compte 32.')
-  await unSeul(s)
+  const connue = await aJour(s)
   const preuve = await preuveDuCode(code)
   const invitation = await communs.invitation(preuve)
   if (!invitation) throw new Error('Ce code est inconnu, déjà utilisé ou expiré. Demande une nouvelle invitation.')
   const { commun: id, enveloppe } = invitation
+  if (connue) {
+    if (connue.id !== id) throw new Error(DEJA)
+    // Après un déménagement : on a déjà la clé, il ne manque que d'être compté parmi les membres.
+    await communs.rejoindre(preuve)
+    return synchroniser(s)
+  }
   const cle = await ouvrir(enveloppe, secretDuCode(code), proprietaire(id)).catch(() => {
     throw new Error('Cette invitation a été modifiée. Ne l’utilise pas et demandes-en une nouvelle.')
   })

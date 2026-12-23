@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre } from './commun'
+import { deposer, emporter } from './demenagement'
 import { effacer, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, type Session } from './depot'
 import { fichiers, zip } from './export'
 import { localMemoire } from './local'
@@ -248,6 +249,30 @@ describe('synchronisation', () => {
     await synchroniser(b)
     expect((await lire(b)).perso.notes.map((x) => x.titre + x.texte).sort()).toEqual(['Deux', 'Une2'])
   })
+  it('deux appareils rendent la même note : la plus récente gagne, l’écriture en attente devient une copie', async () => {
+    const serveur = new Serveur()
+    const max = await personne(serveur, 'max')
+    const [a, b] = [max.appareil(), max.appareil()]
+    let n = (await enregistrer(a, a.perso, note('Une', '0'))).note
+    for (let i = 1; i < 4; i++) {
+      await synchroniser(a)
+      n = (await enregistrer(a, a.perso, { ...n, texte: `${i}` })).note
+    }
+    await synchroniser(a)
+    await synchroniser(b)
+    serveur.table('max').clear()
+    await synchroniser(a)
+    await new Promise((r) => setTimeout(r, 2))
+    await enregistrer(a, a.perso, { ...n, texte: 'après la panne' })
+    await synchroniser(a)
+    const c2 = max.appareil()
+    await c2.local.garder('perso', await b.local.blocs('perso'))
+    await enregistrer(c2, c2.perso, { ...n, texte: 'en attente' })
+    await synchroniser(b)
+    expect((await lire(b)).perso.notes.map((x) => x.texte)).toEqual(['après la panne'])
+    await synchroniser(c2)
+    expect((await lire(c2)).perso.notes.map((x) => x.texte).sort()).toEqual(['après la panne', 'en attente'])
+  })
   it('serveur vide : rien n’est effacé, la base se remet depuis l’appareil', async () => {
     const { serveur, max, lea } = await duo()
     await enregistrer(max, max.perso, note('À moi'))
@@ -258,8 +283,7 @@ describe('synchronisation', () => {
     Object.assign(serveur, { coffres: vide.coffres, tables: vide.tables, membres: vide.membres })
     await expect(synchroniser(max)).rejects.toBeInstanceOf(BasePerdue)
     expect(await titres(max)).toEqual(['À moi'])
-    await expect(rendreLaBase(max, 'perso')).rejects.toBeInstanceOf(BasePerdue)
-    await rendreLaBase(max, (await lire(max)).commun!.ref.id)
+    await rendreLaBase(max, 'perso')
     expect(serveur.table('max').size).toBe(2)
     expect(await communes(max)).toEqual(['À nous'])
   })
@@ -312,6 +336,41 @@ describe('trois bases', () => {
     await expect(creerCommun(s)).rejects.toThrow('non')
     await synchroniser(s)
     expect((await lire(s)).commun).toBeNull()
+  })
+})
+
+describe('déménagement par fichier', () => {
+  it('chacun dépose son fichier sur un serveur neuf : les trois bases reviennent', async () => {
+    const { max, lea } = await duo()
+    await enregistrer(max, max.perso, note('À moi'))
+    await enregistrer(max, (await lire(max)).commun!.espace, note('À nous'))
+    await synchroniser(max)
+    await enregistrer(max, max.perso, note('Pas encore envoyée', 'cadeau-secret'))
+    await enregistrer(lea, lea.perso, note('À Léa'))
+    await synchroniser(lea)
+    const tour = new Serveur()
+    const arriver = async (s: Session) => {
+      const contenu = await (await emporter(s)).text()
+      expect(contenu).not.toMatch(/cadeau-secret|envoyée/)
+      const local = localMemoire()
+      await expect(deposer(contenu, 'autre', local)).rejects.toThrow('autre compte')
+      await expect(deposer('{}', s.utilisateur, local)).rejects.toThrow('abîmé')
+      expect(await local.lireCoffre()).toBeNull()
+      await deposer(contenu, s.utilisateur, local)
+      return ouvrirSession(s.utilisateur, tour.magasin(s.utilisateur), local, s.perso.cle)
+    }
+    const max2 = await arriver(max)
+    await rendreLaBase(max2, 'perso')
+    const lea2 = await arriver(lea)
+    await expect(rendreLaBase(lea2, 'perso')).rejects.toThrow('invitation')
+    const { code } = await inviter(max2.magasin.communs, (await lire(max2)).commun!.ref)
+    await rejoindre(lea2, code)
+    expect(await titres(max2)).toEqual(['Pas encore envoyée', 'À moi'])
+    expect(await titres(lea2)).toEqual(['À Léa'])
+    await enregistrer(lea2, (await lire(lea2)).commun!.espace, note('Bienvenue'))
+    await synchroniser(lea2)
+    await synchroniser(max2)
+    expect(await communes(max2)).toEqual(['Bienvenue', 'À nous'])
   })
 })
 

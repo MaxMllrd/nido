@@ -128,6 +128,8 @@ export function magasinSupabase(client: SupabaseClient, utilisateur: string, acc
       const r = await client
         .from('memoire_coffres').insert({ user_id: utilisateur, sel_prf: c.selPrf, enveloppes: c.enveloppes, revision: 1 })
       if (r.error?.code === '23505') throw new Conflit()
+      // Serveur de la maison : il n'accepte que les comptes qu'on lui a désignés.
+      if (r.error?.code === '23503') throw new Error(`Ton compte n’est pas encore autorisé sur ce serveur. Sur la tour, lance : ./memoire.sh autoriser ${utilisateur}`)
       verifier(r)
     },
     async changerCoffre(c) {

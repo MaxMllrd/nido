@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
 import { effacer, enregistrer, type Donnees, type Session } from '../coeur/depot'
+import { emporter } from '../coeur/demenagement'
 import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Coffre, Commun } from '../coeur/types'
@@ -13,6 +14,7 @@ export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffr
   session: Session; coffre: Coffre; donnees: Donnees; avis: React.ReactNode; onChange: () => Promise<void>
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onFermer: () => void; sortie: React.ReactNode
 }) {
+  const depart = useAction()
   return (
     <>
       <header className="mm-tete">
@@ -25,9 +27,15 @@ export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffr
         <ClesAcces session={session} coffre={coffre} relireCoffre={relireCoffre} />
         <Corbeille session={session} donnees={donnees} onChange={onChange} />
         <section>
-          <h2>Exporter</h2>
+          <h2>Emporter ma mémoire</h2>
+          <p>Un seul fichier, chiffré, avec ta base et la base commune. Dépose-le dans Nido Mémoire sur un autre serveur : tout y revient. C’est aussi une copie de secours.</p>
+          <button type="button" className="mm-bouton" disabled={depart.occupe} onClick={() => void depart.lancer(async () => telecharger(await emporter(session), 'nido'))}>Télécharger ma mémoire</button>
+          {depart.erreur && <Erreur texte={depart.erreur} />}
+        </section>
+        <section>
+          <h2>Lire mes notes ailleurs</h2>
           <p>Un fichier zip avec une note par fichier Markdown, lisible par Obsidian et la plupart des applis de notes. Il n’est plus chiffré : range-le en lieu sûr.</p>
-          <button type="button" className="mm-lien" onClick={() => exporter(donnees)}>Télécharger toutes mes notes</button>
+          <button type="button" className="mm-lien" onClick={() => telecharger(zip(fichiers([{ nom: 'Ma base', notes: donnees.perso.notes }, { nom: 'Commune', notes: donnees.commun?.notes ?? [] }])), 'zip')}>Télécharger mes notes en clair</button>
         </section>
         <ToutEffacer session={session} donnees={donnees} onEfface={onEfface} />
         {sortie}
@@ -36,11 +44,11 @@ export function Reglages({ session, coffre, donnees, avis, onChange, relireCoffr
   )
 }
 
-function exporter(d: Donnees) {
-  const adresse = URL.createObjectURL(zip(fichiers([{ nom: 'Ma base', notes: d.perso.notes }, { nom: 'Commune', notes: d.commun?.notes ?? [] }])))
+function telecharger(contenu: Blob, extension: string) {
+  const adresse = URL.createObjectURL(contenu)
   const a = document.createElement('a')
   a.href = adresse
-  a.download = `memoire-${new Date().toISOString().slice(0, 10)}.zip`
+  a.download = `memoire-${new Date().toISOString().slice(0, 10)}.${extension}`
   a.click()
   setTimeout(() => URL.revokeObjectURL(adresse), 60_000)
 }
@@ -72,6 +80,7 @@ function BaseCommune({ session, commun, onChange }: { session: Session; commun: 
           onClick={() => void invite.lancer(async () => setInvitation(await inviter(communs, commun)))}>Inviter quelqu’un</button>
       )}
       {invite.erreur && <Erreur texte={invite.erreur} />}
+      {personnes === 0 && <Rejoindre session={session} onChange={onChange} />}
       {depart.erreur && <Erreur texte={depart.erreur} />}
       {confirmer && <p>{seul ? 'Tu es la seule personne à y avoir accès : la quitter efface définitivement ses notes.' : 'Tu n’y auras plus accès. Elle reste intacte pour l’autre personne.'}</p>}
       <button type="button" className="mm-lien danger" disabled={depart.occupe || personnes === null} onClick={() => confirmer
@@ -82,9 +91,7 @@ function BaseCommune({ session, commun, onChange }: { session: Session; commun: 
 }
 
 function AjouterCommune({ session, onChange }: { session: Session; onChange: () => Promise<void> }) {
-  const [code, setCode] = useState('')
   const creation = useAction()
-  const entree = useAction()
   return (
     <section>
       <h2>Base commune</h2>
@@ -92,16 +99,24 @@ function AjouterCommune({ session, onChange }: { session: Session; onChange: () 
       <button type="button" className="mm-bouton" disabled={creation.occupe}
         onClick={() => void creation.lancer(async () => { await creerCommun(session); await onChange() })}>Créer une base commune</button>
       {creation.erreur && <Erreur texte={creation.erreur} />}
-      <details className="mm-aide">
-        <summary>Rejoindre avec un code</summary>
-        <form onSubmit={(e) => { e.preventDefault(); void entree.lancer(async () => { await rejoindre(session, code); await onChange() }) }}>
-          <label className="mm-champ"><span>Code d’invitation</span>
-            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} required /></label>
-          {entree.erreur && <Erreur texte={entree.erreur} />}
-          <button className="mm-bouton" disabled={entree.occupe}>Rejoindre</button>
-        </form>
-      </details>
+      <Rejoindre session={session} onChange={onChange} />
     </section>
+  )
+}
+
+function Rejoindre({ session, onChange }: { session: Session; onChange: () => Promise<void> }) {
+  const [code, setCode] = useState('')
+  const { occupe, erreur, lancer } = useAction()
+  return (
+    <details className="mm-aide">
+      <summary>Rejoindre avec un code</summary>
+      <form onSubmit={(e) => { e.preventDefault(); void lancer(async () => { await rejoindre(session, code); await onChange() }) }}>
+        <label className="mm-champ"><span>Code d’invitation</span>
+          <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} required /></label>
+        {erreur && <Erreur texte={erreur} />}
+        <button className="mm-bouton" disabled={occupe}>Rejoindre</button>
+      </form>
+    </details>
   )
 }
 
