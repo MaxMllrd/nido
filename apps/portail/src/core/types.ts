@@ -127,6 +127,8 @@ export interface Solid {
    * slide : sort vers l'avant de `travel` mm.
    */
   move?: { id: string; kind: 'hinge'; x: Mm; dir: 1 | -1 } | { id: string; kind: 'slide'; travel: Mm };
+  /** Pièce d'un sous-ensemble tourné (aile d'un meuble d'angle) : quart de tour autour de la verticale, puis translation (x, z). */
+  place?: { rotY: number; x: Mm; z: Mm };
 }
 
 /** Résultat d'un modèle paramétrique : ce que l'atelier doit produire. */
@@ -143,4 +145,6 @@ export interface Design {
   stocks: SheetMaterial[];
   /** Volumes pour la vue 3D. */
   solids?: Solid[];
+  /** Profondeur la plus en avant occupée (meuble d'angle : l'aile de retour avance dans la pièce). 0 par défaut. */
+  zMin?: Mm;
 }

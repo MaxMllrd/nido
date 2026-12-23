@@ -1,6 +1,7 @@
 import type { CabinetParams } from './models/cabinet';
 import { defaultColumnFront, type ColumnFront } from './models/fronts';
 import { defaultShape, type CabinetShape } from './shapes';
+import { TABLE_DEFAULTS } from './models/table';
 
 /**
  * Modèles de départ du mode simple : un meuble courant, déjà bien réglé, que l'on adapte
@@ -16,7 +17,7 @@ export interface Preset {
 const col = (kind: ColumnFront['kind'], over: Partial<ColumnFront> = {}): ColumnFront => ({ ...defaultColumnFront(), kind, ...over });
 const fronts = (...columns: ColumnFront[]): CabinetParams['fronts'] => ({ mount: 'overlay', columns });
 /** Un modèle repart d'un meuble droit, sans réglages colonne par colonne. */
-const reset: Partial<CabinetParams> = { columns: undefined, shape: undefined, plinthHeight: 0, construction: 'sides-full', shelfType: 'adjustable' };
+const reset: Partial<CabinetParams> = { kind: 'caisson', table: undefined, corner: undefined, columns: undefined, shape: undefined, plinthHeight: 0, construction: 'sides-full', shelfType: 'adjustable' };
 
 export const PRESETS: Preset[] = [
   {
@@ -74,6 +75,21 @@ export const PRESETS: Preset[] = [
     hint: 'Un tiroir, une niche',
     params: { ...reset, width: 450, height: 550, depth: 380, dividers: 0, shelvesPerColumn: 1, plinthHeight: 120, shape: { ...defaultShape(), base: 'feet', edgeRound: 3 }, fronts: undefined },
   },
+  {
+    id: 'dressing',
+    label: 'Dressing',
+    hint: 'Deux penderies, des étagères au milieu',
+    params: { ...reset, width: 2000, height: 2300, depth: 600, dividers: 2, shelvesPerColumn: 6, plinthHeight: 80, columns: [{ rail: true }, { width: 560, shelves: 6 }, { rail: true }], fronts: undefined },
+  },
+  {
+    id: 'angle',
+    label: "Meuble d'angle",
+    hint: 'En L, dans le coin de la pièce',
+    params: { ...reset, width: 1600, height: 900, depth: 400, dividers: 2, shelvesPerColumn: 2, plinthHeight: 80, columns: [{}, {}, { width: 420 }], corner: { side: 'right', width: 1000 }, fronts: undefined },
+  },
+  { id: 'table', label: 'Table', hint: 'Plateau sur quatre pieds', params: { kind: 'table', corner: undefined, plinthHeight: 0, width: TABLE_DEFAULTS.table.width, height: TABLE_DEFAULTS.table.height, depth: TABLE_DEFAULTS.table.depth, table: { ...TABLE_DEFAULTS.table.table } } },
+  { id: 'banc', label: 'Banc', hint: 'Deux pieds pleins en arche', params: { kind: 'banc', corner: undefined, plinthHeight: 0, width: TABLE_DEFAULTS.banc.width, height: TABLE_DEFAULTS.banc.height, depth: TABLE_DEFAULTS.banc.depth, table: { ...TABLE_DEFAULTS.banc.table } } },
+  { id: 'etabli', label: 'Établi', hint: 'Plateau épais, tablette basse', params: { kind: 'etabli', corner: undefined, plinthHeight: 0, width: TABLE_DEFAULTS.etabli.width, height: TABLE_DEFAULTS.etabli.height, depth: TABLE_DEFAULTS.etabli.depth, table: { ...TABLE_DEFAULTS.etabli.table } } },
 ];
 
 /** Styles du mode simple : un clic règle plusieurs formes à la fois. */

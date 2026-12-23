@@ -8,17 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. **Avant la fusion : migration
-  `20261223020000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`, puis essayer un lien Marmiton : si tous les sites sont refusés, c'est que la résolution DNS manque sur le serveur.**
-  - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
-    image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
-    750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse
-    IP ni de réseau interne, chaque redirection vérifiée). YouTube et Instagram ne donnent pas la vidéo elle-même.
-  - **Carrousels photo TikTok** : les photos (jusqu'à 10) partent à l'IA, qui choisit la photo du plat.
-  - **Liste de courses partagée** : sur l'onglet Courses, « 👤 Ma liste » ou la liste d'un groupe Nido (le foyer),
-    lue et modifiée par tous ses membres, en direct. Chaque recette ajoutée garde une copie de ses ingrédients (les
-    recettes restent privées) ; une écriture n'écrase jamais celle de l'autre (version).
-  - À vérifier en ligne : YouTube et Instagram bloquent parfois les serveurs ; pas pu les essayer d'ici.
+_(rien)_
 
 ## À faire
 
@@ -34,6 +24,18 @@ _(rien)_
 
 ## Terminé
 
+- **En ligne le 23/12** : PR 53, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
+- **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. Migration
+  `20261223020000_recettes_sources_partage`, fonction `recettes-tiktok` redéployée.
+  - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
+    image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
+    750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse
+    IP ni de réseau interne, chaque redirection vérifiée). YouTube et Instagram ne donnent pas la vidéo elle-même.
+  - **Carrousels photo TikTok** : les photos (jusqu'à 10) partent à l'IA, qui choisit la photo du plat.
+  - **Liste de courses partagée** : sur l'onglet Courses, « 👤 Ma liste » ou la liste d'un groupe Nido (le foyer),
+    lue et modifiée par tous ses membres, en direct. Chaque recette ajoutée garde une copie de ses ingrédients (les
+    recettes restent privées) ; une écriture n'écrase jamais celle de l'autre (version).
+  - À vérifier en ligne : YouTube et Instagram bloquent parfois les serveurs ; pas pu les essayer d'ici.
 - **Liste de courses** (demande de Max, 22/12 ; PR 37, en ligne le 22/12) : onglet « 🛒 Courses ». On choisit des recettes (bouton « Ajouter aux
   courses » sur une fiche, ou menu de l'onglet), chacune avec son nombre de personnes ; les ingrédients sont fusionnés
   d'une recette à l'autre (pluriels, accents, « gousses d'ail » = ail, kg/g, cl/ml, cuillères) et additionnés, rangés

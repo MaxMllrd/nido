@@ -8,13 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
-  et un autre pour la musique seule.
-- **26 nouveaux niveaux** : Désamorceur, Deux Moitiés, Cuisine, Guide aveugle et Construis-le (2 chacun), Fil Rouge,
-  Portails, Interrupteurs et Miroir (4 chacun). Les tests prouvent qu'ils se terminent.
-- **Quiz : « Nos questions »**, écrites par le duo depuis la page du quiz. Migration `20261223030000_jeux_questions.sql`
-  à appliquer avant la fusion (sans elle, ce niveau se joue avec les questions de Nido).
-- **Téléphone** : plateaux et flèches tiennent dans l'écran, Cuisine en panique ne dépasse plus sur la droite.
+_(rien)_
 
 ## À faire
 
@@ -23,6 +17,13 @@ _(rien)_
 
 ## Terminé
 
+- **En ligne le 23/12** : PR 54, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
+- **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
+  et un autre pour la musique seule.
+- **26 nouveaux niveaux** : Désamorceur, Deux Moitiés, Cuisine, Guide aveugle et Construis-le (2 chacun), Fil Rouge,
+  Portails, Interrupteurs et Miroir (4 chacun). Les tests prouvent qu'ils se terminent.
+- **Quiz : « Nos questions »**, écrites par le duo depuis la page du quiz. Migration `20261223030000_jeux_questions.sql`.
+- **Téléphone** : plateaux et flèches tiennent dans l'écran, Cuisine en panique ne dépasse plus sur la droite.
 - **Essai à deux en ligne** : dix parties finies et enregistrées le 22/12 au soir.
 - **Dix jeux coopératifs à deux** (PR 41 et 43, en ligne le 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails,
   Interrupteurs, Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Vignette dans le portail.

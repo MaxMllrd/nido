@@ -131,7 +131,8 @@ Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
 ## dIAy, la menuiserie
 
 On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et dIAy prépare tout jusqu’au montage.
-- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet) et ne
+- **Deux modes** : le **mode simple** part d’un modèle (bibliothèque, commode, buffet, armoire, meuble TV, chevet, dressing,
+  meuble d’angle, table, banc, établi) et ne
   demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
   largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
 - **Adapter à la pièce** : sous-pente (le dessus, les côtés, les montants, le fond, les étagères et les portes suivent la pente,
@@ -140,7 +141,12 @@ On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et d
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
 - **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
   tout seuls, charnières invisibles, poignées, et tout ce qu’il faut dans le débit, les achats et le guide.
-- **Plan coté** de face et de profil, **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
+- **Tables, bancs et établis** : plateau (une ou deux épaisseurs collées) sur quatre pieds contre-collés reliés par des
+  ceintures, ou sur deux pieds pleins en arche, tablette basse en option. **Dressing** avec penderies (chapelière et tringle),
+  **meuble d’angle en L** (deux ailes, dans le coin de la pièce).
+- **Plan coté** de face et de profil, **plans cotés pièce par pièce** avec les perçages au système 32 (taquets, charnières,
+  coulisses, assemblage), **vue 3D** et vue éclatée (on y ouvre et ferme les portes et tiroirs), export STL pour SketchUp.
+- **Exports** : feuille de route complète en **PDF**, pièces et panneaux calepinés en **DXF** et **SVG** pour une CNC ou une découpe laser.
 - **Guide de fabrication** étape par étape, avec l’outillage.
 - **Débit** (export CSV) et **calepinage** des pièces sur les panneaux, trait de scie compris.
 - **Achats** avec quantités, pertes et coût estimé. **Stock** de panneaux, chutes et quincaillerie, utilisé en premier.
@@ -287,17 +293,17 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 7 | 17 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | 2 | 2 | 7 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 22 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 13 | 20 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
-| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | 2 | 6 | 4 |
-| [Nido Recettes](docs/taches/recettes.md) | · | 1 | 5 | 2 |
+| [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
+| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 2 | 5 | 3 |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 4 | 2 | 4 |
-| **Total** | **0** | **15** | **56** | **72** |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
+| **Total** | **0** | **0** | **54** | **95** |
 
 ### 🔨 En cours
 
@@ -305,74 +311,7 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-**Portail et Nido Core**
-
-- **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
-  bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,
-  invitations dans un groupe, invitations à jouer, trophées). **Pastille rouge sur Admin** quand une inscription attend
-  ta validation. Bulles dans le portail, notifications du téléphone ou du PC
-  quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
-- **Lecture du texte des documents, sur l'appareil** (chantier de nuit, 23/12) : à l'ajout d'un PDF ou d'une image, Nido lit
-  son texte (Tesseract.js et pdf.js, servis par Nido lui-même : rien ne part ailleurs) pour que la recherche le trouve.
-  Bouton « Lire le texte » / « Relire » dans la fiche, texte lu visible. Pas de migration (colonne `texte` déjà prévue).
-- **Discussion de groupe** (chantier de nuit, 23/12) : chaque groupe a sa discussion en direct, lisible par ses membres
-  seulement (quitter le groupe coupe l'accès ; même l'admin ne la lit pas), non-lus sur la carte et dans le menu, bulles de
-  notification (genre « messages »), le responsable du groupe peut effacer un message. **Migration
-  `20261223010000_social_discussions_groupe` à appliquer avant la fusion** (clic de Max) ; sans elle, l'écran n'affiche
-  simplement pas de discussion.
-- **Menu et accueil allégés** (chantier de nuit, 23/12, proposition validée par Max) : menu à cinq entrées (Accueil,
-  Social, Outils = Documents + IA + Suggestion, Réglages, Admin = Console + Messages + Analytics, avec des onglets en haut
-  de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
-  appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
-  liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
-
-**Auto dIAg (auto et moto)**
-
-- **Documents du véhicule** (PR du 23/12, sans migration) : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche du véhicule dans les Documents de Nido (module « autodiag », étiquette du véhicule) ; ouvrir, renommer, corbeille ; aussi visibles dans Nido › Documents.
-- **Photo du véhicule synchronisée** (même PR) : « Ma photo » est rangée dans les Documents de Nido et suit le compte sur le PC, le téléphone et la version en ligne ; changée ou retirée sur un appareil, elle l'est partout ; hors ligne, l'envoi attend le retour du réseau.
-
-**Nido Loisirs (balades moto)**
-
-- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR 56) : chercher essence, restos, cafés, points de vue
-  et cols le long de la route, les ajouter (liste ou icône sur la carte), les voir dans l'ordre avec leur kilomètre,
-  alerte au-delà de 150 km sans station, « Faire passer la route par les arrêts », arrêts dans le GPX et en liens Waze,
-  arrêts gardés avec la balade (visibles quand elle est partagée) et dans `core_lieux`, le **carnet de lieux commun**
-  que Resto et Sorties réutiliseront. Reste : appliquer la migration `20261223000000_loisirs_arrets_et_lieux` (clic
-  Supabase, de préférence avant la fusion), puis fusionner.
-- **Routage plus fiable** (PR 56) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
-  section, et OSRM seulement pour la section qui ne passe pas (badge « secours sur X km ») ; 6 boucles sur 6 sur les
-  petites routes au lieu de 2 sur 6 lors de l'essai du 23/12. Serveur de lieux de secours (overpass.private.coffee) si
-  overpass-api.de est saturé. Reste : fusionner.
-
-**Nido Recettes**
-
-- **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. **Avant la fusion : migration
-  `20261223020000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`, puis essayer un lien Marmiton : si tous les sites sont refusés, c'est que la résolution DNS manque sur le serveur.**
-  - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
-    image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
-    750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse
-    IP ni de réseau interne, chaque redirection vérifiée). YouTube et Instagram ne donnent pas la vidéo elle-même.
-  - **Carrousels photo TikTok** : les photos (jusqu'à 10) partent à l'IA, qui choisit la photo du plat.
-  - **Liste de courses partagée** : sur l'onglet Courses, « 👤 Ma liste » ou la liste d'un groupe Nido (le foyer),
-    lue et modifiée par tous ses membres, en direct. Chaque recette ajoutée garde une copie de ses ingrédients (les
-    recettes restent privées) ; une écriture n'écrase jamais celle de l'autre (version).
-  - À vérifier en ligne : YouTube et Instagram bloquent parfois les serveurs ; pas pu les essayer d'ici.
-
-**Nido Banque (version de test)**
-
-- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès, avec import OFX ou QIF (demande de Max,
-  22/12). Appliquer la migration `20261223013700_banque_commun` **avant** la fusion.
-- **Image de la vignette** dans le portail (demande de Max, 23/12). Après la fusion, renseigner `portail_apps.miniature` pour `banque`.
-
-**Nido Jeux (jeux à deux)**
-
-- **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
-  et un autre pour la musique seule.
-- **26 nouveaux niveaux** : Désamorceur, Deux Moitiés, Cuisine, Guide aveugle et Construis-le (2 chacun), Fil Rouge,
-  Portails, Interrupteurs et Miroir (4 chacun). Les tests prouvent qu'ils se terminent.
-- **Quiz : « Nos questions »**, écrites par le duo depuis la page du quiz. Migration `20261223030000_jeux_questions.sql`
-  à appliquer avant la fusion (sans elle, ce niveau se joue avec les questions de Nido).
-- **Téléphone** : plateaux et flèches tiennent dans l'écran, Cuisine en panique ne dépasse plus sur la droite.
+_Rien pour l’instant._
 
 ### 📋 À faire
 
@@ -398,21 +337,19 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>dIAy (menuiserie)</b> · 15</summary>
+<summary><b>dIAy (menuiserie)</b> · 13</summary>
 
-- Plans cotés pièce par pièce, et perçages au système 32
-- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Nouveaux modèles de meubles : bloc de tiroirs, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
 - Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
 - Photo d'un meuble → modèle et feuille de route par l'IA
 - Créer un meuble en discutant avec l'IA
-- Vrai export PDF (aujourd'hui : impression du navigateur)
-- Exports DXF / SVG des pièces pour CNC ou découpe laser
 - Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
-- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Meuble d'angle : coin coupé (pan coupé), portes et tiroirs qui s'ouvrent aussi en 3D dans l'aile de retour, vue de face de l'aile de retour
+- Tables : rallonges, plateau rond ou ovale, pieds en bois massif
 - Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 

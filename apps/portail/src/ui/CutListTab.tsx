@@ -12,7 +12,7 @@ export function CutListTab({ project, result }: { project: Project; result: Proj
         aside={
           <div className="actions no-print">
             <button onClick={() => download(`${slug(project.name)}-debit.csv`, '\ufeff' + cutListToCsv(cutList), 'text/csv;charset=utf-8')}>CSV</button>
-            <button onClick={() => window.print()}>Imprimer / PDF</button>
+            <button onClick={() => window.print()}>Imprimer</button>
           </div>
         }
       >

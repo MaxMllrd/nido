@@ -17,11 +17,16 @@ const PRESET_ICONS: Record<string, string> = {
   armoire: 'M9 3h22v34H9zM20 3v34M17 18v5M23 18v5',
   'meuble-tv': 'M2 20h36v10H2zM14 20v10M26 20v10M14 25h12M5 30v5M35 30v5',
   chevet: 'M11 12h18v18H11zM11 19h18M17 15.5h6M13 30v6M27 30v6',
+  dressing: 'M3 4h34v32H3zM14 4v32M26 4v32M3 10h11M26 10h11M5 12h7M28 12h7M14 12h12M14 18h12M14 24h12M14 30h12',
+  angle: 'M3 10h22v14H3zM25 10l10 6v14l-10-6zM10 10v14M18 10v14M3 24l10 6h22',
+  table: 'M3 14h34v3H3zM6 17v19M34 17v19M8 17h24v3H8z',
+  banc: 'M3 20h34v3H3zM7 23v12M33 23v12M7 35h3M30 35h3M10 23h20',
+  etabli: 'M2 12h36v5H2zM5 17v19M35 17v19M5 30h30v2H5z',
 };
 
 function Presets({ params, setP }: { params: CabinetParams; setP: SetP }) {
   // Un modèle est « choisi » tant que ses cotes principales n'ont pas bougé.
-  const current = PRESETS.find((x) => x.params.width === params.width && x.params.height === params.height && x.params.depth === params.depth && x.params.dividers === params.dividers);
+  const current = PRESETS.find((x) => (x.params.kind ?? 'caisson') === (params.kind ?? 'caisson') && x.params.width === params.width && x.params.height === params.height && x.params.depth === params.depth && (x.params.kind !== 'caisson' || x.params.dividers === params.dividers));
   return (
     <Section title="Quel meuble ?">
       <ShapeRow label="Pars d'un modèle, puis mets tes cotes">

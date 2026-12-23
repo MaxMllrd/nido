@@ -8,9 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès, avec import OFX ou QIF (demande de Max,
-  22/12). Appliquer la migration `20261223013700_banque_commun` **avant** la fusion.
-- **Image de la vignette** dans le portail (demande de Max, 23/12). Après la fusion, renseigner `portail_apps.miniature` pour `banque`.
+_(rien)_
 
 ## À faire
 
@@ -22,6 +20,10 @@ _(rien)_
 
 ## Terminé
 
+- **En ligne le 23/12** : PR 51, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
+- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès, avec import OFX ou QIF (demande de Max,
+  22/12). Migration `20261223013700_banque_commun`.
+- **Image de la vignette** dans le portail (demande de Max, 23/12).
 - **Tutoriel PDF** pas à pas, sans aucune donnée réelle : [connecter sa banque](../banque/connecter-sa-banque.pdf) (demande de
   Max, 23/12), après un premier essai réussi avec une vraie banque.
 - **Connexion aux banques par Enable Banking** (PR 49, demande de Max, 22/12) : bouton « Actualiser », rien ne part vers la

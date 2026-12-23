@@ -78,7 +78,7 @@ export default function Viewer3D({ design, name }: { design: Design; name: strin
 
     const group = new THREE.Group();
     scene.add(group);
-    const center = new THREE.Vector3(W / 2, H / 2, -D / 2);
+    const center = new THREE.Vector3(W / 2, H / 2, -((design.zMin ?? 0) + D / 2));
     const meshes: { mesh: THREE.Object3D; dir: THREE.Vector3 }[] = [];
     // Portes et tiroirs : un groupe par pièce mobile. Une porte pivote autour de l'axe de ses charnières.
     const movers = new Map<string, Mover>();
@@ -368,6 +368,10 @@ function solidGeometry(s: Solid): THREE.BufferGeometry | null {
   else if (s.plane === 'front') m.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -s.offset, 0, 0, 0, 1);
   else m.set(1, 0, 0, 0, 0, 0, 1, s.offset, 0, -1, 0, 0, 0, 0, 0, 1);
   geo.applyMatrix4(m);
+  if (s.place) {
+    geo.rotateY(s.place.rotY);
+    geo.translate(s.place.x, 0, -s.place.z);
+  }
   geo.computeVertexNormals();
   return geo;
 }

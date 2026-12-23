@@ -12,24 +12,24 @@ _(rien)_
 
 ## À faire
 
-- Plans cotés pièce par pièce, et perçages au système 32
-- Nouveaux modèles de meubles : établi, tiroirs, table, banc, dressing, placard sous escalier
+- Nouveaux modèles de meubles : bloc de tiroirs, placard sous escalier
 - Profil des machines de l'atelier (scie, défonceuse…) pris en compte dans le guide
 - Bois massif (et pas seulement des panneaux)
 - Prix Leroy Merlin automatiques (pas d'API officielle : passer par un service côté serveur), puis d'autres enseignes
 - Photo d'un meuble → modèle et feuille de route par l'IA
 - Créer un meuble en discutant avec l'IA
-- Vrai export PDF (aujourd'hui : impression du navigateur)
-- Exports DXF / SVG des pièces pour CNC ou découpe laser
 - Garder le choix du mode simple ou complet dans le compte (synchronisé entre appareils), pas seulement sur l'appareil
 - Coupe de côté du Plan : y montrer les façades et les tiroirs
 - Tiroirs : coulisses à fermeture amortie, ouverture par poussoir, tiroirs à l'anglaise (intérieurs, derrière une porte)
-- Meuble d'angle (en L) et coin coupé, pour les angles de pièce
+- Meuble d'angle : coin coupé (pan coupé), portes et tiroirs qui s'ouvrent aussi en 3D dans l'aile de retour, vue de face de l'aile de retour
+- Tables : rallonges, plateau rond ou ovale, pieds en bois massif
 - Découpe autour d'un obstacle (prise, tuyau, poutre)
 - Afficher les projets que le groupe partage avec moi (lecture) dans l'interface, au-delà du panneau de partage
 
 ## Terminé
 
+- **En ligne le 23/12** : PR 55, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
+- Plans cotés pièce par pièce avec perçages au système 32, exports DXF et SVG (pièces et panneaux calepinés), feuille de route en vrai PDF ; nouveaux meubles : table, banc, établi, dressing (penderies), meuble d'angle en L ; fond coupé en plusieurs parties quand il dépasse un panneau (PR 55)
 - Version de base : meuble aux cotes ou niche entre deux murs, caisson paramétrique, contrôles (flèche, fixation murale…)
 - Plan 2D coté imprimable et guide de fabrication étape par étape
 - Liste de débit (export CSV), calepinage sur panneaux, liste d'achat avec taux de perte

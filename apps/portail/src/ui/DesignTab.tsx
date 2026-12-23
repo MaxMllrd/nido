@@ -11,6 +11,7 @@ import { FrontsSection } from './FrontsSection';
 import { ColumnsSection } from './ColumnsSection';
 import { SimpleSections } from './SimpleSections';
 import { RoomSection } from './RoomSection';
+import { KindSwitch, TableSection } from './TableSection';
 import { Viewer3DLazy } from './Viewer3DLazy';
 import { useState } from 'react';
 
@@ -46,6 +47,7 @@ export function DesignTab(props: {
     setLevelState(v);
   };
   const simple = level === 'simple';
+  const isTable = !!p.kind && p.kind !== 'caisson';
   const sheets = [...result.nesting.values()].reduce((a, r) => a + r.sheets.length, 0);
   const pieces = result.design.parts.reduce((a, x) => a + x.quantity, 0);
 
@@ -66,18 +68,18 @@ export function DesignTab(props: {
           </span>
         </div>
 
-        {simple && <SimpleSections.Presets params={p} setP={setP} />}
+        {simple ? <SimpleSections.Presets params={p} setP={setP} /> : <KindSwitch params={p} setP={setP} />}
 
         <Section title="Dimensions">
-          <Segmented
+          {!isTable && <Segmented
             value={project.useNiche ? 'niche' : 'size'}
             onChange={(v) => update((pr) => ({ ...pr, useNiche: v === 'niche' }))}
             options={[
               { value: 'size', label: 'Cotes du meuble' },
               { value: 'niche', label: 'Remplir une niche' },
             ]}
-          />
-          {project.useNiche ? (
+          />}
+          {project.useNiche && !isTable ? (
             <>
               <p className="muted small">Mesure en haut, au milieu et en bas : les murs sont rarement d'équerre. Le meuble prend la plus petite cote moins le jeu.</p>
               <div className="fields">
@@ -101,6 +103,10 @@ export function DesignTab(props: {
           )}
         </Section>
 
+        {isTable ? (
+          <TableSection params={p} setP={setP} materials={materials} simple={simple} />
+        ) : (
+        <>
         <RoomSection params={p} setP={setP} useNiche={project.useNiche} niche={n} setN={setN} />
 
         {simple ? (
@@ -197,6 +203,8 @@ export function DesignTab(props: {
             </div>
           </details>
           </>
+        )}
+        </>
         )}
       </div>
 

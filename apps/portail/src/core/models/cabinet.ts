@@ -1,4 +1,6 @@
 import type { Design, ElevationRect, HardwareLine, Material, Mm, Part, SheetMaterial, Solid, Warning } from '../types';
+import { generateCorner, type CornerInfo, type CornerParams } from './corner';
+import { generateTable, type FurnitureKind, type TableLayout, type TableParams } from './table';
 import { area, bounds, bowFront, clean, defaultShape, roundedFrontRect, type CabinetShape, type Pt } from '../shapes';
 import { closestThickness, resolveStock } from '../materials';
 import { emitFronts, planFronts, type FrontsParams, type FrontsPlan } from './fronts';
@@ -62,6 +64,12 @@ export interface CabinetParams {
    * `height` du meuble (params.height) celle du côté haut. Côtés qui englobent seulement.
    */
   slope?: { low: 'left' | 'right'; height: Mm };
+  /** Meuble d'angle en L : une seconde aile le long du mur de droite ou de gauche. */
+  corner?: CornerParams;
+  /** Sorte de meuble : caisson (par défaut) ou meuble à piètement (table, banc, établi). */
+  kind?: FurnitureKind;
+  /** Réglages du piètement (table, banc, établi). */
+  table?: Partial<TableParams>;
   /** Plinthe le long du mur : encoche à l'arrière, en bas des côtés, pour coller le meuble au mur. */
   wallSkirting?: { height: Mm; depth: Mm };
 }
@@ -74,7 +82,14 @@ export interface ColumnSpec {
   shelves?: number;
   /** Hauteur du dessous de chaque étagère, depuis le dessus du panneau bas. Absent : réparties également. */
   shelfY?: Mm[];
+  /** Penderie : une étagère chapelière en haut et une tringle dessous ; pas d'autre étagère dans la colonne. */
+  rail?: boolean;
 }
+
+/** Distance entre le dessous du dessus et le dessous de la chapelière d'une penderie. */
+export const HAT_SHELF_GAP: Mm = 300;
+/** Tringle sous la chapelière (axe). */
+export const RAIL_BELOW_SHELF: Mm = 50;
 
 /** Cotes dérivées, utiles au plan et au guide de montage. */
 export interface CabinetLayout {
@@ -107,6 +122,10 @@ export interface CabinetLayout {
 
 export interface CabinetDesign extends Design {
   layout?: CabinetLayout;
+  /** Meubles à piètement : cotes du plateau et des pieds. */
+  table?: TableLayout;
+  /** Meuble d'angle : les deux ailes, chacune avec ses réglages et son dessin. */
+  corner?: CornerInfo;
 }
 
 export const SAME = 'same';
@@ -150,6 +169,8 @@ export function cabinetStocks(p: CabinetParams, materials: Material[]) {
 }
 
 export function generateCabinet(p: CabinetParams, materials: Material[]): CabinetDesign {
+  if (p.kind && p.kind !== 'caisson') return generateTable({ ...p, kind: p.kind }, materials);
+  if (p.corner && p.corner.width > 0) return generateCorner(p, materials, generateCabinet);
   const warnings: Warning[] = [];
   const sh: CabinetShape = { ...defaultShape(), ...p.shape };
   // ---------- Sous-pente ----------
@@ -449,6 +470,24 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     );
   }
 
+  // ---------- Colonnes et montants ----------
+  const n = Math.max(0, Math.floor(p.dividers));
+  const colsRes = columnWidths(p.columns, n, Wi - n * t);
+  if (!colsRes.widths) {
+    return emptyDesign(p, [...warnings, { level: 'error', message: colsRes.error ?? 'Colonnes impossibles.' }]);
+  }
+  if (colsRes.warning) warnings.push({ level: 'info', message: colsRes.warning });
+  const cols: { x: Mm; w: Mm }[] = [];
+  {
+    let x = t;
+    for (const w of colsRes.widths) {
+      cols.push({ x, w });
+      x += w + t;
+    }
+  }
+  const colW = cols[0].w;
+  const dividerX = cols.slice(0, -1).map((c) => c.x + c.w);
+  const zi = interiorDepth; // plan intérieur du fond, depuis la façade
   // ---------- Fond ----------
   if (p.back !== 'none' && backMat) {
     let bx: Mm, by: Mm, bw: Mm, bh: Mm, bz: Mm;
@@ -466,7 +505,32 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       bz = p.back === 'groove' ? D - p.grooveOffset - bt : D - bt;
     }
     const label = { rabbet: 'en feuillure', groove: 'en rainure', surface: 'vissé en applique' }[p.back];
-    if (!sl) {
+    // Fond plus grand qu'un panneau : coupé en plusieurs parties, jointes au milieu des montants.
+    const limL = backMat.sheetLength - 20;
+    const limW = backMat.sheetWidth - 20;
+    const fits = (w: Mm, h: Mm) => Math.max(w, h) <= limL && Math.min(w, h) <= limW;
+    const cuts: Mm[] = [];
+    if (!sl && !fits(bw, bh) && dividerX.length) {
+      let from = bx;
+      const centers = dividerX.map((x) => x + t / 2);
+      centers.forEach((cx, i) => {
+        const next = i + 1 < centers.length ? centers[i + 1] : bx + bw;
+        if (!fits(next - from, bh)) {
+          cuts.push(cx);
+          from = cx;
+        }
+      });
+    }
+    if (!sl && cuts.length) {
+      const edges = [bx, ...cuts, bx + bw];
+      const note = `Fond ${label}, en ${edges.length - 1} parties jointes au milieu des montants (vissées dans le montant)`;
+      for (let k = 0; k + 1 < edges.length; k++) {
+        const w = edges[k + 1] - edges[k];
+        const id = add('Fond', Math.max(w, bh), Math.min(w, bh), 1, backMat, [], note);
+        solids.push({ role: 'back', partId: id, plane: 'front', pts: planRect(edges[k], edges[k + 1], by, by + bh), offset: bz, thickness: bt });
+      }
+      section.push({ x: bz, y: by, w: bt, h: bh, role: 'back' });
+    } else if (!sl) {
       const id = add('Fond', Math.max(bw, bh), Math.min(bw, bh), 1, backMat, [], `Fond ${label}`);
       solids.push({ role: 'back', partId: id, plane: 'front', pts: planRect(bx, bx + bw, by, by + bh), offset: bz, thickness: bt });
       section.push({ x: bz, y: by, w: bt, h: bh, role: 'back' });
@@ -490,24 +554,6 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     }
   }
 
-  // ---------- Colonnes et montants ----------
-  const n = Math.max(0, Math.floor(p.dividers));
-  const colsRes = columnWidths(p.columns, n, Wi - n * t);
-  if (!colsRes.widths) {
-    return emptyDesign(p, [...warnings, { level: 'error', message: colsRes.error ?? 'Colonnes impossibles.' }]);
-  }
-  if (colsRes.warning) warnings.push({ level: 'info', message: colsRes.warning });
-  const cols: { x: Mm; w: Mm }[] = [];
-  {
-    let x = t;
-    for (const w of colsRes.widths) {
-      cols.push({ x, w });
-      x += w + t;
-    }
-  }
-  const colW = cols[0].w;
-  const dividerX = cols.slice(0, -1).map((c) => c.x + c.w);
-  const zi = interiorDepth; // plan intérieur du fond, depuis la façade
   if (n > 0 && !sl) {
     const divPts = clean([[fz(y0), y0], [zi, y0], [zi, y0 + Hi], ...frontEdge(y0, y0 + Hi)]);
     const dp = toPart(divPts, y0);
@@ -562,6 +608,11 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   // Sous-pente : chaque colonne s'arrête sous le point le plus bas du dessus au-dessus d'elle ; on retire les étagères qui n'y tiennent plus.
   const colHi = cols.map((col) => (sl ? Math.min(ceilAt(col.x), ceilAt(col.x + col.w)) - y0 : Hi));
   const shelfPlan = cols.map((_, c) => {
+    if (p.columns?.[c]?.rail) {
+      const y = colHi[c] - HAT_SHELF_GAP - ts;
+      if (y < 600) return { ys: [], minGap: 0, error: 'trop basse pour une penderie (il faut au moins 1 m sous le dessus).' };
+      return { ys: [y], minGap: y };
+    }
     let r = shelfPositions(p.columns?.[c], p.shelvesPerColumn, colHi[c], ts);
     // Étagères réparties automatiquement : on garde au moins 180 mm entre elles dans les colonnes basses.
     if (sl && (r.error || r.warning || (!p.columns?.[c]?.shelfY && r.ys.length > 0 && r.minGap < 180))) {
@@ -709,6 +760,23 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const hardware = cabinetHardware(p, { n, s, shelves: shelvesKept, H, D, plinth, backW: W, backH: H - plinth });
   const allHardware = [...hardware];
   emitFronts(frontsPlan, { add, front: carcass, box: boxStock, bottom: boxBottom, edgeBand: p.edgeBandFront, tf: t }, { solids, elevation, section, hardware: allHardware });
+
+  // ---------- Penderies ----------
+  cols.forEach((col, c) => {
+    if (!p.columns?.[c]?.rail) return;
+    const hat = shelfPlan[c].ys[0];
+    if (hat === undefined) return;
+    const ry = y0 + hat - RAIL_BELOW_SHELF;
+    const zc = interiorDepth / 2;
+    solids.push({ role: 'handle', plane: 'front', pts: [[col.x, ry - 12.5], [col.x + col.w, ry - 12.5], [col.x + col.w, ry + 12.5], [col.x, ry + 12.5]], offset: zc - 12.5, thickness: 25 });
+    elevation.push({ x: col.x, y: ry - 12.5, w: col.w, h: 25, role: 'handle' });
+    section.push({ x: zc - 12.5, y: ry - 12.5, w: 25, h: 25, role: 'handle' });
+    allHardware.push({ catalogItemId: 'hw-rail-25', label: `Tube de penderie Ø25, coupé à ${round1(col.w - 2)} mm`, quantity: 1, unit: 'pièce', noWaste: true });
+    allHardware.push({ catalogItemId: 'hw-rail-support', label: 'Supports de tube de penderie', quantity: 2, unit: 'pièce', noWaste: true });
+    const under = ry - plinth;
+    if (under < 1000) warnings.push({ level: 'warning', message: `Penderie de la colonne ${c + 1} : seulement ${Math.round(under)} mm sous la tringle, trop court même pour des chemises (il faut 1 m).` });
+    else warnings.push({ level: 'info', message: `Penderie de la colonne ${c + 1} : ${Math.round(under)} mm sous la tringle (${under >= 1500 ? 'robes et manteaux longs' : under >= 1300 ? 'vestes et manteaux courts' : 'chemises et vestes'}).` });
+  });
 
   return {
     outer: { width: W, height: H, depth: D },
