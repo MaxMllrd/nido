@@ -310,7 +310,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 7 | 22 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 23 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -321,19 +321,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **59** | **97** |
+| **Total** | **0** | **1** | **59** | **98** |
 
 ### 🔨 En cours
 
 _Rien pour l’instant._
 
 ### 🚀 Mise en prod
-
-**Portail et Nido Core**
-
-- **Ni zoom ni sélection dans tout Nido** (demande de Max, 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
-  textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
-  de Loisirs et la 3D de dIAy gardent leur propre zoom.
 
 **dIAy (menuiserie)**
 
