@@ -8,8 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Pont avec Nido Courses** (demande de Max, 23/12) : l'onglet Courses quitte Recettes ; chaque recette a un bouton
-  « Envoyer dans Courses », et Courses permet de changer le nombre de personnes ou d'enlever la recette. Aucune migration.
+_(rien)_
 
 ## À faire
 
@@ -25,6 +24,8 @@ _(rien)_
 
 ## Terminé
 
+- **Pont avec Nido Courses** (demande de Max ; PR 65, en ligne le 23/12) : l'onglet Courses quitte Recettes ; chaque recette a un bouton
+  « Envoyer dans Courses », et Courses permet de changer le nombre de personnes ou d'enlever la recette. Aucune migration.
 - **En ligne le 23/12** : PR 53, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. Migration
   `20261223020000_recettes_sources_partage`, fonction `recettes-tiktok` redéployée.
