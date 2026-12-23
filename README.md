@@ -61,9 +61,9 @@ _Captures faites avec des données d’exemple._
 ## Le portail
 
 La porte d’entrée : on se connecte une fois, et toutes les applis s’ouvrent avec le même compte. Menu à gauche sur
-ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau. Cinq entrées seulement : **Accueil**,
+ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau. Peu d’entrées : **Accueil**,
 **Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
-avec des onglets en haut de page.
+avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont accès.
 
 ### Accueil (Mes applis)
 - Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
@@ -129,6 +129,15 @@ classement des applis et des utilisateurs, plateformes, systèmes, navigateurs, 
 créés. Sur 24 h, 7, 30 ou 90 jours, comparé à la période d’avant, pour tous ou pour une personne, avec export CSV.
 
 Détail : [données et fonctions du portail](apps/portail/docs/PORTAIL.md).
+
+### Serveur
+La tour (serveur maison), pour l’admin et les personnes à qui il donne un **accès simple**.
+- **Accès simple** : allumée ou éteinte, allumer, éteindre (tout de suite ou plus tard), redémarrer. Rien d’autre, et c’est la base qui refuse le reste.
+- **Admin** (double authentification) : processeur, mémoire, température, disques et leur santé, courbes sur 30 jours, réseau,
+  services, conteneurs Docker, mises à jour, journaux, commandes SSH à copier, taille de la base de Nido, qui a fait quoi.
+- **Alerte** si la tour s’allume sans demande depuis Nido (retour du courant, bouton) : dans Nido, et sur le téléphone avec ntfy.
+- **Aucun port ouvert** : un petit programme sur la tour appelle Nido toutes les 15 secondes et ne connaît qu’une liste
+  fermée d’actions. Allumer passe par une prise connectée Shelly. Détail : [docs/serveur.md](docs/serveur.md).
 
 ## dIAy, la menuiserie
 
@@ -325,7 +334,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 23 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 23 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -337,13 +346,19 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 4 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **65** | **101** |
+| **Total** | **0** | **3** | **68** | **101** |
 
 ### 🔨 En cours
 
 _Rien pour l’instant._
 
 ### 🚀 Mise en prod
+
+**Portail et Nido Core**
+
+- **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
+  alerte si la tour s'allume sans demande. Reste, dans l'ordre : appliquer la migration `20261223200000_serveur`, fusionner,
+  lancer la commande affichée par l'onglet sur la tour, donner l'accès simple à Léa. Mode d'emploi : `docs/serveur.md`.
 
 **dIAy (menuiserie)**
 
@@ -358,8 +373,12 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 7</summary>
+<summary><b>Portail et Nido Core</b> · 10</summary>
 
+- **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
+  `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
+- **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
+- **Serveur : tour bloquée** : forcer la coupure du courant quand elle ne répond plus mais consomme encore (admin, avec avertissement).
 - **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).

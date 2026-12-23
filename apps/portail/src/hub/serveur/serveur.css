@@ -1,0 +1,289 @@
+/* Onglet Serveur (préfixe s-). Couleurs et cartes : celles du portail. */
+.s-carte {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(220px, 320px);
+  align-items: center;
+  gap: 18px 24px;
+  --s-ton: #8b8b9a;
+}
+.s-carte[data-ton='on'] {
+  --s-ton: #22c55e;
+}
+.s-carte[data-ton='attente'] {
+  --s-ton: #f59e0b;
+}
+.s-carte[data-ton='souci'] {
+  --s-ton: #ef4444;
+}
+.s-carte h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+}
+.s-carte p {
+  margin: 4px 0 0;
+}
+/* Petite tour dessinée : le voyant dit l'état (le texte aussi, jamais la couleur seule). */
+.s-tour {
+  width: 58px;
+  height: 84px;
+  border-radius: 12px;
+  border: 2px solid color-mix(in srgb, var(--p-ink) 22%, transparent);
+  background: var(--p-fill);
+  position: relative;
+}
+.s-tour i {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  height: 3px;
+  top: 14px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-ink) 22%, transparent);
+}
+.s-tour i + i {
+  top: 23px;
+}
+.s-tour b {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--s-ton);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--s-ton) 22%, transparent);
+}
+.s-carte[data-ton='attente'] .s-tour b {
+  animation: s-voyant 1.2s ease-in-out infinite alternate;
+}
+@keyframes s-voyant {
+  to {
+    opacity: 0.35;
+  }
+}
+.s-boutons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.s-note,
+.s-plus-tard {
+  grid-column: 1 / -1;
+}
+.s-plus-tard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--p-line);
+}
+.s-alerte {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-color: color-mix(in srgb, #f59e0b 55%, transparent);
+}
+.s-alerte > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.s-alerte strong {
+  font-weight: 600;
+}
+.s-alerte .p-btn {
+  flex: none;
+}
+.s-suivi {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 12px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 var(--p-gap);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--p-card-solid);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow);
+  overflow-wrap: anywhere;
+}
+.s-suivi.ok {
+  border-color: #16a34a;
+}
+.s-suivi.erreur {
+  border-color: #ef4444;
+}
+.s-spin {
+  border-color: var(--p-line);
+  border-top-color: var(--p-accent);
+}
+.s-bloc {
+  gap: 12px;
+}
+.s-bloc p {
+  margin: 0;
+}
+.s-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+}
+.s-ligne > span:first-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.s-ligne strong,
+.s-jauge strong {
+  font-weight: 600;
+}
+.s-ligne-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.s-jauge {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.s-paquets {
+  overflow-wrap: anywhere;
+}
+.s-form {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.s-historique {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-height: 420px;
+  overflow: auto;
+}
+.s-historique .s-ligne > span:first-child {
+  flex: 1 1 260px;
+}
+.s-etapes {
+  margin: 14px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+.s-commande {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.s-commande .p-btn {
+  flex: none;
+}
+.s-code,
+.s-journal {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  background: var(--p-fill);
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.p-serveur .p-stats {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.p-serveur .p-admin-grid {
+  margin-bottom: var(--p-gap);
+}
+.p-serveur .p-admin-grid .p-section {
+  margin-bottom: 0;
+}
+.s-code {
+  display: inline-block;
+  padding: 8px 10px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.s-journal {
+  margin: 14px 0 0;
+  padding: 14px;
+  border-radius: 12px;
+  max-height: 460px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.s-tableau {
+  max-height: 280px;
+  overflow: auto;
+}
+.s-courbe {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  margin-top: 18px;
+}
+.s-axe {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: -7px 0;
+  font-size: 0.75rem;
+  color: var(--p-muted);
+  font-variant-numeric: tabular-nums;
+}
+.s-plan {
+  position: relative;
+  height: 190px;
+  touch-action: pan-y;
+}
+.s-plan svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.s-trait {
+  fill: none;
+  stroke: var(--p-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.s-point {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--p-accent);
+  box-shadow: 0 0 0 2px var(--p-card-solid);
+  pointer-events: none;
+}
+.s-temps {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+@media (max-width: 720px) {
+  .s-carte {
+    grid-template-columns: auto 1fr;
+  }
+  .s-boutons {
+    grid-column: 1 / -1;
+  }
+}
