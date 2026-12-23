@@ -1,6 +1,7 @@
-// Lieux OpenStreetMap via l'API Overpass (overpass-api.de, gratuite, sans clé ; usage raisonnable :
+// Lieux OpenStreetMap via l'API Overpass (overpass.ts : overpass-api.de puis un serveur de secours, gratuits, sans clé ; usage raisonnable :
 // ~10 000 requêtes / jour et 1 Go / jour par adresse IP selon la page officielle). Données ODbL.
 import { boite, simplifier, type Point } from './geo'
+import { overpass } from './overpass'
 
 export type Categorie = {
   id: string
@@ -56,12 +57,7 @@ export function categorieDe(tags: Record<string, string>, cats: Categorie[]): st
 }
 
 export async function interroger(requete: string, cats: Categorie[], f: typeof fetch = fetch, signal?: AbortSignal): Promise<LieuOsm[]> {
-  const rep = await f('https://overpass-api.de/api/interpreter', {
-    method: 'POST', body: new URLSearchParams({ data: requete }), signal,
-  })
-  if (rep.status === 429 || rep.status === 504) throw new Error('Le service de lieux est saturé, réessaie dans une minute.')
-  if (!rep.ok) throw new Error(`Service de lieux indisponible (${rep.status}).`)
-  const json = (await rep.json()) as { elements: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] }
+  const json = (await overpass(requete, f, signal)) as { elements: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] }
   return json.elements.flatMap((el) => {
     const lat = el.lat ?? el.center?.lat
     const lon = el.lon ?? el.center?.lon
