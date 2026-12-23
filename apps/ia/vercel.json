@@ -31,14 +31,6 @@
     }
   },
   "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- .",
-  "regions": [
-    "cdg1"
-  ],
-  "functions": {
-    "api/parler.js": {
-      "maxDuration": 300
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",

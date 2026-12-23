@@ -357,8 +357,8 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
-  alerte si la tour s'allume sans demande. Reste, dans l'ordre : appliquer la migration `20261223200000_serveur`, fusionner,
-  lancer la commande affichée par l'onglet sur la tour, donner l'accès simple à Léa. Mode d'emploi : `docs/serveur.md`.
+  alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
+  commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 
 **dIAy (menuiserie)**
 
@@ -368,8 +368,7 @@ _Rien pour l’instant._
 
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
-  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner
-  après l’onglet Serveur. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ### 📋 À faire
 

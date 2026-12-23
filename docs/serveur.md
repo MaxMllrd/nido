@@ -16,7 +16,7 @@ La tour appelle, on ne l’appelle jamais : pas de port ouvert, pas de terminal 
 | Morceau | Où |
 | --- | --- |
 | Écran | `apps/portail/src/hub/serveur/` |
-| Droits, ordres, alertes | `supabase/migrations/20261223200000_serveur.sql`, tests dans `supabase/tests/isolation_serveur.sql` |
+| Droits, ordres, alertes | `supabase/migrations/20261223214903_serveur.sql`, tests dans `supabase/tests/isolation_serveur.sql` |
 | Programme de la tour | `apps/portail/public/tour/nido-tour.py` et `installer.sh` |
 | Allumage par la prise | `supabase/functions/serveur-prise/` |
 

@@ -20,6 +20,7 @@ main() {
     systemctl disable --now "$(basename "$unite")" 2>/dev/null || true
     rm -f "$unite" "$la/disque.img"
     rm -rf /etc/nido-ia /var/lib/nido-ia/etats /opt/nido-ia
+    rmdir "$la/disque" "$la" 2>/dev/null || true
     systemctl daemon-reload
     echo "Retiré. Pense à supprimer la clé « atelier Nido » sur https://github.com/settings/personal-access-tokens"
     exit 0

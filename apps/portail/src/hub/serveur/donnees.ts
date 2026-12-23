@@ -2,7 +2,7 @@ import { hub } from '../auth';
 
 /**
  * Onglet Serveur : la tour appelle Nido toutes les 15 secondes (programme public/tour/nido-tour.py), jamais l'inverse.
- * Les droits sont dans la base (migration 20261223200000_serveur) : `serveur_vue` ne rend à un accès simple que
+ * Les droits sont dans la base (migration 20261223214903_serveur) : `serveur_vue` ne rend à un accès simple que
  * l'essentiel, et null à quelqu'un qui n'a pas d'accès. Rien n'est « caché » par l'écran.
  */
 export type Situation = 'non_reliee' | 'allumee' | 'demarre' | 'eteinte' | 'redemarre' | 'injoignable';

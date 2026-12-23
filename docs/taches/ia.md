@@ -10,8 +10,7 @@ _(rien)_
 
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
-  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner
-  après l’onglet Serveur. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+  branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout. Prête, à fusionner. Étapes de mise en ligne : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
 
 ## À faire
 

@@ -78,7 +78,7 @@ La partie `tour/` est en JavaScript vérifié par TypeScript (`checkJs`), sans d
 
 ## Mettre en ligne
 
-L’onglet Serveur (PR 68) d’abord, tour reliée. Puis, après la fusion :
+La tour doit être reliée à l’onglet Serveur (fait le 23/12). Après la fusion :
 
 1. Appliquer les migrations `20261224000000_ia_conversations` et `20261224010000_ia_tour`.
 2. Déployer l’Edge Function `ia-tour`, sans vérification de JWT (elle vérifie le passe elle-même).
