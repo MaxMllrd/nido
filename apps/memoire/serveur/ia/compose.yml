@@ -5,6 +5,7 @@ services:
     image: nido-memoire-ia
     container_name: nido-ia-${COMPTE:?}
     restart: unless-stopped
+    init: true
     environment:
       IA_CLE: ${IA_CLE-}
       OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}

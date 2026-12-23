@@ -20,7 +20,15 @@ export type Note = {
 export type Commun = { id: string; cle: string }
 
 /** Son propre OpenCode, sur le serveur de la maison. Rangé dans la base personnelle : tous ses appareils le retrouvent. */
-export type Ia = { actif: boolean; motDePasse: string }
+export type Ia = {
+  actif: boolean
+  motDePasse: string
+  /** Ce que la personne a choisi pour son assistant. */
+  nom?: string
+  couleur?: string
+  /** « fournisseur/modèle » ; absent = celui choisi à l'installation. */
+  modele?: string
+}
 
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
 export type Contenu =

@@ -263,7 +263,8 @@ Première version, pas encore en ligne. Faite pour vivre sur le serveur de la ma
 - **Notes, liens et étiquettes**, avec une recherche instantanée qui ne quitte pas l’appareil.
 - **Marche serveur éteint** : on lit et on écrit, tout se synchronise ensuite. Deux versions d’une même note sont gardées toutes les deux.
 - **Déménagement par glisser-déposer** : toute sa mémoire dans un fichier chiffré, à déposer sur un autre serveur.
-- **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : on lui pose une question, il répond avec les notes choisies.
+- **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : on discute avec Plume (nom, couleur et modèle au choix),
+  qui répond avec les notes choisies.
 
 Détail et limites : [Nido Mémoire](apps/memoire/README.md). Installation sur la tour : [mode d’emploi](apps/memoire/serveur/LISEZMOI.md).
 
@@ -353,7 +354,8 @@ _Rien pour l’instant._
 **Nido Mémoire (second brain)**
 
 - **Première version** (PR 59, go de Max du 23/12) : notes et liens chiffrés, une base par personne et une commune, recherche,
-  hors ligne, déménagement par fichier, un OpenCode par personne. Il reste à choisir où commencer :
+  hors ligne, déménagement par fichier, un OpenCode par personne et sa fenêtre de dialogue (Plume : nom, couleur, modèle,
+  anneau des tokens). Il reste à choisir où commencer :
   - **sur la tour** : `apps/memoire/serveur/memoire.sh installer`, une fois l’accès Tailscale réglé ;
   - **ou sur Supabase d’abord** : migrations `20261223120000_memoire` et `20261223120100_memoire_vignette`, projet Vercel
     `nido-memoire` (dossier `apps/memoire`, « Vercel Authentication » désactivée), puis activer la vignette (`portail_apps.actif`).

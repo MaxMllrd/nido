@@ -8,7 +8,7 @@ import { creerCommun, inviter, quitter, rejoindre } from './commun'
 import { deposer, emporter } from './demenagement'
 import { effacer, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, reglerIa, type Session } from './depot'
 import { fichiers, zip } from './export'
-import { notesPour } from './ia'
+import { citees, message, notesPour } from './ia'
 import { localMemoire } from './local'
 import { Conflit, HorsLigne, type Magasin, type MagasinBlocs } from './magasin'
 import { chercher, extrait } from './recherche'
@@ -398,6 +398,12 @@ describe('IA', () => {
     expect(notesPour(l, 'Quelle est la peinture que nous avons prise pour le salon ?').map((n) => n.titre)[0]).toBe('Peinture du salon')
     expect(notesPour(l, 'Quelle est la peinture du salon ?').map((n) => n.titre)).not.toContain('Cadeau de Léa')
     expect(notesPour(l, 'où est-ce que je dois être ?')).toEqual([])
+  })
+  it('numérote les notes à la suite, et retrouve celles que la réponse cite', () => {
+    const l = [note('Un'), note('Deux'), note('Trois')]
+    expect(message('Et après ?', [l[2]], 3)).toMatch(/^Mes notes :\n\n\[3\] Trois[^]*Ma question : Et après \?$/)
+    expect(message('Merci', [], 4)).toBe('Merci')
+    expect(citees('Voir [3], puis [1, 3] et [9].', l).map(({ numero, note: n }) => `${numero} ${n.titre}`)).toEqual(['1 Un', '3 Trois'])
   })
   it('le réglage suit sur les autres appareils ; le dernier geste gagne', async () => {
     const max = await personne(new Serveur(), 'max')

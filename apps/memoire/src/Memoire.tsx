@@ -7,7 +7,7 @@ import type { Coffre } from './coeur/types'
 import { useServeur } from './lib/serveur'
 import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
-import { Demander } from './ecrans/Demander'
+import { Dialogue } from './ecrans/Dialogue'
 import { Editeur, type Ouverte } from './ecrans/Editeur'
 import { Notes } from './ecrans/Notes'
 import { Reglages } from './ecrans/Reglages'
@@ -104,7 +104,7 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
     return <Editeur key={vue.ouverte.cle} session={session} donnees={donnees} ouverte={vue.ouverte} prenom={prenom} avis={avis} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
   }
   if (vue.nom === 'demander' && donnees.ia) {
-    return <Demander utilisateur={session.utilisateur} donnees={donnees} ia={donnees.ia} onFermer={() => setVue({ nom: 'notes' })} />
+    return <Dialogue session={session} donnees={donnees} ia={donnees.ia} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
   }
   if (vue.nom === 'reglages') {
     return (

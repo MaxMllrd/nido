@@ -14,10 +14,9 @@
 	handle_path /rest/v1/* {
 		reverse_proxy api:3000
 	}
-	# L'OpenCode de chacun, protégé par son propre mot de passe. Seulement de quoi poser une question et l'effacer.
+	# L'OpenCode de chacun, protégé par son propre mot de passe. Son portier (ia/portier.mjs) ne laisse passer que la conversation.
 	@ia {
-		method GET POST DELETE
-		path_regexp ia ^/ia/([0-9a-f-]{36})(/global/health|/session|/session/\w+|/session/\w+/message)$
+		path_regexp ia ^/ia/([0-9a-f-]{36})(/.*)$
 	}
 	handle @ia {
 		rewrite * {re.ia.2}

@@ -12,8 +12,8 @@ l’appareil. Destination finale : [le serveur de la maison](serveur/LISEZMOI.md
 - **Recherche** sur l’appareil : sans accents, au pluriel, dans le titre, le texte, le lien et les étiquettes.
 - **Serveur éteint** : on lit, on cherche et on écrit quand même. Tout part dès qu’il répond.
 - **Emporter sa mémoire** : un seul fichier `.nido`, chiffré, à déposer dans l’appli d’un autre serveur.
-- **Mon IA** (serveur de la maison) : une question en français, les notes utiles, une réponse qui cite ses sources. Chacun a son
-  propre OpenCode, avec sa clé et son modèle, qu’il active ou coupe dans ses réglages.
+- **Mon IA** (serveur de la maison) : une conversation avec son assistant, Plume, qui répond avec les notes choisies et cite ses
+  sources. Chacun a son propre OpenCode, sa clé, son modèle, et donne à l’assistant son nom et sa couleur.
 - **Verrouillage** après 15 minutes sans activité ou 5 minutes hors de l’appli.
 
 Suite prévue : [les tâches](../../docs/taches/memoire.md).
@@ -26,7 +26,7 @@ Suite prévue : [les tâches](../../docs/taches/memoire.md).
 | L’appareil, mémoire fermée | La copie chiffrée (IndexedDB), et le prénom |
 | Le serveur (Supabase ou la tour) | Des blocs chiffrés, leur nombre, leur propriétaire, qui partage une base avec qui, les noms des appareils |
 | Le fichier `.nido` | La même chose, sans plus |
-| Mon OpenCode, puis l’IA choisie | **En clair** : la question et les notes cochées, rien d’autre |
+| Mon OpenCode, puis l’IA choisie | **En clair** : la conversation et les notes choisies, rien d’autre |
 
 - Une clé au hasard (AES-256-GCM) chiffre chaque note. Sa taille est arrondie à 2 Kio.
 - Cette clé est enfermée par la clé d’accès (WebAuthn PRF) ou le code de secours (160 bits). Même montage que
@@ -49,10 +49,16 @@ effacer la copie d’un site non visité depuis longtemps : poser l’appli sur 
 
 ## Mon IA
 
-L’appareil cherche les notes proches de la question (huit au plus) et les montre. On en décoche si on veut. Elles partent
-seulement en appuyant sur « Demander ». OpenCode n’a ni la clé, ni outil, ni accès à la base ; la conversation est effacée dès la
-réponse. Ce que l’IA choisie fait des notes dépend de **ses** conditions : certaines offres gratuites s’entraînent avec ce qu’elles
-reçoivent. Dans la base commune, chacun envoie les notes à sa propre IA.
+Une fenêtre de dialogue avec son assistant, **Plume** au départ. Chacun choisit le nom, la couleur et le modèle du sien ; ces choix
+sont chiffrés avec le reste et suivent la personne sur ses appareils.
+
+L’appareil cherche les notes proches de chaque question (huit au plus) et les montre. On en retire si on veut. Elles partent
+seulement en appuyant sur « Envoyer », et restent dans la conversation jusqu’à la sortie, où tout est effacé. OpenCode n’a ni la
+clé, ni outil, ni accès à la base. Ce que l’IA choisie fait des notes dépend de **ses** conditions : certaines offres gratuites
+s’entraînent avec ce qu’elles reçoivent. Dans la base commune, chacun envoie les notes à sa propre IA.
+
+L’anneau montre la part de la mémoire du modèle prise par la conversation (tokens de la dernière réponse, sur le contexte du
+modèle). Ce n’est ni un quota, ni une facture : OpenCode ne connaît pas ceux du fournisseur.
 
 ## Le code
 

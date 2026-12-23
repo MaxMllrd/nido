@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { nouvelleNote, type Donnees, type Espace } from '../coeur/depot'
 import { chercher, extrait } from '../coeur/recherche'
 import type { Note } from '../coeur/types'
+import { Avatar, NOM } from './Avatar'
 import { jour } from './commun'
 import type { Ouverte } from './Editeur'
 
@@ -90,7 +91,7 @@ export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander,
         {trouvees.length > montrees && <button type="button" className="mm-lien" onClick={() => setMontrees((n) => n + PAGE)}>Afficher la suite</button>}
       </main>
       <div className="mm-bas">
-        {onDemander && <button type="button" className="mm-bouton second" onClick={onDemander}>Demander à mon IA</button>}
+        {onDemander && <button type="button" className="mm-bouton second" onClick={onDemander}><Avatar couleur={donnees.ia?.couleur} />Demander à {donnees.ia?.nom ?? NOM}</button>}
         <button type="button" className="mm-bouton" onClick={creer}>Nouvelle note</button>
       </div>
     </>

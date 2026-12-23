@@ -38,7 +38,10 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 
 Un OpenCode par personne : son conteneur, son réseau, sa clé. Il n’a aucun outil, n’écrit rien sur le disque, et ne voit ni la
 base, ni l’OpenCode de l’autre. Il lui faut internet pour joindre l’IA choisie. Compter 200 Mo de mémoire au repos.
-La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la tour. Une question effacée peut rester en
+Les modèles proposés dans l’appli sont ceux du fournisseur choisi ici. Un portier (`ia/portier.mjs`) ne laisse passer que la
+conversation et cette liste : les réglages d’OpenCode, qui contiennent la clé, ne sortent pas du conteneur.
+
+La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la tour. Une conversation effacée peut rester en
 mémoire vive jusqu’à l’arrêt du conteneur.
 
 ## Sauvegarder
