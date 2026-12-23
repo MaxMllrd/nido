@@ -28,6 +28,17 @@ export interface MagasinBlocs {
   ajouterBloc(b: Bloc): Promise<void>
   /** Écrit la révision `b.revision` à la place de la précédente. Lève Conflit si quelqu'un l'a fait avant. */
   remplacerBloc(b: Bloc): Promise<void>
+  fichiers: MagasinFichiers
+}
+
+/** Le contenu des documents, par morceaux chiffrés. Il ne vient sur l'appareil que quand on l'ouvre. */
+export interface MagasinFichiers {
+  ajouter(id: string, numero: number, donnees: string): Promise<void>
+  /** null si le serveur ne l'a pas. */
+  lire(id: string, numero: number): Promise<string | null>
+  effacer(id: string): Promise<void>
+  /** Recopie ici, sous un nouvel identifiant, un document qu'on a le droit de lire. */
+  copier(de: string, vers: string): Promise<void>
 }
 
 export interface Magasin extends MagasinBlocs {
@@ -102,6 +113,24 @@ function blocsSupabase(client: SupabaseClient, table: string, colonne: string, p
         .eq('id', b.id).eq('revision', b.revision - 1).select('id')
       verifier(r)
       if (!r.data?.length) throw new Conflit()
+    },
+    fichiers: {
+      async ajouter(id, numero, donnees) {
+        // Déjà là = la réponse d'un premier envoi s'était perdue.
+        const r = await client.from('memoire_fichiers').upsert({ id, numero, donnees, [colonne]: proprietaire }, { onConflict: 'id,numero', ignoreDuplicates: true })
+        verifier(r)
+      },
+      async lire(id, numero) {
+        const r = await client.from('memoire_fichiers').select('donnees').eq('id', id).eq('numero', numero).maybeSingle()
+        verifier(r)
+        return (r.data as { donnees: string } | null)?.donnees ?? null
+      },
+      async effacer(id) {
+        verifier(await client.from('memoire_fichiers').delete().eq('id', id))
+      },
+      async copier(de, vers) {
+        verifier(await client.rpc('memoire_fichier_copier', { p_de: de, p_vers: vers, p_commun: colonne === 'commun_id' ? proprietaire : null }))
+      },
     },
   }
 }

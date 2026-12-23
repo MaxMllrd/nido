@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { enregistrer, envoyerVers, type Donnees, type Espace, type Session } from '../coeur/depot'
-import type { Note } from '../coeur/types'
+import { deposerFichier, effacerFichiers } from '../coeur/fichiers'
+import { brut } from '../coeur/recherche'
+import type { Fichier, Note } from '../coeur/types'
+import { Documents } from './Documents'
 import { Erreur, useAction } from './commun'
 import { Icone } from './icones'
 
-export type Ouverte = { cle: string; note: Note; espace: Espace; neuve: boolean }
+// L'éditeur de texte pèse lourd : l'accueil ne l'attend pas. Demandé tout de suite, il est là avant la première note.
+const charge = import('./TexteRiche').then((m) => ({ default: m.TexteRiche }))
+charge.catch(() => {})
+const TexteRiche = lazy(() => charge)
+
+export type Ouverte = { cle: string; note: Note; espace: Espace; neuve: boolean; aDeposer?: File[] }
 type Brouillon = { titre: string; texte: string; lien: string; etiquettes: string }
 
 const enBrouillon = (n: Note): Brouillon => ({ titre: n.titre, texte: n.texte, lien: n.lien ?? '', etiquettes: n.etiquettes.join(', ') })
@@ -21,7 +29,7 @@ const estVide = (b: Brouillon) => !b.titre.trim() && !b.texte.trim() && !b.lien.
 
 /** Seulement http(s) : un lien « javascript: » enregistré dans la base commune ne doit jamais devenir cliquable. */
 const liensDe = (b: Brouillon) => {
-  const bruts = [b.lien.trim(), ...(b.texte.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])].filter(Boolean)
+  const bruts = [b.lien.trim(), ...(brut(b.texte).match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])].filter(Boolean)
   return [...new Set(bruts.flatMap((l) => {
     try {
       const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(l) ? l : `https://${l}`)
@@ -31,8 +39,8 @@ const liensDe = (b: Brouillon) => {
 }
 
 /** Écrit tout seul : une seconde après la dernière touche, et dès qu'on quitte la note ou l'appli. */
-export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onFermer }: {
-  session: Session; donnees: Donnees; ouverte: Ouverte; prenom: string; avis: React.ReactNode
+export function Editeur({ session, donnees, ouverte, prenom, avis, avecFichiers, onChange, onFermer }: {
+  session: Session; donnees: Donnees; ouverte: Ouverte; prenom: string; avis: React.ReactNode; avecFichiers: boolean
   onChange: () => Promise<void>; onFermer: () => void
 }) {
   const [espace, setEspace] = useState(ouverte.espace)
@@ -40,6 +48,10 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
   const [neuve, setNeuve] = useState(ouverte.neuve)
   const [b, setB] = useState(() => enBrouillon(ouverte.note))
   const [copie, setCopie] = useState(false)
+  /** Change quand le texte vient d'ailleurs : l'éditeur repart de lui. */
+  const [remise, setRemise] = useState(0)
+  const [envoi, setEnvoi] = useState<string | null>(null)
+  const depot = useAction()
   const [erreur, setErreur] = useState<string | null>(null)
   const geste = useAction()
 
@@ -63,11 +75,37 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
     return suite
   }, [session, onChange])
 
-  const ecrire = (champ: keyof Brouillon) => (ev: { target: { value: string } }) => {
-    const ecran = { ...etat.current.ecran, [champ]: ev.target.value }
+  const ecrire = useCallback((champ: keyof Brouillon, valeur: string) => {
+    const ecran = { ...etat.current.ecran, [champ]: valeur }
     etat.current.ecran = ecran
     setB(ecran)
+  }, [])
+  const ecrireTexte = useCallback((texte: string) => ecrire('texte', texte), [ecrire])
+  const deposer = (choisis: File[]) => depot.lancer(async () => {
+    try {
+      for (const f of choisis) {
+        const dire = (part: number) => setEnvoi(`${f.name || 'Document'} : ${Math.round(part * 100)} %`)
+        dire(0)
+        const range = await deposerFichier(etat.current.espace, f, dire)
+        // Une note sans rien d'autre prend le nom de son document.
+        if (estVide(etat.current.ecran)) ecrire('titre', range.nom.replace(/\.[^.]+$/, '').slice(0, 200))
+        await ranger({ fichiers: [...(etat.current.note.fichiers ?? []), range] })
+      }
+    } finally {
+      setEnvoi(null)
+    }
+  })
+  const retirer = async (f: Fichier) => {
+    await effacerFichiers(session, etat.current.espace, [f], etat.current.note.id)
+    const reste = etat.current.note.fichiers?.filter((x) => x.id !== f.id)
+    await ranger({ fichiers: reste?.length ? reste : undefined })
   }
+  const premier = useRef(ouverte.aDeposer)
+  useEffect(() => {
+    const choisis = premier.current
+    premier.current = undefined
+    if (choisis?.length) void deposer(choisis)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (pareil(b, etat.current.range)) return
     const t = setTimeout(() => void ranger().catch(() => {}), 1000)
@@ -94,6 +132,7 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
     etat.current = { ...e, note: la, range: vu, ecran: vu }
     setNote(la)
     setB(vu)
+    setRemise((n) => n + 1)
   }, [base])
 
   const autre = donnees.commun && (espace === donnees.perso.espace ? donnees.commun.espace : donnees.perso.espace)
@@ -113,7 +152,7 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
   return (
     <>
       <header className="mm-tete">
-        <button type="button" className="mm-rond" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
+        <button type="button" className="mm-rond mm-retour" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
         {!neuve && <button type="button" className="mm-rond" aria-label={note.epinglee ? 'Désépingler' : 'Épingler'} aria-pressed={note.epinglee ?? false} onClick={() => void geste.lancer(() => ranger({ epinglee: note.epinglee ? undefined : true }))}><Icone nom="epingle" plein={note.epinglee} /></button>}
       </header>
       <main className="mm-page mm-editeur">
@@ -123,24 +162,33 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, onChange, onF
         {donnees.commun && (neuve ? (
           <div className="mm-bases" role="group" aria-label="Ranger dans">
             {([[donnees.perso.espace, 'Ma base'], [donnees.commun.espace, 'Commune']] as const).map(([e, nom]) => (
-              <button key={e.nom} type="button" aria-pressed={espace === e} onClick={() => { etat.current.espace = e; setEspace(e) }}>{nom}</button>
+              <button key={e.nom} type="button" aria-pressed={espace === e} disabled={depot.occupe} onClick={() => { etat.current.espace = e; setEspace(e) }}>{nom}</button>
             ))}
           </div>
         ) : <p className="mm-note">{espace === donnees.perso.espace ? 'Dans ma base, visible par moi seulement' : `Dans la base commune${note.auteur ? `, écrite par ${note.auteur}` : ''}`}</p>)}
-        <input className="mm-titre" value={b.titre} onChange={ecrire('titre')} placeholder="Titre" aria-label="Titre" maxLength={200} />
-        <textarea className="mm-texte" value={b.texte} onChange={ecrire('texte')} placeholder="Écris ici…" aria-label="Texte" maxLength={140_000} autoFocus={ouverte.neuve} />
+        <input className="mm-titre" value={b.titre} onChange={(e) => ecrire('titre', e.target.value)} placeholder="Titre" aria-label="Titre" maxLength={200} />
+        <Suspense fallback={<p className="mm-riche">{brut(b.texte)}</p>}>
+          <TexteRiche key={remise} depart={etat.current.ecran.texte} focus={ouverte.neuve && !ouverte.aDeposer} onChange={ecrireTexte} />
+        </Suspense>
+        {note.fichiers && <Documents fichiers={note.fichiers} espace={espace} onRetirer={retirer} />}
+        {envoi && <p className="mm-etat" role="status">{envoi}</p>}
+        {depot.erreur && <Erreur texte={depot.erreur} />}
+        {avecFichiers && (
+          <label className="mm-joindre"><Icone nom="document" /><span>Joindre un document</span>
+            <input type="file" multiple disabled={depot.occupe} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; void deposer(l) }} /></label>
+        )}
         {liens.length > 0 && <ul className="mm-liens">{liens.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></li>)}</ul>}
         <div className="mm-groupe">
         <label className="mm-champ"><span>Lien</span>
-          <input type="url" inputMode="url" value={b.lien} onChange={ecrire('lien')} placeholder="https://" autoCapitalize="none" autoCorrect="off" maxLength={2000} /></label>
+          <input type="url" inputMode="url" value={b.lien} onChange={(e) => ecrire('lien', e.target.value)} placeholder="https://" autoCapitalize="none" autoCorrect="off" maxLength={2000} /></label>
         <label className="mm-champ"><span>Étiquettes</span>
-          <input value={b.etiquettes} onChange={ecrire('etiquettes')} placeholder="maison, travaux" aria-description="Séparées par des virgules" autoCapitalize="none" maxLength={300} /></label>
+          <input value={b.etiquettes} onChange={(e) => ecrire('etiquettes', e.target.value)} placeholder="maison, travaux" aria-description="Séparées par des virgules" autoCapitalize="none" maxLength={300} /></label>
         </div>
         {geste.erreur && <Erreur texte={geste.erreur} />}
         {!neuve && (
           <div className="mm-gestes">
-            {autre && <button type="button" className="mm-lien" disabled={geste.occupe} onClick={() => void envoyer(false)}>Copier dans {nomAutre}</button>}
-            {autre && <button type="button" className="mm-lien" disabled={geste.occupe} onClick={() => void envoyer(true)}>Déplacer dans {nomAutre}</button>}
+            {autre && <button type="button" className="mm-lien" disabled={geste.occupe || depot.occupe} onClick={() => void envoyer(false)}>Copier dans {nomAutre}</button>}
+            {autre && <button type="button" className="mm-lien" disabled={geste.occupe || depot.occupe} onClick={() => void envoyer(true)}>Déplacer dans {nomAutre}</button>}
             <button type="button" className="mm-lien danger" disabled={geste.occupe} onClick={() => void jeter()}>Mettre à la corbeille</button>
           </div>
         )}

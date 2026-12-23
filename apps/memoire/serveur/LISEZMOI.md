@@ -16,7 +16,9 @@ sudo tailscale serve --bg 8090                   # adresse https, visible seulem
 ```
 
 L’identifiant est dans Supabase, Authentication, Users ; l’appli l’affiche aussi au premier essai refusé. Sur l’iPhone, ajouter
-l’adresse à l’écran d’accueil **avant** de se connecter : Safari et l’appli installée ne partagent pas leur copie des notes. Relancer `installer` met à jour, sans toucher aux notes.
+l’adresse à l’écran d’accueil **avant** de se connecter : Safari et l’appli installée ne partagent pas leur copie des notes. 
+
+**Mettre à jour** : `git pull`, puis `./memoire.sh installer`, puis `./memoire.sh ia <identifiant>` pour chaque IA. Les notes ne bougent pas.
 
 ## Déménager par glisser-déposer
 
@@ -34,11 +36,14 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 ## L’IA de chacun
 
 ```bash
-./memoire.sh ia <identifiant>            # demande le modèle et la clé, les essaie, affiche le mot de passe à coller
+./memoire.sh ia <identifiant>            # demande les clés (Mistral, Google), les essaie, affiche le mot de passe à coller
 ./memoire.sh ia <identifiant> arret      # ou : marche, retirer, journal
 ./memoire.sh confinement                 # essaie de sortir de la cage, et dit ce qui tient
 ./memoire.sh urgence                     # coupe toutes les IA, même après un redémarrage
 ```
+
+Une clé suffit ; avec les deux, l’une prend la suite quand le quota de l’autre est épuisé. Relancer la commande pour en ajouter une :
+Entrée garde la clé en place, `-` la retire, et le mot de passe ne change pas.
 
 ### La cage
 
@@ -52,7 +57,7 @@ Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe
   sur la machine. Son réseau n’a pas d’issue : pas d’internet, de box, de tour, de base ni d’IA voisine, pas même un nom de site.
   1 Go de mémoire, un processeur et demi, 128 programmes au plus. Elle n’a pas la clé API.
 - **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée : le mot de passe, puis la conversation et la liste des modèles.
-  À la sortie : seulement « demander un texte » au fournisseur choisi (mistral ou google). Il ajoute la clé, refuse toute question qui
+  À la sortie : seulement « demander un texte » au fournisseur du modèle (mistral ou google). Il ajoute la clé, refuse toute question qui
   proposerait un outil au modèle, et s’arrête à 20 questions par minute et 300 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
 - **Journal** : heure, taille et résultat de chaque échange, jamais le contenu.
 
@@ -66,8 +71,9 @@ cette version d’OpenCode : la cage l’empêche d’aller chercher les nouveau
 
 ## Sauvegarder
 
-`./memoire.sh sauvegarder <dossier>` écrit un seul fichier et garde les 30 derniers. Le copier **ailleurs que sur la tour** : les
-notes y restent chiffrées. `./memoire.sh restaurer <fichier>` le remet dans une installation neuve.
+`./memoire.sh sauvegarder <dossier>` écrit deux fichiers : les notes (30 gardés) et les documents (2 gardés, plus
+lourds). Les copier **ailleurs que sur la tour** : les
+contenus y restent chiffrés. Dans une installation neuve, `./memoire.sh restaurer <fichier>` : les notes d’abord, puis les documents.
 
 ## En cas de souci
 

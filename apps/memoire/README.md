@@ -8,12 +8,16 @@ l’appareil. Destination finale : [le serveur de la maison](serveur/LISEZMOI.md
 ## Ce qu’elle fait
 
 - **Notes et liens**, avec étiquettes et épingle, enregistrés tout seuls. Corbeille sans effacement automatique.
+- **Jolies notes** : gras, italique, titres, listes, cases à cocher. Barre au-dessus du clavier sur téléphone ; sur ordinateur,
+  raccourcis et liste à côté de la note.
+- **Documents** (serveur de la maison) : PDF, photos et autres fichiers joints à une note, chiffrés, 100 Mo au plus chacun.
 - **Trois bases** : la sienne, celle de l’autre (invisible), la commune. On copie ou on déplace une note de l’une à l’autre.
-- **Recherche** sur l’appareil : sans accents, au pluriel, dans le titre, le texte, le lien et les étiquettes.
+- **Recherche** sur l’appareil : sans accents, au pluriel, dans le titre, le texte, le lien, les étiquettes et le nom des documents.
 - **Serveur éteint** : on lit, on cherche et on écrit quand même. Tout part dès qu’il répond.
 - **Emporter sa mémoire** : un seul fichier `.nido`, chiffré, à déposer dans l’appli d’un autre serveur.
 - **Mon IA** (serveur de la maison) : une conversation avec son assistant, Plume, qui répond avec les notes choisies et cite ses
-  sources. Chacun a son propre OpenCode, sa clé, son modèle, et donne à l’assistant son nom et sa couleur.
+  sources. Chacun a son propre OpenCode, ses clés, son modèle, et donne à l’assistant son nom et sa couleur. Les conversations
+  sont gardées, et un autre modèle prend la suite quand le quota est épuisé.
 - **Verrouillage** après 15 minutes sans activité ou 5 minutes hors de l’appli.
 
 Suite prévue : [les tâches](../../docs/taches/memoire.md).
@@ -37,7 +41,8 @@ Suite prévue : [les tâches](../../docs/taches/memoire.md).
 **Limites.** Sans clé d’accès **ni** code de secours, les notes sont perdues. Celui qui peut mettre en ligne une version piégée de
 l’appli pourrait voler la clé à l’ouverture. Un serveur malhonnête pourrait cacher des notes à un appareil neuf. Safari peut
 effacer la copie d’un site non visité depuis longtemps : poser l’appli sur l’écran d’accueil l’évite, et le serveur garde tout.
-5000 notes et 30 Mo par base ; 140 000 caractères par note.
+5000 notes et 30 Mo par base ; 140 000 caractères par note. Les documents restent sur le serveur (20 Go par base) : il faut qu’il soit
+allumé pour les ouvrir, et le fichier `.nido` ne les contient pas.
 
 ## Synchronisation
 
@@ -53,19 +58,24 @@ Une fenêtre de dialogue avec son assistant, **Plume** au départ. Chacun choisi
 sont chiffrés avec le reste et suivent la personne sur ses appareils.
 
 L’appareil cherche les notes proches de chaque question (huit au plus) et les montre. On en retire si on veut. Elles partent
-seulement en appuyant sur « Envoyer », et restent dans la conversation jusqu’à la sortie, où tout est effacé. OpenCode n’a ni la
-clé, ni outil, ni accès à la base. Ce que l’IA choisie fait des notes dépend de **ses** conditions : certaines offres gratuites
+seulement en appuyant sur « Envoyer ». La conversation est gardée, chiffrée, dans la base de la personne, jusqu’à ce qu’elle
+l’efface. OpenCode n’a ni la clé, ni outil, ni accès à la base. Il ne lit pas le contenu des documents joints. Ce que l’IA choisie fait des notes dépend de **ses** conditions : certaines offres gratuites
 s’entraînent avec ce qu’elles reçoivent. Dans la base commune, chacun envoie les notes à sa propre IA.
+
+**Quota épuisé** : l’appli passe au modèle de secours (choisi dans les réglages, sinon celui de l’autre fournisseur) et lui renvoie la
+conversation. Ce second fournisseur la lit donc aussi. Une ligne le signale. Il faut deux clés, une par fournisseur.
 
 L’anneau montre la part de la mémoire du modèle prise par la conversation (tokens de la dernière réponse, sur le contexte du
 modèle). Ce n’est ni un quota, ni une facture : OpenCode ne connaît pas ceux du fournisseur.
 
 ## Le code
 
-- `src/coeur` : chiffrement, bases, copie de l’appareil (`local`), alignement (`synchro`), recherche, déménagement, IA. Testé.
+- `src/coeur` : chiffrement, bases, copie de l’appareil (`local`), alignement (`synchro`), recherche, déménagement, IA,
+  documents (`fichiers`), mise en forme (`riche` : Markdown dans la note, ProseMirror à l’écran). Testé.
 - `src/coeur/magasin.ts` : le seul endroit qui connaît le serveur. Il parle PostgREST, présent sur Supabase comme sur la tour.
 - `serveur/` : l’installation sur la tour.
 - Tables : `memoire_*`, dans `supabase/migrations/20261223120000_memoire.sql`. PostgreSQL ordinaire : le fichier s’installe tel quel ailleurs.
+  Les documents ont leur table, `serveur/fichiers.sql`, sur la tour seulement.
 
 `npm install`, puis `npm run dev`, `npm test`, `npm run build`.
 

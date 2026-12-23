@@ -2,7 +2,7 @@
  * Tout ce qui entre et sort de l'OpenCode d'une personne passe ici, et rien d'autre. OpenCode est dans une cage : un réseau
  * sans issue, dont ce portier est le seul voisin.
  *   Entrée (4096), depuis l'appli : le mot de passe, puis seulement la conversation et la liste des modèles.
- *   Sortie (4000), depuis OpenCode : seulement des questions à l'IA choisie. La clé API est ajoutée ici : OpenCode ne l'a pas.
+ *   Sortie (4000), depuis OpenCode : seulement des questions aux IA dont la personne a donné la clé. La clé est ajoutée ici : OpenCode ne l'a pas.
  * Journal (docker logs) : une ligne par échange, jamais son contenu.
  */
 import { timingSafeEqual } from 'node:crypto'
@@ -17,8 +17,8 @@ const PAR_JOUR = Number(process.env.IA_PAR_JOUR || 300)
 
 /** Les seules adresses joignables, et le seul geste permis chez chacune : demander un texte. */
 export const FOURNISSEURS = {
-  mistral: { hote: 'api.mistral.ai', chemin: /^\/v1\/chat\/completions$/, cle: (c) => ({ authorization: `Bearer ${c}` }) },
-  google: { hote: 'generativelanguage.googleapis.com', chemin: /^\/v1beta\/models\/[\w.-]+:(streamG|g)enerateContent$/, cle: (c) => ({ 'x-goog-api-key': c }) },
+  mistral: { secret: process.env.IA_CLE_MISTRAL, hote: 'api.mistral.ai', chemin: /^\/v1\/chat\/completions$/, cle: (c) => ({ authorization: `Bearer ${c}` }) },
+  google: { secret: process.env.IA_CLE_GOOGLE, hote: 'generativelanguage.googleapis.com', chemin: /^\/v1beta\/models\/[\w.-]+:(streamG|g)enerateContent$/, cle: (c) => ({ 'x-goog-api-key': c }) },
 }
 
 const noter = (quoi, detail) => console.log(`${new Date().toISOString()} ${quoi} ${detail}`)
@@ -49,12 +49,12 @@ async function modeles() {
   const r = await fetch(`http://${CAGE.host}:${CAGE.port}/config/providers`, { headers: { authorization: attendu.toString() } })
   if (!r.ok) throw new Error(`OpenCode : ${r.status}`)
   const { providers } = await r.json()
-  const { model } = JSON.parse(readFileSync('/travail/opencode.json', 'utf8'))
+  const { defauts } = JSON.parse(readFileSync('/travail/defauts.json', 'utf8'))
   const liste = providers.flatMap((p) => Object.values(p.models)
     // Ni les modèles retirés, ni ceux qui ne discutent pas (voix, images, calcul de ressemblance).
     .filter((m) => m.status !== 'deprecated' && m.capabilities?.output?.text !== false && m.limit?.context && !/embed|-tts|-live/.test(m.id))
     .map((m) => ({ id: `${p.id}/${m.id}`, nom: m.name, contexte: m.limit.context, gratuit: !m.cost?.input && !m.cost?.output })))
-  return { defaut: model, modeles: liste.sort((a, b) => a.nom.localeCompare(b.nom)) }
+  return { defauts, modeles: liste.sort((a, b) => a.nom.localeCompare(b.nom)) }
 }
 
 const entree = createServer(async (q, r) => {
@@ -85,24 +85,33 @@ function tropDeQuestions() {
   return false
 }
 
-const fournisseur = FOURNISSEURS[process.env.IA_FOURNISSEUR]
+/**
+ * Quota épuisé ou service surchargé : OpenCode insisterait longtemps. 402 l'arrête net, et l'appli passe au modèle suivant.
+ * Le message ne cite ni le code d'origine ni ses mots anglais : OpenCode les cherche dans le texte, et insisterait aussi.
+ */
+const EPUISE = new Set([402, 429, 503, 529])
 const sortie = createServer(async (q, r) => {
   const refuser = (code, pourquoi) => { noter('SORTIE refusée', pourquoi); repondre(r, code, { error: { message: `Refusé par le portier : ${pourquoi}` } }) }
   try {
     const { pathname, search } = new URL(q.url, 'http://ia')
-    if (!fournisseur || q.method !== 'POST' || !fournisseur.chemin.test(pathname)) return refuser(403, `${q.method} ${pathname.slice(0, 80)}`)
+    const fournisseur = Object.values(FOURNISSEURS).find((f) => f.secret && f.chemin.test(pathname))
+    if (!fournisseur || q.method !== 'POST') return refuser(403, `${q.method} ${pathname.slice(0, 80)}`)
     const corps = await lireCorps(q)
     if (!corps) return refuser(413, 'question trop longue')
     let demande
     try { demande = JSON.parse(corps) } catch { return refuser(400, 'question illisible') }
     // Aucun outil n'est jamais proposé au modèle, même si OpenCode changeait d'avis.
     if (['tools', 'toolConfig', 'tool_choice', 'functions'].some((k) => demande[k] !== undefined && !(Array.isArray(demande[k]) && !demande[k].length))) return refuser(403, 'un outil était proposé au modèle')
-    if (tropDeQuestions()) return refuser(429, 'trop de questions')
+    if (tropDeQuestions()) return refuser(403, 'trop de questions')
     const suite = requestHttps({
       host: fournisseur.hote, port: 443, method: 'POST', path: pathname + (search === '?alt=sse' ? search : ''), timeout: 170_000,
-      headers: { 'content-type': 'application/json', 'content-length': corps.length, accept: q.headers.accept ?? '*/*', ...fournisseur.cle(process.env.IA_CLE) },
+      headers: { 'content-type': 'application/json', 'content-length': corps.length, accept: q.headers.accept ?? '*/*', ...fournisseur.cle(fournisseur.secret) },
     }, (s) => {
       noter('SORTIE', `${fournisseur.hote} ${corps.length} octets, réponse ${s.statusCode}`)
+      if (EPUISE.has(s.statusCode)) {
+        s.resume()
+        return repondre(r, 402, { error: { message: 'Modèle indisponible pour le moment' } })
+      }
       // Ni redirection suivie, ni en-tête du fournisseur transmis.
       r.writeHead(s.statusCode, { 'content-type': s.headers['content-type'] ?? 'application/json' })
       s.pipe(r)

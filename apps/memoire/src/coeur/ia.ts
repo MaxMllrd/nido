@@ -3,7 +3,7 @@
  * la personne (serveur de la maison), qui les passe à l'IA qu'elle a choisie. OpenCode n'a ni la clé, ni le reste.
  */
 import { extraitsDe } from './recherche'
-import type { Ia, Note } from './types'
+import type { Discussion, Echange, Ia, Note, NoteJointe } from './types'
 
 const MAX_NOTES = 8
 const MAX_TEXTE = 6000
@@ -22,20 +22,54 @@ export function message(question: string, notes: Note[], numero: number): string
 }
 
 /** Les notes citées dans une réponse par leur numéro : « [2] » ou « [1, 3] ». */
-export function citees(reponse: string, envoyees: Note[]): { numero: number; note: Note }[] {
+export function citees<T>(reponse: string, envoyees: T[]): { numero: number; note: T }[] {
   const numeros = new Set([...reponse.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(',').map(Number)))
   return [...numeros].sort((a, b) => a - b).flatMap((numero) => (envoyees[numero - 1] ? [{ numero, note: envoyees[numero - 1] }] : []))
+}
+
+/** Toutes les notes d'une conversation, dans l'ordre de leur numéro. */
+export const jointes = (echanges: Echange[]): NoteJointe[] => echanges.flatMap((e) => e.notes)
+
+/**
+ * La conversation jusqu'ici, pour un modèle qui ne l'a pas suivie (autre modèle, autre appareil, tour redémarrée). Trop
+ * longue, elle perd son début : les derniers échanges comptent le plus.
+ */
+export function reprise(echanges: Echange[], texteDe: (n: NoteJointe) => Note | undefined, limite: number): string {
+  let numero = jointes(echanges).length + 1
+  let place = limite
+  const gardes: string[] = []
+  for (const e of [...echanges].reverse()) {
+    numero -= e.notes.length
+    const notes = e.notes.map((n): Note => texteDe(n) ?? { ...n, texte: '(note effacée depuis)', etiquettes: [], creeLe: '', modifieLe: '' })
+    const bout = `${message(e.question, notes, numero)}\n\nTa réponse : ${e.reponse}`
+    if ((place -= bout.length) < 0) break
+    gardes.unshift(bout)
+  }
+  if (!gardes.length) return ''
+  const coupee = gardes.length < echanges.length ? ' (le début est coupé)' : ''
+  return `Nous avons déjà parlé. Voici notre conversation${coupee}, continue-la :\n\n${gardes.join('\n\n=====\n\n')}\n\n=====\n\nMa nouvelle demande :\n\n`
 }
 
 type Jetons = { input?: number; output?: number; reasoning?: number; cache?: { read?: number; write?: number } }
 type RetourMessage = {
   parts?: { type: string; text?: string }[]
-  info?: { tokens?: Jetons; error?: { name?: string; data?: { message?: string } } }
+  info?: { tokens?: Jetons; error?: { name?: string; data?: { message?: string; statusCode?: number } } }
 }
 
 export type Modele = { id: string; nom: string; contexte: number; gratuit: boolean }
-/** `tokens` : place prise dans la mémoire du modèle par toute la conversation, réponse comprise. */
-export type Reponse = { texte: string; tokens: number }
+/** `defauts` : un modèle par fournisseur dont la personne a donné la clé ; le premier sert d'habitude. */
+export type Offre = { defauts: string[]; modeles: Modele[] }
+
+/** Les modèles à essayer, dans l'ordre : celui de la personne, puis celui qui prend la suite. */
+export function ordre(ia: Ia, offre: Offre | null): (string | undefined)[] {
+  const premier = ia.modele ?? offre?.defauts[0]
+  const suite = ia.secours !== undefined ? [ia.secours] : (offre?.defauts ?? []).filter((m) => m.split('/')[0] !== premier?.split('/')[0])
+  return [premier, ...suite.filter((m) => m && m !== premier)]
+}
+
+class Perdue extends Error {
+  constructor() { super('OpenCode ne retrouve pas la conversation. Réessaie.') }
+}
 
 async function appeler<T>(utilisateur: string, motDePasse: string, methode: string, chemin: string, corps?: unknown, signal?: AbortSignal): Promise<T> {
   const limite = AbortSignal.timeout(chemin.endsWith('/message') ? 180_000 : 20_000)
@@ -49,8 +83,8 @@ async function appeler<T>(utilisateur: string, motDePasse: string, methode: stri
     throw new Error('Ton IA ne répond pas. La tour est peut-être éteinte.')
   })
   if (r.status === 401) throw new Error('Mot de passe refusé par ton IA. Relie-la de nouveau dans les réglages.')
-  if (r.status === 404) throw new Error('Cette conversation n’existe plus sur la tour. Commences-en une nouvelle.')
-  if (r.status >= 502 && r.status <= 504) throw new Error('Ton OpenCode est arrêté. Sur la tour : ./memoire.sh ia, puis ton identifiant et « marche ».')
+  if (r.status === 404) throw new Perdue()
+  if (r.status >= 502 && r.status <= 504) throw new Error('Ton OpenCode est arrêté. Sur la tour : sudo ./memoire.sh ia, puis ton identifiant et « marche ».')
   if (!r.ok) throw new Error(`Ton IA a refusé la demande (erreur ${r.status}).`)
   return (await r.json()) as T
 }
@@ -60,14 +94,27 @@ export async function verifierIa(utilisateur: string, motDePasse: string): Promi
   await appeler(utilisateur, motDePasse, 'GET', '/global/health')
 }
 
-export const lireModeles = (utilisateur: string, ia: Ia): Promise<{ defaut: string; modeles: Modele[] }> =>
-  appeler(utilisateur, ia.motDePasse, 'GET', '/modeles')
+export const lireModeles = (utilisateur: string, ia: Ia): Promise<Offre> => appeler(utilisateur, ia.motDePasse, 'GET', '/modeles')
 
-/** Une conversation avec son OpenCode, qui en garde le fil jusqu'à `fermer`. */
+/** Le code que le portier (serveur/ia/portier.mjs) donne à « quota épuisé » et « service surchargé ». */
+const EPUISE = 402
+const PAUSE = 10 * 60_000
+/** Modèles épuisés, et jusqu'à quand on ne les redemande pas. */
+const enPause = new Map<string, number>()
+
+export type Demande = {
+  question: string; notes: Note[]; nom: string; modeles: (string | undefined)[]; offre: Offre | null
+  /** Le texte actuel d'une note déjà envoyée, pour reprendre une conversation. */
+  texteDe: (n: NoteJointe) => Note | undefined
+}
+
+/**
+ * Le fil avec son OpenCode. L'appareil garde la conversation ; OpenCode n'en a qu'une copie de travail, refaite quand elle
+ * manque, quand elle déborde, ou quand un autre modèle prend la suite. `fermer` l'efface de la tour.
+ */
 export class Conversation {
-  /** Notes déjà envoyées, dans l'ordre de leur numéro. */
-  readonly envoyees: Note[] = []
   private id: string | null = null
+  private tokens = 0
   private readonly utilisateur: string
   private readonly motDePasse: string
   private readonly arret = new AbortController()
@@ -77,33 +124,83 @@ export class Conversation {
     this.motDePasse = motDePasse
   }
 
-  async demander(question: string, notes: Note[], nom: string, modele?: string): Promise<Reponse> {
+  async demander(d: Discussion, q: Demande): Promise<{ echange: Echange; tokens: number }> {
+    const connues = jointes(d.echanges)
+    const neuves = q.notes.filter((n) => !connues.some((e) => e.id === n.id && e.version === n.version))
+    const libres = q.modeles.filter((m) => (enPause.get(m ?? '') ?? 0) < Date.now())
+    // Tous en pause : on retente quand même, le quota est peut-être revenu.
+    const aEssayer = libres.length ? libres : q.modeles
+    for (const modele of aEssayer) {
+      const contexte = q.offre?.modeles.find((m) => m.id === modele)?.contexte ?? 0
+      if (contexte && this.tokens > contexte * 0.8) this.oublier()
+      const r = await this.envoyer(d, q, neuves, modele, contexte)
+      if (r === EPUISE) {
+        enPause.set(modele ?? '', Date.now() + PAUSE)
+        this.oublier()
+        continue
+      }
+      this.tokens = r.tokens
+      return {
+        tokens: r.tokens,
+        echange: {
+          question: q.question, reponse: r.texte, notes: neuves.map(({ id, version, titre }) => ({ id, version, titre })),
+          ...(modele && { modele }), ...(modele !== q.modeles[0] && { relais: true as const }),
+        },
+      }
+    }
+    throw new Error(q.modeles.length > 1
+      ? 'Le quota de tes modèles est épuisé, ou ils sont surchargés. Réessaie plus tard.'
+      : 'Le quota de ce modèle est épuisé, ou il est surchargé. Réessaie plus tard, ou choisis-en un autre.')
+  }
+
+  private async envoyer(d: Discussion, q: Demande, neuves: Note[], modele: string | undefined, contexte: number, encore = true): Promise<{ texte: string; tokens: number } | typeof EPUISE> {
     const { signal } = this.arret
+    const texte = message(q.question, neuves, jointes(d.echanges).length + 1)
+    let debut = ''
     if (!this.id) {
       const { id } = await appeler<{ id: string }>(this.utilisateur, this.motDePasse, 'POST', '/session', { title: 'Question' })
       this.id = id
       // Fermée pendant sa création : `fermer` ne savait pas encore quoi effacer.
-      if (signal.aborted) { this.fermer(); signal.throwIfAborted() }
+      if (signal.aborted) { this.oublier(); signal.throwIfAborted() }
+      // Un peu plus de trois caractères par token : la reprise prend moins de la moitié de la place.
+      debut = reprise(d.echanges, q.texteDe, contexte ? Math.min(contexte * 1.5, 600_000) : 100_000)
     }
-    const neuves = notes.filter((n) => !this.envoyees.some((e) => e.id === n.id && e.version === n.version))
-    const texte = message(question, neuves, this.envoyees.length + 1)
-    // Numérotées avant l'envoi : même si la réponse se perd, OpenCode a gardé la question et ses notes.
-    this.envoyees.push(...neuves)
     const [providerID, ...reste] = (modele ?? '').split('/')
-    const r = await appeler<RetourMessage>(this.utilisateur, this.motDePasse, 'POST', `/session/${this.id}/message`, {
-      agent: 'memoire', system: `Tu t’appelles ${nom}.`, parts: [{ type: 'text', text: texte }],
-      ...(modele && { model: { providerID, modelID: reste.join('/') } }),
-    }, signal)
-    if (r.info?.error) throw new Error(`L’IA a répondu par une erreur : ${r.info.error.data?.message ?? r.info.error.name ?? 'inconnue'}`)
+    let r: RetourMessage
+    try {
+      r = await appeler<RetourMessage>(this.utilisateur, this.motDePasse, 'POST', `/session/${this.id}/message`, {
+        agent: 'memoire', system: `Tu t’appelles ${q.nom}.`, parts: [{ type: 'text', text: debut + texte }],
+        ...(modele && { model: { providerID, modelID: reste.join('/') } }),
+      }, signal)
+    } catch (e) {
+      if (signal.aborted) throw e
+      if (!(e instanceof Perdue)) { this.oublier(); throw e }
+      // OpenCode a redémarré : on lui raconte la conversation, une seule fois.
+      this.id = null
+      if (!encore) throw e
+      return this.envoyer(d, q, neuves, modele, contexte, false)
+    }
+    const erreur = r.info?.error
     const reponse = (r.parts ?? []).filter((p) => p.type === 'text').map((p) => p.text ?? '').join('\n').trim()
-    if (!reponse) throw new Error('L’IA n’a rien répondu. Réessaie.')
+    if (erreur || !reponse) {
+      if (erreur?.data?.statusCode === EPUISE) return EPUISE
+      // La question ratée resterait dans la copie d'OpenCode : on repartira d'une copie propre.
+      this.oublier()
+      throw new Error(erreur ? `L’IA a répondu par une erreur : ${erreur.data?.message ?? erreur.name ?? 'inconnue'}` : 'L’IA n’a rien répondu. Réessaie.')
+    }
     const t = r.info?.tokens
     return { texte: reponse, tokens: (t?.input ?? 0) + (t?.output ?? 0) + (t?.reasoning ?? 0) + (t?.cache?.read ?? 0) + (t?.cache?.write ?? 0) }
   }
 
-  /** Arrête la réponse en cours et efface la conversation sur la tour. */
+  private oublier(): void {
+    if (this.id) void appeler(this.utilisateur, this.motDePasse, 'DELETE', `/session/${this.id}`).catch(() => {})
+    this.id = null
+    this.tokens = 0
+  }
+
+  /** Arrête la réponse en cours et efface la copie de la tour. */
   fermer(): void {
     this.arret.abort()
-    if (this.id) void appeler(this.utilisateur, this.motDePasse, 'DELETE', `/session/${this.id}`).catch(() => {})
+    this.oublier()
   }
 }

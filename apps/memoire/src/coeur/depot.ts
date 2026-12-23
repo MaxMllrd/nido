@@ -6,7 +6,8 @@ import { chiffrer, dechiffrer } from './coffre'
 import { espaceCommun } from './commun'
 import type { Attente, Local } from './local'
 import type { Magasin, MagasinBlocs } from './magasin'
-import type { Bloc, Commun, Contenu, Ia, Note } from './types'
+import { copierFichiers, effacerFichiers } from './fichiers'
+import type { Bloc, Commun, Contenu, Discussion, Ia, Note } from './types'
 
 /** Une base : la sienne (« perso ») ou la commune (son identifiant). */
 export type Espace = {
@@ -55,6 +56,8 @@ export type Donnees = {
   /** La base commune dont on a la clé. */
   commun: (Base & { ref: Commun }) | null
   ia: Ia | null
+  /** La plus récente d'abord. */
+  discussions: Discussion[]
   /** Écritures que le serveur n'a pas encore. */
   enAttente: number
   /** Blocs qu'on n'a pas pu déchiffrer (abîmés ou modifiés hors de l'appli). */
@@ -76,13 +79,14 @@ export async function lire(s: Session): Promise<Donnees> {
   const miens = await contenus(s.perso)
   const ref = miens.flatMap((c) => (c?.genre === 'commun' ? [c.commun] : [])).sort((a, b) => a.id.localeCompare(b.id))[0]
   const ia = miens.flatMap((c) => (c?.genre === 'ia' ? [c.ia] : []))[0] ?? null
+  const discussions = miens.flatMap((c) => (c?.genre === 'conversation' ? [c.conversation] : [])).sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
   let commun: Donnees['commun'] = null
   if (ref) {
     let espace = s.communs.get(ref.id)
     if (!espace) s.communs.set(ref.id, (espace = espaceCommun(s.magasin.communs, ref)))
     commun = { ref, espace: await espace, notes: notesDe(await contenus(await espace)) }
   }
-  return { perso: { espace: s.perso, notes: notesDe(miens) }, commun, ia, enAttente, abimes }
+  return { perso: { espace: s.perso, notes: notesDe(miens) }, commun, ia, discussions, enAttente, abimes }
 }
 
 export async function preparer(e: Espace, id: string, base: number, contenu: Contenu, apres?: Attente['apres']): Promise<Attente> {
@@ -124,6 +128,24 @@ export async function reglerIa(s: Session, ia: Ia | null): Promise<void> {
   await modifier(s, s.perso, id, () => (ia ? { genre: 'ia', ia } : { genre: 'vide' }))
 }
 
+/**
+ * Range la conversation après un échange. `avant` : sa date quand on l'a ouverte. Si elle a continué (ou disparu) ailleurs
+ * depuis, la nôtre est rangée à part. Rend la conversation telle qu'elle est rangée.
+ */
+export async function rangerDiscussion(s: Session, d: Discussion, avant: string | null): Promise<Discussion> {
+  let rangee = d
+  let ailleurs = false
+  await modifier(s, s.perso, d.id, (actuel) => {
+    ailleurs = actuel ? actuel.genre !== 'conversation' || actuel.conversation.modifieLe !== avant : false
+    return ailleurs ? null : { genre: 'conversation', conversation: d }
+  })
+  if (ailleurs) {
+    rangee = { ...d, id: crypto.randomUUID() }
+    await modifier(s, s.perso, rangee.id, () => ({ genre: 'conversation', conversation: rangee }))
+  }
+  return rangee
+}
+
 const datee = (n: Note): Note => ({ ...n, version: crypto.randomUUID(), modifieLe: new Date().toISOString() })
 
 /**
@@ -153,11 +175,21 @@ export const enCopie = (n: Note): Note => ({ ...n, id: crypto.randomUUID(), titr
 /** Efface pour de bon. */
 export const effacer = (s: Session, e: Espace, id: string, apres?: Attente['apres']) => modifier(s, e, id, () => ({ genre: 'vide' }), apres)
 
+/** Efface une note pour de bon, avec ses documents. Les documents d'abord : serveur éteint, rien ne change. */
+export async function effacerNote(s: Session, e: Espace, note: Note): Promise<void> {
+  await effacerFichiers(s, e, note.fichiers ?? [], note.id)
+  await effacer(s, e, note.id)
+}
+
 /** Copie une note dans une autre base ; `deplacer` efface l'original, une fois la copie arrivée sur le serveur. */
 export async function envoyerVers(s: Session, de: Espace, vers: Espace, note: Note, deplacer: boolean): Promise<Note> {
-  const n = { ...note, id: crypto.randomUUID(), version: crypto.randomUUID() }
+  const n = { ...note, id: crypto.randomUUID(), version: crypto.randomUUID(), ...(note.fichiers && { fichiers: await copierFichiers(vers, note.fichiers) }) }
   await modifier(s, vers, n.id, () => ({ genre: 'note', note: n }))
-  if (deplacer) await effacer(s, de, note.id, { espace: vers.nom, id: n.id })
+  if (deplacer) {
+    await effacer(s, de, note.id, { espace: vers.nom, id: n.id })
+    // Au pire, une copie chiffrée que plus rien ne désigne reste sur le serveur.
+    await effacerFichiers(s, de, note.fichiers ?? [], note.id).catch(() => {})
+  }
   return n
 }
 

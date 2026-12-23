@@ -260,11 +260,12 @@ Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banqu
 Première version, pas encore en ligne. Faite pour vivre sur le serveur de la maison ; Supabase peut servir en attendant.
 
 - **Une base par personne et une base commune**, chiffrées sur l’appareil, ouvertes avec Face ID ou un code de secours.
-- **Notes, liens et étiquettes**, avec une recherche instantanée qui ne quitte pas l’appareil.
+- **Jolies notes, liens et étiquettes** (gras, titres, listes, cases à cocher), présentés autrement sur téléphone et sur ordinateur, avec une recherche instantanée qui ne quitte pas l’appareil.
 - **Marche serveur éteint** : on lit et on écrit, tout se synchronise ensuite. Deux versions d’une même note sont gardées toutes les deux.
 - **Déménagement par glisser-déposer** : toute sa mémoire dans un fichier chiffré, à déposer sur un autre serveur.
 - **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : on discute avec Plume (nom, couleur et modèle au choix),
-  qui répond avec les notes choisies.
+  qui répond avec les notes choisies. Conversations gardées ; un autre modèle prend la suite quand le quota est épuisé.
+- **Documents** joints aux notes, chiffrés, sur le serveur de la maison.
 
 Détail et limites : [Nido Mémoire](apps/memoire/README.md). Installation sur la tour : [mode d’emploi](apps/memoire/serveur/LISEZMOI.md).
 
@@ -334,12 +335,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 1 | 7 | · |
+| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 2 | 8 | · |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 7 | 2 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **69** | **102** |
+| **Total** | **0** | **3** | **70** | **102** |
 
 ### 🔨 En cours
 
@@ -355,10 +356,12 @@ _Rien pour l’instant._
 
 - **Première version** (PR 59, go de Max du 23/12) : notes et liens chiffrés, une base par personne et une commune, recherche,
   hors ligne, déménagement par fichier, un OpenCode par personne et sa fenêtre de dialogue (Plume : nom, couleur, modèle,
-  anneau des tokens), dans une cage sans issue. Il reste à choisir où commencer :
+  anneau des tokens), dans une cage sans issue. Installée sur la tour le 23/12 avec Max ; restent l’iPhone, l’IA et la vignette :
   - **sur la tour** : `apps/memoire/serveur/memoire.sh installer`, une fois l’accès Tailscale réglé ;
   - **ou sur Supabase d’abord** : migrations `20261223120000_memoire` et `20261223120100_memoire_vignette`, projet Vercel
     `nido-memoire` (dossier `apps/memoire`, « Vercel Authentication » désactivée), puis activer la vignette (`portail_apps.actif`).
+- **Deuxième lot, 23/12 au soir** (PR 59) : mise en forme des notes, documents chiffrés sur la tour, conversations gardées, autre
+  modèle quand le quota est épuisé. À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia`.
 
 ### 📋 À faire
 
@@ -464,10 +467,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Mémoire (second brain)</b> · 7</summary>
+<summary><b>Nido Mémoire (second brain)</b> · 8</summary>
 
 - **Essai réel** : Face ID et écran d’accueil sur iPhone, à deux, puis une vraie IA avec OpenCode.
 - **Démarrer et arrêter son OpenCode depuis Nido** : avec l’appli « Serveur ». Pour l’instant, une commande sur la tour.
+- **Plume lit les documents joints** (PDF, photos), pas seulement leur nom.
 - **Documents de Nido dans la recherche**, avec la lecture de texte déjà faite.
 - **Recherche par le sens**, pas seulement par les mots.
 - **Récupération par mail et par Léa** (deux moitiés de clé) : proposée le 23/12, pas validée.

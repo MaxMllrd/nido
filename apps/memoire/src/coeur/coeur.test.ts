@@ -2,18 +2,20 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre } from './commun'
 import { deposer, emporter } from './demenagement'
-import { effacer, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, reglerIa, type Session } from './depot'
+import { effacer, effacerNote, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, rangerDiscussion, reglerIa, type Session } from './depot'
 import { fichiers, zip } from './export'
-import { citees, message, notesPour } from './ia'
+import { citees, Conversation, message, notesPour, ordre, type Offre } from './ia'
 import { localMemoire } from './local'
 import { Conflit, HorsLigne, type Magasin, type MagasinBlocs } from './magasin'
-import { chercher, extrait } from './recherche'
+import { deposerFichier, ouvrirFichier } from './fichiers'
+import { brut, chercher, extrait } from './recherche'
+import { ecrireRiche, lireRiche } from './riche'
 import { BasePerdue, rendreLaBase, synchroniser } from './synchro'
-import type { Bloc, Coffre, Enveloppe, Note } from './types'
+import type { Bloc, Coffre, Discussion, Enveloppe, Note } from './types'
 
 /** Un faux serveur, avec les mêmes règles que la base : révisions qui se suivent, membres, invitations à usage unique. */
 class Serveur {
@@ -24,6 +26,8 @@ class Serveur {
   coffres = new Map<string, Coffre>()
   tables = new Map<string, Map<string, Bloc>>()
   membres = new Map<string, Set<string>>()
+  /** « document/numéro » : à qui, et quoi. */
+  fichiers = new Map<string, { a: string; donnees: string }>()
   invitations = new Map<string, { empreinte: string; enveloppe: Enveloppe }>()
 
   table(nom: string) {
@@ -59,6 +63,12 @@ class Serveur {
         if (voir().get(b.id)?.revision !== b.revision - 1) throw new Conflit()
         this.table(nom).set(b.id, b)
       }),
+      fichiers: {
+        ajouter: async (id, n, donnees) => { this.repondre(); if (!droit()) throw new Error('refusé'); this.fichiers.set(`${id}/${n}`, { a: nom, donnees }) },
+        lire: async (id, n) => { this.repondre(); const f = this.fichiers.get(`${id}/${n}`); return f?.a === nom && droit() ? f.donnees : null },
+        effacer: async (id) => { this.repondre(); for (const [k, f] of this.fichiers) if (k.startsWith(id) && f.a === nom) this.fichiers.delete(k) },
+        copier: async (de, vers) => { this.repondre(); for (const [k, f] of [...this.fichiers]) if (k.startsWith(de)) this.fichiers.set(k.replace(de, vers), { a: nom, donnees: f.donnees }) },
+      },
     }
   }
   magasin(u: string): Magasin {
@@ -421,6 +431,148 @@ describe('IA', () => {
     await synchroniser(b)
     await synchroniser(a)
     expect((await lire(a)).ia).toEqual({ actif: true, motDePasse: 'y' })
+  })
+})
+
+describe('mise en forme', () => {
+  const tour = (m: string) => ecrireRiche(lireRiche(m))
+  it('l’aller-retour ne change rien, avec ou sans mise en forme', () => {
+    for (const m of ['Un\ndeux\n\ntrois', '# Titre\n\n**gras** et *penché* et ~~barré~~', '- a\n- b\n  - c\n\n1. un\n2. deux', '- [ ] pain\n- [x] lait',
+      '> cité\n> suite', 'https://a.fr/_x_y?b=1&c=[2]', 'a\n\n\u00a0\n\nb', '- [ ] un\n- [ ] \u00a0\n- [ ] deux', '']) expect(tour(tour(m))).toBe(tour(m))
+    for (const m of ['Un\ndeux\n\ntrois', '**gras** et *penché* et ~~barré~~', '- [ ] pain\n- [x] lait', 'a\n\n\u00a0\n\nb']) expect(tour(m)).toBe(m)
+  })
+  it('des signes tapés tels quels restent des signes', () => {
+    const p = lireRiche('x').type.schema
+    const doc = p.node('doc', null, [p.node('paragraph', null, [p.text('- 2*3*4 [x] <b>'), p.node('hard_break'), p.text('# pas un titre')])])
+    expect(lireRiche(ecrireRiche(doc)).toJSON()).toEqual(doc.toJSON())
+    expect(brut(ecrireRiche(doc))).toBe('- 2*3*4 [x] <b>\n# pas un titre')
+  })
+  it('ni image, ni HTML', () => {
+    expect(JSON.stringify(lireRiche('![x](https://a.fr/i.png) <img src=x>').toJSON())).not.toContain('"image"')
+  })
+  it('la recherche et l’extrait ignorent les signes', () => {
+    expect(brut('## Courses\n- [ ] **pain** complet\n- [x] lait')).toBe('Courses\npain complet\n✓ lait')
+    expect(chercher([{ note: note('x', 'le **pa**in') }], 'pain')).toHaveLength(1)
+  })
+})
+
+describe('documents', () => {
+  const doc = () => { const o = new Uint8Array(2_500_000); for (let i = 0; i < o.length; i += 65536) crypto.getRandomValues(o.subarray(i, i + 65536)); return new File([o], 'facture.pdf', { type: 'application/pdf' }) }
+  it('chiffré, par morceaux, relu à l’identique ; un morceau échangé se voit', async () => {
+    const { serveur, max } = await duo()
+    const f = doc()
+    const r = await deposerFichier(max.perso, f)
+    expect(r.morceaux).toBe(3)
+    expect(new Uint8Array(await (await ouvrirFichier(max.perso, r)).arrayBuffer())).toEqual(new Uint8Array(await f.arrayBuffer()))
+    const [a, b] = [serveur.fichiers.get(`${r.id}/0`)!, serveur.fichiers.get(`${r.id}/1`)!]
+    serveur.fichiers.set(`${r.id}/0`, b).set(`${r.id}/1`, a)
+    await expect(ouvrirFichier(max.perso, r)).rejects.toThrow('abîmé')
+  })
+  it('déplacé dans la commune : l’autre l’ouvre, l’original part ; effacer la note l’efface', async () => {
+    const { serveur, max, lea } = await duo()
+    const n = { ...note('Facture'), fichiers: [await deposerFichier(max.perso, doc())] }
+    const { note: rangee } = await enregistrer(max, max.perso, n)
+    await synchroniser(max)
+    await envoyerVers(max, max.perso, (await lire(max)).commun!.espace, rangee, true)
+    await synchroniser(max)
+    await synchroniser(lea)
+    const { commun } = await lire(lea)
+    expect((await ouvrirFichier(commun!.espace, commun!.notes[0].fichiers![0])).size).toBe(2_500_000)
+    expect(serveur.fichiers.size).toBe(3)
+    await effacerNote(lea, commun!.espace, commun!.notes[0])
+    expect(serveur.fichiers.size).toBe(0)
+  })
+  it('gardé tant qu’une autre note l’utilise ; serveur éteint, la note reste', async () => {
+    const { serveur, max } = await duo()
+    const fichiers = [await deposerFichier(max.perso, doc())]
+    const { note: a } = await enregistrer(max, max.perso, { ...note('A'), fichiers })
+    const { note: b } = await enregistrer(max, max.perso, { ...note('B'), fichiers })
+    await effacerNote(max, max.perso, a)
+    expect(serveur.fichiers.size).toBe(3)
+    serveur.allume = false
+    await expect(effacerNote(max, max.perso, b)).rejects.toThrow('ne répond pas')
+    expect(await titres(max)).toEqual(['B'])
+  })
+})
+
+describe('conversations', () => {
+  const vide = (): Discussion => ({ id: crypto.randomUUID(), titre: 't', creeLe: '1', modifieLe: '1', echanges: [] })
+  afterEach(() => vi.unstubAllGlobals())
+  /** Un faux OpenCode : `epuises` répond 402, et `recus` garde ce qui est parti. */
+  function opencode() {
+    const o = { epuises: new Set<string>(), recus: [] as { session: string; modele: string; texte: string }[], sessions: new Set<string>(), n: 0 }
+    vi.stubGlobal('fetch', async (u: string, q: RequestInit) => {
+      const [, , , , session, reste] = u.split('/')
+      if (q.method === 'POST' && !session) { const id = `s${++o.n}`; o.sessions.add(id); return Response.json({ id }) }
+      if (q.method === 'DELETE') { o.sessions.delete(session); return Response.json(true) }
+      if (!o.sessions.has(session)) return new Response('{}', { status: 404 })
+      const c = JSON.parse(q.body as string) as { model: { modelID: string }; parts: { text: string }[] }
+      const m = c.model.modelID
+      if (reste && o.epuises.has(m)) return Response.json({ info: { error: { data: { statusCode: 402 } } }, parts: [] })
+      o.recus.push({ session, modele: m, texte: c.parts[0].text })
+      return Response.json({ info: { tokens: { input: 10 } }, parts: [{ type: 'text', text: `réponse ${o.recus.length}` }] })
+    })
+    return o
+  }
+  const offre: Offre = { defauts: ['mistral/a', 'google/b'], modeles: [] }
+  const demande = (question: string, notes: Note[], toutes: Note[]) =>
+    ({ question, notes, nom: 'Plume', offre, modeles: ordre({ actif: true, motDePasse: 'x' }, offre), texteDe: (n: { id: string }) => toutes.find((x) => x.id === n.id) })
+
+  it('quota épuisé : le modèle suivant reçoit tout le fil, avec les mêmes numéros de notes', async () => {
+    const o = opencode()
+    const [n1, n2] = [{ ...note('Un', 'texte un'), version: 'v1' }, { ...note('Deux', 'texte deux'), version: 'v2' }]
+    const d = vide()
+    const c1 = new Conversation('max', 'x')
+    d.echanges.push((await c1.demander(d, demande('Q1', [n1], [n1, n2]))).echange)
+    d.echanges.push((await c1.demander(d, demande('Q2', [], [n1, n2]))).echange)
+    expect(o.recus[1].texte).toBe('Q2')
+    o.epuises.add('a')
+    const { echange } = await c1.demander(d, demande('Q3', [n2], [n1, n2]))
+    expect(echange).toMatchObject({ modele: 'google/b', relais: true, notes: [{ titre: 'Deux' }] })
+    const recu = o.recus[2].texte
+    for (const m of ['[1] Un', 'texte un', 'Q1', 'réponse 1', 'Q2', 'réponse 2', '[2] Deux', 'Q3']) expect(recu).toContain(m)
+    d.echanges.push(echange)
+    // Suite : même modèle, sans tout renvoyer.
+    await c1.demander(d, demande('Q4', [], [n1, n2]))
+    expect(o.recus[3]).toMatchObject({ modele: 'b', texte: 'Q4' })
+    o.epuises.add('b')
+    await expect(c1.demander(d, demande('Q5', [], [n1, n2]))).rejects.toThrow('épuisé')
+    c1.fermer()
+    expect(o.sessions.size).toBe(0)
+  })
+  it('la tour a redémarré : la conversation reprend toute seule', async () => {
+    const o = opencode()
+    const d = vide()
+    const c1 = new Conversation('max', 'x')
+    const q = (t: string) => ({ ...demande(t, [], []), modeles: ['mistral/z'] })
+    d.echanges.push((await c1.demander(d, q('Q1'))).echange)
+    o.sessions.clear()
+    await c1.demander(d, q('Q2'))
+    expect(o.recus[1].texte).toMatch(/Q1[^]*réponse 1[^]*Q2/)
+  })
+  it('l’ordre des modèles suit le réglage', () => {
+    const ia = { actif: true, motDePasse: 'x' }
+    expect(ordre(ia, offre)).toEqual(['mistral/a', 'google/b'])
+    expect(ordre({ ...ia, modele: 'google/c' }, offre)).toEqual(['google/c', 'mistral/a'])
+    expect(ordre({ ...ia, secours: '' }, offre)).toEqual(['mistral/a'])
+    expect(ordre({ ...ia, secours: 'mistral/d' }, offre)).toEqual(['mistral/a', 'mistral/d'])
+  })
+  it('retrouvée ailleurs ; continuée des deux côtés, les deux restent', async () => {
+    const max = await personne(new Serveur(), 'max')
+    const [a, b] = [max.appareil(), max.appareil()]
+    const d = await rangerDiscussion(a, { ...vide(), modifieLe: '2026-01-01' }, null)
+    await synchroniser(a)
+    await synchroniser(b)
+    expect((await lire(b)).discussions).toEqual([d])
+    const suite = (s: Session, m: string) => rangerDiscussion(s, { ...d, titre: m, modifieLe: m }, d.modifieLe)
+    await suite(a, '2026-01-02')
+    await suite(b, '2026-01-03')
+    await synchroniser(a)
+    await synchroniser(b)
+    await synchroniser(a)
+    for (const s of [a, b]) expect((await lire(s)).discussions.map((x) => x.titre)).toEqual(['2026-01-03', '2026-01-02'])
+    // Ouverte ici, continuée là-bas et déjà synchronisée : la nôtre est rangée à part.
+    expect((await suite(a, '2026-01-04')).id).not.toBe(d.id)
   })
 })
 

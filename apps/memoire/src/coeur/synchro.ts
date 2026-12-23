@@ -56,6 +56,7 @@ async function rendre(s: Session, e: Espace, b: Bloc, base: number): Promise<voi
     // écriture en attente, le serveur la refusera et elle deviendra une copie.
     const [distant] = await e.distant.lireBlocs([b.id])
     const [sien, mien] = [distant && (await lireBloc(s, e, distant)), await lireBloc(s, e, b)]
+    if (sien?.genre === 'conversation' && mien?.genre === 'conversation' && sien.conversation.modifieLe >= mien.conversation.modifieLe) return s.local.garder(e.nom, [distant])
     if (sien?.genre === 'note' && mien?.genre === 'note' && (sien.note.version === mien.note.version || sien.note.modifieLe > mien.note.modifieLe)) return s.local.garder(e.nom, [distant])
   }
   for (;;) {
@@ -111,6 +112,7 @@ async function arrive(s: Session, e: Espace, a: Attente, bloc: Bloc): Promise<vo
 
 const memeTexte = (a: Note, b: Note) =>
   a.titre === b.titre && a.texte === b.texte && a.lien === b.lien && a.etiquettes.join('\n') === b.etiquettes.join('\n')
+  && (a.fichiers ?? []).map((f) => f.id).join() === (b.fichiers ?? []).map((f) => f.id).join()
 
 /** Quelqu'un a écrit ce bloc avant nous. */
 async function departager(s: Session, e: Espace, a: Attente): Promise<boolean> {
@@ -139,9 +141,13 @@ async function departager(s: Session, e: Espace, a: Attente): Promise<boolean> {
     const copie = sien?.genre === 'vide' ? { ...mien.note, id: crypto.randomUUID() } : enCopie(mien.note)
     await modifier(s, e, copie.id, () => ({ genre: 'note', note: copie }))
   }
+  if (mien?.genre === 'conversation') {
+    const conversation = { ...mien.conversation, id: crypto.randomUUID() }
+    await modifier(s, e, conversation.id, () => ({ genre: 'conversation', conversation }))
+  }
   // Dans les autres cas on voulait l'effacer, et quelqu'un l'a modifiée depuis : sa version reste.
   await s.local.poser(e.nom, a.id, a.jeton, null, distant)
-  return mien?.genre === 'note'
+  return mien?.genre === 'note' || mien?.genre === 'conversation'
 }
 
 /** Remet la base sur un serveur qui ne l'a pas (disque changé, installation neuve), depuis la copie de cet appareil. */

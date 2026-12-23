@@ -4,6 +4,12 @@ import type { Note } from './types'
 /** Sans accents ni majuscules. */
 export const simplifier = (s: string) => s.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/\p{M}/gu, '')
 
+/** Le texte d'une note sans ses signes de mise en forme (voir riche.ts). */
+export const brut = (markdown: string) => markdown
+  .replace(/^([ \t>]*)(?:#{1,6} |[-*+] \[ \] |[-*+] )/gm, '$1').replace(/^([ \t>]*)\[[xX]\] |^([ \t>]*)[-*+] \[[xX]\] /gm, '$1$2✓ ')
+  .replace(/(?<!\\)(\*\*|~~)/g, '').replace(/(?<![\\\p{L}\p{N}*])\*(?=\S)([^*\n]+?)(?<![\s\\])\*(?![\p{L}\p{N}*])/gu, '$1')
+  .replace(/\\([!-/:-@[-`{-~])/g, '$1')
+
 /** Les mots d'une recherche, sans la marque du pluriel : « recettes » trouve « recette ». */
 export const motsDe = (s: string): string[] =>
   simplifier(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m))
@@ -16,7 +22,7 @@ type Indexee = { titre: string; etiquettes: string; reste: string }
 const index = new WeakMap<Note, Indexee>()
 function indexer(n: Note): Indexee {
   let i = index.get(n)
-  if (!i) index.set(n, (i = { titre: enMots(n.titre), etiquettes: enMots(n.etiquettes.join(' ')), reste: enMots(`${n.texte} ${n.lien ?? ''}`) }))
+  if (!i) index.set(n, (i = { titre: enMots(n.titre), etiquettes: enMots(n.etiquettes.join(' ')), reste: enMots(`${brut(n.texte)} ${n.lien ?? ''} ${(n.fichiers ?? []).map((f) => f.nom).join(' ')}`) }))
   return i
 }
 
@@ -41,7 +47,7 @@ export function chercher<T extends { note: Note }>(liste: T[], recherche: string
 
 /** Un passage du texte autour du premier mot trouvé, ou le début. */
 export function extrait(n: Note, recherche: string, longueur = 140): string {
-  const texte = n.texte.replace(/\s+/g, ' ').trim()
+  const texte = brut(n.texte).replace(/\s+/g, ' ').trim()
   const mots = motsDe(recherche)
   // Un caractère simplifié peut en devenir deux (œ) : la position est approchée, ce qui suffit pour un extrait.
   const simple = simplifier(texte)

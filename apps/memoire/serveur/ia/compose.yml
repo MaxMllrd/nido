@@ -40,11 +40,12 @@ services:
     container_name: nido-ia-${COMPTE:?}
     user: "64002:64002"
     environment:
-      IA_FOURNISSEUR: ${IA_FOURNISSEUR:?}
-      IA_CLE: ${IA_CLE:?}
+      # Une clé par fournisseur ; vide = pas proposé.
+      IA_CLE_MISTRAL: ${IA_CLE_MISTRAL:-}
+      IA_CLE_GOOGLE: ${IA_CLE_GOOGLE:-}
       IA_PAR_JOUR: ${IA_PAR_JOUR:-300}
       OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
-    volumes: ["./comptes/${COMPTE}/opencode.json:/travail/opencode.json:ro"]
+    volumes: ["./comptes/${COMPTE}/defauts.json:/travail/defauts.json:ro"]
     mem_limit: 128m
     memswap_limit: 128m
     cpus: 0.5

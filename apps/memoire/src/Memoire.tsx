@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { lire, ouvrirSession, type Donnees, type Session } from './coeur/depot'
 import type { Local } from './coeur/local'
 import { HorsLigne, type Magasin } from './coeur/magasin'
 import { BasePerdue, rendreLaBase, synchroniser } from './coeur/synchro'
 import type { Coffre } from './coeur/types'
 import { useServeur } from './lib/serveur'
+import { Avatar } from './ecrans/Avatar'
 import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
 import { Dialogue } from './ecrans/Dialogue'
@@ -17,6 +18,10 @@ import { Chargement, Erreur, pluriel, useAction } from './ecrans/commun'
 import './memoire.css'
 
 const SUJET = 'memoire'
+
+/** Sur ordinateur, la liste et la note côte à côte ; sinon, un écran à la fois. */
+const GRAND = matchMedia('(min-width: 1000px)')
+const useGrand = () => useSyncExternalStore((f) => { GRAND.addEventListener('change', f); return () => GRAND.removeEventListener('change', f) }, () => GRAND.matches)
 
 /** Toute la mémoire. Elle ne connaît ni Supabase ni la tour : on lui donne un magasin et la copie de l'appareil. */
 export function Memoire({ magasin, local, durable, utilisateur, prenom, avecIa, onSortir }: {
@@ -70,6 +75,7 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
 }) {
   const [vue, setVue] = useState<Vue>({ nom: 'notes' })
   const [souci, setSouci] = useState<Error | null>(null)
+  const grand = useGrand()
   const { donnees, erreur, recharger, remplacer } = useServeur<Donnees>(session.utilisateur, async () => {
     try {
       await synchroniser(session)
@@ -100,9 +106,9 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
       <Etat souci={souci} donnees={donnees} session={session} onReessayer={recharger} onRendu={change} />
     </>
   )
-  if (vue.nom === 'note') {
-    return <Editeur key={vue.ouverte.cle} session={session} donnees={donnees} ouverte={vue.ouverte} prenom={prenom} avis={avis} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
-  }
+  const editeur = vue.nom === 'note' && <Editeur key={vue.ouverte.cle} session={session} donnees={donnees} ouverte={vue.ouverte} prenom={prenom} avis={grand ? null : avis} avecFichiers={avecIa}
+    onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
+  if (editeur && !grand) return editeur
   if (vue.nom === 'demander' && donnees.ia) {
     return <Dialogue session={session} donnees={donnees} ia={donnees.ia} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
   }
@@ -112,8 +118,15 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
         onEfface={onEfface} onFermer={() => setVue({ nom: 'notes' })} sortie={sortie} />
     )
   }
-  return <Notes donnees={donnees} prenom={prenom} avis={avis} onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} verrouiller={verrouiller}
+  const notes = <Notes donnees={donnees} avecFichiers={avecIa} ouverte={vue.nom === 'note' ? vue.ouverte.cle : undefined} prenom={prenom} avis={avis} onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} verrouiller={verrouiller}
     onDemander={avecIa && donnees.ia?.actif ? () => setVue({ nom: 'demander' }) : undefined} />
+  if (!grand) return notes
+  return (
+    <div className="mm-deux">
+      <aside>{notes}</aside>
+      <div>{editeur || <section className="mm-vide"><Avatar rond={false} /><p>Choisis une note, ou écris-en une nouvelle.</p></section>}</div>
+    </div>
+  )
 }
 
 /** Une ligne, seulement quand il y a quelque chose à savoir. */

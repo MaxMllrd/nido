@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
-import { effacer, enregistrer, reglerIa, type Donnees, type Session } from '../coeur/depot'
+import { effacerNote, enregistrer, reglerIa, type Donnees, type Session } from '../coeur/depot'
 import { emporter } from '../coeur/demenagement'
 import { verifierIa } from '../coeur/ia'
 import { fichiers, zip } from '../coeur/export'
@@ -31,7 +31,7 @@ export function Reglages({ avecIa, session, coffre, donnees, avis, onChange, rel
         <Corbeille session={session} donnees={donnees} onChange={onChange} />
         <section>
           <h2>Emporter ma mémoire</h2>
-          <p>Un seul fichier, chiffré, avec ta base et la base commune. Dépose-le dans Nido Mémoire sur un autre serveur : tout y revient. C’est aussi une copie de secours.</p>
+          <p>Un seul fichier, chiffré, avec ta base et la base commune. Dépose-le dans Nido Mémoire sur un autre serveur : tout y revient. C’est aussi une copie de secours.{avecIa && ' Les documents joints n’y sont pas : ils restent sur la tour, dans sa propre sauvegarde.'}</p>
           <button type="button" className="mm-bouton" disabled={depart.occupe} onClick={() => void depart.lancer(async () => telecharger(await emporter(session), 'nido'))}>Télécharger ma mémoire</button>
           {depart.erreur && <Erreur texte={depart.erreur} />}
         </section>
@@ -145,7 +145,7 @@ function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donne
           await onChange()
         }) }}>
           <p>Ton propre OpenCode, avec ta clé et ton modèle. Sur la tour, lance cette commande, puis colle ici le mot de passe qu’elle affiche.</p>
-          <code className="mm-commande">./memoire.sh ia {session.utilisateur}</code>
+          <code className="mm-commande">sudo ./memoire.sh ia {session.utilisateur}</code>
           <label className="mm-champ"><span>Mot de passe de mon IA</span>
             <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="off" required /></label>
           <button className="mm-bouton" disabled={occupe}>Relier mon IA</button>
@@ -239,7 +239,7 @@ function Corbeille({ session, donnees, onChange }: { session: Session; donnees: 
                 await onChange()
               })}>Remettre</button>
               <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => aConfirmer === note.id
-                ? void lancer(async () => { await effacer(session, espace, note.id); await onChange() })
+                ? void lancer(async () => { await effacerNote(session, espace, note); await onChange() })
                 : setAConfirmer(note.id)}>{aConfirmer === note.id ? 'Confirmer' : 'Effacer'}</button>
             </span>
           </li>

@@ -6,6 +6,7 @@ export type Note = {
   titre: string
   texte: string
   lien?: string
+  fichiers?: Fichier[]
   etiquettes: string[]
   epinglee?: true
   /** Prénom de qui l'a écrite, utile dans la base commune. */
@@ -15,6 +16,22 @@ export type Note = {
   /** Présent = dans la corbeille. */
   supprimeeLe?: string
 }
+
+/** Un document joint à une note. Son contenu est à part, sur le serveur seulement, chiffré avec sa propre clé. */
+export type Fichier = { id: string; nom: string; type: string; taille: number; morceaux: number; cle: string }
+
+/** Une note envoyée à l'IA : son texte n'est pas recopié, il reste dans la note. */
+export type NoteJointe = { id: string; version: string; titre: string }
+export type Echange = {
+  question: string
+  notes: NoteJointe[]
+  reponse: string
+  modele?: string
+  /** Le modèle voulu n'était plus disponible : celui-ci a pris la suite. */
+  relais?: true
+}
+/** Une conversation avec son assistant. */
+export type Discussion = { id: string; titre: string; creeLe: string; modifieLe: string; echanges: Echange[] }
 
 /** Une base commune dont on est membre : sa clé, rangée dans la base personnelle. */
 export type Commun = { id: string; cle: string }
@@ -28,6 +45,8 @@ export type Ia = {
   couleur?: string
   /** « fournisseur/modèle » ; absent = celui choisi à l'installation. */
   modele?: string
+  /** Qui continue quand le quota est épuisé ; absent = un autre fournisseur s'il y en a un, vide = personne. */
+  secours?: string
 }
 
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
@@ -35,6 +54,7 @@ export type Contenu =
   | { genre: 'note'; note: Note }
   | { genre: 'commun'; commun: Commun }
   | { genre: 'ia'; ia: Ia }
+  | { genre: 'conversation'; conversation: Discussion }
   /** Note effacée pour de bon : le contenu a disparu, la place reste. Un bloc absent du serveur n'est donc jamais une suppression. */
   | { genre: 'vide' }
 

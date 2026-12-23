@@ -3,7 +3,7 @@ import { nouvelleNote, type Donnees, type Espace } from '../coeur/depot'
 import { chercher, extrait } from '../coeur/recherche'
 import type { Note } from '../coeur/types'
 import { Avatar, NOM, teinte } from './Avatar'
-import { jour } from './commun'
+import { jour, pluriel } from './commun'
 import { Icone } from './icones'
 import type { Ouverte } from './Editeur'
 
@@ -11,9 +11,12 @@ type Base = 'tout' | 'perso' | 'commun'
 type Rangee = { note: Note; espace: Espace }
 const PAGE = 100
 
-export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander, verrouiller }: {
+export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander, verrouiller, avecFichiers, ouverte }: {
   donnees: Donnees; prenom: string; avis: React.ReactNode
   onOuvrir: (o: Ouverte) => void; onReglages: () => void; onDemander?: () => void; verrouiller: () => void
+  avecFichiers: boolean
+  /** La note affichée à côté, sur grand écran. */
+  ouverte?: string
 }) {
   const [base, setBase] = useState<Base>('tout')
   const [etiquette, setEtiquette] = useState<string | null>(null)
@@ -38,9 +41,9 @@ export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander,
     () => chercher(active ? deLaBase.filter((x) => x.note.etiquettes.includes(active)) : deLaBase, recherche),
     [deLaBase, active, recherche])
 
-  const creer = () => {
+  const creer = (aDeposer?: File[]) => {
     const note = nouvelleNote(prenom)
-    onOuvrir({ cle: note.id, note: { ...note, etiquettes: active ? [active] : [] }, espace: base === 'commun' && commun ? commun.espace : perso.espace, neuve: true })
+    onOuvrir({ cle: note.id, note: { ...note, etiquettes: active ? [active] : [] }, espace: base === 'commun' && commun ? commun.espace : perso.espace, neuve: true, aDeposer })
   }
   const ouvrir = ({ note, espace }: Rangee) => onOuvrir({ cle: note.id, note, espace, neuve: false })
   const parAuteur = ({ note, espace }: Rangee) => espace !== perso.espace && (note.auteur ? `Commune, par ${note.auteur}` : 'Commune')
@@ -104,11 +107,11 @@ export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander,
           <ul className="mm-liste">
             {rangs.slice(0, montrees).map((x) => (
               <li key={x.note.id}>
-                <button type="button" onClick={() => ouvrir(x)}>
+                <button type="button" aria-current={ouverte === x.note.id || undefined} onClick={() => ouvrir(x)}>
                   <b>{titre(x.note)}</b>
                   {x.note.titre && x.note.texte && <span>{extrait(x.note, recherche)}</span>}
                   <small>
-                    {[x.note.epinglee && 'Épinglée', parAuteur(x), jour(x.note.modifieLe), x.note.lien && domaine(x.note.lien)].filter(Boolean).join(' · ')}
+                    {[x.note.epinglee && 'Épinglée', parAuteur(x), jour(x.note.modifieLe), x.note.lien && domaine(x.note.lien), x.note.fichiers && pluriel(x.note.fichiers.length, 'document')].filter(Boolean).join(' · ')}
                     {x.note.etiquettes.map((e) => <i key={e} className={pastel(e)}>{e}</i>)}
                   </small>
                 </button>
@@ -119,7 +122,11 @@ export function Notes({ donnees, prenom, avis, onOuvrir, onReglages, onDemander,
         {rangs.length > montrees && <button type="button" className="mm-lien" onClick={() => setMontrees((n) => n + PAGE)}>Afficher la suite</button>}
       </main>
       <div className="mm-bas">
-        <button type="button" className="mm-bouton" onClick={creer}><Icone nom="plus" />Nouvelle note</button>
+        <button type="button" className="mm-bouton" onClick={() => creer()}><Icone nom="plus" />Nouvelle note</button>
+        {avecFichiers && (
+          <label className="mm-rond mm-ajout"><Icone nom="document" />
+            <input type="file" multiple aria-label="Ajouter un document" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) creer(l) }} /></label>
+        )}
       </div>
     </>
   )
