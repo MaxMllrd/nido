@@ -432,6 +432,7 @@ _Rien pour l’instant._
   données ni aux secrets de Nido, ouvert et fermé depuis l’appli « Serveur ».
 - **Second brain dans Nido** (idée de Max, 23/12) : notes, liens et documents réunis, retrouvables par une recherche et
   interrogeables par l’IA, d’abord sur l’appareil, chiffrés, pour 0 €. Réutilise Documents, la lecture de texte et `ia-relais`.
+  Une base par personne (Max, Léa) et une base commune, sur le modèle du coffre commun de Nido Banque.
 
 </details>
 
