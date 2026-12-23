@@ -3410,3 +3410,48 @@ a.p-btn {
 .p-notifs-types small {
   color: var(--p-muted);
 }
+
+/* Documents : lecture du texte sur l'appareil (OCR local) */
+.p-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.p-check input {
+  margin-top: 3px;
+  accent-color: var(--p-accent);
+}
+.p-ocr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 180px;
+}
+.p-ocr progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--p-accent);
+}
+.p-doc-texte .p-groupe-actions {
+  align-items: center;
+  gap: 10px;
+}
+.p-doc-texte-lu summary {
+  cursor: pointer;
+  color: var(--p-muted);
+  font-size: 0.9rem;
+}
+.p-doc-texte-lu pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--p-fill);
+  margin: 8px 0 0;
+}
