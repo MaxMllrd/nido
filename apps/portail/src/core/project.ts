@@ -4,6 +4,7 @@ import { fitNiche, round1, type Niche, type NicheFit } from './niche';
 import { nestParts, type NestingOptions, type NestingResult } from './nesting';
 import { defaultCabinetParams, generateCabinet, type CabinetDesign, type CabinetParams } from './models/cabinet';
 import { buildAssemblyGuide, type AssemblyGuide } from './assembly';
+import { buildDrillings, type PieceDrilling } from './drilling';
 import { buildShoppingList, type ShoppingList } from './shopping';
 import type { Material, Warning } from './types';
 import { splitLegacyId } from './materials';
@@ -48,6 +49,8 @@ export interface ProjectResult {
   cutList: CutList;
   nesting: Map<string, NestingResult>;
   shopping: ShoppingList;
+  /** Perçages pièce par pièce (système 32). */
+  drillings: PieceDrilling[];
   warnings: Warning[];
 }
 
@@ -133,7 +136,8 @@ export function computeProject(project: Project, materials: Material[], catalog:
 
   const shopping = buildShoppingList({ cutList, nesting, hardware: design.hardware, materials: stocks, catalog, wasteRate: project.wasteRate, stock });
   const guide = buildAssemblyGuide(params, design, { nesting, outOfSquare: fit ? Math.max(fit.outOfSquareWidth, fit.outOfSquareHeight) : 0 });
-  return { fit, design, guide, cutList, nesting, shopping, warnings };
+  const drillings = buildDrillings(params, design);
+  return { fit, design, guide, cutList, nesting, shopping, drillings, warnings };
 }
 
 /** Fichier de projet portable (.diay.json) : le projet plus les matières et prix qu'il utilise. */

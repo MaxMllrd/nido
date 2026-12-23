@@ -1952,3 +1952,13 @@ button.shape-card svg path[fill='none'] {
 .fields.fields-wood {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
+
+/* Plans cotés pièce par pièce */
+.piece-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.piece-plan { margin: 0; border: 1px solid var(--line, #e5e5ea); border-radius: 12px; padding: 8px; background: #fff; break-inside: avoid; }
+.piece-plan .piece-svg svg { width: 100%; height: auto; display: block; }
+.piece-plan figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-top: 4px; }
+.sheet-exports { margin-top: 6px; display: flex; gap: 8px; }
+@media print { .piece-plans { grid-template-columns: 1fr 1fr; } }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.06); border-color: var(--accent); }
