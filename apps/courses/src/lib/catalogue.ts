@@ -3,19 +3,33 @@
 import { cleProduit, rayonDe } from './courses'
 
 export type Rayon =
-  | 'fruits-legumes' | 'boulangerie' | 'boucherie' | 'cremerie' | 'surgeles' | 'epicerie' | 'sucre' | 'epices'
-  | 'boissons' | 'hygiene' | 'entretien' | 'bebe' | 'animaux' | 'autres'
+  | 'fruits-legumes' | 'boulangerie' | 'boucherie' | 'charcuterie' | 'poisson' | 'traiteur' | 'cremerie' | 'yaourts'
+  | 'fromages' | 'epicerie' | 'aperitif' | 'epices' | 'petit-dej' | 'sucre' | 'patisserie' | 'boissons' | 'alcool'
+  | 'surgeles' | 'hygiene' | 'entretien' | 'bebe' | 'animaux' | 'autres'
 
-/** Rayons, dans l'ordre d'un supermarché classique (chaque magasin peut avoir le sien). `court` : nom sur les onglets ; `teinte` : couleur des tuiles. */
+/**
+ * Rayons, dans l'ordre d'un supermarché français (chaque magasin peut avoir le sien). Découpés comme en magasin :
+ * le fromage râpé est au rayon fromages, la pâte à pizza au traiteur, pas « au frais » avec le lait.
+ * `court` : nom sur les onglets ; `teinte` : couleur des tuiles.
+ */
 export const RAYONS: { id: Rayon; nom: string; court: string; emoji: string; teinte: number }[] = [
   { id: 'fruits-legumes', nom: 'Fruits et légumes', court: 'Fruits, légumes', emoji: '🥕', teinte: 130 },
-  { id: 'boulangerie', nom: 'Boulangerie', court: 'Pain', emoji: '🥖', teinte: 35 },
-  { id: 'boucherie', nom: 'Viande, poisson, charcuterie', court: 'Viande, poisson', emoji: '🥩', teinte: 5 },
-  { id: 'cremerie', nom: 'Crèmerie, œufs, fromage', court: 'Frais', emoji: '🧀', teinte: 48 },
-  { id: 'epicerie', nom: 'Épicerie salée', court: 'Salé', emoji: '🥫', teinte: 20 },
-  { id: 'epices', nom: 'Épices, huiles, sauces', court: 'Épices, sauces', emoji: '🧂', teinte: 85 },
-  { id: 'sucre', nom: 'Épicerie sucrée, petit-déjeuner', court: 'Sucré', emoji: '🍪', teinte: 325 },
-  { id: 'boissons', nom: 'Boissons', court: 'Boissons', emoji: '🧃', teinte: 205 },
+  { id: 'boulangerie', nom: 'Pain et viennoiseries', court: 'Pain', emoji: '🥖', teinte: 35 },
+  { id: 'boucherie', nom: 'Boucherie, volaille', court: 'Viande', emoji: '🥩', teinte: 5 },
+  { id: 'charcuterie', nom: 'Charcuterie', court: 'Charcuterie', emoji: '🥓', teinte: 355 },
+  { id: 'poisson', nom: 'Poissonnerie', court: 'Poisson', emoji: '🐟', teinte: 195 },
+  { id: 'traiteur', nom: 'Traiteur, pâtes à tarte, pâtes fraîches', court: 'Traiteur', emoji: '🍕', teinte: 15 },
+  { id: 'cremerie', nom: 'Lait, beurre, œufs, crème', court: 'Lait, œufs', emoji: '🥛', teinte: 75 },
+  { id: 'yaourts', nom: 'Yaourts et desserts frais', court: 'Yaourts', emoji: '🥣', teinte: 300 },
+  { id: 'fromages', nom: 'Fromages', court: 'Fromages', emoji: '🧀', teinte: 40 },
+  { id: 'epicerie', nom: 'Pâtes, riz, conserves', court: 'Pâtes, conserves', emoji: '🥫', teinte: 20 },
+  { id: 'aperitif', nom: 'Apéritif', court: 'Apéro', emoji: '🥨', teinte: 30 },
+  { id: 'epices', nom: 'Épices, huiles, sauces', court: 'Sauces, épices', emoji: '🧂', teinte: 85 },
+  { id: 'petit-dej', nom: 'Petit-déjeuner, café, thé', court: 'Petit-déj', emoji: '☕', teinte: 25 },
+  { id: 'sucre', nom: 'Biscuits, chocolat, bonbons', court: 'Biscuits', emoji: '🍪', teinte: 325 },
+  { id: 'patisserie', nom: 'Farine, sucre, pâtisserie', court: 'Pâtisserie', emoji: '🧁', teinte: 340 },
+  { id: 'boissons', nom: 'Eau, jus, sodas', court: 'Boissons', emoji: '🧃', teinte: 205 },
+  { id: 'alcool', nom: 'Bières, vins, alcools', court: 'Alcools', emoji: '🍷', teinte: 350 },
   { id: 'surgeles', nom: 'Surgelés', court: 'Surgelés', emoji: '🧊', teinte: 190 },
   { id: 'hygiene', nom: 'Hygiène et beauté', court: 'Hygiène', emoji: '🧴', teinte: 280 },
   { id: 'entretien', nom: 'Entretien de la maison', court: 'Maison', emoji: '🧽', teinte: 230 },
@@ -23,6 +37,11 @@ export const RAYONS: { id: Rayon; nom: string; court: string; emoji: string; tei
   { id: 'animaux', nom: 'Animaux', court: 'Animaux', emoji: '🐾', teinte: 25 },
   { id: 'autres', nom: 'Autres', court: 'Autres', emoji: '🛒', teinte: 250 },
 ]
+/** Rayons nés du découpage du 23/12, et les rayons larges où leurs produits étaient rangés avant. */
+export const ANCIENS: Partial<Record<Rayon, Rayon[]>> = {
+  charcuterie: ['boucherie'], poisson: ['boucherie'], traiteur: ['cremerie', 'boulangerie', 'epicerie'], yaourts: ['cremerie'],
+  fromages: ['cremerie'], aperitif: ['epicerie'], 'petit-dej': ['sucre'], patisserie: ['sucre', 'epicerie'], alcool: ['boissons'],
+}
 export const ORDRE_RAYONS: Rayon[] = RAYONS.map((r) => r.id)
 export const rayon = (id: Rayon) => RAYONS.find((r) => r.id === id) ?? RAYONS[RAYONS.length - 1]
 export const estRayon = (x: unknown): x is Rayon => ORDRE_RAYONS.includes(x as Rayon)
@@ -30,29 +49,39 @@ export const estRayon = (x: unknown): x is Rayon => ORDRE_RAYONS.includes(x as R
 export type Produit = { nom: string; emoji: string; rayon: Rayon; cle: string }
 
 const BRUT: Partial<Record<Rayon, string>> = {
-  'fruits-legumes': `🍎 Pommes|🍌 Bananes|🍐 Poires|🍊 Oranges|🍊 Clémentines|🍋 Citrons|🍋‍🟩 Citrons verts|🍓 Fraises|🫐 Myrtilles|🍇 Raisin|🥝 Kiwis|🍑 Pêches|🍑 Abricots|🍒 Cerises|🍍 Ananas|🥭 Mangue|🍈 Melon|🍉 Pastèque|🍊 Pamplemousse|🍓 Framboises|🍅 Tomates|🍅 Tomates cerises|🥔 Pommes de terre|🍠 Patates douces|🥕 Carottes|🧅 Oignons|🧅 Échalotes|🧄 Ail|🥒 Concombre|🥒 Courgettes|🍆 Aubergines|🫑 Poivrons|🥬 Salade|🥬 Épinards|🥬 Chou|🥦 Brocoli|🥦 Chou-fleur|🍄 Champignons|🥬 Poireaux|🫛 Haricots verts|🥑 Avocats|🌽 Maïs|🎃 Potiron|🥬 Endives|🥬 Céleri|🥬 Fenouil|🥬 Radis|🥬 Betteraves|🌿 Persil|🌿 Basilic|🌿 Coriandre|🌿 Menthe|🌿 Ciboulette|🫚 Gingembre`,
-  boulangerie: `🥖 Baguette|🍞 Pain|🍞 Pain de mie|🍞 Pain complet|🥐 Croissants|🥐 Pains au chocolat|🥯 Bagels|🍔 Pains burger|🫓 Tortillas|🫓 Pains pita|🥐 Brioche|🍞 Biscottes`,
-  boucherie: `🍗 Poulet|🍗 Blancs de poulet|🥩 Steaks|🍔 Steaks hachés|🥩 Viande hachée|🥩 Bœuf|🥩 Veau|🥩 Porc|🥩 Agneau|🦃 Dinde|🦆 Canard|🍖 Côtes de porc|🥓 Lardons|🥓 Bacon|🍖 Jambon|🍖 Jambon cru|🌭 Saucisses|🌭 Merguez|🌭 Chorizo|🌭 Saucisson|🌭 Knacks|🥩 Pâté|🥩 Rillettes|🐟 Saumon|🐟 Saumon fumé|🐟 Cabillaud|🐟 Poisson|🦐 Crevettes|🦪 Moules|🐟 Surimi`,
-  cremerie: `🥛 Lait|🥚 Œufs|🧈 Beurre|🧈 Beurre demi-sel|🧈 Margarine|🥛 Crème fraîche|🥛 Crème liquide|🥣 Yaourts|🥣 Yaourts à la grecque|🥣 Fromage blanc|🥣 Petits-suisses|🥣 Skyr|🧀 Fromage|🧀 Fromage râpé|🧀 Emmental|🧀 Gruyère|🧀 Comté|🧀 Parmesan|🧀 Mozzarella|🧀 Feta|🧀 Chèvre|🧀 Camembert|🧀 Brie|🧀 Raclette|🧀 Roquefort|🧀 Mascarpone|🧀 Ricotta|🧀 Burrata|🧀 Cheddar|🧀 Reblochon|🍮 Crème dessert|🍮 Mousse au chocolat|🥐 Pâte feuilletée|🥐 Pâte brisée|🍕 Pâte à pizza|🍝 Pâtes fraîches`,
-  epicerie: `🍝 Pâtes|🍝 Spaghettis|🍝 Coquillettes|🍝 Lasagnes|🍚 Riz|🍚 Semoule|🌾 Quinoa|🌾 Boulgour|🫘 Lentilles|🫘 Pois chiches|🫘 Haricots rouges|🥔 Purée|🥔 Gnocchis|🍜 Nouilles|🥫 Sauce tomate|🥫 Tomates concassées|🥫 Concentré de tomate|🥫 Thon en boîte|🥫 Sardines|🥫 Petits pois|🥥 Lait de coco|🫒 Olives|🥒 Cornichons|🥣 Soupe|🍟 Chips|🥜 Cacahuètes|🥜 Noix de cajou|🥨 Biscuits apéritif|🍞 Croûtons|🍞 Chapelure|🌾 Farine|🧊 Bouillon cube`,
-  epices: `🧂 Sel|🧂 Poivre|🫒 Huile d'olive|🌻 Huile de tournesol|🍾 Vinaigre|🍾 Vinaigre balsamique|🟡 Moutarde|🍅 Ketchup|🥚 Mayonnaise|🥢 Sauce soja|🌶️ Piment|🌶️ Paprika|🌶️ Curry|🌶️ Cumin|🌿 Herbes de Provence|🌿 Thym|🌿 Origan|🌿 Pesto|🥗 Vinaigrette`,
-  sucre: `🍬 Sucre|🍯 Miel|🍓 Confiture|🍫 Chocolat|🍫 Pâte à tartiner|🥣 Céréales|🥣 Muesli|🥣 Flocons d'avoine|🍪 Biscuits|🍪 Cookies|🍪 Gâteaux|🍬 Bonbons|☕ Café|☕ Café en capsules|☕ Café en grains|🍵 Thé|🍵 Tisane|🍫 Cacao|🍎 Compote|🧁 Levure chimique|🍞 Levure de boulanger|🌼 Sucre vanillé|🍁 Sirop d'érable|🌰 Amandes|🌰 Noisettes|🌰 Noix|🌽 Maïzena`,
-  boissons: `💧 Eau|💧 Eau gazeuse|🧃 Jus d'orange|🧃 Jus de pomme|🧃 Jus de fruits|🥤 Coca-Cola|🥤 Soda|🥤 Limonade|🥤 Thé glacé|🥤 Sirop|🍺 Bière|🍷 Vin rouge|🍷 Vin blanc|🍷 Vin rosé|🍾 Champagne|🍏 Cidre|🥛 Lait d'amande|🥛 Lait d'avoine|🥤 Tonic`,
-  surgeles: `🍦 Glace|🍟 Frites|🍕 Pizza|🐟 Poisson pané|🥦 Légumes surgelés|🍓 Fruits rouges surgelés|🥬 Épinards surgelés|🍗 Nuggets|🧊 Glaçons`,
-  hygiene: `🧻 Papier toilette|🪥 Dentifrice|🪥 Brosse à dents|🧴 Shampooing|🧴 Après-shampooing|🧴 Gel douche|🧼 Savon|🧴 Déodorant|🧴 Crème hydratante|🧴 Crème solaire|🪒 Rasoirs|🪒 Mousse à raser|🩸 Serviettes hygiéniques|🩸 Tampons|☁️ Cotons|☁️ Cotons-tiges|🤧 Mouchoirs|🩹 Pansements|💊 Paracétamol`,
-  entretien: `🧺 Lessive|🧺 Adoucissant|🧽 Liquide vaisselle|🧽 Éponges|🍽️ Pastilles lave-vaisselle|🧂 Sel lave-vaisselle|🧻 Essuie-tout|🗑️ Sacs-poubelle|🧴 Javel|🧴 Nettoyant multi-usage|🚽 Nettoyant WC|🪟 Nettoyant vitres|🍳 Papier cuisson|🥡 Film alimentaire|🥡 Papier aluminium|🥡 Sacs congélation|🧻 Serviettes en papier|🔋 Piles|💡 Ampoules|🕯️ Bougies|🧤 Gants de ménage`,
-  bebe: `👶 Couches|🍼 Lait infantile|🥣 Petits pots|🧻 Lingettes`,
-  animaux: `🐱 Croquettes chat|🐱 Pâtée chat|🐱 Litière|🐶 Croquettes chien|🐶 Pâtée chien`,
-  autres: `💐 Fleurs|🎁 Cadeau|✉️ Timbres|📓 Cahier|🖊️ Stylos`,
+  'fruits-legumes': `🍎 Pommes|🍌 Bananes|🍐 Poires|🍊 Oranges|🍊 Clémentines|🍋 Citrons|🍋‍🟩 Citrons verts|🍓 Fraises|🫐 Myrtilles|🍇 Raisin|🥝 Kiwis|🍑 Pêches|🍑 Abricots|🍒 Cerises|🍍 Ananas|🥭 Mangue|🍈 Melon|🍉 Pastèque|🍊 Pamplemousse|🍓 Framboises|🍅 Tomates|🍅 Tomates cerises|🥔 Pommes de terre|🍠 Patates douces|🥕 Carottes|🧅 Oignons|🧅 Oignons rouges|🧅 Échalotes|🧄 Ail|🥒 Concombre|🥒 Courgettes|🍆 Aubergines|🫑 Poivrons|🥬 Salade|🥬 Mâche|🥬 Roquette|🥬 Épinards|🥬 Chou|🥦 Brocoli|🥦 Chou-fleur|🍄 Champignons|🥬 Poireaux|🫛 Haricots verts|🥑 Avocats|🌽 Maïs|🎃 Potiron|🎃 Butternut|🥬 Endives|🥬 Céleri|🥬 Fenouil|🥬 Radis|🥬 Betteraves|🌿 Persil|🌿 Basilic|🌿 Coriandre|🌿 Menthe|🌿 Ciboulette|🫚 Gingembre|🥗 Salade en sachet`,
+  boulangerie: `🥖 Baguette|🍞 Pain|🍞 Pain de mie|🍞 Pain complet|🥐 Croissants|🥐 Pains au chocolat|🥯 Bagels|🍔 Pains burger|🌭 Pains hot-dog|🥐 Brioche|🍞 Biscottes|🍞 Pain grillé|🥞 Crêpes`,
+  boucherie: `🍗 Poulet|🍗 Blancs de poulet|🍗 Cuisses de poulet|🥩 Steaks|🍔 Steaks hachés|🥩 Viande hachée|🥩 Bœuf|🥩 Bœuf bourguignon|🥩 Rôti de bœuf|🥩 Veau|🥩 Escalopes|🥩 Porc|🥩 Rôti de porc|🥩 Filet mignon|🥩 Agneau|🦃 Dinde|🦆 Canard|🦆 Magret de canard|🍖 Côtes de porc|🍖 Travers de porc`,
+  charcuterie: `🥓 Lardons|🥓 Bacon|🍖 Jambon|🍖 Jambon cru|🍖 Blanc de dinde|🌭 Saucisses|🌭 Saucisses de Toulouse|🌭 Merguez|🌭 Chipolatas|🌭 Chorizo|🌭 Saucisson|🌭 Knacks|🥩 Pâté|🥩 Rillettes|🍖 Coppa|🍖 Pancetta|🌭 Andouillette|🌭 Boudin`,
+  poisson: `🐟 Saumon|🐟 Saumon fumé|🐟 Cabillaud|🐟 Colin|🐟 Poisson|🐟 Truite fumée|🦐 Crevettes|🦪 Moules|🦪 Huîtres|🐟 Surimi|🐟 Thon frais|🦑 Calamars`,
+  traiteur: `🍕 Pâte à pizza|🥐 Pâte feuilletée|🥐 Pâte brisée|🥐 Pâte sablée|🍝 Pâtes fraîches|🍝 Raviolis frais|🍝 Tortellinis|🥔 Gnocchis|🫓 Tortillas|🫓 Pains pita|🫓 Wraps|🥙 Houmous|🥗 Taboulé|🥟 Nems|🍣 Sushis|🍲 Plat cuisiné|🍅 Gaspacho|🥚 Œufs durs`,
+  cremerie: `🥛 Lait|🥛 Lait demi-écrémé|🥛 Lait entier|🥚 Œufs|🧈 Beurre|🧈 Beurre demi-sel|🧈 Margarine|🥛 Crème fraîche|🥛 Crème liquide`,
+  yaourts: `🥣 Yaourts|🥣 Yaourts nature|🥣 Yaourts aux fruits|🥣 Yaourts à la grecque|🥣 Fromage blanc|🥣 Petits-suisses|🥣 Skyr|🍮 Crème dessert|🍮 Mousse au chocolat|🍮 Flan|🍮 Riz au lait|🍮 Panna cotta|🥛 Yaourt à boire|🥣 Compote fraîche`,
+  fromages: `🧀 Fromage|🧀 Fromage râpé|🧀 Emmental|🧀 Gruyère|🧀 Comté|🧀 Parmesan|🧀 Mozzarella|🧀 Feta|🧀 Chèvre|🧀 Camembert|🧀 Brie|🧀 Raclette|🧀 Roquefort|🧀 Mascarpone|🧀 Ricotta|🧀 Burrata|🧀 Cheddar|🧀 Reblochon|🧀 Tomme|🧀 Coulommiers|🧀 Fromage à tartiner|🧀 Tranches de fromage|🧀 Halloumi|🧀 Bleu|🧀 Morbier|🧀 Saint-Nectaire`,
+  epicerie: `🍝 Pâtes|🍝 Spaghettis|🍝 Coquillettes|🍝 Penne|🍝 Tagliatelles|🍝 Lasagnes|🍚 Riz|🍚 Riz basmati|🍚 Risotto|🍚 Semoule|🌾 Quinoa|🌾 Boulgour|🫘 Lentilles|🫘 Pois chiches|🫘 Haricots rouges|🫘 Haricots blancs|🥔 Purée|🍜 Nouilles|🍜 Nouilles instantanées|🥫 Sauce tomate|🥫 Tomates concassées|🥫 Concentré de tomate|🥫 Coulis de tomate|🥫 Thon en boîte|🥫 Sardines|🥫 Maquereaux|🥫 Petits pois|🥫 Maïs en boîte|🥫 Ravioli en boîte|🥫 Cassoulet|🥥 Lait de coco|🥒 Cornichons|🥣 Soupe|🍞 Croûtons|🍞 Chapelure|🧊 Bouillon cube|🌮 Kit fajitas|🌮 Épices mexicaines`,
+  aperitif: `🍟 Chips|🥜 Cacahuètes|🥜 Noix de cajou|🥜 Pistaches|🥨 Biscuits apéritif|🥨 Bretzels|🫒 Olives|🌽 Pop-corn|🍘 Crackers|🥜 Mélange apéritif|🌮 Tortilla chips|🥫 Sauce guacamole|🥫 Tapenade`,
+  epices: `🧂 Sel|🧂 Poivre|🫒 Huile d'olive|🌻 Huile de tournesol|🌻 Huile de colza|🍾 Vinaigre|🍾 Vinaigre balsamique|🟡 Moutarde|🍅 Ketchup|🥚 Mayonnaise|🥢 Sauce soja|🌶️ Piment|🌶️ Paprika|🌶️ Curry|🌶️ Cumin|🌶️ Cannelle|🌶️ Muscade|🌿 Herbes de Provence|🌿 Thym|🌿 Laurier|🌿 Origan|🌿 Pesto|🥗 Vinaigrette|🍔 Sauce burger|🥫 Sauce barbecue|🌶️ Harissa|🥢 Sauce sriracha|🥫 Sauce béchamel|🧄 Ail en poudre`,
+  'petit-dej': `☕ Café|☕ Café moulu|☕ Café en capsules|☕ Café en grains|☕ Café soluble|🍵 Thé|🍵 Tisane|🍫 Cacao|🍫 Chocolat en poudre|🥣 Céréales|🥣 Muesli|🥣 Granola|🥣 Flocons d'avoine|🍯 Miel|🍓 Confiture|🍫 Pâte à tartiner|🍁 Sirop d'érable|🥞 Pancakes|🍞 Tartines craquantes`,
+  sucre: `🍫 Chocolat|🍫 Chocolat noir|🍫 Chocolat au lait|🍪 Biscuits|🍪 Cookies|🍪 Petits beurre|🍪 Madeleines|🍪 Gâteaux|🍰 Quatre-quarts|🍬 Bonbons|🍬 Chewing-gums|🍫 Barres chocolatées|🍎 Compote|🍎 Gourdes de compote|🥜 Fruits secs`,
+  patisserie: `🍬 Sucre|🍬 Sucre en poudre|🍬 Sucre roux|🍬 Sucre glace|🌾 Farine|🌽 Maïzena|🧁 Levure chimique|🍞 Levure de boulanger|🌼 Sucre vanillé|🌼 Extrait de vanille|🍫 Chocolat pâtissier|🍫 Pépites de chocolat|🌰 Amandes|🌰 Poudre d'amande|🌰 Noisettes|🌰 Noix|🥥 Noix de coco râpée|🥛 Lait concentré|🧁 Préparation pour gâteau|✨ Vermicelles`,
+  boissons: `💧 Eau|💧 Eau gazeuse|🧃 Jus d'orange|🧃 Jus de pomme|🧃 Jus de fruits|🧃 Jus multifruits|🥤 Coca-Cola|🥤 Coca zéro|🥤 Soda|🥤 Limonade|🥤 Thé glacé|🥤 Sirop|🥛 Lait d'amande|🥛 Lait d'avoine|🥛 Lait de soja|🥤 Tonic|⚡ Boisson énergisante|🥤 Smoothie`,
+  alcool: `🍺 Bière|🍺 Bière sans alcool|🍷 Vin rouge|🍷 Vin blanc|🍷 Vin rosé|🍾 Champagne|🍾 Crémant|🍾 Prosecco|🍏 Cidre|🥃 Whisky|🥃 Rhum|🍸 Vodka|🍸 Gin|🍹 Pastis|🍷 Porto|🍹 Apéritif`,
+  surgeles: `🍦 Glace|🍦 Esquimaux|🍦 Bûche glacée|🍟 Frites|🍕 Pizza|🍕 Pizza surgelée|🐟 Poisson pané|🐟 Bâtonnets de poisson|🥦 Légumes surgelés|🥦 Poêlée de légumes|🍓 Fruits rouges surgelés|🥬 Épinards surgelés|🍗 Nuggets|🍔 Steaks hachés surgelés|🦐 Crevettes surgelées|🥐 Viennoiseries surgelées|🧊 Glaçons`,
+  hygiene: `🧻 Papier toilette|🪥 Dentifrice|🪥 Brosse à dents|🧴 Bain de bouche|🧴 Shampooing|🧴 Après-shampooing|🧴 Gel douche|🧼 Savon|🧴 Déodorant|🧴 Crème hydratante|🧴 Crème solaire|🧴 Démaquillant|🪒 Rasoirs|🪒 Mousse à raser|🩸 Serviettes hygiéniques|🩸 Tampons|☁️ Cotons|☁️ Cotons-tiges|🤧 Mouchoirs|🩹 Pansements|💊 Paracétamol|🧴 Gel hydroalcoolique`,
+  entretien: `🧺 Lessive|🧺 Adoucissant|🧺 Détachant|🧽 Liquide vaisselle|🧽 Éponges|🍽️ Pastilles lave-vaisselle|🧂 Sel lave-vaisselle|🍽️ Liquide de rinçage|🧻 Essuie-tout|🗑️ Sacs-poubelle|🧴 Javel|🧴 Nettoyant multi-usage|🚽 Nettoyant WC|🪟 Nettoyant vitres|🧴 Vinaigre ménager|🧴 Désodorisant|🍳 Papier cuisson|🥡 Film alimentaire|🥡 Papier aluminium|🥡 Sacs congélation|🥡 Boîtes de conservation|🧻 Serviettes en papier|🔋 Piles|💡 Ampoules|🕯️ Bougies|🧤 Gants de ménage|🔥 Allumettes`,
+  bebe: `👶 Couches|🍼 Lait infantile|🥣 Petits pots|🧻 Lingettes|🥣 Céréales bébé|🧴 Liniment`,
+  animaux: `🐱 Croquettes chat|🐱 Pâtée chat|🐱 Litière|🐶 Croquettes chien|🐶 Pâtée chien|🦴 Friandises chien|🐟 Nourriture poissons`,
+  autres: `💐 Fleurs|🎁 Cadeau|✉️ Timbres|📓 Cahier|🖊️ Stylos|🎂 Bougies d'anniversaire|🎈 Ballons|🪴 Terreau`,
 }
 
 // Marques et mots bien écrits que la correction ne doit surtout pas « corriger » (Kiri n'est pas un kiwi).
 const MARQUES: [string, string, Rayon][] = [
-  ['Nutella', '🍫', 'sucre'], ['Kiri', '🧀', 'cremerie'], ['Boursin', '🧀', 'cremerie'], ['Babybel', '🧀', 'cremerie'],
-  ['Vache qui rit', '🧀', 'cremerie'], ['Danette', '🍮', 'cremerie'], ['Actimel', '🥛', 'cremerie'], ['Pepsi', '🥤', 'boissons'],
-  ['Orangina', '🥤', 'boissons'], ['Perrier', '💧', 'boissons'], ['Oasis', '🧃', 'boissons'], ['Ricoré', '☕', 'sucre'],
+  ['Nutella', '🍫', 'sucre'], ['Kiri', '🧀', 'fromages'], ['Boursin', '🧀', 'fromages'], ['Babybel', '🧀', 'fromages'],
+  ['Vache qui rit', '🧀', 'fromages'], ['Danette', '🍮', 'yaourts'], ['Actimel', '🥛', 'yaourts'], ['Pepsi', '🥤', 'boissons'],
+  ['Orangina', '🥤', 'boissons'], ['Perrier', '💧', 'boissons'], ['Oasis', '🧃', 'boissons'], ['Ricoré', '☕', 'petit-dej'],
   ['Kinder', '🍫', 'sucre'], ['Oreo', '🍪', 'sucre'], ['Savane', '🍪', 'sucre'], ['Pitch', '🥐', 'boulangerie'],
-  ['Sopalin', '🧻', 'entretien'], ['Tabasco', '🌶️', 'epices'], ['Maggi', '🧂', 'epices'], ['Pringles', '🍟', 'epicerie'],
+  ['Sopalin', '🧻', 'entretien'], ['Tabasco', '🌶️', 'epices'], ['Maggi', '🧂', 'epices'], ['Pringles', '🍟', 'aperitif'], ['Chocapic', '🥣', 'petit-dej'], ['Philadelphia', '🧀', 'fromages'],
+  ['Herta', '🍖', 'charcuterie'], ['Bonne Maman', '🍓', 'petit-dej'], ['Ricard', '🍹', 'alcool'],
 ]
 
 const sansAccents = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -81,7 +110,21 @@ const PAR_CLE = new Map(CONNUS.map((p) => [p.cle, p]))
 
 export const produitExact = (nom: string) => PAR_CLE.get(cleArticle(nom))
 
-/** Rayon et emoji d'un nom quelconque : produit connu, sinon produit connu contenu dans le nom, sinon mots-clés de Recettes. */
+// Mots-clés pour ce que le catalogue ne connaît pas (« camembert au lait cru », « bière blonde d'abbaye »…).
+const MOTS: [Rayon, RegExp][] = [
+  ['fromages', /\b(fromage|emmental|gruyere|comte|parmesan|mozzarella|feta|chevre|camembert|brie|raclette|roquefort|reblochon|cheddar|tomme|bleu|munster|beaufort|cantal|mimolette|maroilles|pecorino|gorgonzola|ricotta|mascarpone|burrata|halloumi|stracciatella)\b/],
+  ['yaourts', /\b(yaourt|yogourt|skyr|fromage blanc|petit suisse|creme dessert|flan|mousse|liegeois|panna cotta|kefir)\b/],
+  ['traiteur', /\b(pate (a )?(pizza|tarte|brisee|feuilletee|sablee)|pate fraiche|ravioli frais|gnocchi|tortilla|wrap|houmous|taboule|surimi|quiche|tarte salee|nem|samoussa|sushi|plat cuisine)\b/],
+  ['charcuterie', /\b(jambon|lardon|bacon|saucisse|saucisson|chorizo|merguez|chipolata|knack|rillette|terrine|coppa|pancetta|bresaola|boudin|andouille)\b/],
+  ['poisson', /\b(saumon|cabillaud|colin|truite|thon frais|crevette|moule|huitre|calamar|poisson|dorade|bar|lieu|sole|gambas|noix de saint jacques)\b/],
+  ['alcool', /\b(biere|vin|champagne|cremant|prosecco|cidre|whisky|rhum|vodka|gin|pastis|porto|liqueur|aperitif alcoolise)\b/],
+  ['aperitif', /\b(chips|cacahuete|pistache|biscuit apero|biscuit aperitif|olive|crackers?|bretzel|pop corn|tapenade)\b/],
+  ['petit-dej', /\b(cafe|the|tisane|infusion|cereale|muesli|granola|confiture|miel|pate a tartiner|cacao|chicoree)\b/],
+  ['patisserie', /\b(farine|sucre|levure|maizena|vanille|poudre d amande|chocolat patissier|pepite|nappage|colorant)\b/],
+  ['surgeles', /\b(surgele|glace|esquimau|sorbet)\b/],
+]
+
+/** Rayon et emoji d'un nom quelconque : produit connu, sinon produit connu contenu dans le nom, sinon mots-clés. */
 export function classer(nom: string): { rayon: Rayon; emoji: string } {
   const exact = produitExact(nom)
   if (exact) return { rayon: exact.rayon, emoji: exact.emoji }
@@ -89,8 +132,19 @@ export function classer(nom: string): { rayon: Rayon; emoji: string } {
   let mieux: Produit | null = null
   for (const p of CONNUS) if (cle.includes(` ${p.cle} `) && p.cle.length > (mieux?.cle.length ?? 2)) mieux = p
   if (mieux) return { rayon: mieux.rayon, emoji: mieux.emoji }
+  const mot = MOTS.find(([, re]) => re.test(cle))
+  if (mot) return { rayon: mot[0], emoji: rayon(mot[0]).emoji }
   const r = rayonDe(cleRecette(nom)) as Rayon
   return { rayon: r, emoji: rayon(r).emoji }
+}
+
+/**
+ * Rayon d'un article enregistré avant le découpage en rayons plus fins : s'il est dans le rayon large d'où vient
+ * son rayon d'aujourd'hui (le fromage râpé « au frais », la farine avec les pâtes), il passe dans le bon. Un rayon choisi ailleurs reste.
+ */
+export function affiner(r: Rayon, nom: string): Rayon {
+  const juste = classer(nom).rayon
+  return ANCIENS[juste]?.includes(r) ? juste : r
 }
 
 /** Distance d'édition (lettre en trop, oubliée, changée, ou deux lettres inversées), arrêtée au-delà de `max`. */

@@ -8,7 +8,11 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Rayons plus fins** (demande de Max, 23/12 : « le fromage râpé et la pâte à pizza ne sont pas dans le même rayon ») :
+  23 rayons au lieu de 14 (fromages, yaourts, traiteur, charcuterie, poisson, apéritif, petit-déjeuner, pâtisserie,
+  alcools séparés), catalogue élargi, mots-clés pour les produits inconnus. Les listes, habituels et magasins déjà
+  enregistrés passent dans les nouveaux rayons sans rien perdre.
+
 
 ## À faire
 
