@@ -30,7 +30,8 @@ async function demander(selPrf: string, credentials: string[]): Promise<{ creden
     publicKey: {
       challenge: hasard(32),
       userVerification: 'required',
-      allowCredentials: credentials.map((id) => ({ type: 'public-key', id: deB64(id) })),
+      // « internal » : l'appareil lui-même. Sinon l'iPhone, sans clé à lui, réclame une clé de sécurité NFC.
+      allowCredentials: credentials.map((id) => ({ type: 'public-key', id: deB64(id), transports: ['internal'] })),
       extensions: { prf: { eval: { first: deB64(selPrf) } } },
     },
   })) as PublicKeyCredential | null
@@ -48,7 +49,7 @@ export async function creerPasskey(selPrf: string, dejaLa: string[]): Promise<{ 
         user: { id: hasard(16), name: 'Nido Mémoire', displayName: 'Nido Mémoire' },
         challenge: hasard(32),
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-        authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
         excludeCredentials: dejaLa.map((id) => ({ type: 'public-key', id: deB64(id) })),
         extensions: { prf: { eval: { first: deB64(selPrf) } } },
       },
