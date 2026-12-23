@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { Avatar } from './Avatar'
 import { Chargement, Erreur, useAction } from './commun'
 
-function message(brut: string): string {
+export function message(brut: string): string {
   const m = brut.toLowerCase()
   if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.'
   if (m.includes('banned')) return 'Ce compte attend la validation de l’administrateur, ou il a été bloqué.'

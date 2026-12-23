@@ -40,14 +40,12 @@ services:
     container_name: nido-ia-${COMPTE:?}
     user: "64002:64002"
     environment:
-      # Une clé par fournisseur ; vide = pas proposé.
-      IA_CLE_MISTRAL: ${IA_CLE_MISTRAL:-}
-      IA_CLE_GOOGLE: ${IA_CLE_GOOGLE:-}
       IA_PAR_JOUR: ${IA_PAR_JOUR:-600}
       OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
       COMPTE: ${COMPTE:?}
-    # cles.json : les clés publiques de Nido, pour vérifier les sessions.
-    volumes: ["./comptes/${COMPTE}/defauts.json:/travail/defauts.json:ro", "../cles.json:/travail/cles.json:ro"]
+    # cles.json : les clés publiques de Nido, pour vérifier les sessions. cles-ia : les clés d'IA de la personne, qu'elle peut
+    # changer depuis l'appli ; c'est le seul endroit où ce conteneur peut écrire.
+    volumes: ["./comptes/${COMPTE}/cles-ia:/travail/cles-ia", "../cles.json:/travail/cles.json:ro"]
     mem_limit: 128m
     memswap_limit: 128m
     cpus: 0.5

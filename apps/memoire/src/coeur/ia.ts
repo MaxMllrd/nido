@@ -85,14 +85,18 @@ export type Offre = { defauts: string[]; modeles: Modele[] }
 
 /** Les modèles à essayer, dans l'ordre : celui de la personne, puis celui qui prend la suite. */
 export function ordre(ia: Ia, offre: Offre | null): (string | undefined)[] {
-  const premier = ia.modele ?? offre?.defauts[0]
-  const suite = ia.secours !== undefined ? [ia.secours] : (offre?.defauts ?? []).filter((m) => m.split('/')[0] !== premier?.split('/')[0])
+  // Un modèle choisi avant que la clé de son fournisseur soit retirée ne sert plus.
+  const permis = (m: string) => !offre || offre.defauts.some((d) => d.split('/')[0] === m.split('/')[0])
+  const premier = ia.modele && permis(ia.modele) ? ia.modele : offre?.defauts[0]
+  const suite = ia.secours !== undefined ? [ia.secours].filter((m) => !m || permis(m)) : (offre?.defauts ?? []).filter((m) => m.split('/')[0] !== premier?.split('/')[0])
   return [premier, ...suite.filter((m) => m && m !== premier)]
 }
 
 /** Qui parle, et de quoi le prouver. */
 export type Acces = { utilisateur: string; motDePasse: string; jeton: () => Promise<string> }
 export const accesDe = (s: Session, motDePasse: string): Acces => ({ utilisateur: s.utilisateur, motDePasse, jeton: () => s.magasin.jeton() })
+
+const SANS_CLE = 'Ton IA n’a pas encore de clé. Ajoute-la dans Mémoire, Réglages, Mon IA.'
 
 class Perdue extends Error {
   constructor() { super('OpenCode ne retrouve pas la conversation. Réessaie.') }
@@ -101,7 +105,7 @@ class Perdue extends Error {
 async function appeler<T>({ utilisateur, motDePasse, jeton }: Acces, methode: string, chemin: string, corps?: unknown, signal?: AbortSignal): Promise<T> {
   // Le mot de passe ne suffit pas : le portier veut aussi une session Nido vérifiée par double authentification, de la même personne.
   const preuve = await jeton()
-  const limite = AbortSignal.timeout(chemin.endsWith('/message') ? 180_000 : 20_000)
+  const limite = AbortSignal.timeout(chemin.endsWith('/message') ? 180_000 : 40_000)
   const r = await fetch(`/ia/${utilisateur}${chemin}`, {
     method: methode,
     headers: { authorization: `Basic ${btoa(`opencode:${motDePasse}`)}`, 'x-nido-session': preuve, ...(corps ? { 'content-type': 'application/json' } : {}) },
@@ -114,6 +118,8 @@ async function appeler<T>({ utilisateur, motDePasse, jeton }: Acces, methode: st
   if (r.status === 401) throw new Error('Mot de passe refusé par ton IA. Relie-la de nouveau dans les réglages.')
   if (r.status === 403) throw new Error('Ta session Nido n’est plus reconnue. Ferme l’appli, rouvre-la, puis réessaie.')
   if (r.status === 404) throw new Perdue()
+  if (r.status === 428) throw new Error('Ce code date trop. Tape celui qui est affiché en ce moment.')
+  if (r.status === 429) throw new Error('Trop d’essais. Attends une minute.')
   if (r.status >= 502 && r.status <= 504) throw new Error('Ton OpenCode est arrêté. Sur la tour : sudo ./memoire.sh ia, puis ton identifiant et « marche ».')
   if (!r.ok) throw new Error(`Ton IA a refusé la demande (erreur ${r.status}).`)
   return (await r.json()) as T
@@ -123,6 +129,27 @@ export async function verifierIa(a: Acces): Promise<void> {
   if (!/^[\x21-\x7e]+$/.test(a.motDePasse)) throw new Error('Ce mot de passe contient un caractère inattendu.')
   await appeler(a, 'GET', '/global/health')
 }
+
+export const FOURNISSEURS = { mistral: 'Mistral', google: 'Google (Gemini)' } as const
+export type Fournisseur = keyof typeof FOURNISSEURS
+/** Quels fournisseurs ont une clé sur la tour. La clé elle-même n'en ressort jamais. */
+export type Cles = Record<Fournisseur, boolean>
+
+/** null : la tour date d'avant ce réglage. */
+export const lireCles = async (a: Acces): Promise<Cles | null> => {
+  try { return (await appeler<{ cles: Cles }>(a, 'GET', '/cles')).cles } catch (e) { if (e instanceof Perdue) return null; throw e }
+}
+/** La tour essaie la clé avant de la garder. `avis` : gardée, mais le fournisseur ne répond pas encore (quota, offre pas activée). */
+export async function changerCle(a: Acces, f: Fournisseur, cle: string): Promise<{ cles: Cles; avis: string | null }> {
+  if (!/^[\w.-]{16,300}$/.test(cle)) throw new Error('Ce n’est pas une clé complète. Recopie-la en entier.')
+  type Essai = { ok: boolean; refusee?: boolean; code: number; cause?: string; message?: string }
+  const { essai, cles } = await appeler<{ essai: Essai; cles: Cles }>(a, 'PUT', `/cles/${f}`, { cle })
+  const detail = `${essai.cause}${essai.code ? ` (${FOURNISSEURS[f]}, code ${essai.code} : ${essai.message})` : ''}`
+  if (essai.refusee || !essai.code) throw new Error(`${detail} Rien n’a été changé.`)
+  enPause.clear()
+  return { cles, avis: essai.ok ? null : detail }
+}
+export const retirerCle = async (a: Acces, f: Fournisseur): Promise<Cles> => (await appeler<{ cles: Cles }>(a, 'DELETE', `/cles/${f}`)).cles
 
 export const lireModeles = (a: Acces): Promise<Offre> => appeler(a, 'GET', '/modeles')
 
@@ -154,6 +181,7 @@ export class Conversation {
   }
 
   async demander(d: Discussion, q: Demande): Promise<{ echange: Echange; tokens: number }> {
+    if (q.offre && !q.offre.defauts.length) throw new Error(SANS_CLE)
     const connus = jointes(d.echanges).length
     const joints = [...q.joints]
     // Les titres demandés : ils ne sont pas des passages, mais un modèle qui prend la suite doit les avoir aussi.
@@ -243,6 +271,7 @@ export class Conversation {
       if (erreur?.data?.statusCode === EPUISE) return EPUISE
       // La question ratée resterait dans la copie d'OpenCode : on repartira d'une copie propre.
       this.oublier()
+      if (erreur?.data?.statusCode === 401) throw new Error('Le fournisseur refuse ta clé. Change-la dans Mémoire, Réglages, Mon IA.')
       throw new Error(erreur ? `L’IA a répondu par une erreur : ${erreur.data?.message ?? erreur.name ?? 'inconnue'}` : 'L’IA n’a rien répondu. Réessaie.')
     }
     const t = r.info?.tokens

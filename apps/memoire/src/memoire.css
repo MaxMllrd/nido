@@ -34,6 +34,7 @@
 .memoire p { text-wrap: pretty; }
 .memoire h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }
 .memoire h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+.memoire h3 { font-size: 1.05rem; font-weight: 600; }
 .memoire .mm-grand { font-size: 2.25rem; font-weight: 300; letter-spacing: -0.04em; line-height: 1.08; overflow-wrap: anywhere; text-wrap: balance; }
 .memoire section, .memoire form { display: grid; gap: 16px; }
 .memoire button, .memoire input, .memoire textarea, .memoire select { font: inherit; color: inherit; }

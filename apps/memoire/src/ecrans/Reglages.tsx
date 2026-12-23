@@ -3,10 +3,10 @@ import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
 import { effacerNote, enregistrer, reglerIa, type Donnees, type Session } from '../coeur/depot'
 import { emporter } from '../coeur/demenagement'
-import { accesDe, verifierIa } from '../coeur/ia'
+import { accesDe, changerCle, FOURNISSEURS, lireCles, retirerCle, verifierIa, type Cles, type Fournisseur } from '../coeur/ia'
 import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
-import type { Coffre, Commun } from '../coeur/types'
+import type { Coffre, Commun, Ia } from '../coeur/types'
 import { Erreur, jour, pluriel, useAction } from './commun'
 import { Icone } from './icones'
 
@@ -135,6 +135,7 @@ export function MonIa({ session, donnees, avecIa, onChange }: { session: Session
         <>
           <label className="mm-case"><input type="checkbox" checked={ia.actif} disabled={occupe} onChange={(e) => void regler({ ...ia, actif: e.target.checked })} /><span>Pouvoir interroger ma mémoire</span></label>
           <p className="mm-note">Ton IA reçoit seulement les passages utiles à ta question, et tu vois lesquels. Désactivée, plus rien ne part.</p>
+          <ClesIa session={session} ia={ia} />
           <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => void regler(null)}>Oublier cette IA</button>
         </>
       ) : (
@@ -153,6 +154,73 @@ export function MonIa({ session, donnees, avecIa, onChange }: { session: Session
       )}
       {erreur && <Erreur texte={erreur} />}
     </section>
+  )
+}
+
+/** Les clés d'API de la personne. Elles vivent sur la tour ; ici, on ne sait que lesquelles existent. */
+function ClesIa({ session, ia }: { session: Session; ia: Ia }) {
+  const [cles, setCles] = useState<Cles | null | undefined>(undefined)
+  const [choix, setChoix] = useState<{ de: Fournisseur; retirer: boolean } | null>(null)
+  const [cle, setCle] = useState('')
+  const [code, setCode] = useState('')
+  const [fait, setFait] = useState<{ texte: string; avis?: string | null } | null>(null)
+  const lecture = useAction()
+  const { occupe, erreur, lancer } = useAction()
+  const lire = () => lecture.lancer(async () => setCles(await lireCles(accesDe(session, ia.motDePasse))))
+  useEffect(() => void lire(), [session, ia.motDePasse]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ouvrir = (c: typeof choix) => { setChoix(c); setCle(''); setCode(''); setFait(null) }
+
+  if (lecture.erreur) return <Erreur texte={lecture.erreur} onReessayer={lire} />
+  if (cles === undefined) return null
+  if (cles === null) return <p className="mm-note">Pour changer ta clé d’ici, mets d’abord la tour à jour, puis relance : sudo ./memoire.sh ia {session.utilisateur}</p>
+  const envoyer = (e: React.FormEvent) => {
+    e.preventDefault()
+    const { de, retirer } = choix!
+    void lancer(async () => {
+      const acces = accesDe(session, ia.motDePasse)
+      try { await session.magasin.confirmer(code) } finally { setCode('') }
+      if (retirer) {
+        setCles(await retirerCle(acces, de))
+        setFait({ texte: `Clé ${FOURNISSEURS[de]} retirée de la tour. Pour l’annuler tout à fait, efface-la aussi chez ce fournisseur.` })
+      } else {
+        const r = await changerCle(acces, de, cle.trim())
+        setCles(r.cles)
+        setFait({ texte: r.avis ? `Clé ${FOURNISSEURS[de]} gardée, mais elle ne répond pas encore.` : `Clé ${FOURNISSEURS[de]} essayée et enregistrée.`, avis: r.avis })
+      }
+      setChoix(null)
+      setCle('')
+    })
+  }
+  return (
+    <>
+      <h3>Mes clés</h3>
+      <ul className="mm-rangs">
+        {(Object.keys(FOURNISSEURS) as Fournisseur[]).map((f) => (
+          <li key={f}>
+            <span><b>{FOURNISSEURS[f]}</b><small>{cles[f] ? 'Clé en place' : 'Pas de clé'}</small></span>
+            <span>
+              {cles[f] && <button type="button" className="mm-lien danger" disabled={occupe} aria-label={`Retirer la clé ${FOURNISSEURS[f]}`} onClick={() => ouvrir({ de: f, retirer: true })}>Retirer</button>}
+              <button type="button" className="mm-lien" disabled={occupe} aria-label={`${cles[f] ? 'Changer' : 'Ajouter'} la clé ${FOURNISSEURS[f]}`} onClick={() => ouvrir({ de: f, retirer: false })}>{cles[f] ? 'Changer' : 'Ajouter'}</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {choix && (
+        <form onSubmit={envoyer}>
+          {!choix.retirer && <label className="mm-champ"><span>Nouvelle clé {FOURNISSEURS[choix.de]}</span>
+            <input type="password" value={cle} onChange={(e) => setCle(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} required /></label>}
+          <label className="mm-champ"><span>Code à 6 chiffres de ton appli d’authentification</span>
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required /></label>
+          <div className="mm-cote">
+            <button className="mm-bouton" disabled={occupe}>{choix.retirer ? 'Retirer la clé' : occupe ? 'Essai de la clé…' : 'Essayer et enregistrer'}</button>
+            <button type="button" className="mm-lien" disabled={occupe} onClick={() => ouvrir(null)}>Annuler</button>
+          </div>
+        </form>
+      )}
+      {erreur && <Erreur texte={erreur} />}
+      {fait && <p className="mm-etat" role="status">{fait.texte}{fait.avis && ` ${fait.avis}`}</p>}
+      <p className="mm-note">La clé va directement à la tour, qui ne la réaffiche jamais. Avec les deux, l’une prend la suite quand le quota de l’autre est épuisé.</p>
+    </>
   )
 }
 

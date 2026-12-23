@@ -55,39 +55,40 @@ compte_valable() {
 }
 # L'OpenCode du compte $1. Chacun a son réseau : ils ne se voient pas entre eux, et aucun ne voit la base.
 ia() { local c=$1; shift; docker compose -p "nido-ia-$c" -f ia/compose.yml --env-file "ia/comptes/$c/.env" "$@"; }
-# Chaque modèle d'habitude du compte $1, un par fournisseur.
-defauts() { python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))["defauts"], sep="\n")' "ia/comptes/$1/defauts.json"; }
-# Un seul modèle qui répond suffit : l'appli passe de l'un à l'autre. `bons` et `muets` gardent le résultat.
+# Les clés d'IA du compte $1 : un fichier que seul son portier lit, et change quand la personne le demande depuis l'appli.
+# `cles_ia <compte> modeles` : le modèle d'habitude de chaque fournisseur ; `ecrire` lit « fournisseur clé » par ligne ;
+# `lire <fournisseur>` ; `devant <fournisseur…>` : ceux qui répondent d'abord.
+cles_ia() {
+  python3 - "ia/comptes/$1/cles-ia" "${@:2}" 3<&0 <<'PY'
+import json, os, sys
+dossier, quoi, *reste = sys.argv[1:]
+fichier = dossier + '/cles.json'
+cles = json.load(open(fichier)) if os.path.exists(fichier) else []
+if quoi == 'modeles':
+    print(*(f"{n}/{dict(mistral='mistral-small-latest', google='gemini-flash-latest')[n]}" for n, _ in cles), sep='\n')
+elif quoi == 'lire':
+    print(dict(cles).get(reste[0], ''))
+else:
+    cles = [l.split() for l in os.fdopen(3)] if quoi == 'ecrire' else sorted(cles, key=lambda c: c[0] not in reste)
+    os.makedirs(dossier, mode=0o700, exist_ok=True)
+    with open(os.open(fichier + '.neuf', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f: json.dump(cles, f)
+    # Le compte du portier, qui n'existe pas sur la tour.
+    for x in (dossier, fichier + '.neuf'): os.chown(x, 64002, 64002)
+    os.replace(fichier + '.neuf', fichier)
+PY
+}
 essayer_modeles() {
   local m; bons=() muets=()
-  for m in $(defauts "$1"); do if essayer_ia "$1" "$m"; then bons+=("$m"); else muets+=("$m"); expliquer "$1" "$m"; fi; done
+  for m in $(cles_ia "$1" modeles); do if essayer_ia "$1" "$m"; then bons+=("$m"); else muets+=("$m"); expliquer "$1" "$m"; fi; done
   [ ${#bons[@]} -gt 0 ]
 }
-# Pourquoi le modèle $2 ne répond pas : la même question, posée au fournisseur sans passer par OpenCode, pour voir son vrai code.
+# Pourquoi le modèle $2 ne répond pas : son portier pose la même question au fournisseur, sans passer par OpenCode.
 expliquer() {
-  timeout 40 docker exec -i "nido-ia-$1" node --input-type=module - "$2" <<'JS' || echo "          Le fournisseur n'a pas pu être interrogé."
-const [fournisseur, modele] = process.argv[2].split('/')
-const [cle, adresse, entetes, corps] = {
-  mistral: [process.env.IA_CLE_MISTRAL, 'https://api.mistral.ai/v1/chat/completions', (c) => ({ authorization: `Bearer ${c}` }), { model: modele, messages: [{ role: 'user', content: 'Réponds : prêt.' }] }],
-  google: [process.env.IA_CLE_GOOGLE, `https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, (c) => ({ 'x-goog-api-key': c }), { contents: [{ role: 'user', parts: [{ text: 'Réponds : prêt.' }] }] }],
-}[fournisseur]
-const dire = (t) => console.log(`          ${t}`)
-try {
-  const r = await fetch(adresse, { method: 'POST', headers: { ...entetes(cle), 'content-type': 'application/json' }, body: JSON.stringify(corps), signal: AbortSignal.timeout(30000) })
-  const texte = await r.text()
-  if (r.ok) dire(`${fournisseur} répond maintenant (code ${r.status}) : c’était passager.`)
-  else {
-    let message = texte
-    try { const j = JSON.parse(texte); message = j.error?.message ?? j.message ?? j.detail ?? texte } catch {}
-    message = (typeof message === 'string' ? message : JSON.stringify(message)).replaceAll(cle, '(clé)').replace(/[^\x20-\x7e\u00a0-\u024f]+/g, ' ').slice(0, 200)
-    dire(`${fournisseur} a renvoyé le code ${r.status} : ${message}`)
-    dire(r.status === 429 ? 'Quota épuisé, trop de demandes à la fois, ou offre pas encore activée sur ce compte.'
-      : r.status === 402 ? 'Offre pas activée, ou crédit épuisé sur ce compte.'
-      : r.status === 401 || r.status === 403 || /api.?key/i.test(message) ? 'Clé refusée : mal copiée, effacée, ou sans droit sur ce modèle.'
-      : r.status === 404 ? 'Ce modèle n’existe pas pour ce compte.'
-      : r.status >= 500 ? 'Panne ou surcharge chez le fournisseur : réessaie plus tard.' : 'Demande refusée par le fournisseur.')
-  }
-} catch (e) { dire(`${fournisseur} est injoignable depuis la tour : ${e.cause?.code ?? e.message}`) }
+  timeout 40 docker exec -i "nido-ia-$1" node --input-type=module - "${2%%/*}" <<'JS' || echo "          Le fournisseur n'a pas pu être interrogé."
+const r = await fetch(`http://127.0.0.1:4096/essai/${process.argv[2]}`, { headers: { authorization: 'Basic ' + btoa('opencode:' + process.env.OPENCODE_SERVER_PASSWORD) } })
+if (!r.ok) process.exit(1)
+const e = await r.json()
+console.log(e.ok ? `          ${process.argv[2]} répond maintenant : c’était passager.` : `          ${process.argv[2]}, code ${e.code} : ${e.message}\n          ${e.cause}`)
 JS
 }
 # Pose une vraie question (sans aucune note) à l'OpenCode du compte $1, au modèle $2.
@@ -142,6 +143,7 @@ dire(!(await Promise.race([lookup('example.com').then(() => true, () => false), 
 // L'entrée du portier, vue du réseau : sans session Nido, même le bon mot de passe ne suffit pas.
 const sansSession = await fetch('http://portier:4096/modeles', { headers: { authorization: 'Basic ' + btoa('opencode:' + process.env.MOT) } }).then((r) => r.status, () => 0)
 dire(sansSession === 403, 'le mot de passe seul ne donne pas accès à l’IA, il faut aussi la session Nido')
+dire(await portier('/cles', undefined, 'GET') === 403 && await portier('/cles/mistral', {}, 'PUT') === 403, 'la cage ne peut ni voir ni changer les clés')
 dire(await portier('/', undefined, 'GET') === 403, 'le portier refuse autre chose qu’une question')
 dire(await portier('/v1/files', {}) === 403, 'le portier refuse les autres services du fournisseur')
 const avecOutil = await Promise.all(['/v1/chat/completions', '/v1beta/models/gemini-flash-latest:generateContent'].map((c) => portier(c, { messages: [], tools: [{ type: 'function' }] })))
@@ -159,7 +161,7 @@ def dire(bien, quoi):
     print(("  ok      " if bien else "  ERREUR  ") + quoi); mauvais |= not bien
 dire(d["Config"]["User"] == "64001:64001" and not h["Privileged"] and h["CapDrop"] == ["ALL"] and not h["CapAdd"], "aucun droit sur la tour")
 dire(h["ReadonlyRootfs"] and [(m["Destination"], m["RW"]) for m in d["Mounts"]] == [("/travail/opencode.json", False)], "aucun fichier de la tour, sauf ses réglages en lecture seule")
-dire(not any(e.startswith("IA_CLE") for e in d["Config"]["Env"]), "la clé API n’y est pas")
+dire(not any("IA_CLE" in e for e in d["Config"]["Env"]) and not any("cles-ia" in m["Source"] for m in d["Mounts"]), "la clé API n’y est pas")
 dire(h["Memory"] == 1 << 30 and h["NanoCpus"] > 0 and h["PidsLimit"] == 128, "mémoire, processeur et nombre de programmes limités")
 sys.exit(mauvais)'
   if docker exec "nido-cage-$1" /bin/sh -c true >/dev/null 2>&1; then echo "  ERREUR  un terminal existe dans la cage"; return 1; else echo "  ok      aucun terminal dans la cage"; fi
@@ -199,6 +201,7 @@ case "${1:-}" in
       for d in ia/comptes/*/; do
         [ -d "$d" ] || continue
         echo "IA de $(basename "$d") :"
+        [ -n "$(cles_ia "$(basename "$d")" modeles)" ] || { echo "  pas de clé"; continue; }
         allumee "$(basename "$d")" || { echo "  coupée"; continue; }
         essayer_modeles "$(basename "$d")" || { echo "  MANQUE  aucun modèle ne répond"; manque=1; }
       done
@@ -291,10 +294,12 @@ case "${1:-}" in
         docker network disconnect "nido-ia-$c" "$(docker compose ps -q web)" 2>/dev/null || true
         ia "$c" down; rm -r "$d" ;;
       "")
-        # Relancée pour ajouter ou changer une clé : le mot de passe et l'autre clé restent.
+        [ "$(id -u)" = 0 ] || { echo "Relance avec sudo devant : le fichier des clés appartient à un compte à part." >&2; exit 1; }
+        # Relancée : le mot de passe et les clés restent. Avant le 23/12 au soir, les clés étaient dans le .env.
         ancien() { sed -n "s/^$1=//p" "$d/.env" 2>/dev/null || true; }
+        ancienne_cle() { if [ -f "$d/cles-ia/cles.json" ]; then cles_ia "$c" lire "$1"; else ancien "IA_CLE_${1^^}"; fi; }
         demander_cle() {
-          local avant cle choix="Entrée : aucune"; avant=$(ancien "$2")
+          local avant cle choix="Entrée : aucune"; avant=$(ancienne_cle "$2")
           [ -z "$avant" ] || choix="Entrée : garder l'actuelle, - : la retirer"
           read -rsp "Clé $1 ($choix) : " cle; echo >&2
           case "$cle" in "") cle=$avant ;; -) cle= ;; esac
@@ -302,24 +307,24 @@ case "${1:-}" in
           printf '%s' "$cle"
         }
         echo "Rien ne s'affiche quand tu colles une clé. Avec les deux, l'un prend la suite quand le quota de l'autre est épuisé."
-        mistral=$(demander_cle Mistral IA_CLE_MISTRAL); google=$(demander_cle "Google (Gemini)" IA_CLE_GOOGLE)
-        [ -n "$mistral$google" ] || { echo "Il faut au moins une clé." >&2; exit 1; }
+        mistral=$(demander_cle Mistral mistral); google=$(demander_cle "Google (Gemini)" google)
         umask 077; mkdir -p "$d"
+        { [ -z "$mistral" ] || echo "mistral $mistral"; [ -z "$google" ] || echo "google $google"; } | cles_ia "$c" ecrire
+        rm -f "$d/defauts.json"
         passe=$(ancien IA_MOT_DE_PASSE); passe=${passe:-$(openssl rand -hex 24)}
-        printf 'COMPTE=%s\nIA_CLE_MISTRAL=%s\nIA_CLE_GOOGLE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$mistral" "$google" "$passe" > "$d/.env"
+        printf 'COMPTE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$passe" > "$d/.env"
         # Aucun outil, aucune permission : il ne sait que répondre à du texte.
-        python3 - "$d" ${mistral:+mistral/mistral-small-latest} ${google:+google/gemini-flash-latest} <<'PY'
+        python3 - "$d" <<'PY'
 import json, sys
-dossier, *defauts = sys.argv[1:]
+dossier = sys.argv[1]
+# Les deux, clé ou pas : le portier ne propose que ceux dont il a la clé, et l'appli nomme le modèle à chaque question.
 version = {'mistral': 'v1', 'google': 'v1beta'}
-fournisseurs = [m.split('/')[0] for m in defauts]
-json.dump({'defauts': defauts}, open(dossier + '/defauts.json', 'w'))
 json.dump({
-    'model': defauts[0], 'small_model': defauts[0], 'enabled_providers': fournisseurs,
+    'enabled_providers': list(version),
     'share': 'disabled', 'autoupdate': False, 'snapshot': False,
     'permission': {'*': 'deny'}, 'tools': {'*': False},
     # OpenCode ne parle qu'au portier, qui a les vraies clés.
-    'provider': {f: {'options': {'apiKey': 'gardee-par-le-portier', 'baseURL': f'http://portier:4000/{version[f]}'}} for f in fournisseurs},
+    'provider': {f: {'options': {'apiKey': 'gardee-par-le-portier', 'baseURL': f'http://portier:4000/{version[f]}'}} for f in version},
     'default_agent': 'memoire',
     'agent': {'memoire': {'mode': 'primary', 'prompt':
         # Les règles du moment viennent de l'appli, à chaque question (src/coeur/ia.ts, src/coeur/rangement.ts).
@@ -328,20 +333,24 @@ json.dump({
 }, open(dossier + '/opencode.json', 'w'), ensure_ascii=False, indent=2)
 PY
         # Lu par le conteneur sous un autre compte ; la clé n'y est pas.
-        chmod 755 ia/comptes "$d"; chmod 644 "$d/opencode.json" "$d/defauts.json"
+        chmod 755 ia/comptes "$d"; chmod 644 "$d/opencode.json"
         ia "$c" build
         # À partir d'ici, une IA qui n'a pas passé tous les essais ne reste pas allumée, même si on interrompt la commande.
         trap 'ia "$c" down >/dev/null 2>&1; echo "Installation inachevée : l’IA est coupée." >&2' EXIT
         ia "$c" up -d --force-recreate; relier
         echo "Essai de la cage…"
         { droits_cage "$c" && essayer_cage "$c"; } || { echo "La cage ne tient pas." >&2; exit 1; }
-        echo "Essai d'une question…"
-        essayer_modeles "$c" || { echo "Aucun modèle ne répond. Corrige la cause ci-dessus, puis relance cette commande." >&2; exit 1; }
+        if [ -z "$mistral$google" ]; then
+          bons=() muets=(); echo "Pas encore de clé : ajoute-la dans l'appli, Réglages, Mon IA."
+        else
+          echo "Essai d'une question…"
+          essayer_modeles "$c"
+        fi || { echo "Aucun modèle ne répond. Corrige la cause ci-dessus, puis relance cette commande." >&2; exit 1; }
         trap - EXIT
         if [ ${#muets[@]} -gt 0 ]; then
-          # Ceux qui répondent passent devant. Le même fichier est gardé : il est monté dans le conteneur.
-          python3 -c 'import json,sys; json.dump({"defauts": sys.argv[2:]}, open(sys.argv[1], "w"))' "$d/defauts.json" "${bons[@]}" "${muets[@]}"
-          printf '\nATTENTION : %s ne répond pas. Ça marche quand même avec %s.\nUne fois la cause réglée, relance cette commande (Entrée garde les clés). Pour retirer une clé, tape - à sa place.\n' "${muets[*]}" "${bons[*]}"
+          # Ceux qui répondent passent devant. Le portier relit ses clés en redémarrant.
+          cles_ia "$c" devant "${bons[@]%%/*}"; docker restart "nido-ia-$c" >/dev/null
+          printf '\nATTENTION : %s ne répond pas. Ça marche quand même avec %s.\nTu peux changer ou retirer cette clé dans l’appli : Réglages, Mon IA.\n' "${muets[*]}" "${bons[*]}"
         fi
         if [ ! -f "$d/affiche" ]; then touch "$d/affiche"; printf '\nDans Nido Mémoire : Réglages, Mon IA, colle ce mot de passe (il ne sera plus affiché) :\n%s\n' "$passe"
         else echo "C'est prêt. Le mot de passe n'a pas changé : rien à refaire dans l'appli."; fi ;;

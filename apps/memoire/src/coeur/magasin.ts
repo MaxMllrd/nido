@@ -51,6 +51,8 @@ export interface Magasin extends MagasinBlocs {
   communs: Communs
   /** La preuve d'identité du moment, que l'IA de la personne vérifie elle aussi. */
   jeton(): Promise<string>
+  /** Redemande la double authentification : le jeton suivant prouve que la personne vient de taper son code. */
+  confirmer(code: string): Promise<void>
 }
 
 /** Bases communes : le serveur vérifie qui en est membre, et ne voit jamais leur clé. */
@@ -141,7 +143,7 @@ function blocsSupabase(client: SupabaseClient, table: string, colonne: string, p
  * `acces` vérifie que la connexion est valable et lève une erreur sinon. Il passe avant la lecture du coffre, qui ouvre
  * toute synchronisation : sans lui, une connexion expirée ressemblerait à une base disparue (le serveur ne montre rien).
  */
-export function magasinSupabase(client: SupabaseClient, utilisateur: string, acces: () => Promise<void> = async () => {}, jeton: () => Promise<string> = async () => ''): Magasin {
+export function magasinSupabase(client: SupabaseClient, utilisateur: string, acces: () => Promise<void> = async () => {}, identite: Pick<Magasin, 'jeton' | 'confirmer'> = { jeton: async () => '', confirmer: async () => {} }): Magasin {
   const appeler = async <T = void>(fonction: string, args: Record<string, string | Enveloppe>): Promise<T> => {
     const r = await client.rpc(fonction, args)
     verifier(r)
@@ -149,7 +151,7 @@ export function magasinSupabase(client: SupabaseClient, utilisateur: string, acc
   }
   return {
     ...blocsSupabase(client, 'memoire_blocs', 'user_id', utilisateur),
-    jeton,
+    ...identite,
     async lireCoffre() {
       await acces()
       const r = await client.from('memoire_coffres').select('sel_prf, enveloppes, revision').eq('user_id', utilisateur).maybeSingle()

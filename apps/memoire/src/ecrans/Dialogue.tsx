@@ -40,7 +40,7 @@ export function Dialogue({ session, donnees, ia, visible, onChange, onOuvrir }: 
     let vivant = true
     lireModeles(accesDe(session, ia.motDePasse)).then((o) => { if (vivant) setOffre(o) }, () => {})
     return () => { vivant = false }
-  }, [session, ia.motDePasse]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session, ia.motDePasse, visible]) // eslint-disable-line react-hooks/exhaustive-deps
   // Accolades voulues : scrollIntoView renvoie une promesse dans les navigateurs récents, que React prendrait pour un nettoyage.
   useEffect(() => { void bas.current?.scrollIntoView({ block: 'end' }) }, [discussion, enCours, envoi.erreur, visible])
 

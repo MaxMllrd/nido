@@ -86,6 +86,7 @@ class Serveur {
     return {
       ...this.blocs(u, () => true),
       jeton: async () => `jeton-${u}`,
+      confirmer: async () => {},
       lireCoffre: async () => { this.repondre(); return this.coffres.get(u) ?? null },
       creerCoffre: async (x) => { this.repondre(); this.coffres.set(u, x) },
       changerCoffre: async (x) => { this.repondre(); this.coffres.set(u, { ...x, revision: x.revision + 1 }) },
@@ -588,6 +589,14 @@ describe('conversations', () => {
     expect(ordre({ ...ia, modele: 'google/c' }, offre)).toEqual(['google/c', 'mistral/a'])
     expect(ordre({ ...ia, secours: '' }, offre)).toEqual(['mistral/a'])
     expect(ordre({ ...ia, secours: 'mistral/d' }, offre)).toEqual(['mistral/a', 'mistral/d'])
+    // Clé Mistral retirée : les modèles choisis chez Mistral ne servent plus.
+    const sansMistral: Offre = { defauts: ['google/b'], modeles: [] }
+    expect(ordre({ ...ia, modele: 'mistral/c', secours: 'mistral/d' }, sansMistral)).toEqual(['google/b'])
+  })
+  it('sans clé, on dit où l’ajouter au lieu de poser la question', async () => {
+    const o = opencode()
+    await expect(new Conversation(acces).demander(vide(), demande('Q', [], { offre: { defauts: [], modeles: [] } }))).rejects.toThrow('pas encore de clé')
+    expect(o.recus).toEqual([])
   })
   it('retrouvée ailleurs ; continuée des deux côtés, les deux restent', async () => {
     const max = await personne(new Serveur(), 'max')

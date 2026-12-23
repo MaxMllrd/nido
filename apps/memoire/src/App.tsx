@@ -4,7 +4,7 @@ import { Memoire } from './Memoire'
 import { localIndexedDB, localMemoire, type Local } from './coeur/local'
 import { HorsLigne, magasinSupabase } from './coeur/magasin'
 import { Chargement } from './ecrans/commun'
-import { CodeConnexion, Connexion } from './ecrans/Connexion'
+import { CodeConnexion, Connexion, message } from './ecrans/Connexion'
 import { CLE_SESSION, donnees, MAISON, supabase } from './lib/supabase'
 
 /** Dernière personne connectée avec sa double authentification : sans réseau, on ouvre directement sa copie chiffrée. */
@@ -29,6 +29,15 @@ const lireJeton = async () => {
   const { data } = await supabase.auth.getSession()
   if (!data.session) throw new Error('Reconnecte-toi à Nido pour parler à ton IA.')
   return data.session.access_token
+}
+
+const confirmer = async (code: string) => {
+  const { data, error } = await supabase.auth.mfa.listFactors()
+  if (error) throw new Error(message(error.message))
+  const facteur = data.totp.find((f) => f.status === 'verified')
+  if (!facteur) throw new Error('Active d’abord la double authentification dans Nido, Réglages, Compte.')
+  const r = await supabase.auth.mfa.challengeAndVerify({ factorId: facteur.id, code })
+  if (r.error) throw new Error(message(r.error.message))
 }
 
 export function App() {
@@ -69,7 +78,7 @@ export function App() {
       .then((l) => { if (vivant) setLocal(l) })
     return () => { vivant = false }
   }, [utilisateur])
-  const magasin = useMemo(() => (utilisateur ? magasinSupabase(donnees, utilisateur, verifierAcces, lireJeton) : null), [utilisateur])
+  const magasin = useMemo(() => (utilisateur ? magasinSupabase(donnees, utilisateur, verifierAcces, { jeton: lireJeton, confirmer }) : null), [utilisateur])
 
   const sortir = async () => {
     await local?.copie.vider()

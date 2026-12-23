@@ -79,6 +79,9 @@ La conversation est gardée, chiffrée, dans la base de la personne, jusqu’à 
 l’efface. OpenCode n’a ni la clé, ni outil, ni accès à la base. Ce que l’IA choisie fait des passages dépend de **ses** conditions : certaines offres gratuites
 s’entraînent avec ce qu’elles reçoivent. Dans la base commune, chacun envoie les notes à sa propre IA.
 
+**Ses clés d’API** se changent dans Réglages, Mon IA. Elles restent sur la tour et ne se réaffichent jamais ; il faut un code à 6 chiffres
+récent. Détail : [mode d’emploi](serveur/LISEZMOI.md).
+
 **Quota épuisé** : l’appli passe au modèle de secours (choisi dans les réglages, sinon celui de l’autre fournisseur) et lui renvoie la
 conversation. Ce second fournisseur la lit donc aussi. Une ligne le signale. Il faut deux clés, une par fournisseur.
 

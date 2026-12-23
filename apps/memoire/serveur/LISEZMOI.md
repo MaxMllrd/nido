@@ -45,6 +45,11 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 Une clé suffit ; avec les deux, l’une prend la suite quand le quota de l’autre est épuisé. Relancer la commande pour en ajouter une :
 Entrée garde la clé en place, `-` la retire, et le mot de passe ne change pas.
 
+**Changer sa clé depuis l’appli** : Réglages, Mon IA, « Mes clés », sur téléphone comme sur ordinateur. Il faut le mot de passe de l’IA, sa
+propre session Nido et un code à 6 chiffres tapé à l’instant. La clé va droit au portier, qui l’essaie, puis la garde dans
+`ia/comptes/<identifiant>/cles-ia/`. Une clé refusée ne remplace pas l’ancienne. Aucune clé ne ressort jamais, ni vers l’appli ni dans le
+journal. On peut donc aussi installer une IA sans clé (Entrée deux fois) et laisser la personne ajouter la sienne.
+
 Un seul modèle qui répond suffit. Pour l’autre, le script affiche le code et le message du fournisseur (clé refusée, quota, offre pas
 activée) et le fait passer en second. Si aucun ne répond, si la cage ne tient pas ou si on interrompt la commande, l’IA est coupée.
 
@@ -70,7 +75,7 @@ Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe
 de Docker.
 
 **Ce qui reste possible** : l’IA choisie lit les passages envoyés ; qui tient un appareil déverrouillé, appli ouverte, voit tout ; une faille du noyau Linux ou de Docker permettrait de sortir, d’où les
-mises à jour ; une réponse peut être fausse. La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la
+mises à jour ; une réponse peut être fausse. La clé est dans `ia/comptes/<identifiant>/cles-ia/`, lisible par l’administrateur de la
 tour. Une conversation effacée peut rester en mémoire vive jusqu’à l’arrêt du conteneur. Les modèles proposés sont ceux que connaît
 cette version d’OpenCode : la cage l’empêche d’aller chercher les nouveaux.
 
