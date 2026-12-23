@@ -316,12 +316,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
-| [Nido Courses](docs/taches/courses.md) | · | 1 | 5 | 1 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **2** | **59** | **96** |
+| **Total** | **0** | **1** | **59** | **97** |
 
 ### 🔨 En cours
 
@@ -332,11 +332,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Nido Courses**
-
-- **Écrans plus simples et plus jolis** (demande de Max, 23/12) : un seul geste par produit, grand bouton « Faire les
-  courses », idées par onglets, réglages regroupés, zoom et sélection bloqués hors des champs. Aucune migration.
 
 ### 📋 À faire
 
