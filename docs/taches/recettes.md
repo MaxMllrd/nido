@@ -9,7 +9,7 @@ _(rien)_
 ## Mise en prod
 
 - **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. **Avant la fusion : migration
-  `20261223010000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`.**
+  `20261223020000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`, puis essayer un lien Marmiton : si tous les sites sont refusés, c'est que la résolution DNS manque sur le serveur.**
   - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
     image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
     750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse

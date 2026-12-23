@@ -142,20 +142,19 @@ async function lire(depart: URL, verifier: Verif, max: number, entetes: Record<s
   throw new Error("trop de redirections");
 }
 
-/** Le nom de domaine pointe-t-il vers une adresse publique ? (refuse le réseau interne : pas de SSRF) */
+/**
+ * Le nom de domaine pointe-t-il vers une adresse publique ? (refuse le réseau interne : pas de SSRF)
+ * Sans réponse DNS vérifiable, on refuse : jamais d'adresse ouverte sans contrôle.
+ */
 async function hotePublic(hote: string): Promise<boolean> {
   const ips: string[] = [];
-  let pris = 0;
   for (const type of ["A", "AAAA"] as const) {
     try {
       ips.push(...(await Deno.resolveDns(hote, type)));
-      pris++;
-    } catch (e) {
-      if ((e as Error).name === "NotFound") pris++;
+    } catch {
+      // Pas d'enregistrement de ce type, ou résolution impossible : rien d'ajouté.
     }
   }
-  // Résolution indisponible dans cet environnement : on s'en tient aux vérifications du nom (lienPublic).
-  if (!pris) return true;
   return ips.length > 0 && !ips.some(ipPrivee);
 }
 const siteSur: Verif = async (s) => {
@@ -320,7 +319,7 @@ async function lireInstagram(depart: URL): Promise<Lu> {
 }
 
 async function lireSite(depart: URL): Promise<Lu> {
-  if (!(await siteSur(depart.toString()))) throw new Refus(400, "Cette adresse n'est pas un site public.");
+  if (!(await siteSur(depart.toString()))) throw new Refus(400, "Ce site est introuvable, ou ce n'est pas un site public.");
   let page;
   try {
     page = await lire(depart, siteSur, TAILLE_PAGE_MAX);
