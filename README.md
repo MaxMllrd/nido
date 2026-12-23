@@ -41,7 +41,7 @@
 | 🔧 | **Auto dIAg** | Bricolage | Diagnostic et entretien, voitures et motos | [`/mecanique/`](https://diay-ten.vercel.app/mecanique/) | [`apps/auto-diag`](apps/auto-diag) |
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
-| 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -180,10 +180,13 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
 
 ## Nido Recettes, de TikTok à l’assiette
 
-- On colle le lien d’un TikTok : l’IA lit la description, les sous-titres et des images de la vidéo, puis écrit la recette
-  (ingrédients, quantités, étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
+- On colle le lien d’un TikTok (vidéo ou carrousel photo), d’un Short YouTube, d’un Reel Instagram ou d’une page de
+  recette : l’IA lit la description, les sous-titres et les images, puis écrit la recette (ingrédients, quantités,
+  étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
 - **Nombre de personnes réglable**, avec des arrondis de cuisine.
 - **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
+- **Liste de courses** : les ingrédients des recettes choisies, fusionnés et additionnés, rangés par rayon, à cocher ;
+  perso ou **partagée avec le foyer**, en direct.
 
 Détail : [Nido Recettes](apps/recettes/README.md).
 
@@ -274,12 +277,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 4 | 3 |
-| [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
+| [Nido Recettes](docs/taches/recettes.md) | · | 1 | 5 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **3** | **60** | **69** |
+| **Total** | **0** | **4** | **58** | **69** |
 
 ### 🔨 En cours
 
@@ -290,6 +293,20 @@ _Rien pour l’instant._
 **Portail et Nido Core**
 
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
+
+**Nido Recettes**
+
+- **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. **Avant la fusion : migration
+  `20261223010000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`.**
+  - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
+    image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
+    750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse
+    IP ni de réseau interne, chaque redirection vérifiée). YouTube et Instagram ne donnent pas la vidéo elle-même.
+  - **Carrousels photo TikTok** : les photos (jusqu'à 10) partent à l'IA, qui choisit la photo du plat.
+  - **Liste de courses partagée** : sur l'onglet Courses, « 👤 Ma liste » ou la liste d'un groupe Nido (le foyer),
+    lue et modifiée par tous ses membres, en direct. Chaque recette ajoutée garde une copie de ses ingrédients (les
+    recettes restent privées) ; une écriture n'écrase jamais celle de l'autre (version).
+  - À vérifier en ligne : YouTube et Instagram bloquent parfois les serveurs ; pas pu les essayer d'ici.
 
 **Nido Jeux (jeux à deux)**
 
@@ -375,19 +392,17 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Recettes (TikTok)</b> · 7</summary>
+<summary><b>Nido Recettes</b> · 5</summary>
 
 - **Vérifier depuis les serveurs Supabase** : la lecture TikTok (page, sous-titres, vidéo) marche en local, et la
   fonction est déployée ; reste à l'essayer en ligne avec un vrai TikTok (TikTok peut bloquer certains serveurs).
-- **Carrousels photo** : envoyer les photos du carrousel à l'IA (aujourd'hui seulement leur texte).
 - **Transcrire l'audio quand TikTok ne fournit pas de sous-titres** : télécharger le son et le faire écouter
   à l'IA (Gemini accepte l'audio). Plus fragile et plus lourd : à faire après le premier essai réel.
 - **Partager depuis l'iPhone** : raccourci iOS « Envoyer à Nido Recettes » (une appli web n'a pas de bouton Partager).
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses partagée** : partager la liste de courses avec le foyer (Léa), modifiable à deux.
-- **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
+- **Partager depuis Android** : déclarer l'appli comme cible de partage (PWA « share_target »).
 
 </details>
 

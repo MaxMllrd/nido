@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { lireRecette, message, nomFichier } from './recette'
 import { fabriquerPdf, pourPdf } from './pdf'
-import { trouverLien } from './tiktok'
+import { plateformeDuLien, trouverLien } from './lecture'
+import { credit } from './recette'
 
 describe('lecture de la réponse de l’IA', () => {
   it('lit un JSON entouré de ```json et de texte', () => {
@@ -40,7 +41,12 @@ describe('texte envoyé à l’IA', () => {
 describe('liens et fichiers', () => {
   it('retrouve un lien TikTok dans un texte partagé', () => {
     expect(trouverLien('Regarde ! https://vm.tiktok.com/ZMabc/ 😋')).toBe('https://vm.tiktok.com/ZMabc/')
-    expect(trouverLien('https://tiktok.com.pirate.fr/x')).toBeNull()
+    expect(trouverLien('Short : https://youtube.com/shorts/dQw4w9WgXcQ?si=1')).toBe('https://youtube.com/shorts/dQw4w9WgXcQ?si=1')
+    expect(trouverLien('http://www.marmiton.org/recettes/a.aspx')).toBe('https://www.marmiton.org/recettes/a.aspx')
+    for (const mauvais of ['https://127.0.0.1/x', 'https://localhost/', 'https://nas.local/', 'https://site.fr:8080/', 'ftp://a.fr/', 'rien'])
+      expect(trouverLien(mauvais)).toBeNull()
+    expect(plateformeDuLien('https://www.instagram.com/reel/abc/')).toBe('instagram')
+    expect(plateformeDuLien('https://tiktok.com.pirate.fr/x')).toBe('site')
   })
   it('nom de fichier sans accents', () => {
     expect(nomFichier('Crème brûlée à l’orange !')).toBe('creme-brulee-a-l-orange.pdf')
@@ -92,5 +98,20 @@ describe('texte simple', () => {
     expect(t.indexOf('INGRÉDIENTS')).toBeLessThan(t.indexOf('ÉTAPES'))
     expect(t).toContain('- 250 g farine')
     expect(t).toContain('2. Cuire.')
+  })
+})
+
+describe('sources', () => {
+  it('nomme la source selon la plateforme', () => {
+    expect(credit({ lien: 'https://vm.tiktok.com/a', plateforme: 'tiktok' }, 'SeizeMay')).toBe('la vidéo de SeizeMay')
+    expect(credit({ lien: 'https://youtu.be/a', plateforme: 'youtube' }, '')).toBe('le Short YouTube')
+    expect(credit({ lien: 'https://www.marmiton.org/r', plateforme: 'site' }, 'Marie')).toBe('la recette de marmiton.org')
+    expect(credit({ lien: 'https://vm.tiktok.com/a' }, '')).toBe('la vidéo TikTok')
+  })
+  it("dit à l'IA d'où vient le texte", () => {
+    const m = message({ lien: 'https://www.750g.com/x', plateforme: 'site', pseudo: '750g.com', structuree: true, description: 'Titre : Quiche' }, 1)
+    expect(m).toContain('Source : la recette de 750g.com.')
+    expect(m).toContain('Recette publiée par le site :\nTitre : Quiche')
+    expect(m).toContain('Une image est jointe')
   })
 })

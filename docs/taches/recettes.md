@@ -1,4 +1,4 @@
-# Nido Recettes (TikTok)
+# Nido Recettes
 
 > Tâches de Nido, reprises dans le [README](../../README.md#tâches-en-cours-et-à-venir). Mode d’emploi : [LISEZMOI.md](LISEZMOI.md).
 
@@ -8,21 +8,29 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Chantier de nuit du 23/12** (go de Max) : une seule PR, trois nouveautés. **Avant la fusion : migration
+  `20261223010000_recettes_sources_partage` (clic de Max) et redéploiement de la fonction `recettes-tiktok`.**
+  - **Autres sources** : Shorts YouTube (titre, description, sous-titres, miniature), Reels Instagram (légende et
+    image, depuis la page « embed » publique), sites de recettes (recette schema.org lue telle quelle : Marmiton,
+    750g, CuisineAZ… ; sinon le texte de l'article). Les sites sont ouverts avec des garde-fous (https, pas d'adresse
+    IP ni de réseau interne, chaque redirection vérifiée). YouTube et Instagram ne donnent pas la vidéo elle-même.
+  - **Carrousels photo TikTok** : les photos (jusqu'à 10) partent à l'IA, qui choisit la photo du plat.
+  - **Liste de courses partagée** : sur l'onglet Courses, « 👤 Ma liste » ou la liste d'un groupe Nido (le foyer),
+    lue et modifiée par tous ses membres, en direct. Chaque recette ajoutée garde une copie de ses ingrédients (les
+    recettes restent privées) ; une écriture n'écrase jamais celle de l'autre (version).
+  - À vérifier en ligne : YouTube et Instagram bloquent parfois les serveurs ; pas pu les essayer d'ici.
 
 ## À faire
 
 - **Vérifier depuis les serveurs Supabase** : la lecture TikTok (page, sous-titres, vidéo) marche en local, et la
   fonction est déployée ; reste à l'essayer en ligne avec un vrai TikTok (TikTok peut bloquer certains serveurs).
-- **Carrousels photo** : envoyer les photos du carrousel à l'IA (aujourd'hui seulement leur texte).
 - **Transcrire l'audio quand TikTok ne fournit pas de sous-titres** : télécharger le son et le faire écouter
   à l'IA (Gemini accepte l'audio). Plus fragile et plus lourd : à faire après le premier essai réel.
 - **Partager depuis l'iPhone** : raccourci iOS « Envoyer à Nido Recettes » (une appli web n'a pas de bouton Partager).
 - **Panier Carrefour** (idée de Max, 21/12) : Jow et Leclerc n'ont pas d'accès public. Carrefour Agent Connect
   (MCP, bêta sur sélection) permettrait un bouton « Ajouter au panier Carrefour » dans Nido. En attendant : le
   connecteur Carrefour de Claude remplit le panier depuis la conversation.
-- **Liste de courses partagée** : partager la liste de courses avec le foyer (Léa), modifiable à deux.
-- **Autres sources** : Instagram Reels, YouTube Shorts, pages de recettes classiques.
+- **Partager depuis Android** : déclarer l'appli comme cible de partage (PWA « share_target »).
 
 ## Terminé
 
