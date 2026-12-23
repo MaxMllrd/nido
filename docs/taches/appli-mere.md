@@ -8,8 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Version 0.4 : mises à jour automatiques, écran d'ouverture aux couleurs Nido, guide d'installation (INSTALLER.md, joint à la release)** (PR 39). Avant de publier :
-  Max crée sa clé de mise à jour et les deux secrets du dépôt (pas à pas dans le README de l'appli), puis fusion et tag `nido-v0.4.0`.
+_(rien)_
 
 ## À faire
 
@@ -22,6 +21,7 @@ _(rien)_
 
 ## Terminé
 
+- Version 0.4 (PR 39) : mises à jour automatiques signées, écran d'ouverture aux couleurs Nido, guide d'installation joint à chaque release ; publiée avec le tag `nido-v0.4.0` le 23/12.
 - Slogan d'accueil « Nido, tout ton monde bien au chaud » : en ligne le 21/12 (mise en prod groupée, PR 35).
 - Appli mère 0.3 cloisonnée : chaque page n'a que ses droits (accueil, Auto dIAg, reste du site), fichiers limités à « Enregistrer sous », CSP (Nido Core S1, PR 5).
 - Pont IA locale : Ollama, LM Studio… relayés sans blocage, ports d'IA seulement.

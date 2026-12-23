@@ -332,11 +332,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | 1 | 3 | 9 |
+| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 5 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **60** | **101** |
+| **Total** | **0** | **2** | **60** | **102** |
 
 ### 🔨 En cours
 
@@ -353,11 +353,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Appli mère (Windows, Mac, Linux)**
-
-- **Version 0.4 : mises à jour automatiques, écran d'ouverture aux couleurs Nido, guide d'installation (INSTALLER.md, joint à la release)** (PR 39). Avant de publier :
-  Max crée sa clé de mise à jour et les deux secrets du dépôt (pas à pas dans le README de l'appli), puis fusion et tag `nido-v0.4.0`.
 
 ### 📋 À faire
 
