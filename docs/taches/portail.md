@@ -8,9 +8,16 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
+  alerte si la tour s'allume sans demande. Reste, dans l'ordre : appliquer la migration `20261223200000_serveur`, fusionner,
+  lancer la commande affichée par l'onglet sur la tour, donner l'accès simple à Léa. Mode d'emploi : `docs/serveur.md`.
 
 ## À faire
+
+- **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
+  `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
+- **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
+- **Serveur : tour bloquée** : forcer la coupure du courant quand elle ne répond plus mais consomme encore (admin, avec avertissement).
 
 - **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
