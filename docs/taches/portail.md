@@ -43,7 +43,6 @@ _(rien)_
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
   - lib local-first commune aux applis ;
-  - documents du véhicule d'Auto dIAg dans le service Documents ;
   - tables `portail_*` vers un schéma `admin` (avec vues de compatibilité) ;
   - bannissement par IP vérifié côté serveur (aujourd'hui seul le blocage du compte est réel) ;
   - supprimer l'ancien secret Gemini commun du Vault (accord de Max nécessaire).

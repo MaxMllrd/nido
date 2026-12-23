@@ -11,6 +11,7 @@ import 'core/uds.dart';
 import 'data/identify.dart';
 import 'data/car_photo.dart';
 import 'data/cloud_sync.dart';
+import 'data/vehicle_docs.dart';
 import 'data/storage.dart';
 
 import 'ai/providers.dart';
@@ -108,6 +109,13 @@ class AppState extends ChangeNotifier {
   /// Synchronisation avec la version en ligne (même compte que dIAy).
   late final CloudSync sync = CloudSync(onRemoteChange: reloadSyncedData);
 
+  /// Documents de Nido du compte connecté (photo, carte grise, factures…), ou null.
+  VehicleDocs? get docs {
+    final c = sync.connectedClient;
+    final u = sync.userId;
+    return c == null || u == null ? null : VehicleDocs(c, u);
+  }
+
   /// Version en ligne (navigateur, téléphone) : compagnon du logiciel du PC.
   static const online = kIsWeb;
 
@@ -144,6 +152,8 @@ class AppState extends ChangeNotifier {
     await history.load();
     refreshPorts();
     AppStorage.onWrite = sync.markDirty;
+    // Photo et documents du véhicule : Documents de Nido, quand on est connecté.
+    CarPhotos.cloud = () => docs;
     await sync.init();
     // Connecté : la clé API peut venir de « Nido ».
     if (sync.signedIn) {

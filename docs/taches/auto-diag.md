@@ -8,13 +8,12 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Documents du véhicule** (PR du 23/12, sans migration) : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche du véhicule dans les Documents de Nido (module « autodiag », étiquette du véhicule) ; ouvrir, renommer, corbeille ; aussi visibles dans Nido › Documents.
+- **Photo du véhicule synchronisée** (même PR) : « Ma photo » est rangée dans les Documents de Nido et suit le compte sur le PC, le téléphone et la version en ligne ; changée ou retirée sur un appareil, elle l'est partout ; hors ligne, l'envoi attend le retour du réseau.
 
 ## À faire
 
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
-- **Synchroniser la photo du véhicule** entre le PC et la version en ligne (elle reste aujourd'hui sur l'appareil).
-- **Documents du véhicule** : ranger carte grise, factures, contrôles techniques… de chaque véhicule dans le service Documents de Nido (coffre privé, 150 Mo par personne), visibles depuis la fiche du véhicule.
 - **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
 
 ## Terminé
