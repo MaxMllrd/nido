@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -42,6 +42,7 @@
 | 🗣️ | **Parley** | Learning | Apprendre l’anglais en menant l’enquête | [`/anglais/`](https://diay-ten.vercel.app/anglais/) | [`apps/parley`](apps/parley) |
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
+| 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -66,7 +67,7 @@ avec des onglets en haut de page.
 ### Accueil (Mes applis)
 - Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
 - Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
-  (Recettes). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
+  (Recettes et Courses). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
 - Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
@@ -135,8 +136,13 @@ On donne les cotes d’un meuble, ou l’espace à remplir entre deux murs, et d
   meuble d’angle, table, banc, établi) et ne
   demande que l’essentiel (cotes, bois, colonnes, façades, style, pieds) ; le **mode complet** règle tout à la main :
   largeur de chaque colonne, nombre et hauteur de chaque étagère, hauteur de chaque tiroir, formes et coins arrondis.
-- **Adapter à la pièce** : sous-pente (le dessus, les côtés, les montants, le fond, les étagères et les portes suivent la pente,
-  avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière des côtés pour passer par-dessus la plinthe du mur.
+- **Adapter à la pièce** : sous-pente à gauche, à droite ou **mansarde vers l'arrière** (le dessus, les côtés, les montants,
+  le fond, les étagères et les portes suivent la pente, avec l'angle de coupe), niche dont le plafond penche, encoche à l'arrière
+  des côtés pour passer par-dessus la plinthe du mur.
+- **Crayon sur la vue de face** : on fait glisser les étagères à la main (calées tous les 32 mm si elles sont mobiles) et on touche
+  une cote pour la changer (largeur, hauteur, largeur d'une colonne, espace entre deux étagères).
+- **Arrondis** réglables au curseur : coins des portes et tiroirs (les 4 ou ceux du haut), coin avant des côtés, coins du dessus
+  et des étagères, arêtes. Les sections de l'écran se replient d'un clic sur leur titre.
 - **Conception** : caisson ou bibliothèque, matériau et épaisseur au choix, étagères fixes ou mobiles, montants, fond, socle,
   chants, formes inclinées, arrondies ou galbées. Alertes si une étagère va plier ou si le meuble doit être fixé au mur.
 - **Portes et tiroirs**, colonne par colonne (en applique ou encastrés) : tiroirs sur coulisses à billes dimensionnés
@@ -204,10 +210,24 @@ Détail, services de cartes et leurs limites : [Nido Loisirs](apps/loisirs/READM
   étapes, photo du plat). Si ce n’est pas une recette, elle fait un résumé.
 - **Nombre de personnes réglable**, avec des arrondis de cuisine.
 - **PDF**, copie en texte, rangement dans les Documents Nido, et liste **Mes recettes**.
-- **Liste de courses** : les ingrédients des recettes choisies, fusionnés et additionnés, rangés par rayon, à cocher ;
-  perso ou **partagée avec le foyer**, en direct.
+- **Envoyer dans Courses** : les ingrédients partent dans la liste de Nido Courses, perso ou du foyer, pour le nombre de
+  personnes choisi.
 
 Détail : [Nido Recettes](apps/recettes/README.md).
+
+## Nido Courses, la liste du foyer
+
+- **Des tuiles** : on touche un produit pour l’ajouter, on le retouche pour changer la quantité ou le retirer. Les habituels reviennent d’eux-mêmes.
+- **On écrit ce qu’on veut** (« 2 kg de tomates, lait ») : l’orthographe est corrigée par un catalogue, puis par l’IA pour les mots inconnus.
+- **Perso ou partagée avec le foyer**, en direct ; elle continue de marcher sans réseau.
+- **Les recettes de Nido Recettes** y envoient leurs ingrédients, additionnés entre eux et avec le reste de la liste.
+- **Magasin favori** : ordre des rayons, appris en faisant ses courses, et allée notée pour chaque produit. Le prix et la
+  disponibilité s’ouvrent sur le site de l’enseigne.
+- **23 rayons comme en magasin** : fromages, yaourts, traiteur (pâte à pizza), charcuterie, poisson, apéritif, pâtisserie…
+  et non un grand rayon « frais » ; chaque produit va dans le sien, et on peut le changer.
+- **« Faire les courses »** : grandes lignes à cocher rayon par rayon, écran qui reste allumé.
+
+Détail : [Nido Courses](apps/courses/README.md).
 
 ## Nido Jeux, dix jeux à deux
 
@@ -259,7 +279,7 @@ Ce que toutes les applis partagent, dans une seule base Supabase (PostgreSQL) :
 | Brique | Rôle |
 | --- | --- |
 | Compte et session | une connexion pour tout le site |
-| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis |
+| Kit commun `/ateliers/` | thème, profil et barre « Nido » en haut des applis ; pas de zoom ni de sélection par erreur (sauf Homy) |
 | Groupes et partages | ouvrir **une** ressource à une personne ou un groupe ; être dans un groupe ne partage rien tout seul |
 | Documents | un service de fichiers pour toutes les applis |
 | Relais d’IA | `ia-relais` appelle l’IA avec la clé de la personne, sans jamais la montrer au navigateur |
@@ -293,17 +313,18 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 22 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 13 | 20 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | · | 7 | 23 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
-| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 4 |
+| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
+| [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 8 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **0** | **58** | **95** |
+| **Total** | **0** | **1** | **63** | **101** |
 
 ### 🔨 En cours
 
@@ -311,7 +332,9 @@ _Rien pour l’instant._
 
 ### 🚀 Mise en prod
 
-_Rien pour l’instant._
+**dIAy (menuiserie)**
+
+- Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 ### 📋 À faire
 
@@ -403,6 +426,20 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Courses</b> · 5</summary>
+
+- **Vérifier en vrai** : la correction avec une vraie clé d'IA, la recherche de magasins, et les liens vers Carrefour,
+  Auchan, Intermarché et Lidl (essayés seulement avec un faux serveur, ces sites sont bloqués depuis l'atelier de Claude).
+- **Prix et disponibilité Carrefour dans l'appli** : demanderait l'accès à Carrefour Agent Connect (bêta, candidature avec une
+  société et un e-mail professionnel). Même là, l'emplacement en rayon n'est pas fourni.
+- **Liens directs vers d'autres enseignes** (E.Leclerc, Système U, Monoprix…) : adresse de recherche à vérifier ; en
+  attendant, l'appli ouvre une recherche web.
+- **Prévenir le foyer** : notification « je pars faire les courses » ou « liste mise à jour ».
+- **Photo d'un article** : pour montrer la bonne marque à l'autre.
+
+</details>
+
+<details>
 <summary><b>Appli mère (Windows, Mac, Linux)</b> · 5</summary>
 
 - **Installeurs signés** (risque S7 de Nido Core) : signature Windows et Mac pour éviter les alertes « éditeur inconnu ». À étudier : solution gratuite possible ou non.
@@ -466,7 +503,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -490,6 +527,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | `homy` | `apps/homy` |
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
+| `nido-courses` | `apps/courses` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

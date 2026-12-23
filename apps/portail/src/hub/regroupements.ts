@@ -49,11 +49,14 @@ export const REGROUPEMENTS: Regroupement[] = [
     id: 'cuisine',
     nom: 'Cuisine',
     icone: '🍳',
-    description: 'Tes recettes, de la vidéo à la liste de courses.',
+    description: 'Tes recettes, de la vidéo à l’assiette, et la liste de courses du foyer.',
     categorie: 'maison',
     couleur: '#d9480f',
     couleurClaire: '#fdeee6',
-    membres: [{ id: 'recettes', onglet: 'Recettes' }],
+    membres: [
+      { id: 'recettes', onglet: 'Recettes' },
+      { id: 'courses', onglet: 'Courses' },
+    ],
   },
 ];
 

@@ -8,3 +8,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Safari sur iPhone ignore « user-scalable=no » : on refuse le geste de zoom lui-même.
+for (const geste of ['gesturestart', 'gesturechange']) document.addEventListener(geste, (e) => e.preventDefault(), { passive: false })

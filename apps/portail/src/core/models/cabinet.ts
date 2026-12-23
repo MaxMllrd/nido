@@ -63,7 +63,7 @@ export interface CabinetParams {
    * Sous-pente : le dessus suit la pente du plafond. `height` est la hauteur du meuble côté bas,
    * `height` du meuble (params.height) celle du côté haut. Côtés qui englobent seulement.
    */
-  slope?: { low: 'left' | 'right'; height: Mm };
+  slope?: { low: 'left' | 'right' | 'back'; height: Mm };
   /** Meuble d'angle en L : une seconde aile le long du mur de droite ou de gauche. */
   corner?: CornerParams;
   /** Sorte de meuble : caisson (par défaut) ou meuble à piètement (table, banc, établi). */
@@ -118,6 +118,8 @@ export interface CabinetLayout {
   fronts: FrontsPlan;
   /** Sous-pente : angle (degrés), côté bas et hauteur extérieure à gauche et à droite. */
   slope?: { angle: number; low: 'left' | 'right'; left: Mm; right: Mm };
+  /** Mansarde vers l'arrière : angle (degrés), hauteur extérieure devant et au fond. */
+  slopeBack?: { angle: number; front: Mm; back: Mm };
 }
 
 export interface CabinetDesign extends Design {
@@ -174,11 +176,14 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const warnings: Warning[] = [];
   const sh: CabinetShape = { ...defaultShape(), ...p.shape };
   // ---------- Sous-pente ----------
-  const sl = p.slope && p.slope.height > 0 && p.slope.height < p.height - 1 ? p.slope : null;
-  if (sl && p.construction !== 'sides-full') {
+  const slopeOk = p.slope && p.slope.height > 0 && p.slope.height < p.height - 1 ? p.slope : null;
+  const sl = slopeOk && slopeOk.low !== 'back' ? (slopeOk as { low: 'left' | 'right'; height: Mm }) : null;
+  /** Mansarde vers l'arrière : le dessus descend de l'avant (hauteur du meuble) vers le fond. */
+  const slb = slopeOk && slopeOk.low === 'back' ? slopeOk : null;
+  if ((sl || slb) && p.construction !== 'sides-full') {
     return emptyDesign(p, [{ level: 'error', message: 'La sous-pente demande des côtés qui englobent le dessus et le dessous (Assemblage et réglages fins).' }]);
   }
-  if (sl && sh.sideProfile !== 'straight') {
+  if ((sl || slb) && sh.sideProfile !== 'straight') {
     warnings.push({ level: 'info', message: 'Avec une sous-pente, les côtés restent droits : la forme inclinée ou arrondie est ignorée.' });
     sh.sideProfile = 'straight';
   }
@@ -224,6 +229,20 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   if (sl && Math.min(ceilAt(t), ceilAt(W - t)) - y0 < 60) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Sous-pente : le côté bas est trop bas pour garder un espace intérieur.' }]);
   }
+
+  // Mansarde vers l'arrière : hauteur du dessus et de son dessous à chaque profondeur z.
+  const hb = slb ? slb.height : H;
+  const backAngle = Math.atan2(H - hb, carcassDepth);
+  const tvb = t / Math.cos(backAngle);
+  const yTopZ = (z: Mm): Mm => H - ((H - hb) * z) / carcassDepth;
+  const ceilZ = (z: Mm): Mm => yTopZ(z) - tvb;
+  const backDeg = Math.round((backAngle * 180) / Math.PI * 10) / 10;
+  if (slb && ceilZ(interiorDepth) - y0 < 60) {
+    return emptyDesign(p, [...warnings, { level: 'error', message: 'Mansarde : le meuble est trop bas au fond pour garder un espace intérieur.' }]);
+  }
+  /** Remplace le haut horizontal d'un contour (z, y) par la pente de la mansarde. */
+  const underSlope = (pts: Pt[], yt: Mm, under: boolean): Pt[] => (slb ? pts.map(([z, y]) => (Math.abs(y - yt) < 0.01 ? ([z, round1(under ? ceilZ(z) : yTopZ(z))] as Pt) : ([z, y] as Pt))) : pts);
+  const slopeBackCut = slb ? `haut coupé en pente vers l'arrière à ${backDeg}° (${round1(H)} mm devant, ${round1(hb)} mm au fond)` : undefined;
 
   if (Wi <= 0 || Hi <= 0 || interiorDepth <= 0) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Les cotes sont trop petites pour l\'épaisseur de panneau choisie.' }]);
@@ -358,10 +377,10 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const skirtNote = notch ? `encoche ${skirtH} × ${skirtD} mm à l'arrière en bas, pour la plinthe du mur` : undefined;
   const slopeCut = sl ? `haut coupé à ${angleDeg}° pour suivre la pente (côté long à l'extérieur)` : undefined;
   if (!sl) {
-    const sidePts = sideOutline(sideYb, sideYt, shaped);
+    const sidePts = underSlope(sideOutline(sideYb, sideYt, shaped), sideYt, false);
     const sideP = toPart(sidePts, sideYb);
     const sideShaped = !isRect(sidePts);
-    const sideId = add('Côté', sideP.length, sideP.width, 2, carcass, front, joinNotes(backNote(p), skirtNote, sideShaped ? shapeNote : undefined), sideShaped ? sideP.outline : undefined);
+    const sideId = add('Côté', sideP.length, sideP.width, 2, carcass, front, joinNotes(backNote(p), slopeBackCut, skirtNote, sideShaped && (!slb || notch || shaped) ? shapeNote : undefined), sideShaped ? sideP.outline : undefined);
     solids.push({ role: 'side', partId: sideId, plane: 'side', pts: sidePts, offset: 0, thickness: t });
     solids.push({ role: 'side', partId: sideId, plane: 'side', pts: sidePts, offset: W - t, thickness: t });
     section.push({ x: 0, y: 0, w: carcassDepth, h: H, role: 'side', poly: sidePts });
@@ -399,10 +418,11 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   const topR = p.construction === 'top-over-sides' ? Math.max(0, sh.topRadius ?? 0) : 0;
   const topOutline = topR > 0 ? roundedFrontRect(topX1 - topX0, carcassDepth - topZ, topR) : undefined;
   const topLen = sl ? Math.hypot(topX1 - topX0, yTop(topX1) - yTop(topX0)) : topX1 - topX0;
+  const topPanelDepth = slb ? Math.hypot(carcassDepth - topZ, yTopZ(topZ) - yTopZ(carcassDepth)) : carcassDepth - topZ;
   const topId = add(
     'Dessus',
     topLen,
-    carcassDepth - topZ,
+    topPanelDepth,
     1,
     carcass,
     topEdges,
@@ -410,6 +430,7 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       backNote(p),
       bevelNote,
       sl ? `posé en pente à ${angleDeg}°, bouts coupés à ${angleDeg}°` : undefined,
+      slb ? `posé en pente vers l'arrière à ${backDeg}°, chants avant et arrière coupés à ${backDeg}°` : undefined,
       topOutline ? `coins avant arrondis R${round1(Math.min(topR, (topX1 - topX0) / 2, carcassDepth - topZ))}` : undefined,
       topOutline ? shapeNote : undefined,
     ),
@@ -424,9 +445,18 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     [topX0, yTop(topX0)],
   ];
   if (sl) solids.push({ role: 'top', partId: topId, plane: 'front', pts: topPoly, offset: topZ, thickness: carcassDepth - topZ });
-  else pushPlan('top', topId, topOutline ? topOutline.map(([px, pz]) => [topX0 + px, topZ + pz] as Pt) : planRect(topX0, topX1, topZ, carcassDepth), topY, t);
+  else if (slb) {
+    const topSide: Pt[] = [
+      [topZ, round1(ceilZ(topZ))],
+      [carcassDepth, round1(ceilZ(carcassDepth))],
+      [carcassDepth, round1(yTopZ(carcassDepth))],
+      [topZ, round1(yTopZ(topZ))],
+    ];
+    solids.push({ role: 'top', partId: topId, plane: 'side', pts: topSide, offset: topX0, thickness: topX1 - topX0 });
+  } else pushPlan('top', topId, topOutline ? topOutline.map(([px, pz]) => [topX0 + px, topZ + pz] as Pt) : planRect(topX0, topX1, topZ, carcassDepth), topY, t);
   pushPlan('bottom', botId, planRect(topX0, topX1, botZ, carcassDepth), bottomY, t);
-  section.push({ x: topZ, y: topY, w: carcassDepth - topZ, h: t, role: 'top' });
+  if (slb) section.push({ x: topZ, y: topY, w: carcassDepth - topZ, h: t, role: 'top', poly: [[topZ, ceilZ(topZ)], [carcassDepth, ceilZ(carcassDepth)], [carcassDepth, yTopZ(carcassDepth)], [topZ, yTopZ(topZ)]] });
+  else section.push({ x: topZ, y: topY, w: carcassDepth - topZ, h: t, role: 'top' });
   section.push({ x: botZ, y: bottomY, w: carcassDepth - botZ, h: t, role: 'bottom' });
 
   if (p.construction === 'sides-full') {
@@ -495,11 +525,11 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
       bx = 0;
       by = plinth;
       bw = W;
-      bh = H - plinth;
+      bh = (slb ? hb : H) - plinth;
       bz = carcassDepth;
     } else {
       bw = Wi + 2 * p.backEngagement - p.backClearance;
-      bh = Hi + 2 * p.backEngagement - p.backClearance;
+      bh = (slb ? ceilZ(interiorDepth) - y0 : Hi) + 2 * p.backEngagement - p.backClearance;
       bx = t - p.backEngagement + p.backClearance / 2;
       by = y0 - p.backEngagement + p.backClearance / 2;
       bz = p.back === 'groove' ? D - p.grooveOffset - bt : D - bt;
@@ -555,10 +585,10 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   }
 
   if (n > 0 && !sl) {
-    const divPts = clean([[fz(y0), y0], [zi, y0], [zi, y0 + Hi], ...frontEdge(y0, y0 + Hi)]);
+    const divPts = underSlope(clean([[fz(y0), y0], [zi, y0], [zi, y0 + Hi], ...frontEdge(y0, y0 + Hi)]), y0 + Hi, true);
     const dp = toPart(divPts, y0);
     const divShaped = !isRect(divPts);
-    const id = add('Montant', dp.length, dp.width, n, carcass, front, divShaped ? shapeNote : bevelNote, divShaped ? dp.outline : undefined);
+    const id = add('Montant', dp.length, dp.width, n, carcass, front, slb ? slopeBackCut : divShaped ? shapeNote : bevelNote, divShaped ? dp.outline : undefined);
     for (const x of dividerX) {
       elevation.push({ x, y: y0, w: t, h: Hi, role: 'divider' });
       solids.push({ role: 'divider', partId: id, plane: 'side', pts: divPts, offset: x, thickness: t });
@@ -656,14 +686,23 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
   };
   // Toutes les étagères gardées, colonne par colonne.
   const placed: { c: number; j: number; y: Mm; zf: Mm; d: Mm; len: Mm }[] = [];
+  let cutUnderSlope = 0;
   for (const [c, sp] of shelfPlan.entries()) {
     sp.ys.forEach((rel, j) => {
       const y = y0 + rel;
       if (!keeps(c, y)) return;
       const zf = fz(y + ts) + shelfSetback;
-      placed.push({ c, j, y, zf, d: round1(zi - zf), len: round1(cols[c].w + lenDelta) });
+      // Mansarde vers l'arrière : l'étagère s'arrête là où son dessus touche le dessous de la pente (10 mm de jeu).
+      const zEnd = slb ? Math.min(zi, ((H - tvb - (y + ts)) * carcassDepth) / (H - hb) - 10) : zi;
+      if (slb && zEnd - zf < 120) {
+        cutUnderSlope++;
+        return;
+      }
+      placed.push({ c, j, y, zf, d: round1(zEnd - zf), len: round1(cols[c].w + lenDelta) });
     });
   }
+  if (cutUnderSlope) warnings.push({ level: 'info', message: `Mansarde : ${cutUnderSlope} étagère${cutUnderSlope > 1 ? 's' : ''} du haut retirée${cutUnderSlope > 1 ? 's' : ''}, la pente ne lui laisse pas assez de profondeur.` });
+  if (slb && placed.some((x) => x.d < round1(zi - x.zf) - 0.5)) warnings.push({ level: 'info', message: 'Mansarde : les étagères du haut sont moins profondes, elles s\'arrêtent sous la pente.' });
   if (placed.length && Math.min(...placed.map((x) => x.d)) < 80) {
     return emptyDesign(p, [...warnings, { level: 'error', message: 'Les étagères du haut deviennent trop étroites avec cette inclinaison : augmente la profondeur en haut.' }]);
   }
@@ -754,12 +793,13 @@ export function generateCabinet(p: CabinetParams, materials: Material[]): Cabine
     columns: cols.map((col, c) => ({ x: round1(col.x), width: round1(col.w), shelfY: shelfPlan[c].ys.map(round1), keptShelfY: placed.filter((x) => x.c === c).map((x) => round1(x.y - y0)) })),
     fronts: frontsPlan,
     slope: sl ? { angle: angleDeg, low: sl.low, left: round1(topLeft), right: round1(topRight) } : undefined,
+    slopeBack: slb ? { angle: backDeg, front: round1(H), back: round1(hb) } : undefined,
   };
 
   const shelvesKept = placed.length;
   const hardware = cabinetHardware(p, { n, s, shelves: shelvesKept, H, D, plinth, backW: W, backH: H - plinth });
   const allHardware = [...hardware];
-  emitFronts(frontsPlan, { add, front: carcass, box: boxStock, bottom: boxBottom, edgeBand: p.edgeBandFront, tf: t }, { solids, elevation, section, hardware: allHardware });
+  emitFronts(frontsPlan, { add, front: carcass, box: boxStock, bottom: boxBottom, edgeBand: p.edgeBandFront, tf: t, radius: p.fronts?.radius, corners: p.fronts?.radiusCorners }, { solids, elevation, section, hardware: allHardware });
 
   // ---------- Penderies ----------
   cols.forEach((col, c) => {

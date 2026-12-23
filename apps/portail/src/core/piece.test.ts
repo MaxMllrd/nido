@@ -77,3 +77,21 @@ describe('plinthe du mur', () => {
     expect(ok.warnings.some((w) => w.message.includes('plinthe du mur'))).toBe(false);
   });
 });
+
+describe('mansarde vers l’arrière', () => {
+  it('coupe les côtés, incline le dessus, raccourcit le fond et les étagères du haut', () => {
+    const p: CabinetParams = { ...defaultCabinetParams(), width: 900, height: 2000, depth: 600, dividers: 1, shelvesPerColumn: 5, slope: { low: 'back', height: 1200 } };
+    const d = generateCabinet(p, defaultMaterials);
+    expect(d.warnings.filter((w) => w.level === 'error')).toEqual([]);
+    const side = d.parts.find((x) => x.name === 'Côté')!;
+    expect(side.outline).toBeDefined();
+    expect(side.notes).toMatch(/pente vers l'arrière/);
+    const top = d.parts.find((x) => x.name === 'Dessus')!;
+    expect(top.width).toBeGreaterThan(600);
+    const back = d.parts.find((x) => x.name === 'Fond')!;
+    expect(Math.max(back.length, back.width)).toBeLessThan(1250);
+    const shelves = d.parts.filter((x) => x.name.startsWith('Étagère'));
+    expect(new Set(shelves.map((x) => x.width)).size).toBeGreaterThan(1);
+    expect(d.layout!.slopeBack).toMatchObject({ front: 2000, back: 1200 });
+  });
+});

@@ -21,6 +21,9 @@
  *     et suivis en direct (autre onglet, retour sur la page, réglage système) ;
  *   - profil (prénom, surnom, avatar), liste des applis et applis masquées,
  *     relus dans Supabase avec la session commune « diay.auth » ;
+ *   - pas de zoom à deux doigts ni de texte sélectionné par erreur (sauf
+ *     Homy, voir SANS_BLOCAGE). Un texte à copier : classe « selectionnable »
+ *     ou « user-select: text » dans le CSS de l'appli ;
  *   - la barre « Nido » : retour au portail, changer d'appli, profil ;
  *   - window.Ateliers pour les applis :
  *       Ateliers.displayName()   « Maxime » (surnom, sinon prénom, sinon e-mail)
@@ -121,6 +124,23 @@
     var n = parseInt(hex.slice(1), 16);
     var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
     return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#111118" : "#ffffff";
+  }
+
+  /* ---------- Zoom et sélection ---------- */
+
+  // Homy est l'appli de Léa : elle garde le zoom et la sélection du navigateur tant que Léa n'a pas dit oui.
+  var SANS_BLOCAGE = ['homy'];
+
+  function blockGestures() {
+    if (SANS_BLOCAGE.indexOf(appId) >= 0) return;
+    // Les règles qui vont avec sont dans kit.css.
+    document.documentElement.setAttribute('data-gestes', 'bloques');
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (meta && !/user-scalable/.test(meta.content)) meta.content += ', maximum-scale=1, user-scalable=no';
+    // Safari sur iPhone ignore « user-scalable=no » : on refuse le geste lui-même. Les cartes et la 3D ont leur propre zoom.
+    ['gesturestart', 'gesturechange'].forEach(function (geste) {
+      document.addEventListener(geste, function (e) { e.preventDefault(); }, { passive: false });
+    });
   }
 
   /* ---------- Session commune et Supabase ---------- */
@@ -483,6 +503,7 @@
   /* ---------- Démarrage ---------- */
 
   applyTheme();
+  blockGestures();
   function boot() {
     if (barTarget) mountBar();
     if (barTarget) startPresence();

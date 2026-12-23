@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 ## À faire
 

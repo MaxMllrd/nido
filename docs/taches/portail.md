@@ -31,6 +31,9 @@ _(rien)_
 
 ## Terminé
 
+- **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
+  textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
+  de Loisirs et la 3D de dIAy gardent leur propre zoom.
 - **En ligne le 23/12** : PR 47, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Notifications désactivables** (demande de Max, 22/12) : Réglages › Notifications avec une coupure générale (plus aucune
   bulle, bandeau, pastille du menu ni notification de l'appareil) et un interrupteur par genre (messages, demandes d'ami,

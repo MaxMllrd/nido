@@ -5,7 +5,8 @@ import { lireLien, telechargerImages, telechargerVideo, trouverLien } from '../l
 import { imagesDeLaVideo, imagesDesPhotos, photoDeBitmap, photoDeLaVideo, type Image } from '../lib/images'
 import { enregistrerFiche, SUJET, tableAbsente, type Fiche } from '../lib/fiches'
 import { apresEcriture } from '../lib/serveur'
-import { FicheRecette, type AuxCourses } from './FicheRecette'
+import { FicheRecette } from './FicheRecette'
+import type { PontCourses } from './VersCourses'
 
 type Etape = 'lecture' | 'images' | 'ia' | 'enregistrement'
 const ETAPES: { id: Etape; nom: string }[] = [
@@ -15,9 +16,9 @@ const ETAPES: { id: Etape; nom: string }[] = [
   { id: 'enregistrement', nom: 'Enregistrement' },
 ]
 
-type Props = { sources: SourceIa[] | undefined; erreurSources: unknown; depart: { lien: string; texte: string } } & AuxCourses
+type Props = { sources: SourceIa[] | undefined; erreurSources: unknown; depart: { lien: string; texte: string }; pont: PontCourses }
 
-export function Analyser({ sources, erreurSources, depart, ...auxCourses }: Props) {
+export function Analyser({ sources, erreurSources, depart, pont }: Props) {
   const [lien, setLien] = useState(depart.lien)
   const [texte, setTexte] = useState(depart.texte)
   const [plus, setPlus] = useState(!!depart.texte)
@@ -217,7 +218,7 @@ export function Analyser({ sources, erreurSources, depart, ...auxCourses }: Prop
           source={resultat.source}
           ficheId={resultat.fiche?.id ?? null}
           photo={resultat.photo}
-          {...auxCourses}
+          pont={pont}
           documentId={resultat.fiche?.document_id ?? null}
         />
       )}

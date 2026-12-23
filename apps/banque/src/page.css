@@ -1,2 +1,8 @@
 body { margin: 0; background: #f5f6f4; }
 @media (prefers-color-scheme: dark) { body { background: #101513; } }
+
+/* Ni zoom ni sélection, comme dans le kit commun que cette page ne charge pas exprès. Les codes à recopier restent sélectionnables. */
+html, body { touch-action: pan-x pan-y; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, .bq-code { -webkit-user-select: text; user-select: text; }
+.bq-secrets li { -webkit-user-select: all; user-select: all; }
