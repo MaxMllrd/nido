@@ -254,13 +254,13 @@ _Rien pour l’instant._
 
 **Nido Loisirs (balades moto)**
 
-- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR XX) : chercher essence, restos, cafés, points de vue
+- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR 56) : chercher essence, restos, cafés, points de vue
   et cols le long de la route, les ajouter (liste ou icône sur la carte), les voir dans l'ordre avec leur kilomètre,
   alerte au-delà de 150 km sans station, « Faire passer la route par les arrêts », arrêts dans le GPX et en liens Waze,
   arrêts gardés avec la balade (visibles quand elle est partagée) et dans `core_lieux`, le **carnet de lieux commun**
   que Resto et Sorties réutiliseront. Reste : appliquer la migration `20261223000000_loisirs_arrets_et_lieux` (clic
   Supabase, de préférence avant la fusion), puis fusionner.
-- **Routage plus fiable** (PR XX) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
+- **Routage plus fiable** (PR 56) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
   section, et OSRM seulement pour la section qui ne passe pas (badge « secours sur X km ») ; 6 boucles sur 6 sur les
   petites routes au lieu de 2 sur 6 lors de l'essai du 23/12. Serveur de lieux de secours (overpass.private.coffee) si
   overpass-api.de est saturé. Reste : fusionner.
@@ -366,8 +366,8 @@ _Rien pour l’instant._
 <details>
 <summary><b>Futures applis</b> · 5</summary>
 
-- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR XX).
-- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR XX).
+- **Nido Resto** : carnet de restos, liée aux points d'intérêt de Loisirs (table commune `core_lieux`, PR 56).
+- **Nido Sorties** : idées de sorties, lieux sympas cartographiés (réutilise les points d'arrêt des balades moto, rangés dans `core_lieux`, PR 56).
 - **Nido Énergie** : suivi de la consommation du foyer.
 - **Assistant IA Nido** : assistant commun à toutes les applis (IA locale ou clé perso).
 - **Cloud privé / serveur maison** : héberger Nido et un cloud perso à la maison (étude du 21/12, reco hybride ; étape 1 sur le go de Max).

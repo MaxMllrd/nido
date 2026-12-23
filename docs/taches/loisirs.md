@@ -8,13 +8,13 @@ _(rien)_
 
 ## Mise en prod
 
-- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR XX) : chercher essence, restos, cafés, points de vue
+- **Points d'arrêt dans les balades moto** (idée de Max, 21/12 ; PR 56) : chercher essence, restos, cafés, points de vue
   et cols le long de la route, les ajouter (liste ou icône sur la carte), les voir dans l'ordre avec leur kilomètre,
   alerte au-delà de 150 km sans station, « Faire passer la route par les arrêts », arrêts dans le GPX et en liens Waze,
   arrêts gardés avec la balade (visibles quand elle est partagée) et dans `core_lieux`, le **carnet de lieux commun**
   que Resto et Sorties réutiliseront. Reste : appliquer la migration `20261223000000_loisirs_arrets_et_lieux` (clic
   Supabase, de préférence avant la fusion), puis fusionner.
-- **Routage plus fiable** (PR XX) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
+- **Routage plus fiable** (PR 56) : quand BRouter refuse une longue requête (serveur saturé), calcul section par
   section, et OSRM seulement pour la section qui ne passe pas (badge « secours sur X km ») ; 6 boucles sur 6 sur les
   petites routes au lieu de 2 sur 6 lors de l'essai du 23/12. Serveur de lieux de secours (overpass.private.coffee) si
   overpass-api.de est saturé. Reste : fusionner.
