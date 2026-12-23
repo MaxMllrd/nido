@@ -48,7 +48,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyQzM2NzQxRERDMUNBM0YKUldRL3lzSGRRV2ZESWhod21ZTzBQTE5NcWJUbkFvVFBVUDlnK2hvOEVOWENmT2dFMERoUTNNaTkK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCNDY1OTZGMkFBNThCQzMKUldURGk2VXFiMWxHYTMvbmRrSHJzN3FxZlV4RFk3YTJYMVYzalExeFFEWStwUW9LQ1d6WDhxZ0oK",
       "endpoints": [
         "https://github.com/Nido-LM/nido/releases/download/nido-maj/latest.json"
       ],
