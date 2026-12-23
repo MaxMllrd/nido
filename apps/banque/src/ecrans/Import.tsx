@@ -68,6 +68,7 @@ export function Import({ session, donnees, onFini }: { session: Session; donnees
         <summary>Où trouver le fichier ?</summary>
         <p><strong>Caisse d’Épargne</strong>, sur le site : ouvre le compte, puis « Télécharger les opérations ». Choisis CSV et ta période.</p>
         <p><strong>LCL</strong>, sur le site : dans la synthèse des comptes, télécharge les opérations au format texte (Excel, Lotus).</p>
+        <p><strong>BoursoBank</strong>, sur le site : ouvre le compte, puis exporte les mouvements au format OFX ou QIF.</p>
       </details>
       {erreur && <Erreur texte={erreur} />}
       {lecture && (

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
-import { SUJET } from '../Banque'
 import { fermer, ouvrirAvecCode } from '../coeur/coffre'
-import { supprimerCompte, type Donnees, type Session } from '../coeur/depot'
+import { quitter } from '../coeur/commun'
+import type { Donnees, Session } from '../coeur/depot'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Relais } from '../coeur/relais'
+import type { Magasin } from '../coeur/magasin'
 import type { Coffre } from '../coeur/types'
-import { apresEcriture } from '../lib/serveur'
+import { AjouterCommun } from './EspaceCommun'
 import { Erreur, useAction } from './commun'
+import { Comptes } from './Comptes'
 
 const MOT = 'EFFACER'
 
-export function Reglages({ session, relais, coffre, donnees, relireCoffre, onEfface, onSortir }: {
-  session: Session; relais?: Relais; coffre: Coffre; donnees: Donnees
+export function Reglages({ session, magasin, relais, coffre, donnees, onCommun, relireCoffre, onEfface, onSortir }: {
+  session: Session; magasin: Magasin; onCommun: () => void; relais?: Relais; coffre: Coffre; donnees: Donnees
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onSortir?: () => void
 }) {
   const [disponible, setDisponible] = useState(false)
@@ -24,7 +26,7 @@ export function Reglages({ session, relais, coffre, donnees, relireCoffre, onEff
   const effacement = useAction()
   useEffect(() => void passkeyDisponible().then(setDisponible), [])
   const passkeys = coffre.enveloppes.filter((e) => e.genre === 'passkey')
-  const { magasin, utilisateur } = session
+  const { utilisateur } = session
 
   const ajouter = (e: React.FormEvent) => {
     e.preventDefault()
@@ -74,24 +76,16 @@ export function Reglages({ session, relais, coffre, donnees, relireCoffre, onEff
         </details>
       )}
 
-      <h2>Comptes</h2>
-      <ul className="bq-liste">
-        {donnees.comptes.map((c) => (
-          <li key={c.id}>
-            <span><b>{c.nom}</b></span>
-            <button type="button" className="bq-lien danger" disabled={retrait.occupe} onClick={() => aConfirmer === c.id
-              ? void retrait.lancer(async () => { try { await apresEcriture(() => supprimerCompte(session, c.id), SUJET) } finally { setAConfirmer(null) } })
-              : setAConfirmer(c.id)}>{aConfirmer === c.id ? 'Confirmer : tout supprimer' : 'Supprimer'}</button>
-          </li>
-        ))}
-      </ul>
-      {!donnees.comptes.length && <p className="bq-note">Aucun compte pour l’instant.</p>}
+      <Comptes session={session} donnees={donnees} />
+
+      {magasin.communs && !donnees.communs.length && <AjouterCommun session={session} communs={magasin.communs} onPret={onCommun} />}
 
       <h2>Tout effacer</h2>
-      <p>Supprime le coffre, tes comptes et tes opérations. Tes banques sont déconnectées. C’est définitif.</p>
+      <p>Supprime le coffre, tes comptes et tes opérations. Tes banques sont déconnectées{donnees.communs.length ? ', et tu quittes le coffre commun' : ''}. C’est définitif.</p>
       <form onSubmit={(e) => { e.preventDefault(); void effacement.lancer(async () => {
         // Sans réponse d'une banque, on efface quand même : sans le coffre, plus personne n'a l'autorisation, et elle expire seule.
         for (const { contenu: { lien } } of donnees.liens) if (lien.session) await relais?.fermer(lien.session).catch(() => {})
+        for (const { contenu: { commun } } of donnees.communs) if (magasin.communs) await quitter(session, magasin.communs, commun.id)
         await magasin.effacerTout(); await onEfface() }) }}>
         <label className="bq-champ"><span>Écris {MOT} pour confirmer</span>
           <input value={mot} onChange={(e) => setMot(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>

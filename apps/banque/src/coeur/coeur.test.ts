@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { actualiser, conclure, deconnecter, demander, modifierLien } from './banques'
 import * as c from './coffre'
+import { creerCommun, inviter, quitter, rejoindre, sessionCommune } from './commun'
 import { ajouterCompte, importer, lire, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
 import { lireDate, lireFichier, lireMontant } from './lecture'
-import { Conflit, type Magasin } from './magasin'
+import { Conflit, type Communs, type Magasin } from './magasin'
 import { ErreurRelais, type Relais } from './relais'
 import { nettoyer, sansNumeros } from './nettoyage'
-import type { Bloc, Coffre, OperationLue } from './types'
+import type { Bloc, Coffre, Enveloppe, OperationLue } from './types'
 
 const octets = (s: string) => new TextEncoder().encode(s)
 const latin = (s: string) => Uint8Array.from(s, (ch) => ch.charCodeAt(0))
@@ -268,5 +269,91 @@ describe('banques', () => {
     expect(operationsDe(d, compte.id)[0]).not.toHaveProperty('virement')
     expect(d.liens).toHaveLength(0)
     expect(r.appels.at(-1)).toEqual(['fermer', 'SESSION-SECRETE'])
+  })
+})
+
+describe('coffre commun', () => {
+  /** Le serveur, réduit à ses règles : membres, invitation à usage unique dont il ne garde que l'empreinte. */
+  function serveur() {
+    const membres = new Map<string, Set<string>>()
+    const invitations = new Map<string, { empreinte: string; enveloppe: Enveloppe }>()
+    const magasins = new Map<string, ReturnType<typeof magasinMemoire>>()
+    const etat = { membres, invitations, magasins, panne: false }
+    const condenser = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', octets(t)))].map((o) => o.toString(16).padStart(2, '0')).join('')
+    const pour = (qui: string): Communs => ({
+      ouvrir: (id) => magasins.get(id)!,
+      async creer(id) {
+        if (etat.panne) throw new Error('panne')
+        membres.set(id, new Set([qui]))
+        magasins.set(id, magasinMemoire())
+      },
+      personnes: async (id) => (membres.get(id)?.has(qui) ? membres.get(id)!.size : 0),
+      async inviter(id, empreinte, enveloppe) {
+        invitations.set(id, { empreinte, enveloppe })
+        return '2026-12-24T00:00:00Z'
+      },
+      annuler: async (id) => void invitations.delete(id),
+      async invitation(preuve) {
+        const e = await condenser(preuve)
+        const x = [...invitations].find(([, i]) => i.empreinte === e)
+        return x ? { commun: x[0], enveloppe: x[1].enveloppe } : null
+      },
+      async rejoindre(preuve) {
+        if (etat.panne) throw new Error('panne')
+        const x = await this.invitation(preuve)
+        invitations.delete(x!.commun)
+        membres.get(x!.commun)!.add(qui)
+      },
+      quitter: async (id) => void membres.get(id)?.delete(qui),
+    })
+    return { etat, pour }
+  }
+  const cleDe = async (s: Session) => (await lire(s)).communs[0].contenu.commun
+
+  it('deux personnes partagent le même coffre, chacune depuis le sien', async () => {
+    const { etat, pour } = serveur()
+    const [max, lea] = [await ouvrirSession(), { ...(await ouvrirSession()), utilisateur: 'utilisateur-2' }]
+    await creerCommun(max, pour('max'))
+    const chezMax = await sessionCommune(pour('max'), await cleDe(max))
+    const joint = await ajouterCompte(chezMax, 'Joint')
+    await importer(chezMax, joint.id, [op('2026-12-01', -500, 'COURSES')])
+
+    const { code } = await inviter(pour('max'), await cleDe(max))
+    const vu = JSON.stringify([...etat.invitations])
+    expect(vu).not.toContain(code)
+    expect(vu).not.toContain((await cleDe(max)).cle)
+    await rejoindre(lea, pour('lea'), code.toLowerCase())
+
+    const chezLea = await sessionCommune(pour('lea'), await cleDe(lea))
+    expect(operationsDe(await lire(chezLea), joint.id).map((o) => o.libelle)).toEqual(['COURSES'])
+    expect((await lire(lea)).comptes).toEqual([])
+    const brut = [...lea.magasin.blocs.values(), ...(await chezMax.magasin.lireBlocs())].map((b) => atob(b.donnees)).join()
+    expect(brut).not.toMatch(/COURSES|Joint|commun/)
+
+    await expect(rejoindre(await ouvrirSession(), pour('autre'), code)).rejects.toThrow('déjà utilisé')
+    await quitter(lea, pour('lea'), (await cleDe(lea)).id)
+    expect((await lire(lea)).communs).toEqual([])
+    expect(await pour('max').personnes((await cleDe(max)).id)).toBe(1)
+  })
+  it('un mauvais code, une invitation modifiée ou une panne ne laissent aucune trace', async () => {
+    const { etat, pour } = serveur()
+    const [max, lea] = [await ouvrirSession(), await ouvrirSession()]
+    etat.panne = true
+    await expect(creerCommun(max, pour('max'))).rejects.toThrow('panne')
+    expect(max.magasin.blocs.size).toBe(0)
+    etat.panne = false
+    await creerCommun(max, pour('max'))
+    await expect(creerCommun(max, pour('max'))).rejects.toThrow('déjà')
+    const { code } = await inviter(pour('max'), await cleDe(max))
+    await expect(rejoindre(lea, pour('lea'), 'ABC')).rejects.toThrow('32')
+    await expect(rejoindre(lea, pour('lea'), c.nouveauCode())).rejects.toThrow('inconnu')
+    etat.panne = true
+    await expect(rejoindre(lea, pour('lea'), code)).rejects.toThrow('panne')
+    // Le serveur présente l'invitation sous un autre coffre : la clé ne s'ouvre pas.
+    const [[id, i]] = etat.invitations
+    etat.invitations.delete(id)
+    etat.invitations.set('piege', i)
+    await expect(rejoindre(lea, pour('lea'), code)).rejects.toThrow('modifiée')
+    expect(lea.magasin.blocs.size).toBe(0)
   })
 })

@@ -11,6 +11,8 @@ Module **séparé et temporaire** : il est fait pour être branché dans Homy pl
 - **Import** d’un fichier de la banque : CSV Caisse d’Épargne, texte LCL, OFX ou QIF. Réimporter n’ajoute pas de doublon.
 - **Connexion aux banques** en lecture seule, par [Enable Banking](https://enablebanking.com). Un bouton « Actualiser » va chercher
   les nouvelles opérations : rien ne part vers la banque sans qu’on appuie.
+- **Coffre commun** pour un compte joint : chacun l’ouvre avec sa propre clé d’accès, après une invitation par code. Import de
+  fichiers seulement, sans connexion aux banques.
 - **Opérations** par mois et par compte, totaux, recherche dans tout l’historique.
 - **Verrouillage** après 5 minutes sans activité ou 2 minutes hors de l’appli.
 
@@ -35,6 +37,20 @@ En ligne : <https://nido-banque.vercel.app>. Suite prévue : [les tâches](../..
 **Limites.** Celui qui peut mettre en ligne une version piégée de l’appli pourrait voler la clé à l’ouverture : garder la double
 authentification sur GitHub, Vercel et Supabase. Le serveur pourrait aussi effacer des blocs, ou en remettre d’anciens avec
 leur ancienne révision. Sans clé d’accès **ni** code de secours, le coffre est perdu.
+
+## Le coffre commun
+
+Il a sa propre clé, tirée au hasard. Chaque membre la garde **dans son coffre personnel** : ouvrir le sien suffit pour ouvrir le commun.
+
+1. Un membre crée une invitation. Son code (160 bits) enferme la clé du commun ; il est affiché une fois, sur son écran seulement.
+2. Il le donne à l’autre personne, de vive voix ou sur papier. Le code sert une fois, pendant 24 heures.
+3. L’autre le saisit. Une preuve tirée du code la fait entrer, et le code ouvre la clé, qui est rangée dans son coffre.
+
+Supabase ne garde que l’empreinte de la preuve et la clé enfermée : ni le code, ni la clé. Il sait en revanche **qui partage un coffre
+avec qui**. Quatre personnes au plus, toutes avec les mêmes droits. Quand la dernière part, tout est effacé.
+
+**Limite.** Quelqu’un qui part garde ce qu’il a déjà lu, et la clé n’est pas changée : c’est le serveur qui lui refuse l’accès ensuite.
+Pour repartir d’une clé neuve, créer un nouveau coffre commun et y réimporter les fichiers.
 
 ## Connexion aux banques
 
@@ -64,10 +80,10 @@ atteindre l’autre. Ici, pas de réécriture dans le portail, pas de kit commun
 ```bash
 npm install
 npm run dev     # http://localhost:5173/
-npm test        # chiffrement, lecture des fichiers, doublons
+npm test        # chiffrement, lecture des fichiers, doublons, coffre commun
 ```
 
-La base a ses tests dans `supabase/tests/isolation_banque.sql`.
+La base a ses tests dans `supabase/tests/isolation_banque.sql` et `isolation_banque_commun.sql`.
 
 ## Le brancher dans une autre appli
 

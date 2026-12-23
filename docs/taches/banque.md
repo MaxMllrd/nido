@@ -8,15 +8,16 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès, avec import OFX ou QIF (demande de Max,
+  22/12). Appliquer la migration `20261223013700_banque_commun` **avant** la fusion.
+- **Image de la vignette** dans le portail (demande de Max, 23/12). Après la fusion, renseigner `portail_apps.miniature` pour `banque`.
 
 ## À faire
 
 - **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
-- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès (demande de Max, 22/12).
-- **Image de la vignette** dans le portail (pour l’instant une icône).
+- **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
 - **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
 
 ## Terminé
