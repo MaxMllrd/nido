@@ -21,6 +21,11 @@ _(rien)_
   notification (genre « messages »), le responsable du groupe peut effacer un message. **Migration
   `20261223010000_social_discussions_groupe` à appliquer avant la fusion** (clic de Max) ; sans elle, l'écran n'affiche
   simplement pas de discussion.
+- **Menu et accueil allégés** (chantier de nuit, 23/12, proposition validée par Max) : menu à cinq entrées (Accueil,
+  Social, Outils = Documents + IA + Suggestion, Réglages, Admin = Console + Messages + Analytics, avec des onglets en haut
+  de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
+  appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
+  liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 ## À faire

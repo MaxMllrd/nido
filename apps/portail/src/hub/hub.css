@@ -3479,3 +3479,88 @@ a.p-btn {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Rubriques Outils et Admin : onglets en haut de page (chacun garde son adresse) */
+.p-sous-onglets {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 22px;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.p-sous-onglets a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  color: var(--p-muted);
+  font-weight: 550;
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.p-sous-onglets a:hover {
+  color: var(--p-ink);
+}
+.p-sous-onglets a.on {
+  background: var(--p-card-solid);
+  color: var(--p-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.p-sous-onglet-icone {
+  display: inline-flex;
+}
+.p-sous-onglet-icone svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 520px) {
+  .p-sous-onglets a {
+    padding: 8px 11px;
+  }
+}
+
+/* Accueil : vignette d'un regroupement (Atelier, Détente, Cuisine) */
+.p-card-media-groupe {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  place-items: stretch;
+}
+.p-card-media-groupe img {
+  min-width: 0;
+}
+.p-card-media-groupe .p-card-big-icon {
+  display: grid;
+  place-items: center;
+}
+.p-card-media-groupe.n1 .p-card-big-icon {
+  font-size: 64px;
+}
+.p-card-media-groupe.n2 .p-card-big-icon,
+.p-card-media-groupe.n3 .p-card-big-icon {
+  font-size: 44px;
+}
+.p-card-onglets {
+  margin-top: 4px;
+}
+.p-card-onglets .p-pill {
+  gap: 6px;
+}
+.p-retour {
+  display: inline-flex;
+  margin-bottom: 8px;
+  color: var(--p-muted);
+  text-decoration: none;
+  font-weight: 550;
+}
+.p-retour:hover {
+  color: var(--p-ink);
+}

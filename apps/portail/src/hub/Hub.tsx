@@ -10,6 +10,7 @@ import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
+import { ongletDe, regrouper, regroupement, type Regroupement } from './regroupements';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
@@ -63,7 +64,7 @@ const MENUISERIE_HASH = '#menuiserie';
 type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics';
 const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
-const pageFromHash = (): Page => (location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
+const pageFromHash = (): Page => (location.hash === '#outils' ? 'documents' : location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
 const socialOngletFromHash = (): OngletSocial => (location.hash === '#groupes' ? 'groupes' : location.hash.startsWith('#social?trophees') ? 'trophees' : 'amis');
 const iaOngletFromHash = (): IaOnglet => (location.hash === '#ia-cles' ? 'cles' : 'locale');
 
@@ -296,7 +297,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   return (
     <div className="p-shell" data-menu={menu}>
       <Nav
-        page={page === 'groupes' ? 'social' : page}
+        page={page}
         name={name}
         avatar={profile?.avatar ?? ''}
         email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode}
@@ -308,6 +309,26 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       {jeux && notifActive(notifs, 'jeux') && <BandeauJeux userId={userId} />}
       <Bulles bulles={bulles} fermer={fermer} />
       <main className="p-main" key={page}>
+        {rubriqueDe(page) === 'outils' && (
+          <SousOnglets
+            page={page}
+            onglets={[
+              { page: 'documents', label: 'Documents', icon: <IconFile /> },
+              { page: 'ia', label: 'IA', icon: <IconIa /> },
+              { page: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
+            ]}
+          />
+        )}
+        {rubriqueDe(page) === 'admin' && (isAdmin || adminSansCode) && (
+          <SousOnglets
+            page={page}
+            onglets={[
+              { page: 'admin', label: 'Console', icon: <IconShield />, pastille: notifs.actives ? inscriptionsEnAttente : 0 },
+              { page: 'messages', label: 'Messages', icon: <IconInbox />, pastille: notifs.actives ? unread : 0 },
+              { page: 'analytics', label: 'Analytics', icon: <IconChart /> },
+            ]}
+          />
+        )}
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
           <SettingsPage
@@ -345,17 +366,38 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   );
 }
 
-const NAV: { id: Page; label: string; icon: ReactNode; admin?: boolean }[] = [
-  { id: 'applis', label: 'Mes applis', icon: <IconGrid /> },
-  { id: 'documents', label: 'Documents', icon: <IconFile /> },
-  { id: 'social', label: 'Social', icon: <IconUsers /> },
-  { id: 'ia', label: 'IA', icon: <IconIa /> },
-  { id: 'suggestion', label: 'Suggestion', icon: <IconSpark /> },
-  { id: 'messages', label: 'Messages', icon: <IconInbox />, admin: true },
-  { id: 'admin', label: 'Admin', icon: <IconShield />, admin: true },
-  { id: 'analytics', label: 'Analytics', icon: <IconChart />, admin: true },
-  { id: 'reglages', label: 'Réglages', icon: <IconGear /> },
+/**
+ * Menu allégé (demande de Max, 23/12) : cinq entrées. Documents, IA et Suggestion sont réunis dans « Outils »,
+ * Console, Messages et Analytics dans « Admin », avec des onglets en haut de page. Les anciennes adresses
+ * (#documents, #ia, #messages, #analytics…) marchent toujours et ouvrent le bon onglet.
+ */
+type Rubrique = 'applis' | 'social' | 'outils' | 'reglages' | 'admin';
+const NAV: { id: Rubrique; href: string; label: string; icon: ReactNode; admin?: boolean }[] = [
+  { id: 'applis', href: '#', label: 'Accueil', icon: <IconGrid /> },
+  { id: 'social', href: '#social', label: 'Social', icon: <IconUsers /> },
+  { id: 'outils', href: '#documents', label: 'Outils', icon: <IconTools /> },
+  { id: 'reglages', href: '#reglages', label: 'Réglages', icon: <IconGear /> },
+  { id: 'admin', href: '#admin', label: 'Admin', icon: <IconShield />, admin: true },
 ];
+const rubriqueDe = (p: Page): Rubrique =>
+  p === 'groupes' ? 'social' : p === 'documents' || p === 'ia' || p === 'suggestion' ? 'outils' : p === 'messages' || p === 'analytics' ? 'admin' : p;
+
+/** Onglets en haut des rubriques Outils et Admin : chacun garde sa propre adresse. */
+function SousOnglets({ page, onglets }: { page: Page; onglets: { page: Page; label: string; icon: ReactNode; pastille?: number }[] }) {
+  return (
+    <nav className="p-tabs p-sous-onglets" aria-label="Onglets de la rubrique">
+      {onglets.map((o) => (
+        <a key={o.page} href={`#${o.page}`} className={page === o.page ? 'on' : ''} aria-current={page === o.page ? 'page' : undefined}>
+          <span className="p-sous-onglet-icone" aria-hidden>
+            {o.icon}
+          </span>
+          {o.label}
+          <Pastille nombre={o.pastille ?? 0} titre={o.label} />
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 function Nav({
   page,
@@ -400,6 +442,7 @@ function Nav({
 
   const total = social + (isAdmin ? unread + inscriptions : 0);
   const items = NAV.filter((n) => !n.admin || isAdmin);
+  const rubrique = rubriqueDe(page);
 
   return (
     <>
@@ -429,11 +472,10 @@ function Nav({
           <ul>
             {items.map((n, i) => (
               <li key={n.id} className={n.admin ? 'p-nav-admin' : undefined} style={{ '--i': i } as CSSProperties}>
-                <a href={n.id === 'applis' ? '#' : `#${n.id}`} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={fermer}>
+                <a href={n.href} className={rubrique === n.id ? 'on' : ''} aria-current={rubrique === n.id ? 'page' : undefined} onClick={fermer}>
                   <span className="p-nav-icon">
                     {n.icon}
-                    {n.id === 'messages' && <Pastille nombre={unread} position="coin" titre="Messages non lus" />}
-                    {n.id === 'admin' && <Pastille nombre={inscriptions} position="coin" titre="Inscriptions à valider" />}
+                    {n.id === 'admin' && <Pastille nombre={unread + inscriptions} position="coin" titre="Messages non lus et inscriptions à valider" />}
                     {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
                   </span>
                   <span>{n.label}</span>
@@ -483,7 +525,15 @@ function AppsPage({
   const [showHidden, setShowHidden] = useState(false);
   const [q, setQ] = useState('');
   const shown = q ? visible.filter((a) => `${a.nom} ${a.atelier} ${a.description}`.toLowerCase().includes(q.toLowerCase())) : visible;
+  // Accueil allégé : les applis d'un regroupement (Atelier, Détente, Cuisine) partagent une vignette.
+  // Pendant une recherche, on montre les applis une par une.
+  const vignettes = regrouper(shown).map((v) =>
+    v.type === 'app' ? { id: v.app.id, categorie: v.app.categorie, v } : { id: `groupe:${v.groupe.id}`, categorie: v.groupe.categorie, v },
+  );
+  const espace = regroupement(location.hash.slice(1));
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  if (espace) return <EspacePage groupe={espace} apps={espace.membres.flatMap((m) => visible.filter((a) => a.id === m.id))} onHide={onHide} />;
 
   return (
     <div className="p-page">
@@ -520,7 +570,7 @@ function AppsPage({
         </div>
       ) : (
         <div className="p-cats">
-          {groupByCategorie(shown).map((g, gi, all) => (
+          {groupByCategorie(q ? shown.map((a) => ({ id: a.id, categorie: a.categorie, v: { type: 'app' as const, app: a } })) : vignettes).map((g, gi, all) => (
             <section key={g.categorie.id} className="p-cat" aria-labelledby={all.length > 1 ? `cat-${g.categorie.id}` : undefined}>
               {/* Une seule catégorie : le titre n'apporte rien, la grille suffit. */}
               {all.length > 1 && (
@@ -530,9 +580,14 @@ function AppsPage({
                 </h2>
               )}
               <div className="p-grid">
-                {g.apps.map((a, i) => (
-                  <AppCard key={a.id} app={a} index={all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i} onHide={() => onHide(a.id, true)} />
-                ))}
+                {g.apps.map(({ id, v }, i) => {
+                  const index = all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i;
+                  return v.type === 'app' ? (
+                    <AppCard key={id} app={v.app} index={index} onHide={() => onHide(v.app.id, true)} />
+                  ) : (
+                    <GroupeCard key={id} groupe={v.groupe} apps={v.apps} index={index} />
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -562,6 +617,72 @@ function AppsPage({
   );
 }
 
+/** Vignette d'un regroupement : un onglet par appli (ouvre l'appli), la vignette ouvre l'espace du regroupement. */
+function GroupeCard({ groupe, apps, index }: { groupe: Regroupement; apps: App[]; index: number }) {
+  const seule = apps.length === 1 ? apps[0] : null;
+  const ouvrir = () => (seule ? openApp(seule) : (location.hash = groupe.id));
+  return (
+    <article className="p-card p-card-groupe" style={{ '--c': groupe.couleur, '--cl': groupe.couleurClaire, '--i': index } as CSSProperties}>
+      <button className="p-card-hit" onClick={ouvrir} aria-label={seule ? `Ouvrir ${seule.nom}` : `Ouvrir l’espace ${groupe.nom}`} />
+      <div className={`p-card-media p-card-media-groupe n${Math.min(apps.length, 3)}`}>
+        {apps.slice(0, 3).map((a) =>
+          a.miniature ? <img key={a.id} src={a.miniature} alt="" loading="lazy" /> : <span key={a.id} className="p-card-big-icon">{a.icone}</span>,
+        )}
+      </div>
+      <div className="p-card-body">
+        <div className="p-card-title">
+          <span className="p-card-icon" aria-hidden>
+            {groupe.icone}
+          </span>
+          <div>
+            <h2>{groupe.nom}</h2>
+            <small>{seule ? seule.nom : `${apps.length} applis`}</small>
+          </div>
+          <span className="p-card-go" aria-hidden>
+            {seule ? '↗' : '›'}
+          </span>
+        </div>
+        <p>{groupe.description}</p>
+        {!seule && (
+          <div className="p-card-dl p-card-onglets" role="group" aria-label={`Applis de ${groupe.nom}`}>
+            {apps.map((a) => (
+              <button key={a.id} className="p-pill" onClick={() => openApp(a)} title={`Ouvrir ${a.nom}`}>
+                <span aria-hidden>{a.icone}</span> {ongletDe(groupe, a.id)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Espace d'un regroupement (#atelier, #detente…) : ses applis en grand, avec téléchargements et options. */
+function EspacePage({ groupe, apps, onHide }: { groupe: Regroupement; apps: App[]; onHide: (id: string, hidden: boolean) => void }) {
+  return (
+    <div className="p-page">
+      <a className="p-retour" href="#">
+        ‹ Accueil
+      </a>
+      <header className="p-hero">
+        <h1>
+          <span aria-hidden>{groupe.icone}</span> {groupe.nom}
+        </h1>
+        <p className="p-sub">{groupe.description}</p>
+      </header>
+      {apps.length === 0 ? (
+        <div className="p-empty">Les applis de cet espace sont masquées (Réglages › Mes applis).</div>
+      ) : (
+        <div className="p-grid">
+          {apps.map((a, i) => (
+            <AppCard key={a.id} app={a} index={i} onglet={ongletDe(groupe, a.id)} onHide={() => onHide(a.id, true)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** « dIAy » -> d<b>IA</b>y : le « IA » des noms est mis en valeur. */
 function AppName({ name }: { name: string }) {
   const i = name.indexOf('IA');
@@ -577,7 +698,7 @@ function AppName({ name }: { name: string }) {
 
 const PLATFORM_LABEL: Record<Platform, string> = { windows: 'Windows', mac: 'Mac' };
 
-function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () => void }) {
+function AppCard({ app, index, onHide, onglet }: { app: App; index: number; onHide: () => void; onglet?: string }) {
   const folder = app.logiciel ?? undefined;
   const mine = visitorPlatform();
   const [dls, setDls] = useState<Partial<Record<Platform, Download>> | undefined>(undefined);
@@ -612,7 +733,7 @@ function AppCard({ app, index, onHide }: { app: App; index: number; onHide: () =
             <h2>
               <AppName name={app.nom} />
             </h2>
-            <small>{app.atelier}</small>
+            <small>{onglet ?? app.atelier}</small>
           </div>
           <span className="p-card-go" aria-hidden>
             ↗
@@ -1383,6 +1504,14 @@ function IconInbox() {
     <svg {...svg}>
       <path d="M22 12h-6l-2 3h-4l-2-3H2" />
       <path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z" />
+    </svg>
+  );
+}
+function IconTools() {
+  return (
+    <svg {...svg}>
+      <path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6 13.6 22l-2.3-2.3a4 4 0 0 0-5-5L4 12.4 12.4 4z" />
+      <path d="M2 2l5 5" />
     </svg>
   );
 }

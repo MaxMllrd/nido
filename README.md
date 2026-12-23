@@ -59,10 +59,14 @@ _Captures faites avec des données d’exemple._
 ## Le portail
 
 La porte d’entrée : on se connecte une fois, et toutes les applis s’ouvrent avec le même compte. Menu à gauche sur
-ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau.
+ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau. Cinq entrées seulement : **Accueil**,
+**Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
+avec des onglets en haut de page.
 
-### Mes applis
-- Applis rangées par **catégorie** (Bricolage, Learning, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+### Accueil (Mes applis)
+- Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+- Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
+  (Recettes). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
 - Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
@@ -274,7 +278,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 7 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 7 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -284,7 +288,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
-| **Total** | **0** | **6** | **61** | **69** |
+| **Total** | **0** | **7** | **61** | **69** |
 
 ### 🔨 En cours
 
@@ -307,6 +311,11 @@ _Rien pour l’instant._
   notification (genre « messages »), le responsable du groupe peut effacer un message. **Migration
   `20261223010000_social_discussions_groupe` à appliquer avant la fusion** (clic de Max) ; sans elle, l'écran n'affiche
   simplement pas de discussion.
+- **Menu et accueil allégés** (chantier de nuit, 23/12, proposition validée par Max) : menu à cinq entrées (Accueil,
+  Social, Outils = Documents + IA + Suggestion, Réglages, Admin = Console + Messages + Analytics, avec des onglets en haut
+  de page) ; vignettes Atelier (dIAy + Auto dIAg), Détente (Jeux, Parley, Loisirs) et Cuisine (Recettes), un bouton par
+  appli et un espace par regroupement (#atelier, #detente). Homy et Banque inchangées. Les applis et tous les anciens
+  liens (#documents, #messages, /jeux/…) ne changent pas. Pas de migration.
 - **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 **Nido Jeux (jeux à deux)**
