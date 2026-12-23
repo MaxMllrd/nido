@@ -299,7 +299,7 @@ _Rien pour l’instant._
 
 **dIAy (menuiserie)**
 
-- Plans cotés pièce par pièce avec perçages au système 32, exports DXF et SVG (pièces et panneaux calepinés), feuille de route en vrai PDF ; nouveaux meubles : table, banc, établi, dressing (penderies), meuble d'angle en L ; fond coupé en plusieurs parties quand il dépasse un panneau (PR 52) : fusionner la PR
+- Plans cotés pièce par pièce avec perçages au système 32, exports DXF et SVG (pièces et panneaux calepinés), feuille de route en vrai PDF ; nouveaux meubles : table, banc, établi, dressing (penderies), meuble d'angle en L ; fond coupé en plusieurs parties quand il dépasse un panneau (PR 55) : fusionner la PR
 
 **Nido Jeux (jeux à deux)**
 
