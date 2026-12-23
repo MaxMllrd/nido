@@ -1,23 +1,64 @@
-# Lancé par ../memoire.sh ia, une fois par personne : son conteneur, son réseau, sa clé.
+# Lancé par ../memoire.sh ia, une fois par personne. Deux conteneurs :
+#   cage    : OpenCode, sur un réseau sans issue. Il n'a pas la clé API et ne peut joindre que le portier.
+#   portier : filtre ce qui entre (l'appli) et ce qui sort (l'IA choisie), et garde la clé.
+x-durci: &durci
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+  labels: { nido.ia: "1" }
 services:
-  ia:
-    build: .
-    image: nido-memoire-ia
-    container_name: nido-ia-${COMPTE:?}
-    restart: unless-stopped
-    init: true
+  cage:
+    <<: *durci
+    build: { context: ., target: cage }
+    image: nido-memoire-ia-cage
+    container_name: nido-cage-${COMPTE:?}
+    # Un compte qui n'existe pas sur la tour.
+    user: "64001:64001"
     environment:
-      IA_CLE: ${IA_CLE-}
       OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
       OPENCODE_DISABLE_AUTOUPDATE: "1"
+      OPENCODE_DISABLE_MODELS_FETCH: "1"
+      OPENCODE_DISABLE_LSP_DOWNLOAD: "1"
+      OPENCODE_DISABLE_DEFAULT_PLUGINS: "1"
+      OPENCODE_DISABLE_EXTERNAL_SKILLS: "1"
+      OPENCODE_DISABLE_CLAUDE_CODE: "1"
     volumes: ["./comptes/${COMPTE}/opencode.json:/travail/opencode.json:ro"]
-    # Rien n'est écrit sur le disque : les questions disparaissent avec le conteneur, au plus tard.
-    read_only: true
-    tmpfs: ["/tmp:mode=1777,size=512m"]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    # Rien n'est écrit sur le disque, et rien de ce qui est écrit en mémoire ne peut être exécuté.
+    tmpfs: ["/tmp:mode=1777,size=256m,noexec,nosuid,nodev"]
     mem_limit: 1g
-    pids_limit: 256
-    networks: [ia]
+    memswap_limit: 1g
+    cpus: 1.5
+    pids_limit: 128
+    networks: [cage]
+  portier:
+    <<: *durci
+    build: { context: ., target: portier }
+    image: nido-memoire-ia-portier
+    container_name: nido-ia-${COMPTE:?}
+    user: "64002:64002"
+    environment:
+      IA_FOURNISSEUR: ${IA_FOURNISSEUR:?}
+      IA_CLE: ${IA_CLE:?}
+      IA_PAR_JOUR: ${IA_PAR_JOUR:-300}
+      OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
+    volumes: ["./comptes/${COMPTE}/opencode.json:/travail/opencode.json:ro"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    networks: [cage, facade, sortie]
 networks:
-  ia: { name: "nido-ia-${COMPTE}" }
+  # Sans issue, et sans adresse de la tour dessus : même elle n'y est pas joignable.
+  cage:
+    name: nido-cage-${COMPTE}
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  # Entre l'appli et le portier.
+  facade:
+    name: nido-ia-${COMPTE}
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  sortie: { name: "nido-sortie-${COMPTE}" }

@@ -35,16 +35,34 @@ d’invitation. Ensuite, ne plus écrire à l’ancienne adresse : les deux serv
 
 ```bash
 ./memoire.sh ia <identifiant>            # demande le modèle et la clé, les essaie, affiche le mot de passe à coller
-./memoire.sh ia <identifiant> arret      # ou : marche, retirer
+./memoire.sh ia <identifiant> arret      # ou : marche, retirer, journal
+./memoire.sh confinement                 # essaie de sortir de la cage, et dit ce qui tient
+./memoire.sh urgence                     # coupe toutes les IA, même après un redémarrage
 ```
 
-Un OpenCode par personne : son conteneur, son réseau, sa clé. Il n’a aucun outil, n’écrit rien sur le disque, et ne voit ni la
-base, ni l’OpenCode de l’autre. Il lui faut internet pour joindre l’IA choisie. Compter 200 Mo de mémoire au repos.
-Les modèles proposés dans l’appli sont ceux du fournisseur choisi ici. Un portier (`ia/portier.mjs`) ne laisse passer que la
-conversation et cette liste : les réglages d’OpenCode, qui contiennent la clé, ne sortent pas du conteneur.
+### La cage
 
-La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la tour. Une conversation effacée peut rester en
-mémoire vive jusqu’à l’arrêt du conteneur.
+```
+appli ──▶ portier ──▶ cage (OpenCode)        cage ──▶ portier ──▶ l’IA choisie, et rien d’autre
+```
+
+Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe qu’OpenCode ou le modèle peut mal se conduire.
+
+- **La cage** contient OpenCode seul : ni terminal, ni outil système, ni droit, ni fichier de la tour, un compte qui n’existe pas
+  sur la machine. Son réseau n’a pas d’issue : pas d’internet, de box, de tour, de base ni d’IA voisine, pas même un nom de site.
+  1 Go de mémoire, un processeur et demi, 128 programmes au plus. Elle n’a pas la clé API.
+- **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée : le mot de passe, puis la conversation et la liste des modèles.
+  À la sortie : seulement « demander un texte » au fournisseur choisi (mistral ou google). Il ajoute la clé, refuse toute question qui
+  proposerait un outil au modèle, et s’arrête à 20 questions par minute et 300 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
+- **Journal** : heure, taille et résultat de chaque échange, jamais le contenu.
+
+`./memoire.sh ia` essaie la cage à l’installation et coupe l’IA si elle ne tient pas. À relancer (`confinement`) après une mise à jour
+de Docker.
+
+**Ce qui reste possible** : l’IA choisie lit les notes envoyées ; une faille du noyau Linux ou de Docker permettrait de sortir, d’où les
+mises à jour ; une réponse peut être fausse. La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la
+tour. Une conversation effacée peut rester en mémoire vive jusqu’à l’arrêt du conteneur. Les modèles proposés sont ceux que connaît
+cette version d’OpenCode : la cage l’empêche d’aller chercher les nouveaux.
 
 ## Sauvegarder
 

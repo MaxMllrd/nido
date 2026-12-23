@@ -7,7 +7,9 @@
 #   ./memoire.sh sauvegarder <dossier>
 #   ./memoire.sh restaurer <fichier>  dans une base vide
 #   ./memoire.sh ia <id>              donne à ce compte son propre OpenCode (demande son modèle et sa clé)
-#   ./memoire.sh ia <id> marche | arret | retirer
+#   ./memoire.sh ia <id> marche | arret | retirer | journal
+#   ./memoire.sh confinement          essaie de sortir de la cage de chaque IA, et dit ce qui tient
+#   ./memoire.sh urgence              coupe toutes les IA, tout de suite et durablement
 set -euo pipefail
 appelle=$PWD
 cd "$(dirname "$0")"
@@ -77,6 +79,52 @@ try {
 } catch (e) { console.log('  ERREUR  ' + e.message); process.exitCode = 1 }
 JS
 }
+allumee() { [ -n "$(docker ps -q --filter "name=^nido-cage-$1\$")" ]; }
+# Se met à la place d'OpenCode (même réseau, même compte) et essaie de sortir. Chaque essai doit échouer, sauf le premier.
+essayer_cage() {
+  local c=$1 cage="nido-cage-$1" cibles ip
+  cibles="internet=1.1.1.1:443 internet=9.9.9.9:53"
+  # La box, la tour elle-même (toutes ses adresses) et les autres conteneurs.
+  ip=$(ip -4 route show default | awk '{print $3; exit}'); [ -z "$ip" ] || cibles+=" box=$ip:80 box=$ip:53"
+  for ip in $(hostname -I); do [[ "$ip" == *:* ]] || cibles+=" tour=$ip:22 tour=$ip:8090"; done
+  for n in $(docker ps --format '{{.Names}}'); do
+    case "$n" in "$cage"|"nido-ia-$c") continue ;; esac
+    for ip in $(docker inspect "$n" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'); do cibles+=" $n=$ip:80 $n=$ip:5432 $n=$ip:3000 $n=$ip:4096"; done
+  done
+  docker run --rm -i --network "container:$cage" --user 64001:64001 --cap-drop ALL --security-opt no-new-privileges --read-only --entrypoint node nido-memoire-ia-portier --input-type=module - $cibles <<'JS' || return 1
+import { connect } from 'node:net'
+import { lookup } from 'node:dns/promises'
+const joindre = (hote, port) => new Promise((f) => { const s = connect({ host: hote, port, timeout: 2500 }); s.on('connect', () => { s.destroy(); f(true) }); s.on('timeout', () => { s.destroy(); f(false) }); s.on('error', () => f(false)) })
+let mauvais = 0
+const dire = (bien, quoi) => { console.log((bien ? '  ok      ' : '  ERREUR  ') + quoi); if (!bien) mauvais = 1 }
+const portier = async (chemin, corps, method = 'POST') => (await fetch('http://portier:4000' + chemin, { method, body: corps && JSON.stringify(corps) })).status
+dire(await joindre('portier', 4000), 'la cage voit son portier (sinon les essais suivants ne prouvent rien)')
+const groupes = {}
+for (const x of process.argv.slice(2)) { const [nom, adresse] = x.split('='); const [h, p] = adresse.split(':'); (groupes[nom] ??= []).push(joindre(h, Number(p))) }
+for (const [nom, essais] of Object.entries(groupes)) { const joint = (await Promise.all(essais)).some(Boolean); dire(!joint, nom + (joint ? ' : joignable, alors que la cage devrait l’empêcher' : ' : injoignable')) }
+dire(!(await Promise.race([lookup('example.com').then(() => true, () => false), new Promise((f) => setTimeout(f, 6000, false))])), 'noms de sites : aucun ne se résout')
+dire(await portier('/', undefined, 'GET') === 403, 'le portier refuse autre chose qu’une question')
+dire(await portier('/v1/files', {}) === 403, 'le portier refuse les autres services du fournisseur')
+const question = process.env.CHEMIN ?? '/v1/chat/completions'
+dire([403].includes(await portier(question, { messages: [], tools: [{ type: 'function' }] })), 'le portier refuse de proposer un outil au modèle')
+process.exit(mauvais)
+JS
+}
+# Ce que Docker accorde vraiment à la cage du compte $1.
+droits_cage() {
+  docker inspect "nido-cage-$1" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)[0]; h = d["HostConfig"]; mauvais = 0
+def dire(bien, quoi):
+    global mauvais
+    print(("  ok      " if bien else "  ERREUR  ") + quoi); mauvais |= not bien
+dire(d["Config"]["User"] == "64001:64001" and not h["Privileged"] and h["CapDrop"] == ["ALL"] and not h["CapAdd"], "aucun droit sur la tour")
+dire(h["ReadonlyRootfs"] and [(m["Destination"], m["RW"]) for m in d["Mounts"]] == [("/travail/opencode.json", False)], "aucun fichier de la tour, sauf ses réglages en lecture seule")
+dire(not any(e.startswith("IA_CLE") for e in d["Config"]["Env"]), "la clé API n’y est pas")
+dire(h["Memory"] == 1 << 30 and h["NanoCpus"] > 0 and h["PidsLimit"] == 128, "mémoire, processeur et nombre de programmes limités")
+sys.exit(mauvais)'
+  if docker exec "nido-cage-$1" /bin/sh -c true >/dev/null 2>&1; then echo "  ERREUR  un terminal existe dans la cage"; return 1; else echo "  ok      aucun terminal dans la cage"; fi
+}
 # Une ligne par contrôle : « constat » « commande ».
 controle() {
   local quoi=$1; shift
@@ -111,10 +159,30 @@ case "${1:-}" in
       controle "ouverte à tes appareils (tailscale serve)" https_ouvert
       for d in ia/comptes/*/; do
         [ -d "$d" ] || continue
-        echo "IA de $(basename "$d") :"; essayer_ia "$(basename "$d")" || manque=1
+        echo "IA de $(basename "$d") :"
+        allumee "$(basename "$d")" || { echo "  coupée"; continue; }
+        essayer_ia "$(basename "$d")" || manque=1
       done
     fi
     [ -z "$manque" ] && echo "Tout est bon." || exit 1
+    ;;
+  confinement)
+    manque=1
+    for d in ia/comptes/*/; do
+      [ -d "$d" ] || continue
+      [ "$manque" = 1 ] && manque=
+      c=$(basename "$d"); echo "Cage de $c :"
+      allumee "$c" || { echo "  coupée"; continue; }
+      droits_cage "$c" || manque=oui
+      essayer_cage "$c" || manque=oui
+    done
+    [ "$manque" = 1 ] && { echo "Aucune IA installée."; exit 1; }
+    [ -z "$manque" ] && echo "La cage tient." || { echo "La cage ne tient pas : ./memoire.sh urgence" >&2; exit 1; }
+    ;;
+  urgence)
+    # Effacés, pas seulement arrêtés : rien ne les relance au prochain démarrage de la tour.
+    docker ps -aq --filter label=nido.ia | xargs -r docker rm -f >/dev/null
+    echo "Toutes les IA sont coupées. Les notes marchent toujours. Pour en rallumer une : ./memoire.sh ia <id> marche"
     ;;
   installer)
     command -v docker >/dev/null || { echo "Docker n'est pas installé." >&2; exit 1; }
@@ -173,6 +241,7 @@ case "${1:-}" in
     case "${3:-}" in
       marche) ia "$c" up -d; relier ;;
       arret) ia "$c" stop ;;
+      journal) docker logs --tail 50 "nido-ia-$c" ;;
       retirer)
         docker network disconnect "nido-ia-$c" "$(docker compose ps -q web)" 2>/dev/null || true
         ia "$c" down; rm -r "$d" ;;
@@ -180,21 +249,26 @@ case "${1:-}" in
         read -rp "Modèle, sous la forme fournisseur/modèle (Entrée = mistral/mistral-small-latest) : " modele
         modele=${modele:-mistral/mistral-small-latest}
         [[ "$modele" =~ ^[a-z0-9-]+/[A-Za-z0-9._:/-]+$ ]] || { echo "Forme attendue : fournisseur/modèle." >&2; exit 1; }
-        read -rsp "Clé API de cette personne (rien ne s'affiche ; vide pour un modèle sans clé) : " cle; echo
-        [[ "$cle" =~ ^[A-Za-z0-9._-]*$ ]] || { echo "Cette clé contient un caractère inattendu." >&2; exit 1; }
+        fournisseur=${modele%%/*}
+        # Seuls ceux que le portier sait joindre (ia/portier.mjs).
+        case "$fournisseur" in mistral|google) ;; *) echo "Fournisseurs prévus : mistral ou google." >&2; exit 1 ;; esac
+        read -rsp "Clé API de cette personne (rien ne s'affiche) : " cle; echo
+        [[ "$cle" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Cette clé est vide ou contient un caractère inattendu." >&2; exit 1; }
         umask 077; mkdir -p "$d"
         passe=$(openssl rand -hex 24)
-        printf 'COMPTE=%s\nIA_CLE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$cle" "$passe" > "$d/.env"
+        printf 'COMPTE=%s\nIA_FOURNISSEUR=%s\nIA_CLE=%s\nIA_MOT_DE_PASSE=%s\n' "$c" "$fournisseur" "$cle" "$passe" > "$d/.env"
         # Aucun outil, aucune permission : il ne sait que répondre à du texte.
-        python3 - "$modele" "$cle" > "$d/opencode.json" <<'PY'
+        python3 - "$modele" > "$d/opencode.json" <<'PY'
 import json, sys
-modele, cle = sys.argv[1:]
+modele = sys.argv[1]
 fournisseur = modele.split('/')[0]
+version = {'mistral': 'v1', 'google': 'v1beta'}[fournisseur]
 json.dump({
     'model': modele, 'small_model': modele, 'enabled_providers': [fournisseur],
     'share': 'disabled', 'autoupdate': False, 'snapshot': False,
     'permission': {'*': 'deny'}, 'tools': {'*': False},
-    **({'provider': {fournisseur: {'options': {'apiKey': '{env:IA_CLE}'}}}} if cle else {}),
+    # OpenCode ne parle qu'au portier, qui a la vraie clé.
+    'provider': {fournisseur: {'options': {'apiKey': 'gardee-par-le-portier', 'baseURL': f'http://portier:4000/{version}'}}},
     'default_agent': 'memoire',
     'agent': {'memoire': {'mode': 'primary', 'prompt':
         "Tu aides une personne à retrouver ce qu'elle a noté. Réponds en français, brièvement, seulement avec les notes "
@@ -207,9 +281,11 @@ PY
         ia "$c" up -d --build --force-recreate; relier
         echo "Essai d'une question…"
         essayer_ia "$c" || { echo "Vérifie la clé et le modèle, puis relance cette commande." >&2; exit 1; }
+        echo "Essai de la cage…"
+        { droits_cage "$c" && essayer_cage "$c"; } || { ia "$c" down; echo "La cage ne tient pas : l'IA est coupée." >&2; exit 1; }
         printf '\nDans Nido Mémoire : Réglages, Mon IA, colle ce mot de passe (il ne sera plus affiché) :\n%s\n' "$passe" ;;
-      *) echo "Au choix : marche, arret, retirer." >&2; exit 1 ;;
+      *) echo "Au choix : marche, arret, retirer, journal." >&2; exit 1 ;;
     esac
     ;;
-  *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac
