@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CATALOGUE, classer, cleArticle, corriger, suggerer } from './catalogue'
 import { Depot, type Source } from './depot'
 import { appliquer, articles, finDesCourses, VIDE, type Fiche, type Liste, type Op } from './liste'
-import { lienProduit, lireMagasins, nouveauMagasin } from './magasins'
+import { lienProduit, lireLieux, lireMagasins, magasinsAutour, nouveauMagasin } from './magasins'
 import { appliquerMemoire, apprendreOrdre, MEMOIRE_VIDE } from './memoire'
 import { lireReponse } from './orthographe'
 import { changerQuantite } from './quantite'
@@ -195,4 +195,30 @@ describe('magasin', () => {
 it('boutons − et +', () => {
   expect(['', '3', '500 g', '1 kg'].map((q) => changerQuantite(q, 1))).toEqual(['2', '4', '600 g', '1,5 kg'])
   expect(['', '1', '100 g', '1 kg'].map((q) => changerQuantite(q, -1))).toEqual(['', '', '90 g', '0,5 kg'])
+})
+
+describe('recherche de magasins', () => {
+  const ici = { lat: 49.11, lon: 2.22 }
+  const lieu = { osm_type: 'way', osm_id: 7, lat: '49.12', lon: '2.23', name: 'Carrefour', address: { house_number: '1', road: 'rue Neuve', town: "L'Isle-Adam" } }
+  it('lit les lieux de Nominatim', () => {
+    const r = lireLieux([lieu, lieu, { ...lieu, osm_id: 8, name: undefined, extratags: { brand: 'Lidl' } }], ici)
+    expect(r.map((x) => x.magasin.nom)).toEqual(['Carrefour', 'Lidl'])
+    expect(r[0].magasin).toMatchObject({ enseigne: 'carrefour', adresse: "1 rue Neuve, L'Isle-Adam", id: 'osm-way-7' })
+  })
+  it('passe à Nominatim quand tous les serveurs Overpass sont saturés', async () => {
+    const appels: string[] = []
+    const f = (async (u: string) => {
+      appels.push(String(u))
+      if (String(u).includes('overpass')) return new Response('trop', { status: 429 })
+      return new Response(JSON.stringify([lieu]), { status: 200 })
+    }) as unknown as typeof fetch
+    const r = await magasinsAutour(ici, f)
+    expect(r[0].magasin.nom).toBe('Carrefour')
+    expect(appels.filter((u) => u.includes('overpass')).length).toBe(3)
+    expect(appels.some((u) => u.includes('nominatim') && u.includes('bounded=1'))).toBe(true)
+  })
+  it('dit quoi faire quand rien ne répond', async () => {
+    const f = (async () => { throw new Error('hors ligne') }) as unknown as typeof fetch
+    await expect(magasinsAutour(ici, f)).rejects.toThrow(/écris le nom de ton magasin/)
+  })
 })
