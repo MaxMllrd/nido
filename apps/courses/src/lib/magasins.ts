@@ -75,17 +75,67 @@ export function lireMagasins(elements: Element[], ici: Point): Trouve[] {
     .slice(0, 25)
 }
 
-const SERVEURS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+// Serveurs Overpass publics : souvent saturés aux heures de pointe, d'où plusieurs essais courts puis Nominatim.
+const SERVEURS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+]
+
+type Lieu = {
+  osm_type?: string; osm_id?: number; lat: string; lon: string; name?: string
+  address?: Record<string, string>; extratags?: Record<string, string> | null
+}
+
+/** Nominatim (le service qui trouve déjà la ville) : moins complet qu'Overpass, mais rarement saturé. */
+export function lireLieux(lieux: Lieu[], ici: Point): Trouve[] {
+  const vus = new Set<string>()
+  return lieux
+    .flatMap((l) => {
+      const a = l.address ?? {}
+      const nom = l.name || l.extratags?.brand
+      const id = `osm-${l.osm_type ?? 'x'}-${l.osm_id ?? `${l.lat},${l.lon}`}`
+      if (!nom || vus.has(id)) return []
+      vus.add(id)
+      const rue = [a.house_number, a.road].filter(Boolean).join(' ')
+      const ville = a.city || a.town || a.village || a.municipality || ''
+      const m = nouveauMagasin(nom, [rue, ville].filter(Boolean).join(', '), id)
+      if (!m.enseigne && l.extratags?.brand) m.enseigne = enseigneDe(l.extratags.brand)?.id ?? ''
+      return [{ magasin: m, km: distanceKm(ici, { lat: Number(l.lat), lon: Number(l.lon) }) }]
+    })
+    .sort((x, y) => x.km - y.km)
+    .slice(0, 25)
+}
+
+async function parNominatim(ici: Point, f: typeof fetch): Promise<Trouve[]> {
+  const d = 0.1 // environ 10 km autour
+  const boite = [ici.lon - d * 1.5, ici.lat + d, ici.lon + d * 1.5, ici.lat - d].map((x) => x.toFixed(4)).join(',')
+  const trouves: Lieu[] = []
+  for (const mot of ['supermarché', 'supérette']) {
+    const p = new URLSearchParams({
+      q: mot, format: 'jsonv2', limit: '40', viewbox: boite, bounded: '1',
+      addressdetails: '1', extratags: '1', 'accept-language': 'fr',
+    })
+    const r = await f(`https://nominatim.openstreetmap.org/search?${p}`, { signal: AbortSignal.timeout(12_000) })
+    if (r.ok) trouves.push(...((await r.json()) as Lieu[]))
+  }
+  return lireLieux(trouves, ici)
+}
 
 export async function magasinsAutour(ici: Point, f: typeof fetch = fetch): Promise<Trouve[]> {
   const autour = `(around:10000,${ici.lat.toFixed(4)},${ici.lon.toFixed(4)})`
-  const requete = `[out:json][timeout:20];nwr${autour}[shop~"^(supermarket|convenience|frozen_food|wholesale)$"][name];out tags center 150;`
+  const requete = `[out:json][timeout:15];nwr${autour}[shop~"^(supermarket|convenience|frozen_food|wholesale)$"][name];out tags center 150;`
   for (const s of SERVEURS) {
     try {
-      const r = await f(s, { method: 'POST', body: new URLSearchParams({ data: requete }), signal: AbortSignal.timeout(25_000) })
+      const r = await f(s, { method: 'POST', body: new URLSearchParams({ data: requete }), signal: AbortSignal.timeout(9_000) })
       if (!r.ok) continue
-      return lireMagasins(((await r.json()) as { elements?: Element[] }).elements ?? [], ici)
+      const trouves = lireMagasins(((await r.json()) as { elements?: Element[] }).elements ?? [], ici)
+      if (trouves.length) return trouves
     } catch { /* serveur saturé ou injoignable : on essaie le suivant */ }
   }
-  throw new Error('La recherche de magasins est saturée. Réessaie dans une minute, ou écris le nom du magasin.')
+  try {
+    const trouves = await parNominatim(ici, f)
+    if (trouves.length) return trouves
+  } catch { /* on tombe sur le message ci-dessous */ }
+  throw new Error('Aucun magasin trouvé pour le moment. Réessaie dans une minute, ou écris le nom de ton magasin.')
 }

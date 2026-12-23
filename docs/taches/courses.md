@@ -8,7 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Recherche de magasins plus solide** (capture de Max, 23/12 : « recherche saturée » avec 95590) : trois serveurs
+  Overpass essayés plus vite, puis repli sur Nominatim (le service qui trouve déjà la ville).
 
 ## À faire
 
