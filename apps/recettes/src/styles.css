@@ -119,6 +119,9 @@ section.fiche-corps { display: block; }
 .fiche > .erreur { padding: 0 22px 14px; }
 
 /* Courses */
+.choix-liste { display: flex; gap: 6px; flex-wrap: wrap; }
+.choix-liste button { border: 1px solid var(--a-line, rgba(17, 17, 24, 0.12)); background: var(--a-surface, #fff); border-radius: var(--a-r-pill, 999px); padding: 6px 14px; font-size: 14px; }
+.choix-liste button.on { background: var(--cuisine-doux); border-color: var(--cuisine); color: var(--cuisine); font-weight: 600; }
 .courses { display: flex; flex-direction: column; gap: 14px; }
 .courses h1 { font-size: 22px; margin: 0; }
 .courses h1 small { color: var(--cuisine); font-weight: 500; font-size: 15px; margin-left: 6px; }

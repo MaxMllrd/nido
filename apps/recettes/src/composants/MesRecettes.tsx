@@ -57,7 +57,7 @@ export function MesRecettes({ fiches, erreur, pret, ...auxCourses }: Props) {
         <input type="search" placeholder="Chercher un plat, un ingrédient…" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
       )}
       {!fiches?.length ? (
-        <p className="discret centre">Pas encore de recette. Colle un lien TikTok dans « Nouvelle recette ».</p>
+        <p className="discret centre">Pas encore de recette. Colle un lien TikTok, YouTube, Instagram ou d'un site de recettes dans « Nouvelle recette ».</p>
       ) : (
         <ul className="grille">
           {liste.map((f) => (

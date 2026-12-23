@@ -1,33 +1,34 @@
 import { useMemo, useState } from 'react'
 import type { Fiche } from '../lib/fiches'
-import type { Courses as Etat } from '../lib/listeCourses'
-import { ajusterRecette, personnesDe } from '../lib/portions'
+import { recetteDuChoix, type Courses as Etat, type Groupe } from '../lib/listeCourses'
+import { ajusterRecette } from '../lib/portions'
 import { RAYONS, regrouper, texteCourses } from '../lib/courses'
 
 type Props = {
   fiches: Fiche[] | undefined
   courses: Etat | undefined
   modifier: (f: (c: Etat) => Etat) => void
+  /** Ajoute une de mes recettes à la liste affichée. */
+  ajouter: (fiche: string) => void
+  groupes: Groupe[]
+  /** 'perso' ou l'id du groupe dont on affiche la liste. */
+  liste: string
+  changerListe: (l: string) => void
   allerAuxRecettes: () => void
 }
 
-export function Courses({ fiches, courses, modifier, allerAuxRecettes }: Props) {
+export function Courses({ fiches, courses, modifier, ajouter, groupes, liste, changerListe, allerAuxRecettes }: Props) {
   const [nouveau, setNouveau] = useState('')
   const [copie, setCopie] = useState(false)
   const [ajoutRecette, setAjoutRecette] = useState('')
 
   const parId = useMemo(() => new Map((fiches ?? []).map((f) => [f.id, f])), [fiches])
-  const choisies = (courses?.selection ?? []).filter((s) => parId.has(s.fiche))
+  const choisies = (courses?.selection ?? [])
+    .map((s) => ({ s, r: recetteDuChoix(s, parId.get(s.fiche)) }))
+    .filter((x): x is { s: (typeof x)['s']; r: NonNullable<(typeof x)['r']> } => !!x.r)
   const coches = new Set(courses?.coches ?? [])
   const lignes = useMemo(
-    () =>
-      regrouper(
-        choisies.map((s) => {
-          const f = parId.get(s.fiche)!
-          const base = personnesDe(f.contenu) ?? 2
-          return { titre: f.titre, ingredients: ajusterRecette(f.contenu, base, s.personnes).ingredients }
-        }),
-      ),
+    () => regrouper(choisies.map(({ s, r }) => ({ titre: r.titre, ingredients: ajusterRecette(r.recette, r.base, s.personnes).ingredients }))),
     [choisies, parId], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const restantes = lignes.filter((l) => !coches.has(l.cle)).length + (courses?.ajouts ?? []).filter((a) => !a.coche).length
@@ -40,9 +41,7 @@ export function Courses({ fiches, courses, modifier, allerAuxRecettes }: Props) 
     modifier((c) => ({ ...c, selection: c.selection.map((s) => (s.fiche === fiche ? { ...s, personnes: Math.min(50, Math.max(1, n)) } : s)) }))
   const retirer = (fiche: string) => modifier((c) => ({ ...c, selection: c.selection.filter((s) => s.fiche !== fiche) }))
   const ajouterRecette = (id: string) => {
-    const f = parId.get(id)
-    if (!f) return
-    modifier((c) => (c.selection.some((s) => s.fiche === id) ? c : { ...c, selection: [...c.selection, { fiche: id, personnes: personnesDe(f.contenu) ?? 2 }] }))
+    if (id) ajouter(id)
     setAjoutRecette('')
   }
   const ajouterArticle = () => {
@@ -60,7 +59,7 @@ export function Courses({ fiches, courses, modifier, allerAuxRecettes }: Props) 
       /* copie refusée */
     }
   }
-  const pasChoisies = fiches.filter((f) => f.genre === 'recette' && !choisies.some((s) => s.fiche === f.id))
+  const pasChoisies = fiches.filter((f) => f.genre === 'recette' && !choisies.some(({ s }) => s.fiche === f.id))
 
   return (
     <div className="courses">
@@ -75,6 +74,24 @@ export function Courses({ fiches, courses, modifier, allerAuxRecettes }: Props) 
           )}
         </div>
       </div>
+      {groupes.length > 0 && (
+        <div className="choix-liste" role="radiogroup" aria-label="Quelle liste">
+          <button role="radio" aria-checked={liste === 'perso'} className={liste === 'perso' ? 'on' : ''} onClick={() => changerListe('perso')}>
+            👤 Ma liste
+          </button>
+          {groupes.map((g) => (
+            <button key={g.id} role="radio" aria-checked={liste === g.id} className={liste === g.id ? 'on' : ''} onClick={() => changerListe(g.id)}>
+              🏠 {g.nom}
+            </button>
+          ))}
+        </div>
+      )}
+      {liste !== 'perso' && !courses.indisponible && (
+        <p className="discret">Liste partagée : chaque membre du groupe la voit et la modifie en direct.</p>
+      )}
+      {courses.indisponible && (
+        <p className="alerte">La liste partagée sera disponible après la prochaine mise à jour du serveur. En attendant, utilise « Ma liste ».</p>
+      )}
       {courses.surAppareil && (
         <p className="alerte">La liste est gardée sur cet appareil en attendant que la base soit prête : elle ne suit pas encore sur tes autres appareils.</p>
       )}
@@ -88,18 +105,18 @@ export function Courses({ fiches, courses, modifier, allerAuxRecettes }: Props) 
           </p>
         )}
         <ul className="choisies">
-          {choisies.map((s) => {
-            const f = parId.get(s.fiche)!
+          {choisies.map(({ s, r }) => {
+            const f = parId.get(s.fiche)
             return (
               <li key={s.fiche}>
-                {f.photo ? <img src={f.photo} alt="" /> : <span className="emoji">🍳</span>}
-                <b>{f.titre}</b>
+                {f?.photo ? <img src={f.photo} alt="" /> : <span className="emoji">🍳</span>}
+                <b>{r.titre}</b>
                 <span className="personnes">
                   <button onClick={() => personnes(s.fiche, s.personnes - 1)} disabled={s.personnes <= 1} aria-label="Une personne de moins">−</button>
                   {s.personnes} pers.
                   <button onClick={() => personnes(s.fiche, s.personnes + 1)} aria-label="Une personne de plus">+</button>
                 </span>
-                <button className="lien danger" onClick={() => retirer(s.fiche)} aria-label={`Retirer ${f.titre}`}>Retirer</button>
+                <button className="lien danger" onClick={() => retirer(s.fiche)} aria-label={`Retirer ${r.titre}`}>Retirer</button>
               </li>
             )
           })}

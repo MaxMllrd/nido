@@ -5,11 +5,14 @@ import { kit } from './lib/nido'
 import { apresEcriture, useServeur } from './lib/serveur'
 import { sourcesDisponibles } from './lib/ia'
 import { listerFiches, SUJET } from './lib/fiches'
-import { trouverLien } from './lib/tiktok'
+import { trouverLien } from './lib/lecture'
 import { Analyser } from './composants/Analyser'
 import { MesRecettes } from './composants/MesRecettes'
 import { Courses } from './composants/Courses'
-import { ecrireCourses, lireCourses, SUJET_COURSES, VIDE, type Courses as EtatCourses } from './lib/listeCourses'
+import {
+  choisirListe, copieRecette, ecrireCourses, ecrireCoursesGroupe, listeChoisie, listerGroupes, lireCourses, lireCoursesGroupe, SUJET_COURSES, VIDE,
+  type ChoixRecette, type Courses as EtatCourses,
+} from './lib/listeCourses'
 
 type Onglet = 'nouvelle' | 'mes-recettes' | 'courses'
 const ONGLETS: Onglet[] = ['nouvelle', 'mes-recettes', 'courses']
@@ -42,24 +45,47 @@ export function App() {
   const uid = session?.user.id ?? null
   const ia = useServeur(uid && `ia:${uid}`, sourcesDisponibles)
   const fiches = useServeur(uid && `fiches:${uid}`, listerFiches, { sujets: [SUJET] })
-  const courses = useServeur(uid && `courses:${uid}`, lireCourses, { sujets: [SUJET_COURSES] })
+  const groupes = useServeur(uid && `groupes:${uid}`, listerGroupes)
+  const [liste, setListe] = useState(listeChoisie)
+  // Liste choisie qui n'existe plus (groupe quitté) : retour à la liste perso.
+  const listeOk = liste === 'perso' || !groupes.pret || !!groupes.donnees?.some((g) => g.id === liste) ? liste : 'perso'
+  const groupe = listeOk === 'perso' ? null : listeOk
+  const courses = useServeur(
+    uid && `courses:${uid}:${listeOk}`,
+    () => (groupe ? lireCoursesGroupe(groupe) : lireCourses()),
+    { sujets: [SUJET_COURSES], client: supabase, ecoutes: groupe ? [{ table: 'recettes_courses_groupe', filtre: `groupe_id=eq.${groupe}` }] : [] },
+  )
+  const changerListe = (l: string) => {
+    choisirListe(l)
+    setListe(l)
+  }
   // Affichage tout de suite, écriture sur le serveur, puis relecture (le serveur a raison).
   const modifierCourses = (f: (c: EtatCourses) => EtatCourses) => {
     const avant = courses.donnees ?? VIDE
-    const apres = { ...f(avant), surAppareil: avant.surAppareil }
+    if (avant.indisponible) return
+    const apres = { ...f(avant), surAppareil: avant.surAppareil, version: avant.version }
     courses.remplacer(() => apres)
-    void apresEcriture(() => ecrireCourses(apres), SUJET_COURSES).catch((e) => console.warn('[recettes] liste non enregistrée', e))
+    const ecriture = async (): Promise<void> => { if (groupe) await ecrireCoursesGroupe(groupe, f, avant); else await ecrireCourses(apres) }
+    void apresEcriture(ecriture, SUJET_COURSES).catch((e) => {
+      console.warn('[recettes] liste non enregistrée', e)
+      void courses.recharger()
+    })
   }
   const dansCourses = (id: string | null) => (id ? courses.donnees?.selection.find((s) => s.fiche === id)?.personnes ?? null : null)
-  const ajouterAuxCourses = (fiche: string, personnes: number) =>
+  /** Ajoute une recette à la liste affichée (avec la copie de ses ingrédients si la liste est partagée). */
+  const ajouterAuxCourses = (fiche: string, personnes: number) => {
+    const f = fiches.donnees?.find((x) => x.id === fiche)
+    if (!f) return
+    const choix: ChoixRecette = groupe ? copieRecette(f, personnes) : { fiche, personnes }
     modifierCourses((c) => ({
       ...c,
       selection: c.selection.some((s) => s.fiche === fiche)
-        ? c.selection.map((s) => (s.fiche === fiche ? { ...s, personnes } : s))
-        : [...c.selection, { fiche, personnes }],
+        ? c.selection.map((s) => (s.fiche === fiche ? { ...s, ...choix } : s))
+        : [...c.selection, choix],
     }))
+  }
   const auxCourses = { dansCourses, ajouterAuxCourses }
-  const nbCourses = courses.donnees?.selection.filter((s) => fiches.donnees?.some((f) => f.id === s.fiche)).length ?? 0
+  const nbCourses = courses.donnees?.selection.filter((s) => s.ingredients || fiches.donnees?.some((f) => f.id === s.fiche)).length ?? 0
 
   if (session === undefined) return <p className="attente">Chargement…</p>
   if (session === null) {
@@ -89,7 +115,19 @@ export function App() {
           <MesRecettes fiches={fiches.donnees} erreur={fiches.erreur} pret={fiches.pret} {...auxCourses} />
         </div>
         <div hidden={onglet !== 'courses'}>
-          <Courses fiches={fiches.donnees} courses={courses.donnees} modifier={modifierCourses} allerAuxRecettes={() => setOnglet('nouvelle')} />
+          <Courses
+            fiches={fiches.donnees}
+            courses={courses.donnees}
+            modifier={modifierCourses}
+            ajouter={(id) => {
+              const f = fiches.donnees?.find((x) => x.id === id)
+              if (f) ajouterAuxCourses(id, courses.donnees?.selection.find((s) => s.fiche === id)?.personnes ?? f.contenu.personnes ?? 2)
+            }}
+            groupes={groupes.donnees ?? []}
+            liste={listeOk}
+            changerListe={changerListe}
+            allerAuxRecettes={() => setOnglet('nouvelle')}
+          />
         </div>
       </main>
     </div>

@@ -24,9 +24,13 @@ export type Recette = {
   image: number
 }
 
-/** Ce qui a été lu sur TikTok (ou collé à la main). */
+/** Ce qui a été lu (TikTok, YouTube, Instagram, site de recettes) ou collé à la main. */
 export type Source = {
   lien: string
+  plateforme?: 'tiktok' | 'youtube' | 'instagram' | 'site'
+  titre?: string
+  /** Le site donnait une recette structurée (schema.org). */
+  structuree?: boolean
   auteur?: string
   pseudo?: string
   description?: string
@@ -37,8 +41,9 @@ export type Source = {
   duree?: number | null
 }
 
-export const CONSIGNE = `Tu reçois la description et la transcription d'une vidéo TikTok, et parfois des images
-numérotées tirées de la vidéo, dans l'ordre. Sers-toi des images : ingrédients montrés, quantités et textes écrits à l'écran.
+export const CONSIGNE = `Tu reçois le texte d'une vidéo courte (TikTok, Short YouTube, Reel Instagram : description et transcription)
+ou d'une page de recette, et parfois des images numérotées dans l'ordre (images tirées de la vidéo, photos d'un carrousel,
+photo de la recette). Sers-toi des images : ingrédients montrés, quantités et textes écrits dessus.
 1. Dis de quel type de contenu il s'agit.
 2. Si c'est une recette de cuisine (ou de boisson, de pâtisserie…), extrais-la fidèlement :
    tous les ingrédients cités avec leur quantité, et les étapes dans l'ordre, en phrases courtes à l'impératif.
@@ -56,13 +61,37 @@ Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de cette forme :
 /** Texte envoyé à l'IA (borné, pour rester dans les limites gratuites). */
 export function message(s: Source, images = 0): string {
   const parties = [
-    images ? `${images} images tirées de la vidéo sont jointes, numérotées de 1 à ${images} dans l'ordre.` : '',
-    s.auteur || s.pseudo ? `Auteur : ${[s.auteur, s.pseudo && '@' + s.pseudo].filter(Boolean).join(' ')}` : '',
-    s.description ? `Description de la vidéo :\n${s.description.slice(0, 6000)}` : '',
+    `Source : ${nomSource(s)}.`,
+    images > 1 ? `${images} images sont jointes, numérotées de 1 à ${images} dans l'ordre.` : images === 1 ? 'Une image est jointe (numéro 1).' : '',
+    s.auteur || s.pseudo ? `Auteur : ${[s.auteur, s.pseudo && (s.plateforme === 'site' ? s.pseudo : '@' + s.pseudo)].filter(Boolean).join(' ')}` : '',
+    s.description
+      ? `${s.plateforme === 'site' ? (s.structuree ? 'Recette publiée par le site' : 'Texte de la page') : 'Description'} :\n${s.description.slice(0, s.plateforme === 'site' ? 14000 : 6000)}`
+      : '',
     s.transcription ? `Ce qui est dit dans la vidéo (sous-titres automatiques${s.langue ? ', ' + s.langue : ''}) :\n${s.transcription.slice(0, 15000)}` : '',
     s.texteAjoute ? `Texte ajouté par l'utilisateur (commentaire épinglé, recette recopiée…) :\n${s.texteAjoute.slice(0, 8000)}` : '',
   ].filter(Boolean)
   return parties.join('\n\n')
+}
+
+/** « la vidéo TikTok », « le Short YouTube »… (pour la fiche, le PDF et l'IA). */
+export function nomSource(s: Pick<Source, 'plateforme' | 'pseudo' | 'lien'>): string {
+  switch (s.plateforme ?? 'tiktok') {
+    case 'youtube': return 'le Short YouTube'
+    case 'instagram': return 'le Reel Instagram'
+    case 'site': {
+      let site = s.pseudo
+      try { site ||= new URL(s.lien).hostname.replace(/^www\./, '') } catch { /* lien collé */ }
+      return `la recette de ${site || 'ce site'}`
+    }
+    default: return 'la vidéo TikTok'
+  }
+}
+
+/** « la vidéo de SeizeMay », « le Short de Chef », « la recette de marmiton.org ». */
+export function credit(s: Pick<Source, 'plateforme' | 'pseudo' | 'lien'>, auteur: string): string {
+  if (!auteur || s.plateforme === 'site') return nomSource(s)
+  const court = { tiktok: 'la vidéo', youtube: 'le Short', instagram: 'le Reel' }[s.plateforme ?? 'tiktok']
+  return `${court} de ${auteur}`
 }
 
 const chaine = (v: unknown, max = 2000): string => (typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
@@ -100,7 +129,7 @@ export function lireRecette(texte: string): Recette {
     : []
   const etapes = liste(o.etapes)
   const genre = o.genre === 'autre' || (!ingredients.length && !etapes.length) ? 'autre' : 'recette'
-  const titre = chaine(o.titre, 200) || (genre === 'recette' ? 'Recette sans titre' : 'Vidéo TikTok')
+  const titre = chaine(o.titre, 200) || (genre === 'recette' ? 'Recette sans titre' : 'Contenu sans titre')
   return {
     genre,
     categorie: chaine(o.categorie, 60) || (genre === 'recette' ? 'recette' : 'autre'),
