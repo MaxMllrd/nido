@@ -75,7 +75,7 @@ export function lireMagasins(elements: Element[], ici: Point): Trouve[] {
     .slice(0, 25)
 }
 
-// Serveurs Overpass publics : souvent saturés aux heures de pointe, d'où plusieurs essais courts puis Nominatim.
+// Serveurs Overpass publics : souvent saturés aux heures de pointe, d'où plusieurs serveurs puis Nominatim.
 const SERVEURS = [
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -108,7 +108,7 @@ export function lireLieux(lieux: Lieu[], ici: Point): Trouve[] {
 }
 
 async function parNominatim(ici: Point, f: typeof fetch): Promise<Trouve[]> {
-  const d = 0.1 // environ 10 km autour
+  const d = 0.07 // environ 8 km autour : Nominatim rend 40 lieux au plus, une boîte plus grande perdrait les plus proches
   const boite = [ici.lon - d * 1.5, ici.lat + d, ici.lon + d * 1.5, ici.lat - d].map((x) => x.toFixed(4)).join(',')
   const trouves: Lieu[] = []
   for (const mot of ['supermarché', 'supérette']) {
@@ -118,6 +118,7 @@ async function parNominatim(ici: Point, f: typeof fetch): Promise<Trouve[]> {
     })
     const r = await f(`https://nominatim.openstreetmap.org/search?${p}`, { signal: AbortSignal.timeout(12_000) })
     if (r.ok) trouves.push(...((await r.json()) as Lieu[]))
+    if (mot === 'supermarché') await new Promise((ok) => setTimeout(ok, 1100)) // une recherche par seconde au plus
   }
   return lireLieux(trouves, ici)
 }
@@ -125,14 +126,15 @@ async function parNominatim(ici: Point, f: typeof fetch): Promise<Trouve[]> {
 export async function magasinsAutour(ici: Point, f: typeof fetch = fetch): Promise<Trouve[]> {
   const autour = `(around:10000,${ici.lat.toFixed(4)},${ici.lon.toFixed(4)})`
   const requete = `[out:json][timeout:15];nwr${autour}[shop~"^(supermarket|convenience|frozen_food|wholesale)$"][name];out tags center 150;`
-  for (const s of SERVEURS) {
-    try {
-      const r = await f(s, { method: 'POST', body: new URLSearchParams({ data: requete }), signal: AbortSignal.timeout(9_000) })
-      if (!r.ok) continue
-      const trouves = lireMagasins(((await r.json()) as { elements?: Element[] }).elements ?? [], ici)
-      if (trouves.length) return trouves
-    } catch { /* serveur saturé ou injoignable : on essaie le suivant */ }
+  // Les trois serveurs en même temps : le premier qui répond l'emporte (un seul est souvent debout aux heures de pointe).
+  const essai = async (s: string) => {
+    const r = await f(s, { method: 'POST', body: new URLSearchParams({ data: requete }), signal: AbortSignal.timeout(13_000) })
+    if (!r.ok) throw new Error(String(r.status))
+    const trouves = lireMagasins(((await r.json()) as { elements?: Element[] }).elements ?? [], ici)
+    if (!trouves.length) throw new Error('vide')
+    return trouves
   }
+  try { return await Promise.any(SERVEURS.map(essai)) } catch { /* tous saturés ou injoignables : Nominatim */ }
   try {
     const trouves = await parNominatim(ici, f)
     if (trouves.length) return trouves

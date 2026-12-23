@@ -337,7 +337,8 @@ _Rien pour l’instant._
 **Nido Courses**
 
 - **Recherche de magasins plus solide** (capture de Max, 23/12 : « recherche saturée » avec 95590) : trois serveurs
-  Overpass essayés plus vite, puis repli sur Nominatim (le service qui trouve déjà la ville).
+  Overpass interrogés en même temps, puis repli sur Nominatim (le service qui trouve déjà la ville). Essayé en vrai sur
+  95590 alors que les serveurs Overpass étaient saturés : Carrefour, Leclerc, Aldi, Lidl de L'Isle-Adam trouvés.
 
 ### 📋 À faire
 
