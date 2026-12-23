@@ -1,13 +1,16 @@
+import { useEffect } from 'react'
 import type { PropsVue } from '../../noyau/types'
 import { autre } from '../../noyau/types'
 import { Oiseau } from '../../noyau/outils'
 import { accords, type Action, type Etat } from './logique'
+import { retenir } from './memoire'
 
 /** Met le prénom à la place du premier « … », avec l'élision (« d’Anna », « qu’Hugo »). */
-const poser = (q: string, nom: string) => (/^[aeiouyhàâéèêëîïôœ]/i.test(nom) ? q.replace(/\b(d|qu)e …/, '$1’…') : q).replace('…', nom)
+export const poser = (q: string, nom: string) => (/^[aeiouyhàâéèêëîïôœ]/i.test(nom) ? q.replace(/\b(d|qu)e …/, '$1’…') : q).replace('…', nom)
 
 export function Vue({ etat, role, agir, noms, actif }: PropsVue<Etat, Action>) {
   const m = etat.manches[Math.min(etat.n, etat.manches.length - 1)]
+  useEffect(() => retenir(m.q.q), [m.q.q])
   const moi = m.choix[role]
   const lui = m.choix[autre(role)]
   const surMoi = m.sujet === role

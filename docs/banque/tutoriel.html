@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nido Banque : connecter sa banque, pas à pas</title>
+<style>
+  /* Source du PDF « connecter-sa-banque.pdf ». Pour le refaire : node docs/banque/pdf.cjs */
+  @page { size: A4; margin: 18mm 18mm 20mm; }
+  :root { --encre: #16211c; --doux: #5c6a63; --trait: #dce1dd; --vert: #1b6b4a; --pale: #eef5f1; --alerte: #a83221; --alerte-fond: #fbeae6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--encre); font: 10.5pt/1.5 -apple-system, 'Segoe UI', Inter, 'Liberation Sans', Arial, sans-serif; }
+  h1 { font-size: 27pt; line-height: 1.12; margin: 0 0 4mm; letter-spacing: -0.02em; }
+  h2 { font-size: 16pt; line-height: 1.25; margin: 0 0 3mm; display: flex; gap: 4mm; align-items: baseline; break-after: avoid; }
+  h2 .n { color: var(--vert); font-variant-numeric: tabular-nums; min-width: 6mm; }
+  h3 { font-size: 11pt; margin: 4mm 0 1mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.6mm; }
+  a { color: var(--vert); }
+  section { margin-top: 9mm; }
+  .page { break-before: page; margin-top: 0; }
+  .intro { font-size: 12.5pt; color: var(--doux); max-width: 150mm; }
+  .deux { display: grid; grid-template-columns: 1fr 58mm; gap: 9mm; align-items: start; break-inside: avoid; }
+  figure { margin: 0; }
+  figure img { width: 100%; display: block; border: 1px solid var(--trait); border-radius: 4mm; }
+  figcaption { font-size: 8.5pt; color: var(--doux); margin-top: 1.5mm; }
+  code { font: 9pt/1.4 ui-monospace, Menlo, 'Liberation Mono', monospace; background: var(--pale); padding: 0.4mm 1.4mm; border-radius: 1mm; overflow-wrap: anywhere; }
+  .note, .alerte { padding: 3mm 4mm; border-radius: 2.5mm; background: var(--pale); break-inside: avoid; margin: 0 0 3mm; }
+  .alerte { background: var(--alerte-fond); color: var(--alerte); }
+  .note p:last-child, .alerte p:last-child { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+  th, td { text-align: left; vertical-align: top; padding: 2.2mm 3mm 2.2mm 0; border-bottom: 1px solid var(--trait); }
+  th { font-size: 9pt; color: var(--doux); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td:first-child { width: 48mm; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Connecter sa banque à Nido Banque</h1>
+<p class="intro">À faire une seule fois, sur ordinateur, en une vingtaine de minutes. Ensuite, un bouton « Actualiser » va chercher tes nouvelles opérations.</p>
+
+<section>
+  <h2>Ce qu’il te faut</h2>
+  <ul>
+    <li>Un compte Nido avec la <strong>double authentification</strong>. Pour l’activer : dans Nido, ouvre Réglages, puis Compte.</li>
+    <li>Tes accès habituels à ta banque, et ton téléphone pour valider.</li>
+    <li>La personne qui administre Nido, pour l’étape 4 seulement.</li>
+  </ul>
+  <h3>Qui voit quoi</h3>
+  <ul>
+    <li><strong>Tes codes bancaires</strong> : seulement ta banque. Nido ne les voit jamais.</li>
+    <li><strong>Tes opérations</strong> : chiffrées sur ton appareil. La base de Nido ne contient que de l’illisible.</li>
+    <li><strong>Enable Banking</strong>, le service agréé qui fait le lien avec ta banque, sait qui tu es et voit passer tes opérations. C’est inévitable.</li>
+    <li>La connexion est <strong>en lecture seule</strong> : aucun paiement ne peut partir de Nido.</li>
+  </ul>
+  <div class="note"><p><strong>Chacun fait sa propre inscription.</strong> L’offre gratuite d’Enable Banking ne couvre que les comptes de la personne inscrite. Sans inscription, tu peux quand même utiliser Nido Banque en important les fichiers CSV, OFX ou QIF de ta banque.</p></div>
+</section>
+
+<section>
+  <div class="deux">
+    <div>
+      <h2><span class="n">1</span>Créer ton coffre</h2>
+      <ol>
+        <li>Ouvre <a href="https://nido-banque.vercel.app">nido-banque.vercel.app</a> et connecte-toi avec ton compte Nido.</li>
+        <li>Appuie sur <strong>Commencer</strong>.</li>
+        <li>Note le <strong>code de secours</strong> sur papier ou dans ton gestionnaire de mots de passe.</li>
+        <li>Recopie-le pour vérifier, puis crée ta clé d’accès : Face ID, Touch ID ou Windows Hello.</li>
+      </ol>
+      <div class="alerte"><p>Si tu perds à la fois ta clé d’accès et le code de secours, personne ne peut rouvrir le coffre.</p></div>
+      <p>Pour ouvrir ton coffre sur un autre appareil, choisis « Utiliser le code » la première fois, puis ajoute l’appareil dans les réglages.</p>
+    </div>
+    <figure><img src="images/code.png" alt="" style="height:88mm;object-fit:cover;object-position:center 35%"><figcaption>Le code de secours n’est affiché qu’une fois. Celui-ci est un exemple.</figcaption></figure>
+  </div>
+</section>
+
+<section class="page">
+  <h2><span class="n">2</span>Créer ton application chez Enable Banking</h2>
+  <ol>
+    <li>Ouvre <a href="https://enablebanking.com/sign-in/">enablebanking.com/sign-in</a> et saisis ton e-mail. Un lien de connexion t’est envoyé, il n’y a pas de mot de passe.</li>
+    <li>Dans le menu, ouvre <strong>API applications</strong>, puis remplis le formulaire « Add a new application » :</li>
+  </ol>
+  <table>
+    <tr><th>Champ</th><th>Ce que tu mets</th></tr>
+    <tr><td>Environment</td><td><strong>Production</strong>, pas Sandbox</td></tr>
+    <tr><td>Clé privée</td><td><strong>Generate in the browser (using SubtleCrypto) and export private key</strong></td></tr>
+    <tr><td>Name</td><td><code>Nido Banque</code></td></tr>
+    <tr><td>Redirect URLs</td><td><code>https://nido-banque.vercel.app/</code><br>À copier exactement, avec la barre oblique finale.</td></tr>
+    <tr><td>Description</td><td><code>Lecture de mes propres comptes, usage personnel</code></td></tr>
+    <tr><td>E-mail (data protection)</td><td>Ton adresse e-mail</td></tr>
+    <tr><td>Privacy URL et Terms URL</td><td><code>https://github.com/Nido-LM/nido/blob/main/apps/banque/README.md</code><br>La même adresse dans les deux.</td></tr>
+  </table>
+  <p>Clique sur <strong>Register</strong>. Un fichier <code>.pem</code> se télécharge : c’est ta clé.</p>
+  <div class="alerte"><p>Garde ce fichier et ne l’envoie à personne, ni par message ni par e-mail. L’application apparaît « Inactive » : c’est normal.</p></div>
+  <p>Les intitulés du site peuvent changer un peu. Le sens reste le même.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Relier tes comptes à l’application</h2>
+  <ol>
+    <li>Dans <strong>API applications</strong>, sur ton application, clique sur <strong>Activate by linking accounts</strong>.</li>
+    <li>Choisis la France, puis ta banque. Prends un compte <strong>personnel</strong>.</li>
+    <li>Valide auprès de ta banque. Vérifie que tu es bien sur son site avant de taper tes codes.</li>
+    <li>Recommence pour chaque banque que tu veux suivre.</li>
+  </ol>
+  <p>L’application passe à <strong>Active</strong>, en mode restreint : elle ne pourra lire que les comptes que tu viens de relier.</p>
+</section>
+
+<section class="page">
+  <div class="deux">
+    <div>
+      <h2><span class="n">4</span>Ranger ta clé dans Supabase</h2>
+      <p>Supabase est le serveur de Nido. Cette étape se fait avec la personne qui l’administre, sur le même ordinateur.</p>
+      <ol>
+        <li>Dans Nido Banque, ouvre l’onglet <strong>Banques</strong>. Il affiche deux noms, propres à ton compte.</li>
+        <li>Dans le projet Supabase de Nido, ouvre <strong>Edge Functions</strong>, puis <strong>Secrets</strong>.</li>
+        <li>Ajoute un secret avec le nom qui commence par <code>BANQUE_APPLI_</code>. Sa valeur est l’identifiant de l’application, c’est-à-dire le nom du fichier <code>.pem</code>, sans « .pem ».</li>
+        <li>Ajoute un secret avec le nom qui commence par <code>BANQUE_CLE_</code>. Ouvre le fichier <code>.pem</code> dans un éditeur de texte et colle <strong>tout</strong> son contenu, lignes « BEGIN » et « END » comprises.</li>
+        <li>Enregistre, puis appuie sur <strong>C’est fait, vérifier</strong> dans Nido Banque.</li>
+      </ol>
+      <div class="note"><p>Cette clé ne suffit pas pour lire tes comptes. Il faut aussi l’autorisation de ta banque, qui est chiffrée dans ton coffre.</p></div>
+    </div>
+    <figure><img src="images/preparation.png" alt=""><figcaption>L’onglet « Banques » donne les deux noms à recopier. Ceux-ci sont des exemples.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Connecter ta banque</h2>
+  <div class="deux">
+    <div>
+      <ol>
+        <li>Dans l’onglet <strong>Banques</strong>, cherche ta banque et appuie sur <strong>Connecter</strong>.</li>
+        <li>Valide sur la page d’Enable Banking, puis chez ta banque.</li>
+        <li>De retour dans Nido Banque, rouvre ton coffre sans attendre. Sur iPhone, le retour peut se faire dans Safari : ouvre ton coffre là-bas.</li>
+      </ol>
+    </div>
+    <figure><img src="images/recherche.png" alt="" style="height:62mm;object-fit:cover;object-position:top"><figcaption>La recherche de banque.</figcaption></figure>
+  </div>
+  <div class="deux" style="margin-top:7mm">
+    <div>
+      <ol start="4">
+        <li>Pour chaque compte, choisis où ranger les opérations, ou « Ne pas suivre ». Si tu as déjà importé un fichier, choisis le même compte : les doublons sont écartés.</li>
+        <li>Coche « Masquer les noms dans les virements » si tu ne veux pas les garder.</li>
+        <li>Appuie sur <strong>Enregistrer et lire les opérations</strong>.</li>
+      </ol>
+      <div class="alerte"><p>Fais-le tout de suite. La plupart des banques ne donnent l’historique complet que pendant la première heure. Ensuite, beaucoup se limitent aux 90 derniers jours.</p></div>
+    </div>
+    <figure><img src="images/comptes.png" alt=""><figcaption>Le choix des comptes.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div class="deux">
+    <div>
+      <h2><span class="n">6</span>Au quotidien</h2>
+      <ul>
+        <li><strong>Actualiser</strong> va chercher les nouvelles opérations. Rien ne part vers ta banque sans que tu appuies.</li>
+        <li>Une fois par jour suffit : un paiement met souvent un jour ou deux à être enregistré par la banque.</li>
+        <li>L’autorisation dure <strong>180 jours au plus</strong>. Dans les 14 derniers jours, l’onglet « Banques » propose de la renouveler.</li>
+        <li><strong>Déconnecter</strong> ferme l’autorisation. Les opérations déjà lues restent dans ton coffre.</li>
+        <li>Le coffre se referme après 5 minutes sans activité, ou 2 minutes hors de l’appli.</li>
+      </ul>
+    </div>
+    <figure><img src="images/actualiser.png" alt="" style="height:84mm;object-fit:cover;object-position:top"><figcaption>Le bouton « Actualiser », avec des opérations inventées.</figcaption></figure>
+  </div>
+</section>
+
+<section class="page">
+  <h2>Si quelque chose bloque</h2>
+  <table>
+    <tr><th>Ce que tu vois</th><th>Quoi faire</th></tr>
+    <tr><td>« Une préparation, une seule fois »</td><td>Les secrets ne sont pas trouvés. Vérifie que les deux noms sont recopiés exactement, sans espace.</td></tr>
+    <tr><td>La clé n’a pas le bon format, ou est abîmée</td><td>Recopie tout le contenu du fichier <code>.pem</code>, première et dernière lignes comprises.</td></tr>
+    <tr><td>Enable Banking refuse l’accès</td><td>Vérifie que l’application est « Active » et que l’identifiant est celui du fichier <code>.pem</code>.</td></tr>
+    <tr><td>Adresse de retour à ajouter</td><td>Dans ton application Enable Banking, l’adresse doit être exactement <code>https://nido-banque.vercel.app/</code>.</td></tr>
+    <tr><td>Accès à aucun compte</td><td>Le compte n’est pas relié à l’application. Refais l’étape 3 pour cette banque.</td></tr>
+    <tr><td>Le retour de la banque a expiré</td><td>Recommence la connexion, et rouvre ton coffre dès le retour.</td></tr>
+    <tr><td>L’autorisation est terminée</td><td>Dans l’onglet « Banques », appuie sur « Reconnecter ». Tes choix de comptes sont gardés.</td></tr>
+    <tr><td>La banque limite les lectures</td><td>Réessaie quelques heures plus tard.</td></tr>
+  </table>
+  <h3>Si tu perds ton fichier .pem ou s’il a fuité</h3>
+  <p>Supprime ou désactive l’application chez Enable Banking, puis refais les étapes 2 à 5 avec une nouvelle. Remplace la valeur des deux secrets. Ton coffre et ton historique ne bougent pas.</p>
+</section>
+
+</body>
+</html>

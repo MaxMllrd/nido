@@ -8,14 +8,13 @@ _(rien)_
 
 ## Mise en prod
 
-- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
-  la migration `20261222200000_jeux_echecs` avant la fusion.
-- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
-  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
+- **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
+  réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
+- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
+  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
 
 ## À faire
 
-- **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
@@ -23,5 +22,7 @@ _(rien)_
 
 ## Terminé
 
+- **Essai à deux en ligne** : dix parties finies et enregistrées le 22/12 au soir.
 - **Dix jeux coopératifs à deux** (PR 41 et 43, en ligne le 22/12) : Désamorceur, Deux Moitiés, Fil Rouge, Portails,
   Interrupteurs, Cuisine en panique, Miroir, Guide aveugle, Construis-le, Quiz de couple. Vignette dans le portail.
+- **Échecs**, seul contre l'ordinateur ou à deux, et images des applis Jeux, Recettes et Loisirs (PR 44, en ligne le 22/12).

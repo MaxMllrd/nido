@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -44,6 +44,7 @@
 | 🍳 | **Nido Recettes** | Maison | Un TikTok devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
+| 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -200,6 +201,19 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 Détail : [Nido Jeux](apps/jeux/README.md).
 
+## Nido Banque, ses comptes dans un coffre
+
+Version de test, séparée des autres applis, à sa propre adresse : <https://nido-banque.vercel.app>.
+
+- **Un coffre par personne**, ouvert avec Face ID ou un code de secours. Tout est chiffré sur l’appareil : ni l’administrateur
+  ni l’autre personne du foyer ne peuvent le lire.
+- **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
+- **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
+- **Opérations par mois**, totaux et recherche.
+
+Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
+Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -259,7 +273,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 7 | 16 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 7 | 16 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | · | 15 | 18 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 4 | 7 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -267,8 +281,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Recettes (TikTok)](docs/taches/recettes.md) | · | · | 7 | 2 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 5 | 1 |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 5 | 1 |
-| **Total** | **0** | **3** | **56** | **64** |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 3 |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 4 | 3 |
+| **Total** | **0** | **4** | **61** | **69** |
 
 ### 🔨 En cours
 
@@ -283,13 +298,14 @@ _Rien pour l’instant._
   invitations dans un groupe, invitations à jouer, trophées, wizz). **Wizz** dans les discussions (demande de Max,
   23/12) : l'écran de l'ami tremble avec un bourdonnement synthétisé, un wizz toutes les 15 s au plus. Bulles dans le portail, notifications du téléphone ou du PC
   quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
+- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 **Nido Jeux (jeux à deux)**
 
-- **Échecs**, seul contre l'ordinateur (quatre forces) ou à deux, avec ou sans pendule (demande de Max, 22/12). Appliquer
-  la migration `20261222200000_jeux_echecs` avant la fusion.
-- **Images des applis Jeux, Recettes et Loisirs** dans le style des premières. Après la fusion, renseigner
-  `portail_apps.miniature` (`/miniatures/<appli>.svg`).
+- **Quiz de couple : 370 questions** (demande de Max, 22/12) : 12 thèmes et un « Grand mélange », anciennes questions
+  réécrites en bon français, et celles déjà posées ne reviennent qu'après le tour du thème. Pas de migration.
+- **Confort de jeu** (demande de Max, 22/12) : réactions et messages dans un bouton rond déplaçable qui déroule un menu, plus de
+  sélection de texte pendant le jeu, plus de flèche devant le logo Nido (`data-sans-fleche` du kit commun).
 
 ### 📋 À faire
 
@@ -410,9 +426,20 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
+<summary><b>Nido Banque (version de test)</b> · 6</summary>
 
-- **Essai à deux en ligne** : le temps réel n'a pas encore été vérifié avec deux vrais comptes.
+- **Suivi des vraies banques** : durée réelle de l’autorisation, profondeur de l’historique, livrets.
+- **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
+- **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
+- **Coffre commun** pour un compte joint, ouvert par chacun avec sa propre clé d’accès (demande de Max, 22/12).
+- **Image de la vignette** dans le portail (pour l’instant une icône).
+- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
+
+</details>
+
+<details>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
+
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Plus de niveaux** selon les jeux préférés, et des questions de quiz écrites par le couple.
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
@@ -428,7 +455,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { JEUX } from '.'
 import { alea } from '../noyau/alea'
 import * as construis from './construis/logique'
@@ -9,7 +9,9 @@ import * as inter from './interrupteurs/logique'
 import * as miroir from './miroir/logique'
 import * as moities from './moities/logique'
 import * as quiz from './quiz/logique'
-import { THEMES } from './quiz/questions'
+import { retenir } from './quiz/memoire'
+import { THEMES, TOUTES } from './quiz/questions'
+import { poser } from './quiz/Vue'
 
 const GRAINES = Array.from({ length: 150 }, (_, i) => i * 7919 + 3)
 
@@ -176,8 +178,35 @@ describe('Quiz', () => {
   it('assez de questions, toutes avec un prénom à placer', () => {
     for (const t of THEMES) {
       expect(t.questions.length).toBeGreaterThanOrEqual(quiz.NB)
-      for (const q of t.questions) { expect(q.q).toContain('…'); expect(new Set(q.r).size).toBe(4) }
+      for (const q of t.questions) {
+        expect(q.q.split('…'), q.q).toHaveLength(2)
+        expect(q.q, q.q).toMatch(/^\p{Lu}.*\s\?$/u)
+        expect(q.r, q.q).toHaveLength(4)
+        expect(new Set(q.r).size, q.q).toBe(4)
+        // Une réponse ne contient jamais « … » : le prénom n'y serait pas mis. Pas de « (e) » non plus.
+        for (const r of [q.q, ...q.r]) expect(r, q.q).not.toMatch(/\(e\)|'|\s{2}/)
+        for (const r of q.r) expect(r, q.q).not.toContain('…')
+      }
     }
+    expect(new Set(TOUTES.map((q) => q.q)).size).toBe(TOUTES.length)
+    expect(TOUTES.length).toBeGreaterThanOrEqual(350)
+  })
+  it('met le prénom avec l’élision', () => {
+    expect(poser('Quelle est la saison préférée de … ?', 'Anna')).toBe('Quelle est la saison préférée d’Anna ?')
+    expect(poser('Où est-ce que … se sent le mieux ?', 'Hugo')).toBe('Où est-ce qu’Hugo se sent le mieux ?')
+    expect(poser('Où est-ce que … se sent le mieux ?', 'Max')).toBe('Où est-ce que Max se sent le mieux ?')
+  })
+  it('ne repose pas une question avant d’avoir fait le tour du thème', () => {
+    const boite = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => boite.get(k) ?? null, setItem: (k: string, v: string) => void boite.set(k, v) })
+    try {
+      const vues = new Set<string>()
+      const parties = Math.floor(THEMES[0].questions.length / quiz.NB)
+      for (let g = 0; g < parties; g++) for (const m of quiz.creer(0, g).manches) { vues.add(m.q.q); retenir(m.q.q) }
+      expect(vues.size).toBe(parties * quiz.NB)
+      // Le tour fini, la partie d'après reste complète et reprend par les plus anciennes.
+      expect(quiz.creer(0, 99).manches).toHaveLength(quiz.NB)
+    } finally { vi.unstubAllGlobals() }
   })
   it('compte les accords, une seule réponse par personne', () => {
     let s = quiz.creer(0, 1)

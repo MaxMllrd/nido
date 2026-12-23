@@ -8,6 +8,7 @@ import type { Reseau } from '../noyau/reseau'
 import { Salle } from '../noyau/salle'
 import type { Role } from '../noyau/types'
 import { CartesJeux } from './Accueil'
+import { Papote } from './Papote'
 
 type Props = {
   salon: TypeSalon; moi: string
@@ -171,37 +172,6 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
       )}
       <Papote mots={mots} qui={qui} nom={salon.nom} dire={salle.dire} />
     </main>
-  )
-}
-
-const RAPIDES = ['👍', '❤️', '😂', '😱', 'Attends !', 'Go !', 'Oui', 'Non']
-
-/** Petits messages pendant le jeu : ils ne passent que d'un écran à l'autre, rien n'est enregistré. */
-function Papote({ mots, qui, nom, dire }: { mots: { id: number; de: Role; texte: string; quand: number }[]; qui: Role; nom: string; dire: (t: string) => void }) {
-  const [ouvert, setOuvert] = useState(false)
-  const [texte, setTexte] = useState('')
-  const [bulle, setBulle] = useState<{ id: number; texte: string } | null>(null)
-  const dernier = mots[mots.length - 1]
-  useEffect(() => {
-    if (!dernier || dernier.de === qui) return
-    setBulle(dernier)
-    const i = setTimeout(() => setBulle(null), 5000)
-    return () => clearTimeout(i)
-  }, [dernier, qui])
-  return (
-    <aside className="papote">
-      {bulle && <p key={bulle.id} className="papote-bulle" role="status"><b>{nom}</b> {bulle.texte}</p>}
-      {ouvert && mots.length > 0 && <ol>{mots.slice(-6).map((m) => <li key={m.id} className={m.de === qui ? 'mien' : ''}>{m.texte}</li>)}</ol>}
-      <div className="papote-rang">
-        <button type="button" className="btn doux petit" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>💬</button>
-        {RAPIDES.slice(0, ouvert ? 8 : 5).map((r) => <button key={r} type="button" className="rapide" onClick={() => dire(r)}>{r}</button>)}
-      </div>
-      {ouvert && (
-        <form onSubmit={(e) => { e.preventDefault(); dire(texte); setTexte('') }}>
-          <input value={texte} maxLength={200} placeholder={`Écrire à ${nom}…`} aria-label="Message" onChange={(e) => setTexte(e.target.value)} /><button className="btn petit" disabled={!texte.trim()}>Envoyer</button>
-        </form>
-      )}
-    </aside>
   )
 }
 

@@ -13,6 +13,7 @@ _(rien)_
   invitations dans un groupe, invitations à jouer, trophées, wizz). **Wizz** dans les discussions (demande de Max,
   23/12) : l'écran de l'ami tremble avec un bourdonnement synthétisé, un wizz toutes les 15 s au plus. Bulles dans le portail, notifications du téléphone ou du PC
   quand Nido est ouvert en arrière-plan (à autoriser par appareil). Pas de migration.
+- **Image de Homy** dans « Mes applis », dans le style des autres (demande de Max, 22/12 ; le code de Homy n'est pas touché). Après la fusion, renseigner `portail_apps.miniature` pour `homy`.
 
 ## À faire
 
