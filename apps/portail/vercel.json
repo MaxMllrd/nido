@@ -29,6 +29,11 @@
       "source": "/recettes",
       "destination": "/recettes/",
       "permanent": false
+    },
+    {
+      "source": "/jeux",
+      "destination": "/jeux/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -71,6 +76,14 @@
     {
       "source": "/recettes/:path*",
       "destination": "https://recettes-mx-m6.vercel.app/recettes/:path*"
+    },
+    {
+      "source": "/jeux/",
+      "destination": "https://jeux-phi.vercel.app/jeux/"
+    },
+    {
+      "source": "/jeux/:path*",
+      "destination": "https://jeux-phi.vercel.app/jeux/:path*"
     }
   ],
   "headers": [

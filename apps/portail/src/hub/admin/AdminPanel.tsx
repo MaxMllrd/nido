@@ -30,16 +30,18 @@ import {
 } from './data';
 import { surveiller } from '../../lib/serveur';
 import { SignalementsTab } from './Signalements';
+import { InscriptionsTab, useInscriptions } from './Inscriptions';
 
 /**
  * Panel d'administration : vue d'ensemble (connexions, applis), utilisateurs
  * (fiche, suspension, bannissement compte / IP, droits, accès aux applis),
  * annonces (fenêtre chez les utilisateurs) et sécurité (IP bannies, journal).
  */
-type Onglet = 'vue' | 'utilisateurs' | 'applis' | 'annonces' | 'signalements' | 'securite';
+type Onglet = 'vue' | 'utilisateurs' | 'inscriptions' | 'applis' | 'annonces' | 'signalements' | 'securite';
 const ONGLETS: { v: Onglet; l: string }[] = [
   { v: 'vue', l: 'Vue d’ensemble' },
   { v: 'utilisateurs', l: 'Utilisateurs' },
+  { v: 'inscriptions', l: 'Inscriptions' },
   { v: 'applis', l: 'Applis' },
   { v: 'annonces', l: 'Annonces' },
   { v: 'signalements', l: 'Signalements' },
@@ -50,6 +52,8 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
   const [onglet, setOnglet] = useState<Onglet>(() => (sessionStorage.getItem('portail.admin.onglet') as Onglet) || 'vue');
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [ciblesAnnonce, setCiblesAnnonce] = useState<string[] | null>(null);
+  const inscriptions = useInscriptions();
+  const enAttente = inscriptions.donnees?.demandes.filter((d) => d.statut === 'en_attente').length ?? 0;
   const refreshUsers = useCallback(() => loadUsers().then(setUsers, () => setUsers([])), []);
   useEffect(() => {
     void refreshUsers();
@@ -73,6 +77,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
           <button key={o.v} className={onglet === o.v ? 'on' : ''} aria-current={onglet === o.v ? 'page' : undefined} onClick={() => go(o.v)}>
             {o.l}
             {o.v === 'utilisateurs' && users && <span className="p-count">{users.length}</span>}
+            {o.v === 'inscriptions' && enAttente > 0 && <span className="p-count p-count-alerte">{enAttente}</span>}
           </button>
         ))}
       </nav>
@@ -86,6 +91,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
           onAnnonce={(ids) => (setCiblesAnnonce(ids), go('annonces'))}
         />
       )}
+      {onglet === 'inscriptions' && <InscriptionsTab etat={inscriptions} />}
       {onglet === 'applis' && <AppsTab />}
       {onglet === 'annonces' && <AnnoncesTab users={users ?? []} cibles={ciblesAnnonce} onCibles={setCiblesAnnonce} />}
       {onglet === 'signalements' && <SignalementsTab />}

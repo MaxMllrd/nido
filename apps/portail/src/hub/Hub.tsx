@@ -2,18 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { App as Menuiserie } from '../ui/App';
 import { LogicielAppliMere, logicielsAppliMere } from './LogicielAppliMere';
 import { PortalBar } from './PortalBar';
-import { authMessage, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
+import { authMessage, hub, hubAuth, latestDownloads, visitorPlatform, type Download, type Platform, type Session } from './auth';
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
+import { BandeauJeux } from './Jeux';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
-import { BanScreen, useStatut } from './Statut';
+import { AttenteScreen, BanScreen, useStatut } from './Statut';
 import { Avatar, Segmented, Toggle, fmtDate } from './ui';
 import {
   shareWithApps,
@@ -125,6 +126,7 @@ export function Hub() {
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (statut.banni) return <BanScreen statut={statut} />;
+  if (statut.inscription) return <AttenteScreen refusee={statut.inscription === 'refusee'} onRetour={statut.effacer} />;
   if (!session) return <Login />;
   if (!assurance) return <div className="p-boot" aria-busy="true" />;
   if (assurance.requis === 'aal2' && assurance.actuel !== 'aal2') return <CodeDoubleAuth onOk={relireAssurance} onSortir={() => void signOut()} />;
@@ -259,6 +261,8 @@ function Shell({ session, page }: { session: Session; page: Page }) {
 
   const notifsSocial = useNotifsSocial(userId, session.user.email ?? '');
 
+  const jeux = apps.some((a) => a.id === 'jeux');
+
   const arranged = useMemo(() => arrange(apps, appPrefs), [apps, appPrefs]);
   const prefFor = (id: string): AppPref => appPrefs.find((p) => p.app_id === id) ?? { app_id: id, masquee: false, position: null };
   const setHidden = (id: string, masquee: boolean) => updateApps([{ ...prefFor(id), masquee }]);
@@ -275,6 +279,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
     <div className="p-shell" data-menu={menu}>
       <Nav page={page === 'groupes' ? 'social' : page} name={name} avatar={profile?.avatar ?? ''} email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode} unread={unread} social={notifsSocial.total} />
       <BandeauTrophee userId={userId} />
+      {jeux && <BandeauJeux userId={userId} />}
       <main className="p-main" key={page}>
         {page === 'applis' && <AppsPage apps={arranged} name={name} profile={profile} onHide={setHidden} />}
         {page === 'reglages' && profile && (
@@ -302,7 +307,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
-        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} />}
+        {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -1044,8 +1049,24 @@ function MessagesPage({ onUnread }: { onUnread: (n: number) => void }) {
    Connexion / création de compte
    ========================================================================= */
 
+/** Mode d'inscription choisi par l'admin (lu sans être connecté). Par défaut « ouvert » si la base ne répond pas. */
+function useModeInscription(): 'ouvert' | 'validation' | 'ferme' {
+  const [m, setM] = useState<'ouvert' | 'validation' | 'ferme'>('ouvert');
+  useEffect(() => {
+    let vivant = true;
+    void Promise.resolve(hub().rpc('portail_inscription_mode')).then(({ data, error }) => {
+      if (vivant && !error && (data === 'validation' || data === 'ferme' || data === 'ouvert')) setM(data);
+    }, () => {});
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  return m;
+}
+
 function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
+  const inscription = useModeInscription();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [prenom, setPrenom] = useState('');
@@ -1068,6 +1089,17 @@ function Login() {
           options: { emailRedirectTo: location.origin, data: { prenom: prenom.trim() } },
         });
         if (error) throw error;
+        if (inscription === 'validation') {
+          // Compte bloqué côté serveur jusqu'à la validation : on ne garde pas de session.
+          if (data.session) await auth.signOut().catch(() => {});
+          setMsg({
+            ok: true,
+            text: data.session
+              ? 'Demande envoyée ! L’administrateur doit valider ton compte avant que tu puisses entrer.'
+              : 'Demande envoyée ! Confirme ton adresse avec le lien reçu par e-mail, puis attends que l’administrateur valide ton compte.',
+          });
+          return;
+        }
         if (data.session && prenom.trim()) {
           await saveProfile(data.session.user.id, { prenom: prenom.trim(), nom: '', surnom: '', avatar: '', preferences: cachedPrefs() }).catch(() => {});
         }
@@ -1107,7 +1139,9 @@ function Login() {
         </div>
       </section>
       <form className="p-auth-card" onSubmit={submit}>
-        {mode !== 'reset' ? (
+        {mode !== 'reset' && inscription === 'ferme' ? (
+          <h2>Se connecter</h2>
+        ) : mode !== 'reset' ? (
           <div className="p-seg wide" role="tablist">
             <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'on' : ''} onClick={() => (setMode('in'), setMsg(null))}>
               Se connecter
@@ -1132,9 +1166,11 @@ function Login() {
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           />
         )}
-        <button className="p-btn big" type="submit" disabled={busy}>
-          {busy ? <span className="p-spin" /> : mode === 'in' ? 'Se connecter' : mode === 'up' ? 'Créer mon compte' : 'Recevoir le lien'}
+        {mode === 'up' && inscription === 'validation' && <p className="p-auth-note">Les nouveaux comptes sont validés par l’administrateur avant de pouvoir entrer.</p>}
+        <button className="p-btn big" type="submit" disabled={busy || (mode === 'up' && inscription === 'ferme')}>
+          {busy ? <span className="p-spin" /> : mode === 'in' ? 'Se connecter' : mode === 'up' ? (inscription === 'validation' ? 'Demander un compte' : 'Créer mon compte') : 'Recevoir le lien'}
         </button>
+        {mode === 'in' && inscription === 'ferme' && <p className="p-auth-note">Les inscriptions sont fermées pour le moment.</p>}
         {msg && <p className={msg.ok ? 'p-ok' : 'p-error'}>{msg.text}</p>}
         <button type="button" className="p-link" onClick={() => (setMode(mode === 'reset' ? 'in' : 'reset'), setMsg(null))}>
           {mode === 'reset' ? '← Retour' : 'Mot de passe oublié ?'}

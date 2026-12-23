@@ -235,7 +235,7 @@ export async function loadJournal(): Promise<JournalRow[]> {
 
 /* ---------- Côté utilisateur : statut (bannissement) et annonces ---------- */
 
-export type Statut = { banni: boolean; motif?: string | null; jusqua?: string | null; par_ip?: boolean };
+export type Statut = { banni: boolean; motif?: string | null; jusqua?: string | null; par_ip?: boolean; inscription?: 'en_attente' | 'refusee' };
 
 /** Fonctionne aussi sans être connecté (bannissement par adresse IP). */
 export async function loadStatut(): Promise<Statut> {

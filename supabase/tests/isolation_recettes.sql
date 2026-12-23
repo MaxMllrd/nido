@@ -47,10 +47,24 @@ select test.en_tant_que(null);
 select test.refuse($$select count(*) from public.recettes_fiches$$, 'anonyme : aucune fiche');
 reset role;
 
--- 4. Document supprimé : la fiche reste, sans lien. Compte supprimé : tout part.
+-- 4. Liste de courses : une par personne, privée.
+select test.en_tant_que('emma');
+insert into public.recettes_courses (selection, coches) values (format('[{"fiche": "%s", "personnes": 4}]', :'r')::jsonb, '["oignon"]');
+select test.egal((select user_id from public.recettes_courses), :'emma'::uuid, 'liste rattachée à la personne connectée');
+select test.refuse($$insert into public.recettes_courses (selection) values ('[]')$$, 'une seule liste par personne');
+select test.refuse($$update public.recettes_courses set selection = '{}'$$, 'la sélection est une liste');
+select test.refuse(format($$insert into public.recettes_courses (user_id) values (%L)$$, :'farid'), 'créer la liste de quelqu''un d''autre');
+reset role;
+select test.en_tant_que('farid');
+select test.egal((select count(*) from public.recettes_courses), 0::bigint, 'liste invisible pour un autre utilisateur');
+select test.egal(test.lignes($$update public.recettes_courses set coches = '[]'$$), 0, 'modifier la liste d''emma');
+reset role;
+
+-- 5. Document supprimé : la fiche reste, sans lien. Compte supprimé : tout part.
 delete from public.core_documents where id = :'doc_emma';
 select test.egal((select document_id from public.recettes_fiches where id = :'r'), null::uuid, 'document supprimé : fiche gardée sans lien');
 delete from auth.users where id in (:'emma', :'farid');
 select test.egal((select count(*) from public.recettes_fiches), 0::bigint, 'compte supprimé : fiches effacées');
+select test.egal((select count(*) from public.recettes_courses), 0::bigint, 'compte supprimé : liste effacée');
 
 \echo Tous les tests de Nido Recettes sont passés.

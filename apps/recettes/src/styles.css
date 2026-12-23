@@ -118,6 +118,23 @@ section.fiche-corps { display: block; }
 .actions .lien { margin-left: auto; }
 .fiche > .erreur { padding: 0 22px 14px; }
 
+/* Courses */
+.courses { display: flex; flex-direction: column; gap: 14px; }
+.courses h1 { font-size: 22px; margin: 0; }
+.courses h1 small { color: var(--cuisine); font-weight: 500; font-size: 15px; margin-left: 6px; }
+.courses h3 { font-size: 16px; margin: 0; }
+.courses h3 small { color: var(--a-muted, #6b6b7b); font-weight: 500; }
+.choisies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.choisies li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--a-r-sm, 10px); background: var(--a-fill, rgba(17, 17, 24, 0.04)); }
+.choisies img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.choisies .emoji { width: 44px; text-align: center; font-size: 24px; }
+.choisies b { flex: 1; min-width: 0; font-size: 14px; }
+.personnes { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.personnes button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: none; background: var(--cuisine-doux); color: var(--cuisine); font-weight: 700; font-size: 16px; line-height: 1; }
+.rayon h4 { margin: 12px 0 4px; font-size: 14px; color: var(--a-ink-2, #3a3a48); }
+.sources { margin-left: auto; color: var(--a-muted, #6b6b7b); font-size: 12px; white-space: nowrap; }
+.retirer { margin-left: auto; }
+
 /* Mes recettes */
 .mes-recettes { display: flex; flex-direction: column; gap: 14px; }
 .mes-recettes h1 { font-size: 22px; margin: 0; }

@@ -3101,6 +3101,12 @@ a.p-btn {
   margin-top: auto;
   font-size: 0.72rem;
 }
+/* Sur téléphone, les boutons de la discussion tiennent sur une ligne. */
+@media (max-width: 480px) {
+  .p-chat-emoji {
+    display: none;
+  }
+}
 .p-bandeau-trophee {
   position: fixed;
   left: 50%;
@@ -3231,4 +3237,70 @@ a.p-btn {
   border-style: solid;
   border-color: var(--p-accent);
   color: var(--p-ink);
+}
+
+/* Admin › Inscriptions */
+.p-cats.p-insc-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.p-insc-modes button small {
+  font-weight: 400;
+  color: var(--p-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.p-insc-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-insc-liste li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+  overflow-wrap: anywhere;
+}
+.p-insc-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.p-insc-ajout {
+  display: flex;
+  gap: 8px;
+}
+.p-insc-ajout input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card);
+  color: var(--p-ink);
+  font: inherit;
+}
+.p-auth-note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--p-muted);
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .p-insc-liste li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.p-count.p-count-alerte {
+  background: #ef4444;
+  color: #fff;
 }

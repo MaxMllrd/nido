@@ -15,6 +15,8 @@ export interface Niche {
   sideClearance: Mm;
   /** Jeu de pose en haut (le meuble est posé au sol). */
   topClearance: Mm;
+  /** Plafond en pente (sous-pente) : le meuble suit les deux hauteurs au lieu de prendre la plus petite. */
+  followSlope?: boolean;
 }
 
 export interface NicheFit {
@@ -59,7 +61,7 @@ export function fitNiche(n: Niche): NicheFit {
       message: `Les murs ont ${round1(outW)} mm d'écart en largeur : prévois une fileuse ou un côté à ajuster au mur pour fermer le jour.`,
     });
   }
-  if (outH > OUT_OF_SQUARE_THRESHOLD) {
+  if (outH > OUT_OF_SQUARE_THRESHOLD && !n.followSlope) {
     warnings.push({
       level: 'warning',
       message: `Le plafond ou le sol a ${round1(outH)} mm d'écart : prévois des pieds réglables ou une plinthe à ajuster.`,

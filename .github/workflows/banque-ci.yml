@@ -1,0 +1,27 @@
+name: Nido Banque – tests et compilation
+
+# Vérifie que Nido Banque compile et passe ses tests, seulement si apps/banque change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/banque/**', '.github/workflows/banque-ci.yml']
+  pull_request:
+    paths: ['apps/banque/**', '.github/workflows/banque-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/banque
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/banque/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
