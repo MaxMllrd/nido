@@ -1,10 +1,11 @@
 /** Les opérations du coffre : lecture, et ajout sans doublon. */
 import { chiffrer, dechiffrer } from './coffre'
-import { Conflit, type Magasin } from './magasin'
+import { Conflit, type MagasinBlocs } from './magasin'
 import type { Bloc, Compte, Contenu, Operation, OperationLue } from './types'
 
 type Mois = Extract<Contenu, { genre: 'mois' }>
 type Lie = Extract<Contenu, { genre: 'lien' }>
+type RangeCommun = Extract<Contenu, { genre: 'commun' }>
 type Range<C> = { bloc: Bloc; contenu: C }
 export type Donnees = {
   comptes: Compte[]
@@ -13,14 +14,16 @@ export type Donnees = {
   mois: Range<Mois>[]
   /** Banques connectées. */
   liens: Range<Lie>[]
+  /** Coffres communs dont on a la clé. */
+  communs: Range<RangeCommun>[]
   /** Blocs qu'on n'a pas pu déchiffrer (abîmés ou modifiés). */
   abimes: number
 }
 
-export type Session = { magasin: Magasin; cle: CryptoKey; utilisateur: string }
+export type Session = { magasin: MagasinBlocs; cle: CryptoKey; utilisateur: string }
 
 export async function lire(s: Session): Promise<Donnees> {
-  const d: Donnees = { comptes: [], blocsComptes: {}, mois: [], liens: [], abimes: 0 }
+  const d: Donnees = { comptes: [], blocsComptes: {}, mois: [], liens: [], communs: [], abimes: 0 }
   const blocs = await s.magasin.lireBlocs()
   const contenus = await Promise.all(blocs.map((b) => dechiffrer(s.cle, s.utilisateur, b).catch(() => null)))
   contenus.forEach((contenu, i) => {
@@ -29,7 +32,8 @@ export async function lire(s: Session): Promise<Donnees> {
       d.comptes.push(contenu.compte)
       d.blocsComptes[contenu.compte.id] = blocs[i].id
     } else if (contenu.genre === 'lien') d.liens.push({ bloc: blocs[i], contenu })
-    else d.mois.push({ bloc: blocs[i], contenu })
+    else if (contenu.genre === 'commun') d.communs.push({ bloc: blocs[i], contenu })
+    else if (contenu.genre === 'mois') d.mois.push({ bloc: blocs[i], contenu })
   })
   d.comptes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   d.liens.sort((a, b) => a.contenu.lien.banque.localeCompare(b.contenu.lien.banque, 'fr'))

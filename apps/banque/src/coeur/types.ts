@@ -41,16 +41,20 @@ export type Lien = {
   jusqua?: string
 }
 
+/** Un coffre commun dont on est membre : sa clé, rangée dans le coffre personnel. */
+export type Commun = { id: string; cle: string }
+
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
 export type Contenu =
   | { genre: 'compte'; compte: Compte }
   | { genre: 'lien'; lien: Lien }
+  | { genre: 'commun'; commun: Commun }
   | { genre: 'mois'; compte: string; mois: string; operations: Operation[] }
 
 /** Une façon d'ouvrir le coffre : la clé du coffre, elle-même chiffrée. */
 export type Enveloppe = {
   id: string
-  genre: 'secours' | 'passkey'
+  genre: 'secours' | 'passkey' | 'invitation'
   nom: string
   sel: string
   iv: string

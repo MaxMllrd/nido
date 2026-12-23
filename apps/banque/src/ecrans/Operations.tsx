@@ -8,7 +8,7 @@ const simple = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const MAX_RECHERCHE = 200
 
 export function Operations({ session, donnees, relais, onImporter, onConnecter }: {
-  session: Session; donnees: Donnees; relais?: Relais; onImporter: () => void; onConnecter: () => void
+  session: Session; donnees: Donnees; relais?: Relais; onImporter: () => void; onConnecter?: () => void
 }) {
   const [compte, setCompte] = useState('')
   const [choisi, setChoisi] = useState<string | null>(null)

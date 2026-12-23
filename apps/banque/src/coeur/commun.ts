@@ -1,0 +1,77 @@
+/**
+ * Le coffre commun (compte joint). Il a sa propre clé, que chaque membre garde dans son coffre personnel : chacun l'ouvre
+ * donc avec son Face ID. La clé passe de l'un à l'autre par un code d'invitation, donné de la main à la main. Ce code
+ * enferme la clé, et une preuve qui en est tirée fait entrer la personne : le serveur ne voit ni le code, ni la clé.
+ */
+import { chiffrer, cleDeBlocs, deB64, fermer, hasard, normaliserCode, nouveauCode, ouvrir, secretDuCode, versB64 } from './coffre'
+import { lire, type Session } from './depot'
+import type { Communs } from './magasin'
+import type { Commun } from './types'
+
+const texte = new TextEncoder()
+/** Remplace l'identifiant de la personne dans ce qui lie chaque texte chiffré à son coffre. */
+const proprietaire = (id: string) => `commun:${id}`
+
+async function preuveDuCode(codeNormalise: string): Promise<string> {
+  const base = await crypto.subtle.importKey('raw', secretDuCode(codeNormalise), 'HKDF', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: texte.encode('nido-banque/v1/preuve-invitation') }, base, 256)
+  return versB64(new Uint8Array(bits))
+}
+
+export async function sessionCommune(communs: Communs, c: Commun): Promise<Session> {
+  return { magasin: communs.ouvrir(c.id), cle: await cleDeBlocs(deB64(c.cle)), utilisateur: proprietaire(c.id) }
+}
+
+/** Range la clé dans le coffre personnel, puis fait `suite` ; si elle échoue, la clé est retirée. */
+async function garderPuis(s: Session, commun: Commun, suite: () => Promise<void>) {
+  const id = crypto.randomUUID()
+  await s.magasin.ajouterBloc(await chiffrer(s.cle, s.utilisateur, id, 1, { genre: 'commun', commun }))
+  try {
+    await suite()
+  } catch (e) {
+    await s.magasin.supprimerBlocs([id]).catch(() => {})
+    throw e
+  }
+}
+
+const unSeul = async (s: Session) => {
+  if ((await lire(s)).communs.length) throw new Error('Tu as déjà un coffre commun.')
+}
+
+export async function creerCommun(s: Session, communs: Communs): Promise<void> {
+  await unSeul(s)
+  const commun = { id: crypto.randomUUID(), cle: versB64(hasard(32)) }
+  await garderPuis(s, commun, () => communs.creer(commun.id))
+}
+
+/** Rend le code à donner à l'autre personne. Une nouvelle invitation remplace la précédente. */
+export async function inviter(communs: Communs, c: Commun): Promise<{ code: string; expire: string }> {
+  const code = nouveauCode()
+  const normalise = normaliserCode(code)!
+  const enveloppe = await fermer(deB64(c.cle), secretDuCode(normalise), proprietaire(c.id), { genre: 'invitation', nom: '' })
+  const condense = new Uint8Array(await crypto.subtle.digest('SHA-256', texte.encode(await preuveDuCode(normalise))))
+  const empreinte = [...condense].map((o) => o.toString(16).padStart(2, '0')).join('')
+  return { code, expire: await communs.inviter(c.id, empreinte, enveloppe) }
+}
+
+export async function rejoindre(s: Session, communs: Communs, saisie: string): Promise<void> {
+  const code = normaliserCode(saisie)
+  if (!code) throw new Error('Il manque des caractères : le code en compte 32.')
+  await unSeul(s)
+  const preuve = await preuveDuCode(code)
+  const invitation = await communs.invitation(preuve)
+  if (!invitation) throw new Error('Ce code est inconnu, déjà utilisé ou expiré. Demande une nouvelle invitation.')
+  const { commun: id, enveloppe } = invitation
+  const cle = await ouvrir(enveloppe, secretDuCode(code), proprietaire(id)).catch(() => {
+    throw new Error('Cette invitation a été modifiée. Ne l’utilise pas et demandes-en une nouvelle.')
+  })
+  await garderPuis(s, { id, cle: versB64(cle) }, () => communs.rejoindre(preuve))
+}
+
+/** Sort du coffre commun. Il reste à l'autre personne ; s'il n'y a plus personne, le serveur l'efface. */
+export async function quitter(s: Session, communs: Communs, id: string): Promise<void> {
+  await communs.quitter(id)
+  const blocs = (await lire(s)).communs.filter((x) => x.contenu.commun.id === id).map((x) => x.bloc.id)
+  await s.magasin.supprimerBlocs(blocs)
+}

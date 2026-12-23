@@ -58,6 +58,8 @@
 .bq-puces { display: flex; gap: 8px; overflow-x: auto; }
 .bq-puces button { min-height: 44px; padding: 0 16px; border: 1px solid var(--bq-trait); border-radius: 22px; background: var(--bq-carte); white-space: nowrap; }
 .banque .bq-puces button[aria-pressed='true'] { background: var(--bq-vert); border-color: var(--bq-vert); color: var(--bq-sur-vert); }
+.bq-coffres { margin-bottom: 16px; }
+.bq-coffres button { flex: 1; }
 .bq-mois { display: flex; justify-content: space-between; align-items: center; }
 .bq-mois h2::first-letter { text-transform: uppercase; }
 .bq-mois button { width: 48px; height: 48px; border: 0; background: none; font-size: 1.8rem; line-height: 1; }
