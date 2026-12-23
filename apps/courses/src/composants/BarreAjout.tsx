@@ -33,9 +33,9 @@ export function BarreAjout({ habituels, dansListe, ajouter }: Props) {
             e.preventDefault()
             valider(lireSaisie(`${texte} ${colle}`))
           }}
-          placeholder="Il me faut… (ex. 2 kg de tomates, lait)" aria-label="Ajouter des articles"
+          placeholder="Ajouter : lait, 2 kg de tomates…" aria-label="Ajouter des articles"
         />
-        <button className="principal" disabled={!lus.length} aria-label="Ajouter">{lus.length > 1 ? `Ajouter ${lus.length}` : 'Ajouter'}</button>
+        {lus.length > 0 && <button className="principal" aria-label="Ajouter">{lus.length > 1 ? `Ajouter ${lus.length}` : 'Ajouter'}</button>}
       </form>
       {propositions.length > 0 && (
         <div className="tuiles propositions">
@@ -43,8 +43,8 @@ export function BarreAjout({ habituels, dansListe, ajouter }: Props) {
             const a = dansListe.get(p.cle)
             return (
               <Tuile
-                key={p.cle} emoji={p.emoji} nom={p.nom} detail={a && !a.coche ? 'déjà dans la liste' : seul!.quantite} teinte={rayon(p.rayon).teinte}
-                etat={a && !a.coche ? 'liste' : 'dispo'} onClick={() => valider([{ nom: p.nom, quantite: seul!.quantite }])}
+                key={p.cle} emoji={p.emoji} nom={p.nom} detail={a && !a.coche ? 'dans la liste' : seul!.quantite} teinte={rayon(p.rayon).teinte}
+                etat={a && !a.coche ? 'liste' : 'dispo'} action={a && !a.coche ? 'ouvrir' : 'ajouter'} onClick={() => valider([{ nom: p.nom, quantite: seul!.quantite }])}
               />
             )
           })}

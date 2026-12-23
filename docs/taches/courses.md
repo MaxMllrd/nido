@@ -8,7 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Écrans plus simples et plus jolis** (demande de Max, 23/12) : un seul geste par produit, grand bouton « Faire les
+  courses », idées par onglets, réglages regroupés, zoom et sélection bloqués hors des champs. Aucune migration.
 
 ## À faire
 
