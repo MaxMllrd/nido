@@ -55,4 +55,13 @@ begin
 end $$;
 revoke all on function public.memoire_fichier_copier(uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.memoire_fichier_copier(uuid, uuid, uuid) to authenticated;
+
+-- Le texte lu dans les documents se range avec les notes : la tour a la place, contrairement à Supabase.
+create or replace function public.memoire_verifier_place(p_nombre bigint, p_octets bigint) returns void
+  language plpgsql immutable set search_path = '' as $$
+begin
+  if p_nombre > 20000 then raise exception 'base pleine (20 000 notes)'; end if;
+  if p_octets > 150000000 then raise exception 'base pleine (150 Mo)'; end if;
+end $$;
+revoke all on function public.memoire_verifier_place(bigint, bigint) from public, anon, authenticated;
 notify pgrst, 'reload schema';

@@ -3,15 +3,18 @@ import { lire, ouvrirSession, type Donnees, type Session } from './coeur/depot'
 import type { Local } from './coeur/local'
 import { HorsLigne, type Magasin } from './coeur/magasin'
 import { BasePerdue, rendreLaBase, synchroniser } from './coeur/synchro'
+import { oublierPassages } from './coeur/passages'
 import type { Coffre } from './coeur/types'
 import { useServeur } from './lib/serveur'
-import { Avatar } from './ecrans/Avatar'
+import { Avatar, NOM } from './ecrans/Avatar'
 import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
 import { Dialogue } from './ecrans/Dialogue'
 import { Editeur, type Ouverte } from './ecrans/Editeur'
-import { Notes } from './ecrans/Notes'
-import { Reglages } from './ecrans/Reglages'
+import { Icone } from './ecrans/icones'
+import { Notes, type Lieu } from './ecrans/Notes'
+import { Organiser } from './ecrans/Organiser'
+import { MonIa, Reglages } from './ecrans/Reglages'
 import { Sortie } from './ecrans/Sortie'
 import { useVerrou } from './ecrans/verrou'
 import { Chargement, Erreur, pluriel, useAction } from './ecrans/commun'
@@ -48,7 +51,7 @@ export function Memoire({ magasin, local, durable, utilisateur, prenom, avecIa, 
   }, [magasin, local])
   useEffect(() => void relireCoffre(), [relireCoffre])
 
-  const verrouiller = useCallback(() => setCle(null), [])
+  const verrouiller = useCallback(() => { oublierPassages(); setCle(null) }, [])
   const voile = useVerrou(cle !== null, verrouiller)
   const session = useMemo(() => cle && ouvrirSession(utilisateur, magasin, local, cle), [cle, utilisateur, magasin, local])
   const sortie = <Sortie local={local} onSortir={onSortir} />
@@ -67,13 +70,15 @@ export function Memoire({ magasin, local, durable, utilisateur, prenom, avecIa, 
   return <div className={`memoire${voile ? ' voile' : ''}`}>{ecran}</div>
 }
 
-export type Vue = { nom: 'notes' } | { nom: 'reglages' } | { nom: 'demander' } | { nom: 'note'; ouverte: Ouverte }
+export type Vue = { nom: 'notes' } | { nom: 'reglages' } | { nom: 'organiser' } | { nom: 'note'; ouverte: Ouverte }
 
 function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, relireCoffre, onEfface, sortie }: {
   session: Session; coffre: Coffre; durable: boolean; prenom: string; avecIa: boolean; verrouiller: () => void
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; sortie: React.ReactNode
 }) {
   const [vue, setVue] = useState<Vue>({ nom: 'notes' })
+  const [onglet, setOnglet] = useState<'memoire' | 'plume'>('memoire')
+  const [lieu, setLieu] = useState<Lieu>({ base: 'tout', dossier: '' })
   const [souci, setSouci] = useState<Error | null>(null)
   const grand = useGrand()
   const { donnees, erreur, recharger, remplacer } = useServeur<Donnees>(session.utilisateur, async () => {
@@ -106,25 +111,56 @@ function Ouverture({ session, coffre, durable, prenom, avecIa, verrouiller, reli
       <Etat souci={souci} donnees={donnees} session={session} onReessayer={recharger} onRendu={change} />
     </>
   )
+  const retour = () => setVue({ nom: 'notes' })
   const editeur = vue.nom === 'note' && <Editeur key={vue.ouverte.cle} session={session} donnees={donnees} ouverte={vue.ouverte} prenom={prenom} avis={grand ? null : avis} avecFichiers={avecIa}
-    onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
-  if (editeur && !grand) return editeur
-  if (vue.nom === 'demander' && donnees.ia) {
-    return <Dialogue session={session} donnees={donnees} ia={donnees.ia} onChange={change} onFermer={() => setVue({ nom: 'notes' })} />
+    onChange={change} onFermer={retour} />
+  const ouvrirNote = (id: string) => {
+    for (const b of [donnees.perso, ...(donnees.commun ? [donnees.commun] : [])]) {
+      const note = b.notes.find((n) => n.id === id && !n.supprimeeLe)
+      if (note) { setVue({ nom: 'note', ouverte: { cle: id, note, espace: b.espace, neuve: false } }); setOnglet('memoire'); return }
+    }
   }
-  if (vue.nom === 'reglages') {
-    return (
-      <Reglages avecIa={avecIa} session={session} coffre={coffre} donnees={donnees} avis={avis} onChange={change} relireCoffre={relireCoffre}
-        onEfface={onEfface} onFermer={() => setVue({ nom: 'notes' })} sortie={sortie} />
-    )
+
+  let memoire
+  if (editeur && !grand) memoire = editeur
+  else if (vue.nom === 'reglages') {
+    memoire = <Reglages avecIa={avecIa} session={session} coffre={coffre} donnees={donnees} avis={avis} onChange={change} relireCoffre={relireCoffre} onEfface={onEfface} onFermer={retour} sortie={sortie} />
+  } else if (vue.nom === 'organiser') {
+    memoire = <Organiser session={session} donnees={donnees} depart={lieu.base === 'commun' ? 'commun' : 'perso'} onChange={change} onFermer={retour} />
+  } else {
+    const notes = <Notes donnees={donnees} avecFichiers={avecIa} ouverte={vue.nom === 'note' ? vue.ouverte.cle : undefined} prenom={prenom} avis={avis} lieu={lieu} setLieu={setLieu}
+      onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} onOrganiser={() => setVue({ nom: 'organiser' })} verrouiller={verrouiller} />
+    memoire = grand ? (
+      <div className="mm-deux">
+        <aside>{notes}</aside>
+        <div>{editeur || <section className="mm-vide"><Avatar couleur={donnees.ia?.couleur} rond={false} /><p>Choisis une note, ou écris-en une nouvelle.</p></section>}</div>
+      </div>
+    ) : notes
   }
-  const notes = <Notes donnees={donnees} avecFichiers={avecIa} ouverte={vue.nom === 'note' ? vue.ouverte.cle : undefined} prenom={prenom} avis={avis} onOuvrir={(ouverte) => setVue({ nom: 'note', ouverte })} onReglages={() => setVue({ nom: 'reglages' })} verrouiller={verrouiller}
-    onDemander={avecIa && donnees.ia?.actif ? () => setVue({ nom: 'demander' }) : undefined} />
-  if (!grand) return notes
+  const nom = donnees.ia?.nom ?? NOM
+  // Sur téléphone, écrire une note prend tout l'écran.
+  const seul = Boolean(editeur) && !grand && onglet === 'memoire'
   return (
-    <div className="mm-deux">
-      <aside>{notes}</aside>
-      <div>{editeur || <section className="mm-vide"><Avatar rond={false} /><p>Choisis une note, ou écris-en une nouvelle.</p></section>}</div>
+    <div className={`mm-appli${seul ? ' seul' : ''}`}>
+      {!seul && (
+        <nav className="mm-onglets" aria-label="Onglets">
+          <button type="button" aria-current={onglet === 'memoire' ? 'page' : undefined} onClick={() => (onglet === 'memoire' ? retour() : setOnglet('memoire'))}><Icone nom="cahier" />Mémoire</button>
+          <button type="button" aria-current={onglet === 'plume' ? 'page' : undefined} onClick={() => setOnglet('plume')}><Avatar couleur={donnees.ia?.couleur} />{nom}</button>
+        </nav>
+      )}
+      {/* Les deux restent en place : on passe de l'un à l'autre sans perdre une question à moitié tapée. */}
+      <div hidden={onglet !== 'memoire'}>{memoire}</div>
+      <div hidden={onglet !== 'plume'}>
+        {donnees.ia?.actif && avecIa
+          ? <Dialogue session={session} donnees={donnees} ia={donnees.ia} visible={onglet === 'plume'} onChange={change} onOuvrir={ouvrirNote} />
+          : (
+            <main className="mm-page mm-reglages mm-relier">
+              <Avatar couleur={donnees.ia?.couleur} rond={false} />
+              <h1 className="mm-grand">{nom} n’est pas encore là</h1>
+              <MonIa session={session} donnees={donnees} avecIa={avecIa} onChange={change} />
+            </main>
+          )}
+      </div>
     </div>
   )
 }

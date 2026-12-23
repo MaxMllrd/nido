@@ -3,7 +3,7 @@ import { fermer, ouvrirAvecCode } from '../coeur/coffre'
 import { creerCommun, inviter, quitter, rejoindre } from '../coeur/commun'
 import { effacerNote, enregistrer, reglerIa, type Donnees, type Session } from '../coeur/depot'
 import { emporter } from '../coeur/demenagement'
-import { verifierIa } from '../coeur/ia'
+import { accesDe, verifierIa } from '../coeur/ia'
 import { fichiers, zip } from '../coeur/export'
 import { creerPasskey, passkeyDisponible, passkeysIci } from '../coeur/passkey'
 import type { Coffre, Commun } from '../coeur/types'
@@ -123,7 +123,7 @@ function Rejoindre({ session, onChange }: { session: Session; onChange: () => Pr
   )
 }
 
-function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donnees: Donnees; avecIa: boolean; onChange: () => Promise<void> }) {
+export function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donnees: Donnees; avecIa: boolean; onChange: () => Promise<void> }) {
   const [motDePasse, setMotDePasse] = useState('')
   const { occupe, erreur, lancer } = useAction()
   const { ia } = donnees
@@ -133,13 +133,13 @@ function MonIa({ session, donnees, avecIa, onChange }: { session: Session; donne
       <h2>Mon IA</h2>
       {!avecIa ? <p>Pour poser des questions à tes notes. Elle arrive avec le serveur de la maison, où chacun a son propre OpenCode, avec sa clé.</p> : ia ? (
         <>
-          <label className="mm-case"><input type="checkbox" checked={ia.actif} disabled={occupe} onChange={(e) => void regler({ ...ia, actif: e.target.checked })} /><span>Pouvoir interroger mes notes</span></label>
-          <p className="mm-note">À chaque question, tu vois les notes qui partent vers ton IA. Désactivée, plus rien ne part.</p>
+          <label className="mm-case"><input type="checkbox" checked={ia.actif} disabled={occupe} onChange={(e) => void regler({ ...ia, actif: e.target.checked })} /><span>Pouvoir interroger ma mémoire</span></label>
+          <p className="mm-note">Ton IA reçoit seulement les passages utiles à ta question, et tu vois lesquels. Désactivée, plus rien ne part.</p>
           <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => void regler(null)}>Oublier cette IA</button>
         </>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void lancer(async () => {
-          await verifierIa(session.utilisateur, motDePasse.trim())
+          await verifierIa(accesDe(session, motDePasse.trim()))
           await reglerIa(session, { actif: true, motDePasse: motDePasse.trim() })
           setMotDePasse('')
           await onChange()

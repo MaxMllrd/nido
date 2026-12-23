@@ -56,15 +56,17 @@ Chaque personne a deux conteneurs, sur des réseaux à elle. On part du principe
 - **La cage** contient OpenCode seul : ni terminal, ni outil système, ni droit, ni fichier de la tour, un compte qui n’existe pas
   sur la machine. Son réseau n’a pas d’issue : pas d’internet, de box, de tour, de base ni d’IA voisine, pas même un nom de site.
   1 Go de mémoire, un processeur et demi, 128 programmes au plus. Elle n’a pas la clé API.
-- **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée : le mot de passe, puis la conversation et la liste des modèles.
+- **Le portier** (`ia/portier.mjs`) est son seul voisin. À l’entrée, il faut le mot de passe de l’IA **et** une
+  session Nido de la même personne, ouverte avec la double authentification et encore valable. Ensuite, seulement la conversation et la
+  liste des modèles. Un mot de passe volé ne suffit donc pas, et l’autre personne du foyer n’entre pas non plus.
   À la sortie : seulement « demander un texte » au fournisseur du modèle (mistral ou google). Il ajoute la clé, refuse toute question qui
-  proposerait un outil au modèle, et s’arrête à 20 questions par minute et 300 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
+  proposerait un outil au modèle, et s’arrête à 20 questions par minute et 600 par jour (`IA_PAR_JOUR` dans le `.env` du compte).
 - **Journal** : heure, taille et résultat de chaque échange, jamais le contenu.
 
 `./memoire.sh ia` essaie la cage à l’installation et coupe l’IA si elle ne tient pas. À relancer (`confinement`) après une mise à jour
 de Docker.
 
-**Ce qui reste possible** : l’IA choisie lit les notes envoyées ; une faille du noyau Linux ou de Docker permettrait de sortir, d’où les
+**Ce qui reste possible** : l’IA choisie lit les passages envoyés ; qui tient un appareil déverrouillé, appli ouverte, voit tout ; une faille du noyau Linux ou de Docker permettrait de sortir, d’où les
 mises à jour ; une réponse peut être fausse. La clé est dans `ia/comptes/<identifiant>/.env`, lisible par l’administrateur de la
 tour. Une conversation effacée peut rester en mémoire vive jusqu’à l’arrêt du conteneur. Les modèles proposés sont ceux que connaît
 cette version d’OpenCode : la cage l’empêche d’aller chercher les nouveaux.

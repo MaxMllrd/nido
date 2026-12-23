@@ -1,8 +1,12 @@
 # Tailscale met le HTTPS devant ; ce port n'est ouvert que sur la machine elle-même.
 :80 {
 	encode zstd gzip
+	# Les deux moteurs qui lisent les documents ont leurs propres règles : ils compilent leur programme, mais ne joignent que ce serveur.
+	@moteurs path /ocr/* /assets/pdf.worker*
+	@page not path /ocr/* /assets/pdf.worker*
+	header @moteurs Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'"
+	header @page Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src 'self' https://xekskwmyyafnjuumunqc.supabase.co; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types memoire default ProseMirrorClipboard"
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; manifest-src 'self'; connect-src 'self' https://xekskwmyyafnjuumunqc.supabase.co; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types memoire ProseMirrorClipboard"
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Cross-Origin-Opener-Policy same-origin

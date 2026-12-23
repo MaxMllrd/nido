@@ -43,9 +43,11 @@ services:
       # Une clé par fournisseur ; vide = pas proposé.
       IA_CLE_MISTRAL: ${IA_CLE_MISTRAL:-}
       IA_CLE_GOOGLE: ${IA_CLE_GOOGLE:-}
-      IA_PAR_JOUR: ${IA_PAR_JOUR:-300}
+      IA_PAR_JOUR: ${IA_PAR_JOUR:-600}
       OPENCODE_SERVER_PASSWORD: ${IA_MOT_DE_PASSE:?}
-    volumes: ["./comptes/${COMPTE}/defauts.json:/travail/defauts.json:ro"]
+      COMPTE: ${COMPTE:?}
+    # cles.json : les clés publiques de Nido, pour vérifier les sessions.
+    volumes: ["./comptes/${COMPTE}/defauts.json:/travail/defauts.json:ro", "../cles.json:/travail/cles.json:ro"]
     mem_limit: 128m
     memswap_limit: 128m
     cpus: 0.5

@@ -1,4 +1,5 @@
 /** Export de toutes les notes : un dossier par base, un fichier Markdown par note, lisible par Obsidian et les autres. */
+import { nettoyerChemin } from './dossiers'
 import type { Note } from './types'
 
 const texte = new TextEncoder()
@@ -20,8 +21,9 @@ export function fichiers(dossiers: { nom: string; notes: Note[] }[]): { nom: str
   return dossiers.flatMap(({ nom, notes }) => notes.filter((n) => !n.supprimeeLe).map((n) => {
     // Caractères refusés par Windows retirés ; ni point ni espace au bout.
     const base = [...(n.titre || 'Sans titre').replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 80).join('').replace(/^[. ]+|[. ]+$/g, '') || 'Sans titre'
-    let chemin = `${nom}/${base}.md`
-    for (let i = 2; pris.has(chemin.toLowerCase()); i++) chemin = `${nom}/${base} (${i}).md`
+    const dossier = [nom, nettoyerChemin(n.dossier ?? '')].filter(Boolean).join('/')
+    let chemin = `${dossier}/${base}.md`
+    for (let i = 2; pris.has(chemin.toLowerCase()); i++) chemin = `${dossier}/${base} (${i}).md`
     pris.add(chemin.toLowerCase())
     return { nom: chemin, contenu: enMarkdown(n) }
   }))

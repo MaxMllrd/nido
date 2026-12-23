@@ -10,11 +10,17 @@ export const taille = (o: number) => (o < 1_000_000 ? `${Math.max(1, Math.round(
 const IMAGES = /^image\/(png|jpeg|webp|gif|avif|heic|heif)$/
 
 /** Les documents d'une note : on les ouvre à la demande, ils ne restent pas sur l'appareil. */
-export function Documents({ fichiers, espace, onRetirer }: { fichiers: Fichier[]; espace: Espace; onRetirer: (f: Fichier) => Promise<void> }) {
-  return <ul className="mm-documents" aria-label="Documents">{fichiers.map((f) => <Document key={f.id} f={f} espace={espace} onRetirer={onRetirer} />)}</ul>
+type Lire = {
+  /** Textes déjà lus, par identifiant de document. */
+  lus?: ReadonlyMap<string, string>; occupe: boolean; onLire: (f: Fichier) => Promise<void>
+}
+export function Documents({ fichiers, ...reste }: { fichiers: Fichier[]; espace: Espace; onRetirer: (f: Fichier) => Promise<void> } & Lire) {
+  return <ul className="mm-documents" aria-label="Documents">{fichiers.map((f) => <Document key={f.id} f={f} {...reste} />)}</ul>
 }
 
-function Document({ f, espace, onRetirer }: { f: Fichier; espace: Espace; onRetirer: (f: Fichier) => Promise<void> }) {
+const LECTURES = { rien: 'aucun texte trouvé dedans', impossible: 'format sans texte lisible', coupee: 'texte lu en partie' }
+
+function Document({ f, espace, onRetirer, lus, occupe: enLecture, onLire }: { f: Fichier; espace: Espace; onRetirer: (f: Fichier) => Promise<void> } & Lire) {
   const [ouvert, setOuvert] = useState<{ adresse: string; contenu: File } | null>(null)
   const [aConfirmer, setAConfirmer] = useState(false)
   const { occupe, erreur, lancer } = useAction()
@@ -28,7 +34,7 @@ function Document({ f, espace, onRetirer }: { f: Fichier; espace: Espace; onReti
   return (
     <li>
       <button type="button" className="mm-document" disabled={occupe} aria-expanded={ouvert !== null} onClick={() => (ouvert ? setOuvert(null) : void ouvrir())}>
-        <Icone nom="document" /><span><b>{f.nom}</b><small>{occupe ? 'Ouverture…' : taille(f.taille)}</small></span>
+        <Icone nom="document" /><span><b>{f.nom}</b><small>{occupe ? 'Ouverture…' : [taille(f.taille), f.lecture ? LECTURES[f.lecture] : lus?.has(f.id) ? 'texte lu' : 'pas encore lu'].join(' · ')}</small></span>
       </button>
       {ouvert && (
         <div>
@@ -36,6 +42,7 @@ function Document({ f, espace, onRetirer }: { f: Fichier; espace: Espace; onReti
           {partageable
             ? <button type="button" className="mm-lien" onClick={() => void navigator.share({ files: [ouvert.contenu] }).catch(() => {})}>Ouvrir ou partager</button>
             : <a className="mm-lien" href={ouvert.adresse} download={f.nom}>Enregistrer sur cet appareil</a>}
+          {!lus?.has(f.id) && f.lecture !== 'impossible' && <button type="button" className="mm-lien" disabled={enLecture} onClick={() => void onLire(f)}>{f.lecture ? 'Relire le texte' : 'Lire le texte'}</button>}
           <button type="button" className="mm-lien danger" disabled={occupe} onClick={() => (aConfirmer ? void lancer(() => onRetirer(f)) : setAConfirmer(true))}>{aConfirmer ? 'Confirmer : effacer ce document' : 'Retirer de la note'}</button>
         </div>
       )}

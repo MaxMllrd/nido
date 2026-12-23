@@ -1,11 +1,12 @@
 /**
  * Tout ce qui entre et sort de l'OpenCode d'une personne passe ici, et rien d'autre. OpenCode est dans une cage : un réseau
  * sans issue, dont ce portier est le seul voisin.
- *   Entrée (4096), depuis l'appli : le mot de passe, puis seulement la conversation et la liste des modèles.
+ *   Entrée (4096), depuis l'appli : le mot de passe, une session Nido de cette personne vérifiée par double authentification,
+ *     puis seulement la conversation et la liste des modèles.
  *   Sortie (4000), depuis OpenCode : seulement des questions aux IA dont la personne a donné la clé. La clé est ajoutée ici : OpenCode ne l'a pas.
  * Journal (docker logs) : une ligne par échange, jamais son contenu.
  */
-import { timingSafeEqual } from 'node:crypto'
+import { createPublicKey, timingSafeEqual, verify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { request as requestHttps } from 'node:https'
@@ -13,7 +14,7 @@ import { request as requestHttps } from 'node:https'
 const CAGE = { host: 'cage', port: 4096 }
 const MAX_CORPS = 2_000_000
 const PAR_MINUTE = 20
-const PAR_JOUR = Number(process.env.IA_PAR_JOUR || 300)
+const PAR_JOUR = Number(process.env.IA_PAR_JOUR || 600)
 
 /** Les seules adresses joignables, et le seul geste permis chez chacune : demander un texte. */
 export const FOURNISSEURS = {
@@ -43,6 +44,25 @@ function motDePasseBon(q) {
   return recu.length === attendu.length && timingSafeEqual(recu, attendu)
 }
 
+/**
+ * La session Nido de la personne, signée par Supabase : la bonne personne, la double authentification, et pas périmée.
+ * Le mot de passe de l'IA, même volé, ne sert donc à rien hors de l'appli ouverte par son propriétaire.
+ */
+function sessionBonne(q) {
+  try {
+    const [entete, contenu, signature, ...trop] = String(q.headers['x-nido-session']).split('.')
+    const { alg, kid } = JSON.parse(Buffer.from(entete, 'base64url'))
+    const jwk = JSON.parse(readFileSync('/travail/cles.json', 'utf8')).keys.find((k) => k.kid === kid)
+    if (trop.length || !jwk || jwk.alg !== alg || !['ES256', 'RS256'].includes(alg)) return false
+    const cle = { key: createPublicKey({ key: jwk, format: 'jwk' }), ...(alg === 'ES256' && { dsaEncoding: 'ieee-p1363' }) }
+    if (!verify('sha256', Buffer.from(`${entete}.${contenu}`), cle, Buffer.from(signature, 'base64url'))) return false
+    const c = JSON.parse(Buffer.from(contenu, 'base64url'))
+    return c.sub === process.env.COMPTE && c.aal === 'aal2' && c.aud === 'authenticated' && c.role === 'authenticated' && c.exp > Date.now() / 1000
+  } catch { return false }
+}
+/** Les essais de memoire.sh se lancent dans ce conteneur même : personne d'autre n'y est. */
+const dIci = (q) => ['127.0.0.1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress)
+
 const ouvert = [['GET', /^\/global\/health$/], ['POST', /^\/session$/], ['POST', /^\/session\/\w+\/message$/], ['DELETE', /^\/session\/\w+$/]]
 
 async function modeles() {
@@ -61,6 +81,7 @@ const entree = createServer(async (q, r) => {
   try {
     const { pathname } = new URL(q.url, 'http://ia')
     if (!motDePasseBon(q)) { noter('ENTREE refusée', 'mot de passe'); return repondre(r, 401) }
+    if (!dIci(q) && (!sessionBonne(q) || (q.headers['sec-fetch-site'] ?? 'same-origin') !== 'same-origin')) { noter('ENTREE refusée', 'session Nido'); return repondre(r, 403) }
     if (q.method === 'GET' && pathname === '/modeles') return repondre(r, 200, await modeles())
     if (!ouvert.some(([m, chemin]) => q.method === m && chemin.test(pathname))) { noter('ENTREE refusée', `${q.method} ${pathname.slice(0, 80)}`); return repondre(r, 404) }
     const corps = await lireCorps(q)

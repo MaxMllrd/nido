@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { effacer, rangerDiscussion, reglerIa, type Donnees, type Session } from '../coeur/depot'
-import { citees, Conversation, jointes, lireModeles, notesPour, ordre, type Offre } from '../coeur/ia'
-import type { Discussion, Ia, Note, NoteJointe } from '../coeur/types'
+import { accesDe, citees, Conversation, jointes, lireModeles, ordre, PLACE, type Demande, type Offre } from '../coeur/ia'
+import { choisir, clePassage, relire, sommaire, suiteDe, tousLesPassages, type Passage } from '../coeur/passages'
+import type { Discussion, Ia, NoteJointe } from '../coeur/types'
 import { Avatar, COULEURS, NOM, teinte } from './Avatar'
 import { Erreur, jour, useAction } from './commun'
 import { Icone } from './icones'
@@ -14,16 +15,16 @@ const neuve = (): Discussion => {
 }
 const nombre = (n: number) => new Intl.NumberFormat('fr-FR').format(n)
 
-/** La fenêtre de son assistant. On voit, et on peut retirer, chaque note avant qu'elle parte. Les conversations sont rangées, chiffrées, dans sa base. */
-export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
-  session: Session; donnees: Donnees; ia: Ia; onChange: () => Promise<void>; onFermer: () => void
+/** L'onglet de son assistant. On voit, et on peut retirer, chaque note ou document avant qu'il parte. Les conversations sont rangées, chiffrées, dans sa base. */
+export function Dialogue({ session, donnees, ia, visible, onChange, onOuvrir }: {
+  session: Session; donnees: Donnees; ia: Ia; visible: boolean; onChange: () => Promise<void>; onOuvrir: (idNote: string) => void
 }) {
-  const { utilisateur } = session
   const nom = ia.nom ?? NOM
   const [discussion, setDiscussion] = useState(neuve)
-  const [enCours, setEnCours] = useState<{ texte: string; notes: Note[] } | null>(null)
+  const [enCours, setEnCours] = useState<{ texte: string; notes: string; etape: string } | null>(null)
   const [aConfirmer, setAConfirmer] = useState<string | null>(null)
   const [question, setQuestion] = useState('')
+  /** Sources écartées, jusqu'à la fin de cette conversation : l'assistant ne peut pas non plus les retrouver seul. */
   const [retirees, setRetirees] = useState<ReadonlySet<string>>(new Set())
   const [tokens, setTokens] = useState(0)
   const [offre, setOffre] = useState<Offre | null>(null)
@@ -37,11 +38,11 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
   // Le mot de passe seul : changer de couleur ne relit pas les modèles.
   useEffect(() => {
     let vivant = true
-    lireModeles(utilisateur, ia).then((o) => { if (vivant) setOffre(o) }, () => {})
+    lireModeles(accesDe(session, ia.motDePasse)).then((o) => { if (vivant) setOffre(o) }, () => {})
     return () => { vivant = false }
-  }, [utilisateur, ia.motDePasse]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session, ia.motDePasse]) // eslint-disable-line react-hooks/exhaustive-deps
   // Accolades voulues : scrollIntoView renvoie une promesse dans les navigateurs récents, que React prendrait pour un nettoyage.
-  useEffect(() => { void bas.current?.scrollIntoView({ block: 'end' }) }, [discussion, enCours, envoi.erreur])
+  useEffect(() => { void bas.current?.scrollIntoView({ block: 'end' }) }, [discussion, enCours, envoi.erreur, visible])
 
   const { echanges } = discussion
   const modeles = ordre(ia, offre)
@@ -49,27 +50,44 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
   // L'anneau parle du modèle qui a répondu en dernier.
   const actuel = offre?.modeles.find((m) => m.id === (echanges.at(-1)?.modele ?? modeles[0]))
   const choisi = offre?.modeles.find((m) => m.id === modeles[0])
-  const texteDe = (n: NoteJointe) => [...donnees.perso.notes, ...(donnees.commun?.notes ?? [])].find((x) => x.id === n.id && !x.supprimeeLe)
   const cherchee = useDeferredValue(question)
+  const passages = useMemo(() => tousLesPassages(donnees), [donnees])
   const proposer = useCallback((q: string) => {
-    const deja = new Set(jointes(discussion.echanges).map((n) => n.version))
-    return notesPour([...donnees.perso.notes, ...(donnees.commun?.notes ?? [])].filter((n) => !n.supprimeeLe && !deja.has(n.version)), q)
-  }, [donnees, discussion])
-  const proposees = useMemo(() => proposer(cherchee), [proposer, cherchee])
+    const deja = new Set(jointes(discussion.echanges).map(clePassage))
+    return choisir(passages.filter((p) => !deja.has(clePassage(p.ref))), q, PLACE)
+  }, [passages, discussion])
+  const proposes = useMemo(() => proposer(cherchee), [proposer, cherchee])
+  const sources = [...new Map(proposes.map((p) => [p.source, nomSource(p.ref)]))]
   const regler = (v: Partial<Ia>) => reglage.lancer(async () => { await reglerIa(session, { ...ia, ...v }); await onChange() })
 
   const envoyer = () => envoi.lancer(async () => {
     const texte = question.trim()
     if (!texte) return
     if (JSON.stringify(echanges).length > PLEINE) throw new Error('Cette conversation est pleine. Commences-en une nouvelle : celle-ci reste rangée.')
-    // Seulement des notes déjà montrées : la liste a pu prendre un temps de retard sur la dernière lettre tapée.
-    const notes = proposees.filter((n) => !retirees.has(n.id))
-    const c = (conversation.current ??= new Conversation(utilisateur, ia.motDePasse))
-    setEnCours({ texte, notes })
+    // Seulement des passages déjà montrés : la liste a pu prendre un temps de retard sur la dernière lettre tapée.
+    const joints = proposes.filter((p) => !retirees.has(p.source))
+    const c = (conversation.current ??= new Conversation(accesDe(session, ia.motDePasse)))
+    const permis = passages.filter((p) => !retirees.has(p.source))
+    const dire = (etape: string) => { if (conversation.current === c) setEnCours((v) => v && { ...v, etape }) }
+    const trouver: Demande['trouver'] = (r, dejaJointes) => {
+      if (r.quoi === 'sommaire') {
+        dire(`${nom} regarde tes titres…`)
+        return { joints: [], texte: `Titres de ma mémoire :\n${sommaire(donnees, retirees)}` }
+      }
+      const deja = new Set(dejaJointes.map(clePassage))
+      const libres = permis.filter((p) => !deja.has(clePassage(p.ref)))
+      let trouves: Passage[] = []
+      if (r.quoi === 'chercher') { dire(`${nom} cherche « ${r.mots} »…`); trouves = choisir(libres, r.mots, PLACE) }
+      else {
+        const ref = dejaJointes[r.numero - 1]
+        if (ref) { dire(`${nom} lit la suite de « ${nomSource(ref)} »…`); trouves = suiteDe(libres, ref, PLACE) }
+      }
+      return { joints: trouves }
+    }
+    setEnCours({ texte, notes: nomsDe(joints.map((p) => p.ref)), etape: `${nom} réfléchit…` })
     setQuestion('')
-    setRetirees(new Set())
     try {
-      const r = await c.demander(discussion, { question: texte, notes, nom, modeles, offre, texteDe })
+      const r = await c.demander(discussion, { question: texte, joints, nom, modeles, offre, relire: (n) => relire(donnees, n), ...(ia.autonome !== false && { trouver }) })
       // Rangée même si on est sorti pendant la réponse.
       const suite = await rangerDiscussion(session, {
         ...discussion, titre: discussion.titre || titreDe(texte), modifieLe: new Date().toISOString(), echanges: [...echanges, r.echange],
@@ -95,13 +113,13 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
     setAConfirmer(null)
     setTokens(0)
     setPanneau(null)
+    setRetirees(new Set())
   }
   const basculer = (p: 'assistant' | 'tokens') => setPanneau((v) => (v === p ? null : p))
 
   return (
     <div className={`mm-dialogue ${teinte(ia.couleur)}`}>
       <header className="mm-tete">
-        <button type="button" className="mm-rond" aria-label="Retour aux notes" onClick={onFermer}><Icone nom="retour" /></button>
         <button type="button" className="mm-qui" aria-expanded={panneau === 'assistant'} aria-label={`${nom} : personnaliser`} onClick={() => basculer('assistant')}>
           <Avatar couleur={ia.couleur} occupe={envoi.occupe} />
           <span><b>{nom}</b><small>{nomDe(echanges.at(-1)?.modele ?? modeles[0])}</small></span>
@@ -130,6 +148,8 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
               </select></label>
           )}
           {modeles[1] && <p className="mm-note">Il reçoit alors toute la conversation, avec les notes déjà envoyées.</p>}
+          <label className="mm-case"><input type="checkbox" checked={ia.autonome !== false} disabled={reglage.occupe} onChange={(e) => void regler({ autonome: e.target.checked ? undefined : false })} /><span>Chercher seul dans ma mémoire</span></label>
+          <p className="mm-note">S’il lui manque une information, {nom} demande d’autres passages à l’appli, sans te solliciter. Tu vois ensuite tout ce qui est parti. Les notes privées et celles que tu écartes n’en font jamais partie.</p>
           <label className="mm-champ"><span>Nom</span>
             <input defaultValue={nom} maxLength={20} autoComplete="off" onBlur={(e) => { const v = e.target.value.trim(); if (v !== nom) void regler({ nom: v && v !== NOM ? v : undefined }) }} /></label>
           <div className="mm-couleurs" role="group" aria-label="Couleur">
@@ -154,7 +174,7 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
           <div className="mm-accueil">
             <Avatar couleur={ia.couleur} rond={false} />
             <h2 className="mm-grand">Que veux‑tu retrouver ?</h2>
-            <p>{nom} répond avec les notes que tu lui envoies. Tes conversations restent chiffrées dans ta base.</p>
+            <p>{nom} répond à partir de tes notes et de tes documents, et cite ses sources.</p>
           </div>
         )}
         {!echanges.length && !enCours && donnees.discussions.length > 0 && (
@@ -174,32 +194,34 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
         )}
         {echanges.map((e, i) => (
           <Fragment key={i}>
-            <div className="mm-bulle moi"><p>{e.question}</p>{e.notes.length > 0 && <small>Avec : {e.notes.map((n) => n.titre || 'Sans titre').join(', ')}</small>}</div>
+            <div className="mm-bulle moi"><p>{e.question}</p>{e.notes.length > 0 && <small>Avec : {nomsDe(e.notes)}</small>}</div>
             {e.relais && !echanges[i - 1]?.relais && <p className="mm-note mm-relais">Quota épuisé : {nomDe(e.modele)} prend la suite.</p>}
             <div className="mm-bulle">
               <p>{e.reponse.split(/\*\*(.+?)\*\*/g).map((t, k) => (k % 2 ? <b key={k}>{t}</b> : t))}</p>
               {citees(e.reponse, jointes(echanges.slice(0, i + 1))).map(({ numero, note }) => (
-                <details key={numero}><summary>[{numero}] {note.titre || 'Sans titre'}</summary><p>{texteDe(note)?.texte || texteDe(note)?.lien || 'Cette note a été effacée depuis.'}</p></details>
+                <details key={numero}><summary>[{numero}] {nomSource(note)}</summary>
+                  <p>{relire(donnees, note)?.texte || 'Pas de texte à montrer ici.'}</p>
+                  {relire(donnees, note) && <button type="button" className="mm-lien" onClick={() => onOuvrir(note.id)}>Ouvrir la note</button>}</details>
               ))}
             </div>
           </Fragment>
         ))}
-        {enCours && <div className="mm-bulle moi"><p>{enCours.texte}</p>{enCours.notes.length > 0 && <small>Avec : {enCours.notes.map((n) => n.titre || 'Sans titre').join(', ')}</small>}</div>}
-        {enCours && <p className="mm-note" role="status">{nom} réfléchit…</p>}
+        {enCours && <div className="mm-bulle moi"><p>{enCours.texte}</p>{enCours.notes && <small>Avec : {enCours.notes}</small>}</div>}
+        {enCours && <p className="mm-note" role="status">{enCours.etape}</p>}
         {envoi.erreur && <Erreur texte={envoi.erreur} />}
         <div ref={bas} />
       </main>
 
       <form className="mm-saisie" onSubmit={(e) => { e.preventDefault(); void envoyer() }}>
-        {question.trim() && (proposees.length > 0 ? (
-          <div className="mm-puces" role="group" aria-label="Notes qui partiront avec ta question">
-            {proposees.map((n) => (
-              <button key={n.id} type="button" aria-pressed={!retirees.has(n.id)} onClick={() => setRetirees((r) => { const s = new Set(r); if (!s.delete(n.id)) s.add(n.id); return s })}>
-                {retirees.has(n.id) ? '' : '✓ '}{n.titre || 'Sans titre'}
+        {question.trim() && (sources.length > 0 ? (
+          <div className="mm-puces" role="group" aria-label="Ce qui partira avec ta question">
+            {sources.map(([id, titre]) => (
+              <button key={id} type="button" aria-pressed={!retirees.has(id)} onClick={() => setRetirees((r) => { const s = new Set(r); if (!s.delete(id)) s.add(id); return s })}>
+                {retirees.has(id) ? '' : '✓ '}{titre}
               </button>
             ))}
           </div>
-        ) : <p className="mm-note">Aucune {echanges.length ? 'nouvelle ' : ''}note ne partira. Pour en trouver, essaie avec d’autres mots.</p>)}
+        ) : ia.autonome === false && <p className="mm-note">Aucun {echanges.length ? 'nouveau ' : ''}passage ne partira. Pour en trouver, essaie avec d’autres mots.</p>)}
         <div>
           <textarea value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} rows={1} aria-label="Ma question" placeholder={`Demande à ${nom}`}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void envoyer() } }} />
@@ -210,6 +232,8 @@ export function Dialogue({ session, donnees, ia, onChange, onFermer }: {
   )
 }
 
+const nomSource = (n: NoteJointe) => n.nom ?? (n.titre || 'Sans titre')
+const nomsDe = (l: NoteJointe[]) => [...new Set(l.map(nomSource))].join(', ')
 const titreDe = (question: string) => (question.length > 60 ? `${question.slice(0, 60).replace(/\s+\S*$/, '')}…` : question).replace(/\s+/g, ' ')
 const part = (tokens: number, contexte: number) => Math.min(100, Math.max(tokens ? 1 : 0, Math.round((tokens / contexte) * 100)))
 

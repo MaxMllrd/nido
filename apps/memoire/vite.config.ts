@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto'
+import { copyFileSync, mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -41,8 +44,32 @@ self.addEventListener('fetch', (e) => {
   }
 }
 
+/**
+ * Les moteurs qui lisent les documents (Tesseract, ses dictionnaires, les décodeurs d'images de pdf.js), copiés depuis
+ * node_modules : aucun service extérieur. Seulement pour la tour, où sont les documents ; chargés au premier usage.
+ */
+function moteurs(): Plugin {
+  let sortie = 'dist'
+  return {
+    name: 'memoire-moteurs',
+    apply: 'build',
+    configResolved(c) { sortie = c.build.outDir },
+    closeBundle() {
+      if (!process.env.VITE_MEMOIRE_MAISON) return
+      const req = createRequire(import.meta.url)
+      const dossier = (paquet: string) => dirname(req.resolve(`${paquet}/package.json`))
+      mkdirSync(join(sortie, 'ocr/pdf'), { recursive: true })
+      const copier = (de: string, vers: string) => copyFileSync(de, join(sortie, 'ocr', vers))
+      copier(join(dossier('tesseract.js'), 'dist/worker.min.js'), 'worker.min.js')
+      for (const v of ['', '-simd', '-relaxedsimd']) copier(join(dossier('tesseract.js-core'), `tesseract-core${v}-lstm.wasm.js`), `tesseract-core${v}-lstm.wasm.js`)
+      for (const l of ['fra', 'eng']) copier(join(dossier(`@tesseract.js-data/${l}`), `4.0.0_best_int/${l}.traineddata.gz`), `${l}.traineddata.gz`)
+      for (const f of ['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm']) copier(join(dossier('pdfjs-dist'), 'wasm', f), `pdf/${f}`)
+    },
+  }
+}
+
 // Servie à la racine de sa propre adresse, jamais sous celle de Nido (voir README, « Pourquoi une adresse à part »).
 export default defineConfig({
   base: '/',
-  plugins: [react(), horsLigne()],
+  plugins: [react(), horsLigne(), moteurs()],
 })

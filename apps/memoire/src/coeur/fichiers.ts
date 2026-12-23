@@ -3,7 +3,7 @@
  * sa note, elle-même chiffrée ; le serveur ne connaît ni le nom, ni le genre du document.
  */
 import { deB64, hasard, versB64 } from './coffre'
-import { lire, type Espace, type Session } from './depot'
+import { effacerTextes, lire, type Espace, type Session } from './depot'
 import type { Fichier } from './types'
 
 const MORCEAU = 1024 * 1024
@@ -68,5 +68,7 @@ export async function effacerFichiers(s: Session, e: Espace, fichiers: Fichier[]
   if (!fichiers.length) return
   const { perso, commun } = await lire(s)
   const utiles = new Set((e.nom === perso.espace.nom ? perso : commun)?.notes.filter((n) => n.id !== saufNote).flatMap((n) => (n.fichiers ?? []).map((f) => f.id)))
-  for (const f of fichiers) if (!utiles.has(f.id)) await e.distant.fichiers.effacer(f.id)
+  const inutiles = fichiers.map((f) => f.id).filter((id) => !utiles.has(id))
+  for (const id of inutiles) await e.distant.fichiers.effacer(id)
+  await effacerTextes(s, e, inutiles)
 }

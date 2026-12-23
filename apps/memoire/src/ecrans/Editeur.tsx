@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { enregistrer, envoyerVers, type Donnees, type Espace, type Session } from '../coeur/depot'
-import { deposerFichier, effacerFichiers } from '../coeur/fichiers'
+import { enregistrer, envoyerVers, rangerTexte, type Donnees, type Espace, type Session } from '../coeur/depot'
+import { arbre } from '../coeur/dossiers'
+import { deposerFichier, effacerFichiers, ouvrirFichier } from '../coeur/fichiers'
+import { lireDocument } from '../coeur/lecture'
 import { brut } from '../coeur/recherche'
 import type { Fichier, Note } from '../coeur/types'
 import { Documents } from './Documents'
@@ -83,6 +85,7 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, avecFichiers,
   const ecrireTexte = useCallback((texte: string) => ecrire('texte', texte), [ecrire])
   const deposer = (choisis: File[]) => depot.lancer(async () => {
     try {
+      const ranges: [Fichier, File][] = []
       for (const f of choisis) {
         const dire = (part: number) => setEnvoi(`${f.name || 'Document'} : ${Math.round(part * 100)} %`)
         dire(0)
@@ -90,7 +93,27 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, avecFichiers,
         // Une note sans rien d'autre prend le nom de son document.
         if (estVide(etat.current.ecran)) ecrire('titre', range.nom.replace(/\.[^.]+$/, '').slice(0, 200))
         await ranger({ fichiers: [...(etat.current.note.fichiers ?? []), range] })
+        ranges.push([range, f])
       }
+      // Tous rangés d'abord : une lecture qui échoue ne doit pas empêcher de garder le document suivant.
+      let souci: unknown = null
+      for (const [range, f] of ranges) await lireUn(range, f).catch((x) => { souci ??= x })
+      if (souci) throw new Error(`Le document est rangé, mais pas encore lu : ${(souci as Error).message}`)
+    } finally {
+      setEnvoi(null)
+    }
+  })
+  /** Lit le texte d'un document et le range à côté des notes, pour la recherche et pour l'assistant. */
+  const lireUn = async (f: Fichier, contenu: File) => {
+    const lu = await lireDocument(contenu, (etape) => setEnvoi(`${f.nom} : ${etape.toLowerCase()}`))
+    if (lu?.texte) await rangerTexte(session, etat.current.espace, f.id, lu.texte)
+    const lecture = !lu ? 'impossible' : !lu.texte ? 'rien' : lu.coupee ? 'coupee' : undefined
+    await ranger({ fichiers: etat.current.note.fichiers?.map((x) => (x.id === f.id ? { ...x, lecture } : x)) })
+  }
+  const faireLire = (f: Fichier) => depot.lancer(async () => {
+    try {
+      setEnvoi(`${f.nom} : ouverture`)
+      await lireUn(f, new File([await ouvrirFichier(etat.current.espace, f)], f.nom, { type: f.type }))
     } finally {
       setEnvoi(null)
     }
@@ -170,7 +193,7 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, avecFichiers,
         <Suspense fallback={<p className="mm-riche">{brut(b.texte)}</p>}>
           <TexteRiche key={remise} depart={etat.current.ecran.texte} focus={ouverte.neuve && !ouverte.aDeposer} onChange={ecrireTexte} />
         </Suspense>
-        {note.fichiers && <Documents fichiers={note.fichiers} espace={espace} onRetirer={retirer} />}
+        {note.fichiers && <Documents fichiers={note.fichiers} espace={espace} lus={base?.textes} occupe={depot.occupe} onLire={faireLire} onRetirer={retirer} />}
         {envoi && <p className="mm-etat" role="status">{envoi}</p>}
         {depot.erreur && <Erreur texte={depot.erreur} />}
         {avecFichiers && (
@@ -179,11 +202,18 @@ export function Editeur({ session, donnees, ouverte, prenom, avis, avecFichiers,
         )}
         {liens.length > 0 && <ul className="mm-liens">{liens.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></li>)}</ul>}
         <div className="mm-groupe">
+        <label className="mm-champ"><span>Dossier</span>
+          <select value={note.dossier ?? ''} disabled={geste.occupe} onChange={(e) => { const dossier = e.target.value || undefined; if (neuve) { etat.current.note = { ...etat.current.note, dossier }; setNote(etat.current.note) } else void geste.lancer(() => ranger({ dossier })) }}>
+            <option value="">Sans dossier</option>
+            {[...new Set([...(note.dossier ? [note.dossier] : []), ...(base ? arbre([base]).keys() : [])])].map((c) => <option key={c} value={c}>{c.replaceAll('/', ' › ')}</option>)}
+          </select></label>
         <label className="mm-champ"><span>Lien</span>
           <input type="url" inputMode="url" value={b.lien} onChange={(e) => ecrire('lien', e.target.value)} placeholder="https://" autoCapitalize="none" autoCorrect="off" maxLength={2000} /></label>
         <label className="mm-champ"><span>Étiquettes</span>
           <input value={b.etiquettes} onChange={(e) => ecrire('etiquettes', e.target.value)} placeholder="maison, travaux" aria-description="Séparées par des virgules" autoCapitalize="none" maxLength={300} /></label>
         </div>
+        <label className="mm-case mm-privee"><input type="checkbox" checked={note.privee ?? false} disabled={geste.occupe} onChange={(e) => { const privee = e.target.checked || undefined; if (neuve) { etat.current.note = { ...etat.current.note, privee }; setNote(etat.current.note) } else void geste.lancer(() => ranger({ privee })) }} />
+          <span>Note privée<small>L’IA ne la voit jamais, ni ses documents.</small></span></label>
         {geste.erreur && <Erreur texte={geste.erreur} />}
         {!neuve && (
           <div className="mm-gestes">

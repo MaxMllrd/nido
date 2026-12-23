@@ -16,13 +16,16 @@ _(rien)_
     `nido-memoire` (dossier `apps/memoire`, « Vercel Authentication » désactivée), puis activer la vignette (`portail_apps.actif`).
 
 - **Deuxième lot, 23/12 au soir** (PR 59) : mise en forme des notes, documents chiffrés sur la tour, conversations gardées, autre
-  modèle quand le quota est épuisé. À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia`.
+  modèle quand le quota est épuisé. Même installation que le troisième lot.
+
+- **Troisième lot, demande de Max du 23/12 à 20 h 42** (PR 59) : deux onglets Mémoire et Plume, dossiers, import d’un schéma,
+  rangement proposé par Plume, réponses sur le contenu des documents, notes privées, session Nido exigée pour joindre l’IA.
+  À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia` (le portier a changé).
 
 ## À faire
 
 - **Essai réel** : Face ID et écran d’accueil sur iPhone, à deux, puis une vraie IA avec OpenCode.
 - **Démarrer et arrêter son OpenCode depuis Nido** : avec l’appli « Serveur ». Pour l’instant, une commande sur la tour.
-- **Plume lit les documents joints** (PDF, photos), pas seulement leur nom.
 - **Documents de Nido dans la recherche**, avec la lecture de texte déjà faite.
 - **Recherche par le sens**, pas seulement par les mots.
 - **Récupération par mail et par Léa** (deux moitiés de clé) : proposée le 23/12, pas validée.

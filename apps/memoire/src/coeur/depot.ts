@@ -50,7 +50,13 @@ async function etat(s: Session, e: Espace) {
   return { blocs: [...blocs.values()], attentes }
 }
 
-export type Base = { espace: Espace; notes: Note[] }
+export type Base = {
+  espace: Espace; notes: Note[]
+  /** Les dossiers créés sans note (voir dossiers.ts). */
+  dossiers: { id: string; chemin: string }[]
+  /** Le texte lu dans chaque document, par identifiant de document. */
+  textes: ReadonlyMap<string, string>
+}
 export type Donnees = {
   perso: Base
   /** La base commune dont on a la clé. */
@@ -72,11 +78,14 @@ export async function lire(s: Session): Promise<Donnees> {
     enAttente += attentes.length
     const l = await Promise.all(blocs.map((b) => lireBloc(s, e, b)))
     abimes += l.filter((c) => !c).length
-    return l
+    return { l, base: enBase(e, blocs.map((b) => b.id), l) }
   }
   const notesDe = (l: (Contenu | null)[]) => l.flatMap((c) => (c?.genre === 'note' ? [c.note] : []))
     .sort((a, b) => b.modifieLe.localeCompare(a.modifieLe) || a.id.localeCompare(b.id))
-  const miens = await contenus(s.perso)
+  const enBase = (espace: Espace, ids: string[], l: (Contenu | null)[]): Base => ({
+    espace, notes: notesDe(l), textes: textesDe(l), dossiers: l.flatMap((c, i) => (c?.genre === 'dossier' ? [{ id: ids[i], chemin: c.chemin }] : [])),
+  })
+  const { l: miens, base: perso } = await contenus(s.perso)
   const ref = miens.flatMap((c) => (c?.genre === 'commun' ? [c.commun] : [])).sort((a, b) => a.id.localeCompare(b.id))[0]
   const ia = miens.flatMap((c) => (c?.genre === 'ia' ? [c.ia] : []))[0] ?? null
   const discussions = miens.flatMap((c) => (c?.genre === 'conversation' ? [c.conversation] : [])).sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
@@ -84,9 +93,38 @@ export async function lire(s: Session): Promise<Donnees> {
   if (ref) {
     let espace = s.communs.get(ref.id)
     if (!espace) s.communs.set(ref.id, (espace = espaceCommun(s.magasin.communs, ref)))
-    commun = { ref, espace: await espace, notes: notesDe(await contenus(await espace)) }
+    commun = { ref, ...(await contenus(await espace)).base }
   }
-  return { perso: { espace: s.perso, notes: notesDe(miens) }, commun, ia, discussions, enAttente, abimes }
+  return { perso, commun, ia, discussions, enAttente, abimes }
+}
+
+function textesDe(l: (Contenu | null)[]): Map<string, string> {
+  // Lu sur deux appareils, un document a deux fois chaque partie : une seule compte.
+  const parties = new Map<string, string[]>()
+  for (const c of l) if (c?.genre === 'texte') {
+    const p = parties.get(c.fichier) ?? []
+    p[c.partie] ??= c.texte
+    parties.set(c.fichier, p)
+  }
+  return new Map([...parties].map(([id, p]) => [id, p.join('')]))
+}
+
+/** Une partie tient dans un bloc, même pleine d'accents. */
+const PARTIE = 90_000
+
+/** Range le texte lu dans un document, à côté des notes : il se synchronise et se cherche comme elles. */
+export async function rangerTexte(s: Session, e: Espace, fichier: string, texte: string): Promise<void> {
+  for (let i = 0; i * PARTIE < texte.length; i++) {
+    await modifier(s, e, crypto.randomUUID(), () => ({ genre: 'texte', fichier, partie: i, texte: texte.slice(i * PARTIE, (i + 1) * PARTIE) }))
+  }
+}
+
+export async function effacerTextes(s: Session, e: Espace, fichiers: string[]): Promise<void> {
+  if (!fichiers.length) return
+  for (const b of (await etat(s, e)).blocs) {
+    const c = await lireBloc(s, e, b)
+    if (c?.genre === 'texte' && fichiers.includes(c.fichier)) await effacer(s, e, b.id)
+  }
 }
 
 export async function preparer(e: Espace, id: string, base: number, contenu: Contenu, apres?: Attente['apres']): Promise<Attente> {
@@ -146,14 +184,14 @@ export async function rangerDiscussion(s: Session, d: Discussion, avant: string 
   return rangee
 }
 
-const datee = (n: Note): Note => ({ ...n, version: crypto.randomUUID(), modifieLe: new Date().toISOString() })
+const datee = (n: Note, garderDate: boolean): Note => ({ ...n, version: crypto.randomUUID(), ...(!garderDate && { modifieLe: new Date().toISOString() }) })
 
 /**
  * Enregistre une note. Si elle a changé ailleurs depuis qu'on l'a ouverte (`note.version`), on ne l'écrase pas : la nôtre
  * devient une copie. Rend la note telle qu'elle est rangée.
  */
-export async function enregistrer(s: Session, e: Espace, note: Note): Promise<{ note: Note; copie: boolean }> {
-  const rangee = datee(note)
+export async function enregistrer(s: Session, e: Espace, note: Note, garderDate = false): Promise<{ note: Note; copie: boolean }> {
+  const rangee = datee(note, garderDate)
   let ailleurs = false
   await modifier(s, e, note.id, (actuel) => {
     ailleurs = actuel !== null && (actuel.genre !== 'note' || actuel.note.version !== note.version)
@@ -184,6 +222,11 @@ export async function effacerNote(s: Session, e: Espace, note: Note): Promise<vo
 /** Copie une note dans une autre base ; `deplacer` efface l'original, une fois la copie arrivée sur le serveur. */
 export async function envoyerVers(s: Session, de: Espace, vers: Espace, note: Note, deplacer: boolean): Promise<Note> {
   const n = { ...note, id: crypto.randomUUID(), version: crypto.randomUUID(), ...(note.fichiers && { fichiers: await copierFichiers(vers, note.fichiers) }) }
+  if (note.fichiers) {
+    const { perso, commun } = await lire(s)
+    const { textes } = de.nom === PERSO ? perso : commun!
+    for (const [i, f] of note.fichiers.entries()) await rangerTexte(s, vers, n.fichiers![i].id, textes.get(f.id) ?? '')
+  }
   await modifier(s, vers, n.id, () => ({ genre: 'note', note: n }))
   if (deplacer) {
     await effacer(s, de, note.id, { espace: vers.nom, id: n.id })

@@ -6,12 +6,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre } from './commun'
 import { deposer, emporter } from './demenagement'
-import { effacer, effacerNote, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, rangerDiscussion, reglerIa, type Session } from './depot'
+import { effacer, effacerNote, enregistrer, envoyerVers, lire, nouvelleNote, ouvrirSession, rangerDiscussion, rangerTexte, reglerIa, type Session } from './depot'
+import { arbre, creerDossiers, deplacerNote, lireSchema, nettoyerChemin, renommerDossier } from './dossiers'
 import { fichiers, zip } from './export'
-import { citees, Conversation, message, notesPour, ordre, type Offre } from './ia'
+import { citees, Conversation, message, ordre, requeteDe, type Acces, type Demande, type Joint, type Offre } from './ia'
+import { ouvrirZip } from './lecture'
 import { localMemoire } from './local'
 import { Conflit, HorsLigne, type Magasin, type MagasinBlocs } from './magasin'
-import { deposerFichier, ouvrirFichier } from './fichiers'
+import { deposerFichier, effacerFichiers, ouvrirFichier } from './fichiers'
+import { choisir, decouper, relire, sommaire, suiteDe, tousLesPassages } from './passages'
+import { aRanger, demandeDeRangement, lireRangement } from './rangement'
 import { brut, chercher, extrait } from './recherche'
 import { ecrireRiche, lireRiche } from './riche'
 import { BasePerdue, rendreLaBase, synchroniser } from './synchro'
@@ -81,6 +85,7 @@ class Serveur {
     }
     return {
       ...this.blocs(u, () => true),
+      jeton: async () => `jeton-${u}`,
       lireCoffre: async () => { this.repondre(); return this.coffres.get(u) ?? null },
       creerCoffre: async (x) => { this.repondre(); this.coffres.set(u, x) },
       changerCoffre: async (x) => { this.repondre(); this.coffres.set(u, { ...x, revision: x.revision + 1 }) },
@@ -403,17 +408,18 @@ describe('recherche', () => {
 })
 
 describe('IA', () => {
-  it('ne propose que les notes qui parlent de la question, les mots rares d’abord', () => {
-    const l = [note('Peinture du salon', 'RAL 9010'), note('Salon de l’auto', 'dimanche'), note('Cadeau de Léa', 'bague'), note('Chambre', 'peinture bleue')]
-    expect(notesPour(l, 'Quelle est la peinture que nous avons prise pour le salon ?').map((n) => n.titre)[0]).toBe('Peinture du salon')
-    expect(notesPour(l, 'Quelle est la peinture du salon ?').map((n) => n.titre)).not.toContain('Cadeau de Léa')
-    expect(notesPour(l, 'où est-ce que je dois être ?')).toEqual([])
+  const joint = (titre: string, texte = 'texte'): Joint => ({ ref: { id: titre, version: 'v', titre }, infos: 'i', texte })
+  it('numérote les passages à la suite, et retrouve ceux que la réponse cite', () => {
+    const l = ['Un', 'Deux', 'Trois'].map((t) => joint(t))
+    expect(message('Et après ?', [l[2]], 3)).toMatch(/^Passages de ma mémoire :\n\n\[3\] Trois[^]*Ma question : Et après \?$/)
+    expect(message('Merci', [], 4)).toBe('Ma question : Merci')
+    expect(citees('Voir [3], puis [1, 3] et [9].', l).map(({ numero, note: n }) => `${numero} ${n.ref.titre}`)).toEqual(['1 Un', '3 Trois'])
   })
-  it('numérote les notes à la suite, et retrouve celles que la réponse cite', () => {
-    const l = [note('Un'), note('Deux'), note('Trois')]
-    expect(message('Et après ?', [l[2]], 3)).toMatch(/^Mes notes :\n\n\[3\] Trois[^]*Ma question : Et après \?$/)
-    expect(message('Merci', [], 4)).toBe('Merci')
-    expect(citees('Voir [3], puis [1, 3] et [9].', l).map(({ numero, note: n }) => `${numero} ${n.titre}`)).toEqual(['1 Un', '3 Trois'])
+  it('ne prend pour une demande que ce qui en est une', () => {
+    expect(requeteDe('CHERCHER : franchise, sinistre')).toEqual({ quoi: 'chercher', mots: 'franchise, sinistre' })
+    expect(requeteDe('**SUITE** : [3]')).toEqual({ quoi: 'suite', numero: 3 })
+    expect(requeteDe('SOMMAIRE')).toEqual({ quoi: 'sommaire' })
+    for (const t of ['La franchise est de 150 € [1].', 'CHERCHER :', 'CHERCHER : a\nLa réponse est b', 'Je vais CHERCHER : a']) expect(requeteDe(t), t).toBeNull()
   })
   it('le réglage suit sur les autres appareils ; le dernier geste gagne', async () => {
     const max = await personne(new Serveur(), 'max')
@@ -500,9 +506,10 @@ describe('conversations', () => {
   afterEach(() => vi.unstubAllGlobals())
   /** Un faux OpenCode : `epuises` répond 402, et `recus` garde ce qui est parti. */
   function opencode() {
-    const o = { epuises: new Set<string>(), recus: [] as { session: string; modele: string; texte: string }[], sessions: new Set<string>(), n: 0 }
+    const o = { epuises: new Set<string>(), recus: [] as { session: string; modele: string; texte: string }[], sessions: new Set<string>(), jetons: new Set<string>(), reponses: [] as string[], n: 0 }
     vi.stubGlobal('fetch', async (u: string, q: RequestInit) => {
       const [, , , , session, reste] = u.split('/')
+      o.jetons.add((q.headers as Record<string, string>)['x-nido-session'])
       if (q.method === 'POST' && !session) { const id = `s${++o.n}`; o.sessions.add(id); return Response.json({ id }) }
       if (q.method === 'DELETE') { o.sessions.delete(session); return Response.json(true) }
       if (!o.sessions.has(session)) return new Response('{}', { status: 404 })
@@ -510,45 +517,70 @@ describe('conversations', () => {
       const m = c.model.modelID
       if (reste && o.epuises.has(m)) return Response.json({ info: { error: { data: { statusCode: 402 } } }, parts: [] })
       o.recus.push({ session, modele: m, texte: c.parts[0].text })
-      return Response.json({ info: { tokens: { input: 10 } }, parts: [{ type: 'text', text: `réponse ${o.recus.length}` }] })
+      return Response.json({ info: { tokens: { input: 10 } }, parts: [{ type: 'text', text: o.reponses.shift() ?? `réponse ${o.recus.length}` }] })
     })
     return o
   }
   const offre: Offre = { defauts: ['mistral/a', 'google/b'], modeles: [] }
-  const demande = (question: string, notes: Note[], toutes: Note[]) =>
-    ({ question, notes, nom: 'Plume', offre, modeles: ordre({ actif: true, motDePasse: 'x' }, offre), texteDe: (n: { id: string }) => toutes.find((x) => x.id === n.id) })
+  const acces: Acces = { utilisateur: 'max', motDePasse: 'x', jeton: async () => 'jeton-max' }
+  const joint = (titre: string, texte: string): Joint => ({ ref: { id: titre, version: 'v', titre }, infos: 'i', texte })
+  const [un, deux] = [joint('Un', 'texte un'), joint('Deux', 'texte deux')]
+  const demande = (question: string, joints: Joint[], plus: Partial<Demande> = {}): Demande =>
+    ({ question, joints, nom: 'Plume', offre, modeles: ordre({ actif: true, motDePasse: 'x' }, offre), relire: (n) => [un, deux].find((x) => x.ref.id === n.id), ...plus })
 
-  it('quota épuisé : le modèle suivant reçoit tout le fil, avec les mêmes numéros de notes', async () => {
+  it('quota épuisé : le modèle suivant reçoit tout le fil, avec les mêmes numéros de passages', async () => {
     const o = opencode()
-    const [n1, n2] = [{ ...note('Un', 'texte un'), version: 'v1' }, { ...note('Deux', 'texte deux'), version: 'v2' }]
     const d = vide()
-    const c1 = new Conversation('max', 'x')
-    d.echanges.push((await c1.demander(d, demande('Q1', [n1], [n1, n2]))).echange)
-    d.echanges.push((await c1.demander(d, demande('Q2', [], [n1, n2]))).echange)
-    expect(o.recus[1].texte).toBe('Q2')
+    const c1 = new Conversation(acces)
+    d.echanges.push((await c1.demander(d, demande('Q1', [un]))).echange)
+    d.echanges.push((await c1.demander(d, demande('Q2', []))).echange)
+    expect(o.recus[1].texte).toBe('Ma question : Q2')
+    expect(o.jetons).toEqual(new Set(['jeton-max']))
     o.epuises.add('a')
-    const { echange } = await c1.demander(d, demande('Q3', [n2], [n1, n2]))
+    const { echange } = await c1.demander(d, demande('Q3', [deux]))
     expect(echange).toMatchObject({ modele: 'google/b', relais: true, notes: [{ titre: 'Deux' }] })
     const recu = o.recus[2].texte
     for (const m of ['[1] Un', 'texte un', 'Q1', 'réponse 1', 'Q2', 'réponse 2', '[2] Deux', 'Q3']) expect(recu).toContain(m)
     d.echanges.push(echange)
     // Suite : même modèle, sans tout renvoyer.
-    await c1.demander(d, demande('Q4', [], [n1, n2]))
-    expect(o.recus[3]).toMatchObject({ modele: 'b', texte: 'Q4' })
+    await c1.demander(d, demande('Q4', []))
+    expect(o.recus[3]).toMatchObject({ modele: 'b', texte: 'Ma question : Q4' })
     o.epuises.add('b')
-    await expect(c1.demander(d, demande('Q5', [], [n1, n2]))).rejects.toThrow('épuisé')
+    await expect(c1.demander(d, demande('Q5', []))).rejects.toThrow('épuisé')
     c1.fermer()
     expect(o.sessions.size).toBe(0)
   })
   it('la tour a redémarré : la conversation reprend toute seule', async () => {
     const o = opencode()
     const d = vide()
-    const c1 = new Conversation('max', 'x')
-    const q = (t: string) => ({ ...demande(t, [], []), modeles: ['mistral/z'] })
+    const c1 = new Conversation(acces)
+    const q = (t: string) => demande(t, [], { modeles: ['mistral/z'] })
     d.echanges.push((await c1.demander(d, q('Q1'))).echange)
     o.sessions.clear()
     await c1.demander(d, q('Q2'))
     expect(o.recus[1].texte).toMatch(/Q1[^]*réponse 1[^]*Q2/)
+  })
+  it('l’IA demande d’autres passages, l’appareil les donne ; elle ne peut pas tourner sans fin', async () => {
+    const o = opencode()
+    const modeles = ['mistral/r']
+    o.reponses.push('CHERCHER : deux', 'C’est le [2].')
+    const demandes: unknown[] = []
+    const { echange } = await new Conversation(acces).demander(vide(), demande('Q', [un], { modeles, trouver: (r, deja) => { demandes.push(r, deja.length); return { joints: [deux] } } }))
+    expect(demandes).toEqual([{ quoi: 'chercher', mots: 'deux' }, 1])
+    expect(o.recus[1].texte).toContain('[2] Deux')
+    expect(echange).toMatchObject({ reponse: 'C’est le [2].', notes: [{ titre: 'Un' }, { titre: 'Deux' }] })
+
+    o.reponses.push(...Array.from({ length: 9 }, () => 'CHERCHER : encore'))
+    const avant = o.recus.length
+    await expect(new Conversation(acces).demander(vide(), demande('Q', [], { modeles, trouver: () => ({ joints: [] }) }))).rejects.toThrow('n’a pas trouvé')
+    expect(o.recus.length - avant).toBe(5)
+  })
+  it('quota épuisé au milieu d’une recherche : le suivant a la question et tous les passages', async () => {
+    const o = opencode()
+    o.reponses.push('CHERCHER : deux')
+    const r = new Conversation(acces).demander(vide(), demande('Q', [un], { modeles: ['mistral/m1', 'google/m2'], trouver: () => { o.epuises.add('m1'); return { joints: [deux] } } }))
+    expect((await r).echange).toMatchObject({ modele: 'google/m2', notes: [{ titre: 'Un' }, { titre: 'Deux' }] })
+    for (const m of ['texte un', 'texte deux', 'Ma question : Q']) expect(o.recus.at(-1)!.texte).toContain(m)
   })
   it('l’ordre des modèles suit le réglage', () => {
     const ia = { actif: true, motDePasse: 'x' }
@@ -584,5 +616,115 @@ describe('export', () => {
     writeFileSync(join(d, 'x.zip'), new Uint8Array(await zip(f).arrayBuffer()))
     execFileSync('python3', ['-I', '-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; z.extractall(sys.argv[2])', join(d, 'x.zip'), d])
     expect(readFileSync(join(d, f[0].nom), 'utf8')).toContain('\n\nœuf\n')
+  })
+})
+
+describe('dossiers', () => {
+  it('lit un plan en retrait, en arbre, en titres, en chemins ou en JSON', () => {
+    const attendu = ['Maison', 'Maison/Travaux', 'Maison/Travaux/Salon', 'Voiture']
+    for (const plan of [
+      'Maison\n  Travaux\n    Salon\nVoiture',
+      '- Maison\n\t- Travaux\n\t\t- Salon\n- Voiture',
+      'Maison/\n├── Travaux/\n│   └── Salon/\nVoiture/',
+      '# Maison\n## Travaux\n### Salon\n# Voiture',
+      'Maison/Travaux/Salon\nVoiture',
+      '{"Maison":{"Travaux":["Salon"]},"Voiture":{}}',
+    ]) expect(lireSchema(plan).sort(), plan).toEqual(attendu)
+    expect(nettoyerChemin(' /Maison//  Travaux / ')).toBe('Maison/Travaux')
+  })
+  it('créer, ranger, renommer, retirer : rien ne se perd et la date ne bouge pas', async () => {
+    const s = (await personne(new Serveur(), 'max')).appareil()
+    const base = async () => (await lire(s)).perso
+    expect(await creerDossiers(s, await base(), ['Maison/Travaux', 'Voiture'])).toBeGreaterThan(0)
+    expect([...arbre([await base()]).keys()].sort()).toEqual(['Maison', 'Maison/Travaux', 'Voiture'])
+    expect(await creerDossiers(s, await base(), ['Voiture'])).toBe(0)
+    await enregistrer(s, s.perso, note('Peinture', 'RAL 9010'))
+    const avant = (await base()).notes[0]
+    await deplacerNote(s, await base(), avant, 'Maison/Travaux')
+    expect((await base()).notes[0]).toMatchObject({ dossier: 'Maison/Travaux', texte: 'RAL 9010', modifieLe: avant.modifieLe })
+    await renommerDossier(s, await base(), 'Maison', 'Appartement')
+    expect((await base()).notes[0].dossier).toBe('Appartement/Travaux')
+    expect([...arbre([await base()]).keys()]).not.toContain('Maison')
+    await renommerDossier(s, await base(), 'Appartement/Travaux', '')
+    expect((await base()).notes[0].dossier).toBe('Appartement')
+    await renommerDossier(s, await base(), 'Appartement', '')
+    const fin = await base()
+    expect(fin.notes[0].dossier).toBeFalsy()
+    expect([...arbre([fin]).keys()]).toEqual(['Voiture'])
+  })
+  it('le rangement proposé par l’IA est relu avant d’être montré', () => {
+    const l = [note('A'), { ...note('B'), etiquettes: ['mien'], dossier: 'X' }, note('C')]
+    const p = lireRangement('Voici :\n```json\n{"rangement":[{"n":1,"dossier":"/Maison//Travaux/","etiquettes":["Peinture","#a,b",3,"x","y"]},{"n":1,"dossier":"Autre"},{"n":2,"dossier":"X","etiquettes":["ia"]},{"n":9,"dossier":"Z"},null,{"n":3,"dossier":5}]}\n```', l)
+    expect(p.map(({ note: n, dossier, etiquettes }) => [n.titre, dossier, etiquettes.length])).toEqual([['A', 'Maison/Travaux', 3]])
+    expect(() => lireRangement('désolé', l)).toThrow('pas lisible')
+  })
+})
+
+describe('ce que l’IA peut lire', () => {
+  const pdf = () => new File([new Uint8Array(100)], 'contrat.pdf', { type: 'application/pdf' })
+  /** Une note avec un document déjà lu. */
+  async function avecDocument(s: Session, titre: string, texte: string) {
+    const n = note(titre)
+    const f = await deposerFichier(s.perso, pdf())
+    await rangerTexte(s, s.perso, f.id, texte)
+    return (await enregistrer(s, s.perso, { ...n, fichiers: [f] })).note
+  }
+  const contrat = `${'Conditions générales du contrat. '.repeat(120)}\n\n[page 7]\nLa franchise en cas de dégât des eaux est de 150 euros.\n\n${'Autres clauses sans rapport. '.repeat(120)}`
+
+  it('découpe sans perdre un mot', () => {
+    const b = decouper(contrat)
+    expect(b.length).toBeGreaterThan(3)
+    expect(b[0].debut).toBe(0)
+    expect(b.at(-1)!.fin).toBe(contrat.length)
+    for (let i = 1; i < b.length; i++) { expect(b[i].debut).toBeLessThanOrEqual(b[i - 1].fin); expect(b[i].debut).toBeGreaterThan(b[i - 1].debut) }
+  })
+  it('trouve la bonne page d’un document, sa suite, et la recherche aussi', async () => {
+    const s = (await personne(new Serveur(), 'max')).appareil()
+    await avecDocument(s, 'Assurance', contrat)
+    await enregistrer(s, s.perso, note('Recette', 'farine, œufs'))
+    const d = await lire(s)
+    const tous = tousLesPassages(d)
+    const [p] = choisir(tous, 'Quelle est la franchise pour un dégât des eaux ?', 2500)
+    expect(p).toMatchObject({ ref: { titre: 'Assurance', nom: 'contrat.pdf' } })
+    expect(p.texte).toContain('150 euros')
+    expect(relire(d, p.ref)!.texte).toBe(p.texte)
+    expect(suiteDe(tous, p.ref, 50_000).at(-1)!.texte).toContain('Autres clauses')
+    expect(choisir(tous, 'où est-ce que je dois être ?', 9000)).toEqual([])
+    const documents = (n: Note) => { const t = n.fichiers && d.perso.textes.get(n.fichiers[0].id); return t ? { nom: 'contrat.pdf', texte: t } : null }
+    expect(chercher(d.perso.notes.map((x) => ({ note: x })), 'franchise', documents).map((x) => x.note.titre)).toEqual(['Assurance'])
+  })
+  it('jamais une note privée, ni ses documents, ni son titre, même déjà envoyée', async () => {
+    const s = (await personne(new Serveur(), 'max')).appareil()
+    const n = await avecDocument(s, 'Secret médical', 'ordonnance franchise')
+    const avant = await lire(s)
+    const ref = tousLesPassages(avant).find((p) => p.ref.fichier)!.ref
+    expect(relire(avant, ref)).toBeDefined()
+    await enregistrer(s, s.perso, { ...n, privee: true })
+    const d = await lire(s)
+    expect(tousLesPassages(d)).toEqual([])
+    expect(sommaire(d, new Set())).toBe('')
+    expect(relire(d, ref)).toBeUndefined()
+    expect(aRanger(d.perso, true)).toEqual([])
+    expect(demandeDeRangement(aRanger(d.perso, true), [])).not.toContain('Secret')
+  })
+  it('le texte d’un document suit la note dans la base commune, et disparaît avec le document', async () => {
+    const { max, lea } = await duo()
+    const n = await avecDocument(max, 'Bail', 'loyer '.repeat(20_000))
+    const { perso, commun } = await lire(max)
+    expect(perso.textes.get(n.fichiers![0].id)).toHaveLength(120_000)
+    await envoyerVers(max, max.perso, commun!.espace, n, true)
+    await synchroniser(max)
+    await synchroniser(lea)
+    const chez = (await lire(lea)).commun!
+    const f = chez.notes[0].fichiers!
+    expect(chez.textes.get(f[0].id)).toHaveLength(120_000)
+    expect((await lire(max)).perso.textes.size).toBe(0)
+    await effacerFichiers(lea, chez.espace, f, chez.notes[0].id)
+    expect((await lire(lea)).commun!.textes.size).toBe(0)
+  })
+  it('ouvre un zip (Word, Excel), et refuse le reste', async () => {
+    const z = await ouvrirZip(zip([{ nom: 'a/b.txt', contenu: 'bonjour' }]))
+    expect(await z.lire('a/b.txt')).toBe('bonjour')
+    await expect(ouvrirZip(new Blob(['pas un zip']))).rejects.toThrow()
   })
 })

@@ -262,10 +262,11 @@ Première version, pas encore en ligne. Faite pour vivre sur le serveur de la ma
 - **Une base par personne et une base commune**, chiffrées sur l’appareil, ouvertes avec Face ID ou un code de secours.
 - **Jolies notes, liens et étiquettes** (gras, titres, listes, cases à cocher), présentés autrement sur téléphone et sur ordinateur, avec une recherche instantanée qui ne quitte pas l’appareil.
 - **Marche serveur éteint** : on lit et on écrit, tout se synchronise ensuite. Deux versions d’une même note sont gardées toutes les deux.
+- **Dossiers**, créés à la main ou en important un schéma ; Plume peut proposer un rangement, qu’on valide.
 - **Déménagement par glisser-déposer** : toute sa mémoire dans un fichier chiffré, à déposer sur un autre serveur.
-- **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : on discute avec Plume (nom, couleur et modèle au choix),
-  qui répond avec les notes choisies. Conversations gardées ; un autre modèle prend la suite quand le quota est épuisé.
-- **Documents** joints aux notes, chiffrés, sur le serveur de la maison.
+- **Son propre OpenCode**, avec sa clé et son modèle, à activer ou couper : dans son onglet, on discute avec Plume (nom, couleur et modèle au choix),
+  qui répond à partir des notes et des documents, et cite ses sources. Une note privée ne lui est jamais montrée. Conversations gardées ; un autre modèle prend la suite quand le quota est épuisé.
+- **Documents** joints aux notes, chiffrés, sur le serveur de la maison. Leur texte (PDF, scans, photos, Word, Excel) est lu sur l’appareil.
 
 Détail et limites : [Nido Mémoire](apps/memoire/README.md). Installation sur la tour : [mode d’emploi](apps/memoire/serveur/LISEZMOI.md).
 
@@ -335,12 +336,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 2 | 8 | · |
+| [Nido Mémoire (second brain)](docs/taches/memoire.md) | · | 3 | 7 | · |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 5 | 9 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 7 | 2 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **70** | **102** |
+| **Total** | **0** | **4** | **69** | **102** |
 
 ### 🔨 En cours
 
@@ -361,7 +362,10 @@ _Rien pour l’instant._
   - **ou sur Supabase d’abord** : migrations `20261223120000_memoire` et `20261223120100_memoire_vignette`, projet Vercel
     `nido-memoire` (dossier `apps/memoire`, « Vercel Authentication » désactivée), puis activer la vignette (`portail_apps.actif`).
 - **Deuxième lot, 23/12 au soir** (PR 59) : mise en forme des notes, documents chiffrés sur la tour, conversations gardées, autre
-  modèle quand le quota est épuisé. À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia`.
+  modèle quand le quota est épuisé. Même installation que le troisième lot.
+- **Troisième lot, demande de Max du 23/12 à 20 h 42** (PR 59) : deux onglets Mémoire et Plume, dossiers, import d’un schéma,
+  rangement proposé par Plume, réponses sur le contenu des documents, notes privées, session Nido exigée pour joindre l’IA.
+  À installer : `git pull`, `memoire.sh installer`, puis `memoire.sh ia` (le portier a changé).
 
 ### 📋 À faire
 
@@ -467,11 +471,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Mémoire (second brain)</b> · 8</summary>
+<summary><b>Nido Mémoire (second brain)</b> · 7</summary>
 
 - **Essai réel** : Face ID et écran d’accueil sur iPhone, à deux, puis une vraie IA avec OpenCode.
 - **Démarrer et arrêter son OpenCode depuis Nido** : avec l’appli « Serveur ». Pour l’instant, une commande sur la tour.
-- **Plume lit les documents joints** (PDF, photos), pas seulement leur nom.
 - **Documents de Nido dans la recherche**, avec la lecture de texte déjà faite.
 - **Recherche par le sens**, pas seulement par les mots.
 - **Récupération par mail et par Léa** (deux moitiés de clé) : proposée le 23/12, pas validée.

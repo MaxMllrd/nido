@@ -25,6 +25,12 @@ async function verifierAcces(): Promise<void> {
   if ((await niveauActuel()) !== 'aal2') throw new Error('Il manque le code de vérification. Reconnecte-toi.')
 }
 
+const lireJeton = async () => {
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) throw new Error('Reconnecte-toi à Nido pour parler à ton IA.')
+  return data.session.access_token
+}
+
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [niveau, setNiveau] = useState<string | null>(null)
@@ -63,7 +69,7 @@ export function App() {
       .then((l) => { if (vivant) setLocal(l) })
     return () => { vivant = false }
   }, [utilisateur])
-  const magasin = useMemo(() => (utilisateur ? magasinSupabase(donnees, utilisateur, verifierAcces) : null), [utilisateur])
+  const magasin = useMemo(() => (utilisateur ? magasinSupabase(donnees, utilisateur, verifierAcces, lireJeton) : null), [utilisateur])
 
   const sortir = async () => {
     await local?.copie.vider()

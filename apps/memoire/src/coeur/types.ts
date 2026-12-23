@@ -8,6 +8,10 @@ export type Note = {
   lien?: string
   fichiers?: Fichier[]
   etiquettes: string[]
+  /** « Maison/Travaux » ; absent = pas rangée. */
+  dossier?: string
+  /** Jamais montrée à l'IA, ni elle, ni ses documents. */
+  privee?: true
   epinglee?: true
   /** Prénom de qui l'a écrite, utile dans la base commune. */
   auteur?: string
@@ -18,10 +22,18 @@ export type Note = {
 }
 
 /** Un document joint à une note. Son contenu est à part, sur le serveur seulement, chiffré avec sa propre clé. */
-export type Fichier = { id: string; nom: string; type: string; taille: number; morceaux: number; cle: string }
+export type Fichier = { id: string; nom: string; type: string; taille: number; morceaux: number; cle: string
+  /** Pourquoi Plume ne peut pas (tout) le lire ; absent = lu, ou pas encore essayé. */
+  lecture?: 'rien' | 'impossible' | 'coupee' }
 
-/** Une note envoyée à l'IA : son texte n'est pas recopié, il reste dans la note. */
-export type NoteJointe = { id: string; version: string; titre: string }
+/** Un passage envoyé à l'IA : son texte n'est pas recopié, il reste dans la note ou dans le texte lu du document. */
+export type NoteJointe = {
+  id: string; version: string; titre: string
+  /** Le document d'où vient le passage, et son nom. */
+  fichier?: string; nom?: string
+  /** Début et fin dans le texte ; absent = la note entière. */
+  place?: [number, number]
+}
 export type Echange = {
   question: string
   notes: NoteJointe[]
@@ -47,6 +59,8 @@ export type Ia = {
   modele?: string
   /** Qui continue quand le quota est épuisé ; absent = un autre fournisseur s'il y en a un, vide = personne. */
   secours?: string
+  /** false : l'assistant ne peut pas chercher de lui-même d'autres passages que ceux montrés avant l'envoi. */
+  autonome?: false
 }
 
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
@@ -55,6 +69,9 @@ export type Contenu =
   | { genre: 'commun'; commun: Commun }
   | { genre: 'ia'; ia: Ia }
   | { genre: 'conversation'; conversation: Discussion }
+  | { genre: 'dossier'; chemin: string }
+  /** Le texte lu dans un document, par parties : il se cherche sur l'appareil, sans rouvrir le document. */
+  | { genre: 'texte'; fichier: string; partie: number; texte: string }
   /** Note effacée pour de bon : le contenu a disparu, la place reste. Un bloc absent du serveur n'est donc jamais une suppression. */
   | { genre: 'vide' }
 
