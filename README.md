@@ -364,8 +364,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 10 |
-| **Total** | **0** | **5** | **76** | **103** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 11 |
+| **Total** | **0** | **5** | **76** | **104** |
 
 ### 🔨 En cours
 
@@ -398,8 +398,7 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Tarot contre l'ordinateur** : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs, quatre forces, table en
-  paysage, 78 cartes dessinées pour Nido, conseil, reprise de la partie. Aucune migration.
+- **Tarot, niveaux mieux séparés** : le Corbeau (moyen) joue un peu moins bien, pour que le Hibou (difficile) s'en détache.
 
 ### 📋 À faire
 

@@ -8,8 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Tarot contre l'ordinateur** : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs, quatre forces, table en
-  paysage, 78 cartes dessinées pour Nido, conseil, reprise de la partie. Aucune migration.
+- **Tarot, niveaux mieux séparés** : le Corbeau (moyen) joue un peu moins bien, pour que le Hibou (difficile) s'en détache.
 
 ## À faire
 
@@ -22,6 +21,8 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot contre l'ordinateur** (en ligne le 25/12, PR 78) : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs,
+  quatre forces, table en paysage, 78 cartes dessinées pour Nido, conseil, reprise de la partie.
 - **Notre nid, un jeu de vie à deux** (en ligne le 24/12, PR 72) : personnages, besoins, métiers, maison à construire et à
   meubler, vie de couple, enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux.
 - **En ligne le 23/12** : PR 54, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.

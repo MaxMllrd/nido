@@ -12,7 +12,7 @@ export type Force = { nom: string; emoji: string; note: string; /** Donnes imagi
 export const FORCES: Force[] = [
   { nom: 'Oisillon', emoji: '🐣', note: 'pour apprendre', mondes: 0, ms: 0, bevue: 0.35, flou: 6 },
   { nom: 'Moineau', emoji: '🐦', note: 'facile', mondes: 0, ms: 0, bevue: 0.05, flou: 2 },
-  { nom: 'Corbeau', emoji: '🐦‍⬛', note: 'moyen', mondes: 12, ms: 500, bevue: 0, flou: 0 },
+  { nom: 'Corbeau', emoji: '🐦‍⬛', note: 'moyen', mondes: 4, ms: 500, bevue: 0.04, flou: 1 },
   { nom: 'Hibou', emoji: '🦉', note: 'difficile', mondes: 150, ms: 1100, bevue: 0, flou: 0 },
 ]
 
