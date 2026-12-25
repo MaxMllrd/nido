@@ -3,7 +3,7 @@ import { hub } from '../auth';
 /**
  * Nido Drive : l'écran parle directement à la tour (Nextcloud), sans passer par Supabase.
  * Nido donne un billet à usage unique, la tour l'échange contre une clé de 12 heures, gardée en mémoire seulement.
- * Côté tour : apps/portail/public/tour/drive/. Côté base : migration 20261225090000_drive.
+ * Côté tour : apps/portail/public/tour/drive/. Côté base : migration 20261225093000_drive.
  */
 export type VueDrive = { installe: boolean; porte: boolean; compte: string | null; adresse: string | null; tour: string | null };
 export type Element = {

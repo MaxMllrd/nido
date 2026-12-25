@@ -386,7 +386,7 @@ _Rien pour l’instant._
 
 - **Le Drive dans Nido** (demande de Max, 25/12) : écran Drive (dossiers, envoi, aperçu, recherche, partage, corbeille) et
   connexion par le compte Nido, sans autre mot de passe. Essayé en local avec un vrai Drive. Ordre : 1) migration
-  `20261225090000_drive` ; 2) fusion ; 3) sur la tour, la commande de `docs/drive.md`. La vignette apparaît toute seule.
+  `20261225093000_drive` ; 2) fusion ; 3) sur la tour, la commande de `docs/drive.md`. La vignette apparaît toute seule.
 
 **Nido IA (discuter avec des agents qui se relaient)**
 
