@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<info>
+	<id>nido</id>
+	<name>Nido</name>
+	<summary>Entrer dans le Drive avec la session Nido</summary>
+	<description>Échange un billet de Nido, à usage unique, contre une session du Drive.</description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>Nido</author>
+	<namespace>Nido</namespace>
+	<types>
+		<authentication/>
+	</types>
+	<category>security</category>
+	<bugs>https://github.com/Nido-LM/nido/issues</bugs>
+	<dependencies>
+		<nextcloud min-version="35" max-version="35"/>
+	</dependencies>
+</info>

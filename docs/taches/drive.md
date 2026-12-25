@@ -8,19 +8,18 @@ _(rien)_
 
 ## Mise en prod
 
-- **Un Google Drive maison** (demande de Max, 25/12) : Nextcloud sur la tour en une commande, essayé en local avec de vrais
-  conteneurs. Reste : fusionner, lancer la commande sur la tour, essayer l’iPhone et le PC, puis créer la vignette dans
-  Admin › Applis (miniature `/miniatures/drive.svg`). Mode d’emploi : `docs/drive.md`.
+- **Le Drive dans Nido** (demande de Max, 25/12) : écran Drive (dossiers, envoi, aperçu, recherche, partage, corbeille) et
+  connexion par le compte Nido, sans autre mot de passe. Essayé en local avec un vrai Drive. Ordre : 1) migration
+  `20261225090000_drive` ; 2) fusion ; 3) sur la tour, la commande de `docs/drive.md`. La vignette apparaît toute seule.
 
 ## À faire
 
 - **Vérifier en vrai** : débit de Tailscale Funnel, NextDNS sur l’iPhone, envoi automatique des photos, redémarrage de la tour.
 - **Deuxième copie** : garder tous les fichiers sur le PC, ou un disque externe.
 - **Compte de Léa**, avec un dossier commun, quand Max le voudra.
-- **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
 - **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
 - **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
 
 ## Terminé
 
-_(rien)_
+- **Un Google Drive maison** (25/12) : Nextcloud sur la tour en une commande, en ligne (PR 73). Pas encore lancé sur la vraie tour.

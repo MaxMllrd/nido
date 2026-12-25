@@ -9,21 +9,11 @@ set -euo pipefail
 arret() { echo "$*" >&2; exit 1; }
 occ() { docker exec -u www-data nido-drive php occ "$@"; }
 
-demander_mot_de_passe() {
-  local un deux
-  while :; do
-    read -rsp "Choisis le mot de passe du Drive (12 caractères au moins, rien ne s'affiche) : " un < /dev/tty; echo
-    [ "${#un}" -ge 12 ] || { echo "Trop court."; continue; }
-    read -rsp "Encore une fois : " deux < /dev/tty; echo
-    [ "$un" = "$deux" ] && break
-    echo "Les deux ne sont pas pareils."
-  done
-  printf '%s' "$un"
-}
-
 main() {
   local ici=/opt/nido-drive secrets=/etc/nido-drive la="${NIDO_DOSSIER:-/srv/nido-drive}" port=8480
   local adresse="${NIDO_ADRESSE:-}" neuf='' i
+  local source="${NIDO_SOURCE:-https://codeload.github.com/Nido-LM/nido/tar.gz/refs/heads/main}"
+  local portail="${NIDO_PORTAIL:-https://diay-ten.vercel.app}" compte="${NIDO_COMPTE:-max}"
 
   [ "$(id -u)" -eq 0 ] || arret "À lancer avec sudo."
   command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || arret "Il manque Docker : sudo apt install docker.io docker-compose-v2"
@@ -42,6 +32,7 @@ main() {
     *) arret "Option inconnue : $1" ;;
   esac
 
+  [ -f /etc/nido-tour/config.json ] || arret "Relie d'abord la tour à Nido : onglet Serveur."
   if [ -z "$adresse" ]; then
     command -v tailscale >/dev/null || arret "Il manque Tailscale sur la tour."
     adresse=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
@@ -61,12 +52,21 @@ main() {
     (umask 077; openssl rand -hex 24 | tr -d '\n' > "$secrets/base")
   fi
   if ! grep -qs "'installed' => true" "$la/site/config/config.php"; then
-    [ ! -e "$la/fichiers/${NIDO_COMPTE:-max}" ] || arret "Il y a déjà des fichiers dans $la/fichiers, mais plus leur configuration. Rien n'a été changé."
+    [ ! -e "$la/fichiers/$compte" ] || arret "Il y a déjà des fichiers dans $la/fichiers, mais plus leur configuration. Rien n'a été changé."
     neuf=oui
-    (umask 077; if [ -n "${NIDO_MOT_DE_PASSE:-}" ]; then printf '%s' "$NIDO_MOT_DE_PASSE"; else demander_mot_de_passe; fi > "$secrets/premier")
+    # Personne ne connaît ce mot de passe : on entre avec Nido.
+    (umask 077; openssl rand -hex 32 | tr -d '\n' > "$secrets/premier")
   fi
+  [ -f "$secrets/nido" ] || : > "$secrets/nido"
   # Lus dans les conteneurs par des comptes différents ; le dossier, lui, reste fermé (700).
-  chmod 444 "$secrets/base" "$secrets/premier"
+  chmod 444 "$secrets/base" "$secrets/premier" "$secrets/nido"
+  # La porte Nido du Drive : une petite extension de Nextcloud, en lecture seule dans le conteneur.
+  local frais; frais=$(mktemp -d)
+  curl -fsSL "$source" | tar -xz -C "$frais" --strip-components=1 --wildcards '*/apps/portail/public/tour/drive'
+  rm -rf "$ici/porte"
+  mv "$frais/apps/portail/public/tour/drive" "$ici/porte"
+  rm -r "$frais"
+  chmod -R a+rX "$ici/porte"
   install -d -m 711 "$la"
   install -d "$la/site" "$la/base"
   install -d -m 750 -o 33 -g 33 "$la/fichiers"
@@ -81,7 +81,7 @@ x-drive: &drive
   <<: *commun
   image: nextcloud:35-apache
   depends_on: [base, memoire]
-  volumes: ["$la/site:/var/www/html", "$la/fichiers:/fichiers"]
+  volumes: ["$la/site:/var/www/html", "$la/fichiers:/fichiers", "$ici/porte/nido:/var/www/html/custom_apps/nido:ro", "$ici/porte/cors.conf:/etc/apache2/conf-enabled/nido.conf:ro"]
 services:
   drive:
     <<: *drive
@@ -96,7 +96,7 @@ services:
       POSTGRES_USER: drive
       POSTGRES_PASSWORD_FILE: /run/secrets/base
       REDIS_HOST: memoire
-      NEXTCLOUD_ADMIN_USER: "${NIDO_COMPTE:-max}"
+      NEXTCLOUD_ADMIN_USER: "$compte"
       NEXTCLOUD_ADMIN_PASSWORD_FILE: /run/secrets/premier
       NEXTCLOUD_DATA_DIR: /fichiers
       NEXTCLOUD_TRUSTED_DOMAINS: "$adresse"
@@ -105,7 +105,8 @@ services:
       OVERWRITEPROTOCOL: https
       OVERWRITECLIURL: "https://$adresse"
       PHP_UPLOAD_LIMIT: 1G
-    secrets: [base, premier]
+      NIDO_PORTAIL: "$portail"
+    secrets: [base, premier, nido]
   taches:
     <<: *drive
     container_name: nido-drive-taches
@@ -134,6 +135,7 @@ networks:
 secrets:
   base: { file: $secrets/base }
   premier: { file: $secrets/premier }
+  nido: { file: $secrets/nido }
 COMPOSE
 
   echo "Télécharge et prépare le Drive (quelques minutes la première fois)…"
@@ -142,7 +144,8 @@ COMPOSE
     (umask 077; docker exec nido-drive-base pg_dump -U drive drive | gzip > "$la/base-avant-mise-a-jour.sql.gz")
   fi
   docker compose -f "$ici/compose.yml" pull -q
-  docker compose -f "$ici/compose.yml" up -d --quiet-pull
+  # Recréés à chaque fois : un conteneur déjà lancé garderait l'ancien dossier de la porte, effacé plus haut.
+  docker compose -f "$ici/compose.yml" up -d --quiet-pull --force-recreate
   for i in $(seq 120); do
     occ status 2>/dev/null | grep -q 'installed: true' && repond "$adresse" "$port" && break
     [ "$i" -lt 120 ] || arret "Le Drive ne démarre pas. Pour voir pourquoi : sudo docker logs nido-drive"
@@ -161,8 +164,8 @@ COMPOSE
     # Un Drive vide au départ : ni ici, ni pour les prochains comptes, les fichiers d'exemple de Nextcloud.
     occ config:system:set skeletondirectory --value= >/dev/null
     occ config:system:set templatedirectory --value= >/dev/null
-    find "$la/fichiers/${NIDO_COMPTE:-max}/files" -mindepth 1 -delete 2>/dev/null || true
-    occ files:scan -q "${NIDO_COMPTE:-max}"
+    find "$la/fichiers/$compte/files" -mindepth 1 -delete 2>/dev/null || true
+    occ files:scan -q "$compte"
     occ config:app:set text workspace_available --value=0 >/dev/null
     occ config:system:set defaultapp --value=files >/dev/null
     occ config:system:set lost_password_link --value=disabled >/dev/null
@@ -184,17 +187,44 @@ COMPOSE
     fi
   fi
 
+  occ app:enable nido >/dev/null
+  # La porte de Nido est la seule : pas de formulaire de mot de passe, et un mot de passe ne suffit jamais à une appli.
+  occ config:system:set hide_login_form --type=boolean --value=true >/dev/null
+  occ config:system:set token_auth_enforced --type=boolean --value=true >/dev/null
+  if [ "$(occ config:app:get nido seule 2>/dev/null)" != oui ]; then
+    # Drive installé avant cette porte : son mot de passe choisi à la main ne sert plus.
+    docker exec -u www-data -e OC_PASS="$(openssl rand -hex 32)" nido-drive php occ user:resetpassword --password-from-env "$compte" >/dev/null
+    occ config:app:set nido seule --value=oui >/dev/null
+  fi
+
   # Un inconnu ne doit obtenir que la page de connexion.
-  i=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Host: $adresse" -X PROPFIND "http://127.0.0.1:$port/remote.php/dav/files/${NIDO_COMPTE:-max}/")
+  i=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Host: $adresse" -X PROPFIND "http://127.0.0.1:$port/remote.php/dav/files/$compte/")
   [ "$i" = 401 ] || arret "Pas ouvert sur Internet : le Drive ne refuse pas les inconnus (réponse $i)."
 
   if [ -z "${NIDO_ADRESSE:-}" ]; then
     echo "Ouvre l'adresse (si un lien s'affiche, ouvre-le et accepte)…"
     tailscale funnel --bg --yes "$port"
   fi
+  annoncer "$adresse" "$compte" "$portail" "$secrets/nido"
   echo
-  echo "C'est prêt : https://$adresse"
-  echo "Compte : ${NIDO_COMPTE:-max}"
+  echo "C'est prêt. Ouvre Nido : le Drive est sur l'accueil."
+}
+
+# Donne l'adresse à Nido, qui rend le jeton servant à échanger les billets. Écrit sur place : le conteneur lit ce fichier.
+annoncer() {
+  python3 - "$@" <<'PYTHON'
+import json, sys, urllib.error, urllib.request
+adresse, compte, portail, fichier = sys.argv[1:]
+tour = json.load(open('/etc/nido-tour/config.json'))
+corps = json.dumps({'p_jeton': tour['jeton'], 'p_adresse': adresse, 'p_compte': compte}).encode()
+demande = urllib.request.Request(tour['url'] + '/rest/v1/rpc/drive_declarer', corps, {'apikey': tour['cle'], 'Content-Type': 'application/json'})
+try:
+    jeton = json.load(urllib.request.urlopen(demande, timeout=20))
+except urllib.error.HTTPError as e:
+    sys.exit('Nido refuse la tour : ' + e.read().decode(errors='replace')[:300])
+with open(fichier, 'w') as f:
+    json.dump({'url': tour['url'], 'cle': tour['cle'], 'portail': portail, 'jeton': jeton}, f)
+PYTHON
 }
 
 repond() { curl -fs -m 10 -o /dev/null -H "Host: $1" "http://127.0.0.1:$2/status.php"; }

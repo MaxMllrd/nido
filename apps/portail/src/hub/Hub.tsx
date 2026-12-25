@@ -14,6 +14,7 @@ import { ongletDe, regrouper, regroupement, type Regroupement } from './regroupe
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
 import { DocumentsPage } from './Documents';
+import { DrivePage } from './drive/DrivePage';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
 import { AttenteScreen, BanScreen, useStatut } from './Statut';
@@ -63,8 +64,8 @@ import './hub.css';
  * donc identique sur le site, le mobile, Windows et Mac.
  */
 const MENUISERIE_HASH = '#menuiserie';
-type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics' | 'serveur';
-const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics', 'serveur'];
+type Page = 'applis' | 'documents' | 'social' | 'groupes' | 'reglages' | 'suggestion' | 'ia' | 'messages' | 'admin' | 'analytics' | 'serveur' | 'drive';
+const PAGES: Page[] = ['documents', 'social', 'groupes', 'reglages', 'suggestion', 'ia', 'messages', 'admin', 'analytics', 'serveur', 'drive'];
 // #tutoriel : ancienne adresse de l'onglet IA, gardée pour les liens existants.
 const pageFromHash = (): Page => (location.hash === '#outils' ? 'documents' : location.hash === '#tutoriel' || location.hash === '#ia-cles' ? 'ia' : PAGES.find((p) => location.hash === `#${p}` || location.hash.startsWith(`#${p}?`)) ?? 'applis');
 const socialOngletFromHash = (): OngletSocial => (location.hash === '#groupes' ? 'groupes' : location.hash.startsWith('#social?trophees') ? 'trophees' : 'amis');
@@ -220,7 +221,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   }, [userId]);
 
   useEffect(() => {
-    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : page === 'serveur' ? 'Serveur · Nido' : 'Nido';
+    document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : page === 'serveur' ? 'Serveur · Nido' : page === 'drive' ? 'Drive · Nido' : 'Nido';
   }, [page]);
 
   /** Modifie le profil tout de suite à l'écran, puis l'enregistre (regroupé). */
@@ -363,6 +364,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
             cles={<ApiKeys keys={keys} onChanged={() => void refreshKeys()} />}
           />
         )}
+        {page === 'drive' && <DrivePage />}
         {page === 'documents' && <DocumentsPage userId={userId} />}
         {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
@@ -390,7 +392,7 @@ const NAV: { id: Rubrique; href: string; label: string; icon: ReactNode; admin?:
   { id: 'serveur', href: '#serveur', label: 'Serveur', icon: <IconServer /> },
 ];
 const rubriqueDe = (p: Page): Rubrique =>
-  p === 'groupes' ? 'social' : p === 'documents' || p === 'ia' || p === 'suggestion' ? 'outils' : p === 'messages' || p === 'analytics' ? 'admin' : p;
+  p === 'groupes' ? 'social' : p === 'documents' || p === 'ia' || p === 'suggestion' ? 'outils' : p === 'messages' || p === 'analytics' ? 'admin' : p === 'drive' ? 'applis' : p;
 
 /** Onglets en haut des rubriques Outils et Admin : chacun garde sa propre adresse. */
 function SousOnglets({ page, onglets }: { page: Page; onglets: { page: Page; label: string; icon: ReactNode; pastille?: number }[] }) {
