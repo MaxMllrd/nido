@@ -8,7 +8,11 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Panne du 25/12** (signalée par Max) : le service de lecture répondait « erreur 502 » sur des liens TikTok
+  (journaux Supabase, 15h31 et 15h32). Cause probable : TikTok refuse sa page aux serveurs de Supabase. Correctif :
+  si la page est refusée, on passe par l'oEmbed public de TikTok (description et auteur) au lieu d'abandonner ;
+  message clair sinon ; chaque échec est tracé dans les journaux de la fonction (étape et code HTTP, sans adresse).
+  **Mise en ligne : redéployer la fonction `recettes-tiktok`** (pas de migration, pas de Vercel).
 
 ## À faire
 

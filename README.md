@@ -356,7 +356,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
-| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
+| [Nido Recettes](docs/taches/recettes.md) | · | 1 | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
@@ -364,7 +364,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
-| **Total** | **0** | **5** | **75** | **102** |
+| **Total** | **0** | **6** | **75** | **102** |
 
 ### 🔨 En cours
 
@@ -381,6 +381,14 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Nido Recettes**
+
+- **Panne du 25/12** (signalée par Max) : le service de lecture répondait « erreur 502 » sur des liens TikTok
+  (journaux Supabase, 15h31 et 15h32). Cause probable : TikTok refuse sa page aux serveurs de Supabase. Correctif :
+  si la page est refusée, on passe par l'oEmbed public de TikTok (description et auteur) au lieu d'abandonner ;
+  message clair sinon ; chaque échec est tracé dans les journaux de la fonction (étape et code HTTP, sans adresse).
+  **Mise en ligne : redéployer la fonction `recettes-tiktok`** (pas de migration, pas de Vercel).
 
 **Nido Drive (les fichiers sur la tour)**
 
