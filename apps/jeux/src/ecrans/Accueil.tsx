@@ -5,7 +5,7 @@ import { apresEcriture, useServeur } from '../lib/serveur'
 import { supabase } from '../lib/supabase'
 import { Oiseau } from '../noyau/outils'
 
-export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: () => void; nid: (salon: string) => void }) {
+export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; nid: (salon: string) => void }) {
   const gens = useServeur<Partenaire[]>(uid, partenaires, {
     client: supabase, ecoutes: [{ table: 'jeux_salons' }, { table: 'social_amities' }], sujets: [SUJET],
   })
@@ -16,7 +16,7 @@ export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur
 
 export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
   gens: Partenaire[] | undefined; nids: Foyer[] | undefined; nid: (salon: string) => void; erreur: string | null
-  jouer: (autre: string, jeu?: string) => Promise<void>; seul: () => void; decliner: (salon: string) => Promise<void>
+  jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; decliner: (salon: string) => Promise<void>
 }) {
   const [jeu, setJeu] = useState<string | null>(null)
   const [occupe, setOccupe] = useState<string | null>(null)
@@ -31,7 +31,7 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
     <main className="accueil">
       <header className="hero">
         <div className="duo"><Oiseau role={0} taille={76} /><Oiseau role={1} taille={76} face={-1} /></div>
-        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, et un nid à faire vivre. Chacun sur son écran, côte à côte ou à distance.</p></div>
+        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, un nid à faire vivre, et le tarot quand on est seul. Chacun sur son écran, côte à côte ou à distance.</p></div>
       </header>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
 
@@ -68,7 +68,7 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
             <li>
               <span className="avatar">🦉</span>
               <span className="nom">L’ordinateur<small>Seul, quatre forces</small></span>
-              <button className="btn" onClick={seul}>Jouer</button>
+              <button className="btn" onClick={() => seul('echecs')}>Jouer</button>
             </li>
           )}
           {autres.map((p) => (
@@ -82,9 +82,15 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
       </section>
 
       <section className="carte echecs-carte">
+        <span className="avatar">🃏</span>
+        <p><strong>Tarot</strong><small>Contre l’ordinateur, à 3, 4 ou 5 joueurs</small></p>
+        <button className="btn" onClick={() => seul('tarot')}>Jouer</button>
+      </section>
+
+      <section className="carte echecs-carte">
         <span className="avatar">♟️</span>
         <p><strong>Échecs</strong><small>Seul contre l’ordinateur, ou contre un ami</small></p>
-        <button className="btn" onClick={seul}>Jouer seul</button>
+        <button className="btn" onClick={() => seul('echecs')}>Jouer seul</button>
         <button className="btn doux" onClick={() => { setJeu('echecs'); scrollTo({ top: 0, behavior: 'smooth' }) }}>À deux</button>
       </section>
 

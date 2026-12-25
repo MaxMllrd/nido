@@ -43,7 +43,7 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
@@ -245,6 +245,7 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
   grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
+- **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
   maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
   y jouer seul.
@@ -363,8 +364,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
-| **Total** | **0** | **5** | **75** | **102** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 10 |
+| **Total** | **0** | **5** | **76** | **103** |
 
 ### 🔨 En cours
 
@@ -397,9 +398,8 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
-  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
-  avant la fusion : `20261223234500_jeux_mondes.sql`.
+- **Tarot contre l'ordinateur** : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs, quatre forces, table en
+  paysage, 78 cartes dessinées pour Nido, conseil, reprise de la partie. Aucune migration.
 
 ### 📋 À faire
 
@@ -570,8 +570,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
 
+- **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
 - **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
