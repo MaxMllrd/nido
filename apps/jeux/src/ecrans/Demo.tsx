@@ -22,6 +22,7 @@ const GENS: Partenaire[] = [
   { user_id: 'j', nom: 'Julie', avatar: null, ami: false, salon: null, invitation: false, jeu: null, manches: 0, dernier: null },
 ]
 const CLE = 'jeux-demo-bilan'
+const CLE_F = 'jeux-demo-favoris'
 const CLE_Q = 'jeux-demo-questions'
 const ecrites = (): { id: string; q: string; r: string[]; de: string }[] => JSON.parse(localStorage.getItem(CLE_Q) ?? '[]')
 const lignes = (): LigneBilan[] => JSON.parse(localStorage.getItem(CLE) ?? '[]')
@@ -31,6 +32,7 @@ export function Demo() {
   const hote = q.get('demo') !== 'invite'
   const [accueil, setAccueil] = useState(q.has('accueil'))
   const [seul, setSeul] = useState(q.has('seul'))
+  const [favoris, setFavoris] = useState<string[]>(() => JSON.parse(localStorage.getItem(CLE_F) ?? '[]'))
   const [tarot, setTarot] = useState(q.has('tarot'))
   const [nid, setNid] = useState(q.has('nid'))
   const salon = q.get('salon') ?? 'demo'
@@ -53,7 +55,7 @@ export function Demo() {
         }}
         album={async () => JSON.parse(localStorage.getItem(cleAlbum) ?? '[]')} inviter={async () => {}} arrive={() => {}} quitter={() => { setNid(false); setAccueil(true) }} />
     )
-  if (accueil) return <VueAccueil nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={(j) => (j === 'tarot' ? setTarot(true) : setSeul(true))} decliner={async () => {}} />
+  if (accueil) return <VueAccueil favoris={favoris} changerFavoris={(l) => { setFavoris(l); localStorage.setItem(CLE_F, JSON.stringify(l)) }} nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={(j) => (j === 'tarot' ? setTarot(true) : setSeul(true))} decliner={async () => {}} />
   const moi = hote ? 'hote' : 'invite'
   const source: SourceQuestions = {
     lire: async () => ecrites().map(({ de, ...x }) => ({ ...x, mienne: de === moi })),

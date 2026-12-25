@@ -253,7 +253,9 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
   grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
-- **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage.
+- **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
+  chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
+- **Jeux favoris** en haut de l’accueil, choisis avec le « + » vert.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
   maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
   y jouer seul.
@@ -373,8 +375,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 5 | 12 |
-| **Total** | **0** | **5** | **76** | **107** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
+| **Total** | **0** | **8** | **76** | **107** |
 
 ### 🔨 En cours
 
@@ -412,6 +414,14 @@ _Rien pour l’instant._
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
   Base, Edge Function et site en ligne le 23/12 ; restent l’installation sur la tour, puis l’activation dans Admin › Applis. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+
+**Nido Jeux (jeux à deux)**
+
+- **Jeux favoris** : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
+- **Tarot, plus lisible et plus vivant** : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
+  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
+  actuel et un portrait inventé.
+- **Tarot, ordinateur plus logique** : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
 
 ### 📋 À faire
 

@@ -48,6 +48,10 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
   BnF : garder la mention « Source gallica.bnf.fr / BnF » de l'écran de réglages (réutilisation gratuite si non
   commerciale). `Carte.tsx` dessine les cartes de 1 à 10 et les indices des coins. La table est toujours en paysage : écran tenu debout, elle est affichée
   couchée, ce qui marche même si la rotation du téléphone est verrouillée. Partie et réglages restent sur l'appareil.
+  `ordi.ts` écarte d'abord les coups absurdes (`sensees`), puis choisit : à vue pour les deux premières forces, en
+  imaginant les mains cachées pour les deux autres. `personnages.ts` tire les adversaires au sort ; leurs portraits
+  (`portraits/`) sont créés par une IA et libres (CC0, `faker-js/assets-person-portrait`).
+- **Jeux favoris** (`lib/favoris.ts`, `ecrans/Favoris.tsx`) : gardés dans `portail_profiles.preferences.jeux_favoris`.
 
 | Dossier | Contenu |
 | --- | --- |
