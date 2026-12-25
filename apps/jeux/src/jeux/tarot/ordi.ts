@@ -1,6 +1,6 @@
 import type { Alea } from '../../noyau/alea'
-import { ATOUT, EXCUSE, PETIT, TOUTES, estAtout, estRoi, famille, valeur, type Carte } from './cartes'
-import type { Action, Vue } from './partie'
+import { ATOUT, EXCUSE, PETIT, TOUTES, VINGT_ET_UN, estAtout, estRoi, famille, valeur, type Carte } from './cartes'
+import { campDe, type Action, type Vue } from './partie'
 import { CARTES_CHIEN, CARTES_MAIN, appelables, compter, ecartValide, ecartables, jouables, maitre, taillePoignee, type Pli, type Pose } from './regles'
 
 /**
@@ -17,30 +17,94 @@ export const FORCES: Force[] = [
 ]
 
 /* ---------- Jouer une carte au jugé ---------- */
-type Table = { n: number; attaque: boolean[]; preneur: number; tombees: Uint8Array }
+export type Table = { n: number; attaque: boolean[]; preneur: number; tombees: Uint8Array; /** Couleurs dont chacun a montré qu'il n'avait plus (joueur × 5). */ vides: Uint8Array; /** Ce que je sais des camps, si je ne sais pas tout. */ camp?: (k: number) => boolean | null }
 
-/** Chances, à vue de nez, que `c` tienne le pli alors que `apres` adversaires doivent encore jouer. */
-function tient(c: Carte, main: readonly Carte[], pli: readonly Pose[], t: Table, apres: number): number {
-  if (!apres) return 1
-  let dehorsPlus = 0
-  if (estAtout(c)) {
-    let dehors = 0
-    for (let a = PETIT; a < EXCUSE; a++) if (!t.tombees[a] && !main.includes(a) && !pli.some((p) => p.c === a)) { dehors++; if (a > c) dehorsPlus++ }
-    return dehorsPlus ? Math.max(0.05, (1 - dehorsPlus / dehors) ** apres * 0.95) : 1
+/** Chances que `c`, posée par `j`, tienne le pli face aux adversaires qui parlent encore. */
+function tient(c: Carte, j: number, main: readonly Carte[], pli: readonly Pose[], t: Table, deja: number): number {
+  if (t.n - deja < 1) return 1
+  const autres = t.n - 1
+  const cache = (x: Carte) => !t.tombees[x] && !main.includes(x) && !pli.some((p) => p.c === x)
+  const premier = pli.find((p) => p.c !== EXCUSE)?.c ?? c
+  const f = famille(premier)
+  let atouts = 0, plusForts = 0
+  for (let a = PETIT; a < EXCUSE; a++) if (cache(a)) { atouts++; if (a > c) plusForts++ }
+  let couleur = 0, dessus = 0
+  if (f < ATOUT) for (let x = f * 14; x < f * 14 + 14; x++) if (cache(x)) { couleur++; if (x > c) dessus++ }
+  const aucune = (k: number) => (1 - 1 / autres) ** k
+  let p = 1
+  for (let i = deja; i < t.n; i++) {
+    const k = (j + i) % t.n
+    if (k === j || pli.some((x) => x.j === k) || t.attaque[k] === t.attaque[j]) continue
+    const sansAtout = !!t.vides[k * 5 + ATOUT]
+    const prendAtout = sansAtout ? 0 : 1 - aucune(plusForts)
+    if (f === ATOUT) { p *= 1 - prendAtout; continue }
+    const sec = t.vides[k * 5 + f] ? 1 : aucune(couleur)
+    // S'il a la couleur, il doit fournir ; sinon il coupe, au-dessus s'il le peut.
+    p *= estAtout(c) ? 1 - sec * prendAtout : 1 - sec * (sansAtout ? 0 : 1 - aucune(atouts)) - (1 - sec) * 0.85 * (1 - aucune(dessus))
   }
-  const f = famille(c)
-  let tombees = 0
-  for (let x = f * 14; x < f * 14 + 14; x++) {
-    if (t.tombees[x]) tombees++
-    else if (x > c && !main.includes(x) && !pli.some((p) => p.c === x)) dehorsPlus++
+  return p
+}
+/** Chances de sauver le Petit plus tard : bonnes si j'ai plus d'atouts que les autres, minces si je suis court. */
+const espoirPetit = (miens: number, dehors: number, n: number) => (dehors ? Math.min(0.97, Math.max(0.08, 0.45 + 0.17 * (miens - dehors / (n - 1)))) : 1)
+
+/** Rang que doit garder un atout fort : le jouer pour rien coûte plus que le poser à temps. Le 21 ne se perd jamais, il ne rapporte donc rien de plus. */
+const prixAtout = (c: Carte) => (c - PETIT) * 0.12 + (c === VINGT_ET_UN ? 5 : c >= VINGT_ET_UN - 3 ? 1.5 : 0)
+
+/**
+ * Écarte les coups que personne de sensé ne jouerait, quel que soit le niveau : couper du 21 quand le 5 suffit,
+ * offrir le Petit, une figure ou l'Excuse. Il reste toujours au moins une carte.
+ * `camp(k)` : vrai pour un allié sûr, faux pour un adversaire sûr, null si je l'ignore (à cinq).
+ */
+export function sensees(j: number, main: readonly Carte[], ok: readonly Carte[], pli: readonly Pose[], t: Table, camp: (k: number) => boolean | null): Carte[] {
+  const { n, tombees } = t
+  if (ok.length < 2) return [...ok]
+  const reste = main.length
+  const apres = n - pli.length - 1
+  const m = pli.length ? maitre(pli) : null
+  // L'Excuse se perd au dernier pli : c'est maintenant ou jamais.
+  if (reste === 2 && ok.includes(EXCUSE)) return [EXCUSE]
+  const prend = new Map(ok.map((c) => [c, c !== EXCUSE && (!m || maitre([...pli, { j, c }]).j === j)]))
+  const passees = (x: Carte) => !!tombees[x] || main.includes(x) || pli.some((p) => p.c === x)
+  let dehors = 0 // atouts encore chez les autres
+  let fort = 0
+  for (let a = PETIT; a < EXCUSE; a++) if (!passees(a)) { dehors++; fort = a }
+  let enjeu = 0
+  for (const p of pli) if (p.c !== EXCUSE) enjeu += valeur(p.c)
+  const sur = (c: Carte) => prend.get(c)! && (!apres || (estAtout(c) && c > fort))
+  // Le pli est déjà à un allié, et personne ne peut plus le lui prendre.
+  const allieSur = !!m && m.c !== EXCUSE && camp(m.j) === true && (!apres || (estAtout(m.c) && m.c > fort))
+  const perdu = !!m && m.c !== EXCUSE && camp(m.j) === false && (!apres || (estAtout(m.c) && m.c > fort))
+
+  const garder = (l: Carte[], f: (c: Carte) => boolean) => { const x = l.filter(f); return x.length ? x : l }
+  let l = [...ok]
+  // L'Excuse n'entame pas, sauf en fin de donne.
+  if (!m) l = garder(l, (c) => c !== EXCUSE || reste <= 4)
+  // Le Petit part s'il est à l'abri, ou s'il a plus de chances maintenant que plus tard ; jamais en entame tant qu'il reste des atouts.
+  const plusTard = espoirPetit(main.filter(estAtout).length - 1, dehors, n)
+  const petitMaintenant = ok.includes(PETIT) && (allieSur || (m ? prend.get(PETIT)! && tient(PETIT, j, main, pli, t, 1) > Math.max(0.3, plusTard) : !dehors))
+  l = garder(l, (c) => c !== PETIT || petitMaintenant || sur(c))
+  // Dernier à parler : le plus petit atout qui prend suffit. De même quand deux atouts ont exactement la même force.
+  l = garder(l, (c) => {
+    if (!estAtout(c) || c === PETIT) return true
+    return !l.some((d) => {
+      if (!estAtout(d) || d === PETIT || d >= c || prend.get(d) !== prend.get(c)) return false
+      if (!apres || !prend.get(c)) return true
+      for (let x = d + 1; x < c; x++) if (!passees(x)) return false
+      return true
+    })
+  })
+  // Le 21 attend un pli qui vaut la peine, ou la chasse au Petit.
+  if (reste > 3) l = garder(l, (c) => c !== VINGT_ET_UN || (m ? enjeu >= 10 : !passees(PETIT) && main.filter(estAtout).length >= 5))
+  // On ne donne ni figure ni bout à un pli perdu.
+  if (perdu) {
+    const min = Math.min(...l.filter((c) => !prend.get(c) && c !== EXCUSE).map(valeur))
+    l = garder(l, (c) => prend.get(c)! || c === EXCUSE || valeur(c) === min)
   }
-  const miennes = main.reduce((s, x) => s + (famille(x) === f ? 1 : 0), 0)
-  // Plus la couleur est usée, ou longue chez moi, plus elle risque la coupe.
-  const coupe = Math.min(0.92, 0.1 + 0.1 * tombees + Math.max(0, miennes - 3) * 0.07)
-  return (1 - coupe) * (dehorsPlus ? 0.45 / dehorsPlus : 1)
+  return l
 }
 
 function auJuge(j: number, main: readonly Carte[], ok: readonly Carte[], pli: readonly Pose[], t: Table, bruit?: () => number): Carte {
+  if (ok.length > 1) ok = sensees(j, main, ok, pli, t, t.camp ?? ((k) => t.attaque[k] === t.attaque[j]))
   if (ok.length === 1) return ok[0]
   const reste = main.length
   const moi = t.attaque[j]
@@ -53,20 +117,20 @@ function auJuge(j: number, main: readonly Carte[], ok: readonly Carte[], pli: re
   let contre = 0, avec = 0
   for (let k = 1; k < t.n - pli.length; k++) t.attaque[(j + k) % t.n] === moi ? avec++ : contre++
   const campTient = !!m && m.c !== EXCUSE && t.attaque[m.j] === moi
-  const siRien = campTient ? tient(m!.c, main, pli, t, contre) : avec ? 0.3 : 0.02
+  const siRien = campTient ? tient(m!.c, m!.j, main, pli, t, pli.length) : avec ? 0.3 : 0.02
   let atouts = 0, dehors = 0
   for (let a = PETIT; a < EXCUSE; a++) main.includes(a) ? atouts++ : t.tombees[a] || dehors++
   for (const c of ok) {
     let s: number
     if (c === EXCUSE) s = (2 * siRien - 1) * enjeu + (reste <= 2 ? 30 : reste <= 5 ? 3 : m ? -2.5 : -7)
     else {
-      const v = valeur(c)
+      const v = c === VINGT_ET_UN ? 1 : valeur(c)
       const prend = !m || (maitre([...pli, { j, c }]).j === j)
-      const p = prend ? tient(c, main, pli, t, contre) : siRien
+      const p = prend ? tient(c, j, main, pli, t, 1) : siRien
       s = (2 * p - 1) * (enjeu + v)
       if (estAtout(c)) {
-        s -= (c - PETIT) * 0.12
-        if (c === PETIT) s += p > 0.97 ? 6 : -16 * (1 - p) - (reste > 1 && atouts > 3 ? 1 : 0)
+        s -= prixAtout(c)
+        if (c === PETIT) s -= (2 * espoirPetit(atouts - 1, dehors, t.n) - 1) * 9 - (reste === 1 ? 6 : 0)
       } else if (!prend) s -= v > 1 ? 0.2 : 0
       if (!m) {
         if (estAtout(c)) {
@@ -90,6 +154,16 @@ function auJuge(j: number, main: readonly Carte[], ok: readonly Carte[], pli: re
 
 /* ---------- Imaginer les mains cachées ---------- */
 type Monde = { mains: Carte[][]; ecart: Carte[]; chien: Carte[]; partenaire: number | null }
+
+/** `j` pose `c` sur `pli` : s'il ne fournit pas, on sait qu'il n'a plus la couleur. */
+function noterVide(vides: Uint8Array, pli: readonly Pose[], j: number, c: Carte) {
+  const premier = pli.find((p) => p.c !== EXCUSE)
+  if (!premier || c === EXCUSE) return
+  const f = famille(premier.c), g = famille(c)
+  if (f === g) return
+  vides[j * 5 + f] = 1
+  if (g !== ATOUT) vides[j * 5 + ATOUT] = 1
+}
 
 /** Ce que les plis joués ont révélé : couleurs absentes, et atout le plus fort possible, pour chaque joueur. */
 function indices(v: Vue) {
@@ -162,7 +236,7 @@ export function imaginer(v: Vue, a: Alea, ind = indices(v)): Monde {
 }
 
 /* ---------- Jouer une donne imaginée jusqu'au bout ---------- */
-type Suite = { n: 3 | 4 | 5; preneur: number; contrat: number; appelee: Carte | null; plis: Pli[]; pli: Pose[]; tour: number; poignees: { taille: number }[]; chelem: boolean }
+type Suite = { n: 3 | 4 | 5; preneur: number; contrat: number; appelee: Carte | null; plis: Pli[]; pli: Pose[]; tour: number; poignees: { taille: number }[]; chelem: boolean; vides: Uint8Array }
 
 /** Rend le compte final. `premiere` : la carte à essayer d'abord. */
 function finir(s: Suite, monde: Monde, premiere: Carte | null) {
@@ -173,7 +247,7 @@ function finir(s: Suite, monde: Monde, premiere: Carte | null) {
   let tour = s.tour
   const tombees = new Uint8Array(78)
   for (const p of plis) for (const x of p.cartes) tombees[x.c] = 1
-  const table: Table = { n: s.n, attaque, preneur: s.preneur, tombees }
+  const table: Table = { n: s.n, attaque, preneur: s.preneur, tombees, vides: Uint8Array.from(s.vides) }
   const total = CARTES_MAIN[s.n]
   while (plis.length < total) {
     const main = mains[tour]
@@ -181,6 +255,7 @@ function finir(s: Suite, monde: Monde, premiere: Carte | null) {
     const c = premiere ?? auJuge(tour, main, ok, pli, table)
     premiere = null
     main.splice(main.indexOf(c), 1)
+    noterVide(table.vides, pli, tour, c)
     pli.push({ j: tour, c })
     if (pli.length < s.n) { tour = (tour + 1) % s.n; continue }
     const x = pli.find((p) => p.c === EXCUSE)
@@ -240,7 +315,7 @@ function chances(v: Vue, a: Alea, essais: number, fin: number): { ouvert: number
     const p = appelee === null ? -1 : m.mains.findIndex((x) => x.includes(appelee))
     const partenaire = p < 0 ? null : p
     const tour = (v.donneur + 1) % v.n
-    const s: Suite = { n: v.n, preneur: v.moi, contrat: 2, appelee, plis: [], pli: [], tour, poignees: [], chelem: false }
+    const s: Suite = { n: v.n, preneur: v.moi, contrat: 2, appelee, plis: [], pli: [], tour, poignees: [], chelem: false, vides: new Uint8Array(v.n * 5) }
     const main = [...v.main, ...m.chien]
     const ecart = ecartsPossibles(main, m.chien.length, appelee)[0]
     if (finir(s, { ...m, partenaire, ecart, mains: m.mains.map((x, j) => (j === v.moi ? main.filter((c) => !ecart.includes(c)) : x)) }, null).reussi) r.ouvert++
@@ -252,9 +327,9 @@ function chances(v: Vue, a: Alea, essais: number, fin: number): { ouvert: number
 }
 
 function encherir(v: Vue, f: Force, a: Alea): number {
-  const c = chances(v, a, f.mondes ? Math.max(24, f.mondes / 2) : 14, Date.now() + Math.max(250, f.ms))
-  const flou = f.flou ? (a.n() - 0.5) * f.flou * 0.06 : 0
-  const voulu = c.contre + flou > 0.86 ? 4 : c.sans + flou > 0.74 ? 3 : c.ouvert + flou > 0.52 ? 2 : c.ouvert + flou > 0.36 ? 1 : 0
+  const c = chances(v, a, f.mondes ? Math.max(24, f.mondes / 2) : 24, Date.now() + Math.max(250, f.ms))
+  const flou = f.flou ? (a.n() - 0.5) * f.flou * 0.03 : 0
+  const voulu = c.contre + flou > 0.86 ? 4 : c.sans + flou > 0.74 ? 3 : c.ouvert + flou > 0.56 ? 2 : c.ouvert + flou > 0.44 ? 1 : 0
   if (voulu > v.contrat) return voulu
   return 0
 }
@@ -271,7 +346,7 @@ function ecarter(v: Vue, f: Force, a: Alea): Action {
   for (; k < f.mondes / 2 && (k < 6 || Date.now() < fin); k++) {
     const m = imaginer(vide, a)
     for (const e of essais) {
-      const s: Suite = { n: v.n, preneur: v.moi, contrat: v.contrat, appelee: v.appelee, plis: [], pli: [], tour: (v.donneur + 1) % v.n, poignees: [], chelem: false }
+      const s: Suite = { n: v.n, preneur: v.moi, contrat: v.contrat, appelee: v.appelee, plis: [], pli: [], tour: (v.donneur + 1) % v.n, poignees: [], chelem: false, vides: new Uint8Array(v.n * 5) }
       const r = finir(s, { ...m, ecart: e.cartes, mains: m.mains.map((x, j) => (j === v.moi ? v.main.filter((c) => !e.cartes.includes(c)) : x)) }, null)
       e.s += r.gains[v.moi]
       if (r.chelem > 0) e.chelems++
@@ -283,24 +358,28 @@ function ecarter(v: Vue, f: Force, a: Alea): Action {
 
 function jouer(v: Vue, f: Force, a: Alea): Carte {
   if (v.ok.length === 1) return v.ok[0]
-  if (a.n() < f.bevue) return a.choix(v.ok)
   const tombees = new Uint8Array(78)
   for (const p of v.plis) for (const x of p.cartes) tombees[x.c] = 1
-  if (!f.mondes) {
-    // Tant que l'appel n'est pas tombé, un défenseur ne sait pas avec qui il joue : il se fie au preneur seul.
-    const attaque = v.tailles.map((_, j) => j === v.preneur || j === v.partenaire)
-    return auJuge(v.moi, v.main, v.ok, v.pli, { n: v.n, attaque, preneur: v.preneur!, tombees }, () => (a.n() - 0.5) * f.flou * 2)
-  }
+  const vides = new Uint8Array(v.n * 5)
+  for (const x of [...v.plis.map((p) => p.cartes), v.pli]) x.forEach((p, i) => noterVide(vides, x.slice(0, i), p.j, p.c))
+  const camp = (k: number) => { const x = campDe(v, k), moi = campDe(v, v.moi); return k === v.moi ? true : x === null ? null : x === moi }
+  // Tant que l'appel n'est pas tombé, un défenseur ne sait pas avec qui il joue : il se fie au preneur seul.
+  const attaque = v.tailles.map((_, j) => j === v.preneur || j === v.partenaire)
+  const table: Table = { n: v.n, attaque, preneur: v.preneur!, tombees, vides, camp }
+  const ok = sensees(v.moi, v.main, v.ok, v.pli, table, camp)
+  // Une bévue reste une carte qu'un débutant pourrait jouer.
+  if (ok.length === 1 || a.n() < f.bevue) return a.choix(ok)
+  if (!f.mondes) return auJuge(v.moi, v.main, ok, v.pli, table, () => (a.n() - 0.5) * f.flou * 2)
   // Deux cartes voisines et de même valeur se valent : inutile d'essayer les deux.
   const libres = new Set([...v.main, ...v.plis.flatMap((p) => p.cartes.map((x) => x.c))])
-  const essais = [...v.ok].sort((x, y) => x - y).filter((c, i, l) => {
+  const essais = [...ok].sort((x, y) => x - y).filter((c, i, l) => {
     const d = l[i - 1]
     if (d === undefined || c === EXCUSE || d === PETIT || famille(c) !== famille(d) || valeur(c) !== valeur(d)) return true
     for (let x = d + 1; x < c; x++) if (!libres.has(x)) return true
     return false
   }).map((c) => ({ c, s: 0 }))
   if (essais.length === 1) return essais[0].c
-  const s: Suite = { n: v.n, preneur: v.preneur!, contrat: v.contrat, appelee: v.appelee, plis: v.plis, pli: v.pli, tour: v.moi, poignees: v.poignees, chelem: v.chelem }
+  const s: Suite = { n: v.n, preneur: v.preneur!, contrat: v.contrat, appelee: v.appelee, plis: v.plis, pli: v.pli, tour: v.moi, poignees: v.poignees, chelem: v.chelem, vides }
   const ind = indices(v)
   const fin = Date.now() + f.ms
   for (let k = 0; k < f.mondes && (k < 5 || Date.now() < fin); k++) {
