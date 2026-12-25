@@ -56,7 +56,7 @@ const magasin: Magasin = {
       session_id: sessionId, user_id: userId, appareil_id: appareilId, methode: "cle",
       ouverte_le: new Date().toISOString(), ouverte_jusqua: jusqua,
     });
-    return error ? null : jusqua; // session inconnue (déconnectée) : clé étrangère refusée
+    return error ? null : jusqua;
   },
 };
 

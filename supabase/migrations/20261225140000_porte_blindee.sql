@@ -54,7 +54,7 @@ revoke all on public.nido_porte_defis from anon, authenticated;
 
 -- 2. Porte ouverte, par session --------------------------------------------------------------
 create table if not exists public.nido_porte (
-  session_id uuid primary key references auth.sessions (id) on delete cascade,
+  session_id uuid primary key,              -- claim session_id du jeton (pas de clé étrangère : auth.sessions n'est pas sauvegardée)
   user_id uuid not null references auth.users (id) on delete cascade,
   appareil_id uuid references public.nido_appareils (id) on delete cascade,
   methode text not null check (methode in ('cle', 'code')),
