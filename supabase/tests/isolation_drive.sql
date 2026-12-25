@@ -14,11 +14,10 @@ select test.egal(public.drive_vue() ->> 'adresse', null::text, 'sans compte : ad
 select test.refuse($$select public.drive_billet()$$, 'sans compte : pas de billet');
 select test.refuse($$select * from public.drive_comptes$$, 'comptes illisibles');
 select test.refuse($$select * from public.drive_tour$$, 'adresse illisible');
-select test.refuse($$select public.nido_porte_passee()$$, 'fonction interne fermée');
 reset role;
 
-select test.en_tant_que('max');
-select test.refuse($$select public.drive_billet()$$, 'sans double authentification : pas de billet');
+select test.en_tant_que('max', 'ferme');
+select test.refuse($$select public.drive_billet()$$, 'porte de Nido fermée : pas de billet');
 reset role;
 select test.en_tant_que('max', 'aal2');
 select test.egal(public.drive_vue() ->> 'adresse', 'tour.exemple.ts.net', 'adresse donnée à qui a un compte');

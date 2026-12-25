@@ -30,11 +30,17 @@ alter table public.drive_billets enable row level security;
 revoke all on public.drive_tour, public.drive_comptes, public.drive_billets from anon, authenticated;
 
 -- La porte d’entrée de Nido est-elle passée ? Commune à toutes les applis : si la règle change, seul ce corps change.
-create function public.nido_porte_passee() returns boolean
-  language sql stable security definer set search_path = '' as $$
-  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
-$$;
-revoke all on function public.nido_porte_passee() from public, anon, authenticated, service_role;
+-- Créée seulement si elle manque : la porte blindée (migration porte_blindee) a sa propre règle, plus stricte, à garder.
+do $si_absente$
+begin
+  if to_regprocedure('public.nido_porte_passee()') is null then
+    create function public.nido_porte_passee() returns boolean
+      language sql stable security definer set search_path = '' as $$
+      select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+    $$;
+    revoke all on function public.nido_porte_passee() from public, anon, authenticated, service_role;
+  end if;
+end $si_absente$;
 
 -- Ce que l'écran affiche. L'adresse n'est donnée qu'aux personnes qui ont un compte.
 create function public.drive_vue() returns jsonb
