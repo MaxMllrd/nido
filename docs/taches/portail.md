@@ -8,10 +8,14 @@ _(rien)_
 
 ## Mise en prod
 
-- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
-  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
-  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
-
+- **Porte blindée** (demande de Max, 25/12, après l'audit de sécurité) : mot de passe + clé de l'appareil (Face ID, Touch ID,
+  Windows Hello) ou code frais en secours, nouvel appareil approuvé depuis un appareil déjà approuvé (premier appareil par
+  l'admin), verrou après 5 min sans activité (réglable) et 30 s en arrière-plan, vérifié par la base (garde de l'API,
+  règle restrictive sur les tables, fichiers de Documents) et par ia-relais, parley-ai et recettes-tiktok. Réglages ›
+  Sécurité, Admin › Inscriptions. Pour la mise en ligne, dans l'ordre : 1) migration `20261225140000_porte_blindee` ;
+  2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
+  enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
+  Hors périmètre : Homy (à voir avec Léa) et Banque.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -28,7 +32,9 @@ _(rien)_
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
-- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
+  connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
+  secours imprimables pour un compte sans double auth.
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).
@@ -42,6 +48,9 @@ _(rien)_
 
 ## Terminé
 
+- **« Ne plus demander » sur les rappels** (demande de Max, PR 80, en ligne le 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
+  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
+  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
 - **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
   textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
   de Loisirs et la 3D de dIAy gardent leur propre zoom.

@@ -8,8 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
-  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
+_(rien)_
 
 ## À faire
 
@@ -20,6 +19,8 @@ _(rien)_
 
 ## Terminé
 
+- **« Ne plus demander »** (demande de Max, PR 80, en ligne le 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
+  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 - Chaque joueur utilise sa propre clé Gemini (plus de clé commune), invitation à l'ajouter dans les réglages de Nido (PR 2). Clé rangée côté serveur depuis le 21/12 (fonction `parley-ai`).
 - Profils Parley visibles seulement par les membres de son groupe (étape 4 de Nido Core, migration `parley_profils_et_projets`, appliquée le 21/12).
 - Mission de l'enquête affichée en permanence, en anglais et en français (PR 13).

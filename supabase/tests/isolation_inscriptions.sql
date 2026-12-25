@@ -20,7 +20,7 @@ select test.refuse($$select public.portail_admin_inscriptions()$$, 'un utilisate
 select test.egal((select count(*) from public.portail_inscriptions), 0::bigint, 'table des demandes illisible pour un utilisateur');
 select test.egal(test.lignes($$update public.portail_inscription_reglage set mode = 'ferme'$$), 0, 'écriture directe du réglage sans effet');
 reset role;
-select test.en_tant_que('max');
+select test.en_tant_que('max', 'ferme');
 select test.refuse($$select public.portail_admin_inscription_mode('ferme')$$, 'admin sans double auth : refusé');
 reset role;
 

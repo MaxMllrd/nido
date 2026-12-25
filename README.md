@@ -66,6 +66,12 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 **Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
 avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont accès.
 
+**Porte blindée** : entrer demande le mot de passe **et** la clé de l’appareil, gardée par Face ID, Touch ID ou Windows
+Hello (en secours, le code de double authentification). Chaque nouvel appareil doit être approuvé depuis un appareil déjà
+approuvé ; le premier appareil d’un compte, par l’admin. Nido se verrouille après 5 minutes sans activité (réglable) et
+dès qu’il reste 30 secondes en arrière-plan. C’est la base qui vérifie, pas seulement l’écran : sans la porte, elle ne
+rend rien. Une fois entré, toutes les applis s’ouvrent sans redemander de code.
+
 ### Accueil (Mes applis)
 - Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
 - Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
@@ -106,17 +112,18 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
   l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
   Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
   Les rappels (configurer une IA, clé Gemini de Parley…) ont un bouton « Ne plus demander », réversible ici.
+- **Sécurité** : appareils (approuver, renommer, retirer) et délai de verrouillage.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
 
 Tout suit sur tous les appareils, en direct, et les applis reprennent le thème et le profil.
 
 ### Admin
-Réservé aux administrateurs, avec un code de double authentification.
+Réservé aux administrateurs, une fois la porte passée.
 - **Vue d’ensemble** : qui est en ligne, connexions passées, temps par appli.
 - **Utilisateurs** : fiche complète, note privée, export des données, déconnexion partout, réinitialisation de la double
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
-- **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
+- **Inscriptions** : appareils en attente (premier appareil d’un compte), et qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
   l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
@@ -332,7 +339,8 @@ Détail : [architecture](docs/nido-core/architecture.md) · [audit et risques](d
 ## Sécurité et vie privée
 
 - Chaque table a ses règles d’accès (RLS), et des [tests d’isolation](supabase/tests) vérifient que personne ne lit les données d’un autre.
-- Double authentification pour tous, **obligatoire pour administrer**.
+- **Porte blindée** vérifiée par la base : mot de passe + clé de l’appareil (ou code), appareils approuvés, verrou
+  automatique. Homy (appli de Léa) et Banque (adresse à part, coffre Face ID) restent hors de cette porte pour l’instant.
 - Inscriptions ouvertes, sur validation de l’admin ou fermées, contrôlées par la base à la création de chaque compte.
 - Clés d’IA dans un coffre-fort côté serveur ; un navigateur ne peut pas les relire.
 - Journaux effacés après une durée réglable. Export et suppression du compte par chacun.
@@ -355,10 +363,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 23 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 24 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
-| [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
+| [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
@@ -368,7 +376,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
-| **Total** | **0** | **9** | **76** | **105** |
+| **Total** | **0** | **8** | **76** | **107** |
 
 ### 🔨 En cours
 
@@ -378,9 +386,14 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
-  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
-  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
+- **Porte blindée** (demande de Max, 25/12, après l'audit de sécurité) : mot de passe + clé de l'appareil (Face ID, Touch ID,
+  Windows Hello) ou code frais en secours, nouvel appareil approuvé depuis un appareil déjà approuvé (premier appareil par
+  l'admin), verrou après 5 min sans activité (réglable) et 30 s en arrière-plan, vérifié par la base (garde de l'API,
+  règle restrictive sur les tables, fichiers de Documents) et par ia-relais, parley-ai et recettes-tiktok. Réglages ›
+  Sécurité, Admin › Inscriptions. Pour la mise en ligne, dans l'ordre : 1) migration `20261225140000_porte_blindee` ;
+  2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
+  enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
+  Hors périmètre : Homy (à voir avec Léa) et Banque.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -388,11 +401,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Parley (anglais)**
-
-- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
-  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -428,7 +436,9 @@ _Rien pour l’instant._
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 - **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
-- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
+  connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
+  secours imprimables pour un compte sans double auth.
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).

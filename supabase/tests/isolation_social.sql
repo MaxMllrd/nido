@@ -85,7 +85,7 @@ select test.refuse(format($$select public.social_demander_par_code(%L)$$, :'code
 select test.egal((select count(*) from public.social_blocages), 0::bigint, 'sam ne voit pas qu''elle est bloquée');
 reset role;
 
-select test.en_tant_que('max');
+select test.en_tant_que('max', 'ferme');
 select test.refuse($$select * from public.social_admin_signalements()$$, 'admin sans double authentification refusé');
 reset role;
 select test.en_tant_que('max', 'aal2');

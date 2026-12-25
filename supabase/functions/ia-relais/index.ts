@@ -22,6 +22,16 @@ async function utilisateur(auth: string): Promise<string | null> {
   return ((await res.json()) as { id?: string }).id ?? null;
 }
 
+/** Porte de Nido passée pour cette session (clé de l'appareil ou code frais, voir la migration porte_blindee). */
+async function portePassee(auth: string): Promise<boolean> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nido_porte_passee`, {
+    method: "POST",
+    headers: { authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", "content-type": "application/json" },
+    body: "{}",
+  });
+  return res.ok && (await res.json()) === true;
+}
+
 async function cleDe(userId: string, fournisseur: string): Promise<string | null> {
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -43,6 +53,7 @@ Deno.serve(async (req) => {
 
   const userId = await utilisateur(req.headers.get("authorization") ?? "");
   if (!userId) return erreur(401, "Session expirée, reconnecte-toi à Nido.");
+  if (!(await portePassee(req.headers.get("authorization") ?? ""))) return erreur(403, "Nido est verrouillé : déverrouille-le puis réessaie.");
   if (!autorise(userId)) return erreur(429, "Trop de demandes à l'IA, réessaie dans une minute.");
 
   const cle = await cleDe(userId, cible.fournisseur);

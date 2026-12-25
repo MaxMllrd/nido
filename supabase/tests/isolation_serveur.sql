@@ -12,7 +12,7 @@ select test.refuse($$select public.serveur_code()$$, 'un utilisateur ne relie pa
 select test.refuse($$select public.serveur_prise_config()$$, 'clé de la prise illisible');
 select test.refuse($$select public.serveur_battement('x', 'b', now())$$, 'un compte ne se fait pas passer pour la tour');
 reset role;
-select test.en_tant_que('max');
+select test.en_tant_que('max', 'ferme');
 select test.egal(public.serveur_vue(), null::jsonb, 'admin sans double auth : rien');
 select test.refuse($$select public.serveur_code()$$, 'admin sans double auth : pas de code');
 reset role;

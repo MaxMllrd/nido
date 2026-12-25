@@ -48,7 +48,7 @@ select test.egal((select count(*) from public.ia_reponses), 0::bigint, 'plus rie
 select test.en_tant_que('lison');
 select test.refuse($$select public.ia_chantier_ouvrir('jeux', 'x')$$, 'atelier fermé aux autres');
 reset role;
-select test.en_tant_que('max');
+select test.en_tant_que('max', 'ferme');
 select test.refuse($$select public.ia_chantier_ouvrir('jeux', 'x')$$, 'admin sans double auth : refusé');
 reset role;
 select test.en_tant_que('max', 'aal2');
