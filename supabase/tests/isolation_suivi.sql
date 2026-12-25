@@ -95,7 +95,7 @@ select test.en_tant_que(null);
 select test.refuse($$select * from public.portail_sessions_calc$$, 'vue interdite aux anonymes');
 
 -- 8. Admin.
-select test.en_tant_que('max', 'aal1');
+select test.en_tant_que('max', 'ferme');
 select test.refuse($$select public.portail_admin_analytics(30)$$, 'analytics sans double auth refusé');
 select test.en_tant_que('max', 'aal2');
 select test.egal((select (public.portail_admin_analytics(30) -> 'kpi' ->> 'connexions')::int >= 5), true, 'analytics : connexions comptées');

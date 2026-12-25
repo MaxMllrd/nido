@@ -500,6 +500,67 @@
     document.head.appendChild(s);
   }
 
+  /* ---------- Porte blindée (voir la migration porte_blindee) ---------- */
+  // La porte de Nido s'ouvre avec la clé de l'appareil (Face ID…) sur le portail. Dans une sous-appli,
+  // le kit la garde ouverte tant qu'on s'en sert, et renvoie au portail (verrou, puis retour ici)
+  // après le délai sans activité ou 30 s en arrière-plan.
+  var porte = { delai: 5, derniere: Date.now(), prolongee: 0, cacheeLe: null, finie: false };
+
+  function porteRpc(nom) {
+    var s = session();
+    if (!sessionValid(s)) return Promise.resolve(undefined);
+    return fetch(SB_URL + '/rest/v1/rpc/' + nom, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}',
+    }).then(function (r) {
+      if (r.status === 404) return undefined; // base pas encore à jour : on ne verrouille rien
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function verrouiller(fermer) {
+    if (porte.finie) return;
+    porte.finie = true;
+    var aller = function () { api.login(); };
+    if (fermer) porteRpc('nido_porte_fermer').then(aller, aller);
+    else aller();
+  }
+
+  function prolonger() {
+    porte.prolongee = Date.now();
+    return porteRpc('nido_porte_prolonger').then(function (jusqua) {
+      if (jusqua === null) verrouiller(false);
+    }, function () {});
+  }
+
+  function surveillerPorte() {
+    if (passive || !session()) return;
+    porteRpc('nido_porte_delai').then(function (d) {
+      if (typeof d === 'number') porte.delai = d;
+    }, function () {});
+    prolonger();
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (e) {
+      window.addEventListener(e, function () { porte.derniere = Date.now(); }, { passive: true, capture: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) porte.cacheeLe = Date.now();
+      else if (porte.cacheeLe !== null) {
+        var absent = Date.now() - porte.cacheeLe;
+        porte.cacheeLe = null;
+        if (absent > 30000) verrouiller(true);
+        else prolonger();
+      }
+    });
+    setInterval(function () {
+      if (porte.finie || document.hidden || !session()) return;
+      var t = Date.now();
+      if (t - porte.derniere >= porte.delai * 60000) return verrouiller(true);
+      if (porte.derniere > porte.prolongee && t - porte.prolongee >= 60000) prolonger();
+    }, 15000);
+  }
+
   /* ---------- Démarrage ---------- */
 
   applyTheme();
@@ -509,6 +570,7 @@
     if (barTarget) startPresence();
     lastRefresh = Date.now();
     if (!passive) refresh();
+    surveillerPorte();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

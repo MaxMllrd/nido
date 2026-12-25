@@ -184,6 +184,16 @@ async function handle(action: string, p: any, userId: string | null) {
   }
 }
 
+/** Porte de Nido passée pour cette session (clé de l'appareil ou code frais, voir la migration porte_blindee). */
+async function portePassee(auth: string): Promise<boolean> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nido_porte_passee`, {
+    method: "POST",
+    headers: { authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", "content-type": "application/json" },
+    body: "{}",
+  });
+  return res.ok && (await res.json()) === true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -198,6 +208,11 @@ Deno.serve(async (req) => {
       });
     }
     const userId = ((await who.json()) as { id?: string }).id ?? null;
+    if (!(await portePassee(auth))) {
+      return new Response(JSON.stringify({ error: "Nido est verrouillé : déverrouille-le puis réessaie." }), {
+        status: 403, headers: { ...CORS, "content-type": "application/json" },
+      });
+    }
     const { action, payload } = await req.json();
     const result = await handle(action, payload ?? {}, userId);
     return new Response(JSON.stringify(result), { headers: { ...CORS, "content-type": "application/json" } });

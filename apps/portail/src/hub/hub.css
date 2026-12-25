@@ -3573,3 +3573,59 @@ a.p-btn {
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* Porte blindée : écran verrouillé et appareils (Réglages › Sécurité, Admin › Inscriptions) */
+.p-porte {
+  text-align: center;
+}
+.p-porte .p-field {
+  text-align: left;
+}
+.p-porte-icone {
+  font-size: 2.4rem;
+  line-height: 1;
+  margin: 0 auto 6px;
+}
+.p-petit {
+  font-size: 0.85rem;
+}
+.p-porte-reglages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.p-appareils {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-appareils li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 12px;
+}
+.p-appareils li.attente {
+  border-color: var(--p-accent);
+}
+.p-appareils li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.p-appareils .p-tag {
+  align-self: flex-start;
+}
+.p-appareil-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

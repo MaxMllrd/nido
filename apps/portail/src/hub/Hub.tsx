@@ -6,7 +6,9 @@ import { authMessage, hub, hubAuth, latestDownloads, visitorPlatform, type Downl
 import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
-import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
+import { ReglageDoubleAuth } from './DoubleAuth';
+import { EcranPorte, ReglagesPorte } from './Porte';
+import { EVT_FERMEE, etatPorte, surveillerActivite, type EtatPorte } from './porte';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
@@ -125,15 +127,15 @@ export function Hub() {
   // Bannissement (compte ou adresse IP) : déconnexion et écran dédié.
   const onBanni = useCallback(() => void signOut(), []);
   const statut = useStatut(!!session, onBanni);
-  // Double authentification : niveau relu à chaque nouveau jeton (connexion, code validé).
-  const [assurance, relireAssurance] = useAssurance(session ? session.access_token : null);
+  // Porte blindée : clé de l'appareil (Face ID…) ou code, relue à chaque nouvelle session.
+  const [porte, , porteOuverte] = usePorte(session && !statut.banni && !statut.inscription ? sessionIdDe(session.access_token) : null);
 
   if (session === undefined) return <div className="p-boot" aria-busy="true" />;
   if (statut.banni) return <BanScreen statut={statut} />;
   if (statut.inscription) return <AttenteScreen refusee={statut.inscription === 'refusee'} onRetour={statut.effacer} />;
   if (!session) return <Login />;
-  if (!assurance) return <div className="p-boot" aria-busy="true" />;
-  if (assurance.requis === 'aal2' && assurance.actuel !== 'aal2') return <CodeDoubleAuth onOk={relireAssurance} onSortir={() => void signOut()} />;
+  if (!porte) return <div className="p-boot" aria-busy="true" />;
+  if (!porte.ouverte) return <EcranPorte etat={porte} onOuverte={porteOuverte} onSortir={() => void signOut()} />;
   // Connexion demandée par une sous-appli (/?retour=/anglais/) : on y retourne.
   if (!recovering && goBackAfterLogin()) return <div className="p-boot" aria-busy="true" />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
@@ -154,6 +156,51 @@ export function Hub() {
       <Annonces userId={session.user.id} />
     </>
   );
+}
+
+/** Identifiant de la session Supabase (claim session_id du jeton) : la porte s'ouvre par session. */
+function sessionIdDe(jeton: string): string {
+  try {
+    const p = JSON.parse(atob(jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { session_id?: string };
+    return p.session_id ?? jeton;
+  } catch {
+    return jeton;
+  }
+}
+
+type Porte = EtatPorte & { ancien?: boolean };
+
+/**
+ * État de la porte pour cette session, refermée par le serveur (réponse « porte fermée »), par
+ * l'inactivité ou par l'arrière-plan (voir porte.ts).
+ */
+function usePorte(sessionId: string | null): [Porte | null, () => void, () => void] {
+  const [etat, setEtat] = useState<Porte | null>(null);
+  const relire = useCallback(() => {
+    void etatPorte().then(setEtat, (e: { code?: string }) =>
+      // Base pas encore à jour (fonction absente) : l'ancienne entrée reste valable.
+      setEtat(
+        e?.code === 'PGRST202'
+          ? { ouverte: true, jusqua: null, delai: 5, approuves: 0, en_attente: 0, ancien: true }
+          : { ouverte: false, jusqua: null, delai: 5, approuves: 0, en_attente: 0 },
+      ),
+    );
+  }, []);
+  useEffect(() => {
+    setEtat(null);
+    if (sessionId) relire();
+  }, [sessionId, relire]);
+  useEffect(() => {
+    window.addEventListener(EVT_FERMEE, relire);
+    return () => window.removeEventListener(EVT_FERMEE, relire);
+  }, [relire]);
+  const ouverte = !!etat?.ouverte && !etat.ancien;
+  const delai = etat?.delai ?? 5;
+  useEffect(() => {
+    if (!ouverte) return;
+    return surveillerActivite(delai, () => setEtat((e) => e && { ...e, ouverte: false }));
+  }, [ouverte, delai]);
+  return [etat, relire, relire];
 }
 
 /* =========================================================================
@@ -882,6 +929,10 @@ function SettingsPage(props: {
 
       <Section title="Clés API" hint="Chiffrées dans le coffre-fort Supabase et transmises aux applis qui en ont besoin (IA), sur tous tes appareils.">
         <ApiKeys keys={props.keys} onChanged={props.onKeysChanged} />
+      </Section>
+
+      <Section title="Sécurité" hint="Nido s’ouvre avec la clé de chaque appareil (Face ID, Windows Hello) et se verrouille tout seul.">
+        <ReglagesPorte />
       </Section>
 
       <Section title="Compte">

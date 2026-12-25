@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { hub } from '../auth';
+import { AppareilsEnAttente } from '../Porte';
 import { apresEcriture, useServeur, type EtatServeur } from '../../lib/serveur';
 
 /**
@@ -70,6 +71,7 @@ export function InscriptionsTab({ etat }: { etat: EtatServeur<Inscriptions> }) {
 
   return (
     <div className="p-social-colonne">
+      <AppareilsEnAttente />
       <section className="p-card p-social-bloc">
         <h2>Qui peut créer un compte ?</h2>
         <div className="p-cats p-insc-modes" role="radiogroup" aria-label="Mode d’inscription">

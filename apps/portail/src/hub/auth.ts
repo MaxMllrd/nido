@@ -9,9 +9,22 @@ import { SOFTWARE_BUCKET, type SoftwareFolder } from './links';
  */
 let client: SupabaseClient | null = null;
 
+/** Repère la réponse « porte fermée » du serveur (porte blindée) et prévient l'écran (voir porte.ts). */
+async function fetchSurveille(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const r = await fetch(input, init);
+  if (r.status === 403)
+    void r
+      .clone()
+      .text()
+      .then((t) => t.includes('nido_porte_fermee') && window.dispatchEvent(new Event('nido-porte-fermee')))
+      .catch(() => undefined);
+  return r;
+}
+
 export function hub(): SupabaseClient {
   client ??= createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'diay.auth' },
+    global: { fetch: fetchSurveille },
   });
   return client;
 }

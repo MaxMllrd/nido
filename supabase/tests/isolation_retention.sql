@@ -20,7 +20,7 @@ select test.refuse($$select public.core_purger_maintenant()$$, 'purge à la main
 select test.refuse($$select public.core_regler_conservation('core_journal', 30)$$, 'réglage réservé à l''admin');
 select test.egal(test.lignes($$update public.core_conservation set jours = 30$$), 0, 'écriture directe sans effet (RLS)');
 
-select test.en_tant_que('max', 'aal1');
+select test.en_tant_que('max', 'ferme');
 select test.refuse($$select public.core_purger_maintenant()$$, 'admin sans double authentification refusé');
 
 select test.en_tant_que('max', 'aal2');

@@ -78,7 +78,7 @@ select test.egal((select count(*) from public.portail_apps), 0::bigint, 'catalog
 reset role;
 
 -- 8. Admin sans double authentification : refusé, même avec le bon mot de passe.
-select test.en_tant_que('max', 'aal1');
+select test.en_tant_que('max', 'ferme');
 select test.egal(public.portail_is_admin(), false, 'admin sans code : pas admin');
 select test.egal(public.portail_admin_statut(), '{"ok": false, "membre": true}'::jsonb, 'admin sans code : statut membre non validé');
 select test.refuse('select public.portail_admin_users()', 'admin sans code : liste des utilisateurs');
