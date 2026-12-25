@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480">
+<defs>
+<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f5f55"/><stop offset="1" stop-color="#7cc7a8"/></linearGradient>
+<radialGradient id="l"><stop offset="0" stop-color="#ffe3a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe3a8" stop-opacity="0"/></radialGradient>
+<filter id="o" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0d332d" flood-opacity=".28"/></filter>
+</defs>
+<rect width="960" height="480" fill="url(#f)"/>
+<circle cx="800" cy="70" r="320" fill="url(#l)"/>
+<g filter="url(#o)">
+<path d="M330 118h116l38 40h146a34 34 0 0 1 34 34v164a34 34 0 0 1-34 34H330a34 34 0 0 1-34-34V152a34 34 0 0 1 34-34z" fill="#fff" fill-opacity=".45"/>
+<rect x="352" y="146" width="256" height="170" rx="18" fill="#fff" fill-opacity=".85"/>
+<path d="M330 214h300a34 34 0 0 1 34 34v108a34 34 0 0 1-34 34H330a34 34 0 0 1-34-34V248a34 34 0 0 1 34-34z" fill="#fff"/>
+</g>
+<path d="M430 336a30 30 0 0 1 4-60 48 48 0 0 1 92-6 34 34 0 0 1 4 66z" fill="#2f7d6b"/>
+</svg>

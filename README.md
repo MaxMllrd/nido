@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -43,10 +43,11 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, et les échecs | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
+| ☁️ | **Nido Drive** | Maison | Ses fichiers et photos sur la tour, comme Google Drive | [à venir](docs/taches/drive.md) | [`drive.sh`](apps/portail/public/tour/drive.sh) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -244,6 +245,9 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
   grimper reliés par un fil, poser des portails, cuisiner contre la montre, guider l’autre dans le noir, quiz de couple…
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
+- **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
+  maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
+  y jouer seul.
 - **Une invitation** arrive dans le portail quand quelqu’un veut jouer. Si l’un des deux se déconnecte, la partie attend.
 - **Le quiz accepte vos propres questions**, et chaque jeu a ses sons et sa musique, qu'on coupe d'un bouton.
 - **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
@@ -275,6 +279,16 @@ OpenCode tourne sur la tour ; les agents (Gemini, Mistral, les modèles offerts 
 - **Tour éteinte** : tout attend, rien n’est perdu.
 
 En ligne. Détail et ce que ça expose : [Nido IA](apps/ia/README.md).
+
+## Nido Drive, ses fichiers sur la tour
+
+L’équivalent de Google Drive à la maison : Nextcloud, installé sur la tour en une commande.
+
+- **iPhone, PC et navigateur** : dossiers, envoi, aperçu, recherche, photos envoyées toutes seules, dossier synchronisé sous Windows.
+- **Partage par lien**, corbeille et anciennes versions.
+- **Joignable de partout** sans Tailscale sur le téléphone, tant que la tour est allumée.
+
+Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.md](docs/drive.md).
 
 ## Homy, la maison
 
@@ -348,9 +362,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 2 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **4** | **67** | **102** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
+| **Total** | **0** | **6** | **75** | **102** |
 
 ### 🔨 En cours
 
@@ -368,6 +383,12 @@ _Rien pour l’instant._
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
+**Nido Drive (les fichiers sur la tour)**
+
+- **Un Google Drive maison** (demande de Max, 25/12) : Nextcloud sur la tour en une commande, essayé en local avec de vrais
+  conteneurs. Reste : fusionner, lancer la commande sur la tour, essayer l’iPhone et le PC, puis créer la vignette dans
+  Admin › Applis (miniature `/miniatures/drive.svg`). Mode d’emploi : `docs/drive.md`.
+
 **Nido IA (discuter avec des agents qui se relaient)**
 
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
@@ -377,6 +398,12 @@ _Rien pour l’instant._
 - **Le vrai OpenCode 2 sur la tour** (demande de Max, 25/12) : même écran que sur son PC, relié à l’iPhone par QR code, enfermé
   dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
   Prêt, pas fusionné : migration `ia_tour_bureau`, fusion, puis relancer la commande sur la tour.
+
+**Nido Jeux (jeux à deux)**
+
+- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
+  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
+  avant la fusion : `20261223234500_jeux_mondes.sql`.
 
 ### 📋 À faire
 
@@ -523,6 +550,18 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Drive (les fichiers sur la tour)</b> · 6</summary>
+
+- **Vérifier en vrai** : débit de Tailscale Funnel, NextDNS sur l’iPhone, envoi automatique des photos, redémarrage de la tour.
+- **Deuxième copie** : garder tous les fichiers sur le PC, ou un disque externe.
+- **Compte de Léa**, avec un dossier commun, quand Max le voudra.
+- **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
+- **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
+- **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
+
+</details>
+
+<details>
 <summary><b>Nido IA (discuter avec des agents qui se relaient)</b> · 5</summary>
 
 - **Vérifier en vrai** : une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
@@ -536,8 +575,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 2</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 4</summary>
 
+- **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
+  plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
+- **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
 

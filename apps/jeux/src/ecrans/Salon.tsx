@@ -26,6 +26,8 @@ type Props = {
   arrive: () => void
   relancer: () => Promise<unknown>
   quitter: () => void
+  /** Passer dans « Notre nid » avec la même personne. */
+  nid: () => void
 }
 
 /** Les réponses du quiz sont intimes : on range la partie sans elles (l'autre appareil a la version complète). */
@@ -60,7 +62,7 @@ export function Salon(props: Props) {
   return <Dedans {...props} source={source} nos={nos} salle={salle} erreur={erreur} />
 }
 
-function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer, quitter, source, nos }: Props & { salle: Salle; erreur: string | null; source: SourceQuestions; nos: EtatServeur<MaQuestion[]> }) {
+function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer, quitter, nid, source, nos }: Props & { salle: Salle; erreur: string | null; source: SourceQuestions; nos: EtatServeur<MaQuestion[]> }) {
   const { partie, statut, autreLa, mots, ailleurs } = useSyncExternalStore(salle.abonner, salle.lire)
   const qui: Role = salon.hote ? 0 : 1
   const scores = useServeur<LigneBilan[]>(salon.id, () => bilan(salon.id), { sujets: [SUJET_BILAN] })
@@ -138,7 +140,7 @@ function Dedans({ salon, moi, salle, erreur, bilan = bilanDuo, arrive, relancer,
             <span><Oiseau role={1} taille={54} face={-1} dort={qui === 0 && !autreLa} />{salon.hote ? salon.nom : moi}</span>
           </section>
           <h2 className="titre-jeux">On joue à quoi ?</h2>
-          <CartesJeux choisir={(id) => salle.agir({ type: 'choisir', jeu: id })} etoiles={etoilesDe} />
+          <CartesJeux choisir={(id) => salle.agir({ type: 'choisir', jeu: id })} etoiles={etoilesDe} nid={() => { salle.dire('Je t’attends dans Notre nid 🏡'); setTimeout(nid, 300) }} />
         </>
       )}
 
