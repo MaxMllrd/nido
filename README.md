@@ -105,6 +105,7 @@ Chacun envoie une idée ou signale un défaut depuis **Suggestion**. L’admin l
 - **Notifications** : un interrupteur général qui coupe tout (bulles, bandeaux, pastilles du menu, notifications de
   l’appareil), puis un par genre : messages, demandes d’ami, invitations dans un groupe, invitations à jouer, trophées.
   Sur chaque appareil, on peut aussi recevoir une notification du téléphone ou du PC quand Nido est ouvert en arrière-plan.
+  Les rappels (configurer une IA, clé Gemini de Parley…) ont un bouton « Ne plus demander », réversible ici.
 - **Mes applis**, **clés API**, mot de passe, **double authentification**.
 - **Confidentialité** : ce que je partage, durées de conservation, export de toutes mes données, suppression du compte.
 
@@ -352,10 +353,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 23 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 23 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
-| [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
+| [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
@@ -365,7 +366,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 5 | 12 |
-| **Total** | **0** | **4** | **76** | **105** |
+| **Total** | **0** | **6** | **76** | **105** |
 
 ### 🔨 En cours
 
@@ -375,6 +376,9 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
+- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
+  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
+  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -382,6 +386,11 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Parley (anglais)**
+
+- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
+  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
 **Nido Drive (les fichiers sur la tour)**
 

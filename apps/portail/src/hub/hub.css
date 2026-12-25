@@ -3573,3 +3573,9 @@ a.p-btn {
   user-select: text;
   -webkit-touch-callout: default;
 }
+.p-ia-invite-fin {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -426,12 +426,27 @@ const INVITE_KEY = 'nido.ia-invite';
  * présentation très brève de l'onglet IA, si l'utilisateur n'a ni IA locale
  * ni clé API. `pret` : profil et clés chargés (évite un affichage à tort).
  */
-export function IaInvite({ userId, pret, configuree, surPageIa }: { userId: string; pret: boolean; configuree: boolean; surPageIa: boolean }) {
+export function IaInvite({
+  userId,
+  pret,
+  configuree,
+  surPageIa,
+  masque,
+  onNePlusDemander,
+}: {
+  userId: string;
+  pret: boolean;
+  configuree: boolean;
+  surPageIa: boolean;
+  /** « Ne plus demander » choisi (préférence du compte, suit sur tous les appareils). */
+  masque: boolean;
+  onNePlusDemander: () => void;
+}) {
   const cle = `${INVITE_KEY}.${userId}`;
   const [ouvert, setOuvert] = useState(false);
 
   useEffect(() => {
-    if (!pret || configuree || surPageIa) return;
+    if (!pret || configuree || surPageIa || masque) return;
     try {
       if (sessionStorage.getItem(cle)) return;
       sessionStorage.setItem(cle, '1');
@@ -445,7 +460,7 @@ export function IaInvite({ userId, pret, configuree, surPageIa }: { userId: stri
       setOuvert(true);
     }, 1200);
     return () => window.clearInterval(t);
-  }, [pret, configuree, surPageIa, cle]);
+  }, [pret, configuree, surPageIa, masque, cle]);
 
   if (!ouvert) return null;
   const aller = (o: IaOnglet) => {
@@ -471,9 +486,21 @@ export function IaInvite({ userId, pret, configuree, surPageIa }: { userId: stri
             <small>Gemini ou Mistral, rien à installer. 2 minutes.</small>
           </button>
         </div>
-        <button className="p-btn ghost" onClick={() => setOuvert(false)} autoFocus>
-          Plus tard
-        </button>
+        <div className="p-ia-invite-fin">
+          <button className="p-btn ghost" onClick={() => setOuvert(false)} autoFocus>
+            Plus tard
+          </button>
+          <button
+            className="p-btn ghost"
+            onClick={() => {
+              setOuvert(false);
+              onNePlusDemander();
+            }}
+          >
+            Ne plus demander
+          </button>
+        </div>
+        <small className="p-muted">Tu pourras le réafficher dans Réglages › Notifications.</small>
       </div>
     </div>,
     document.body,

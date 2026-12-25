@@ -50,6 +50,7 @@ import {
   type AppPref,
   type Preferences,
   type Profile,
+  RAPPELS,
 } from './portail';
 import { lireVue, type Vue } from './serveur/donnees';
 import { ServeurPage } from './serveur/ServeurPage';
@@ -370,7 +371,14 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'serveur' && (adminSansCode && !serveur.donnees ? <NotAllowed sansCode /> : <ServeurPage vue={serveur} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
-      <IaInvite userId={userId} pret={!!profile && keysLoaded} configuree={!!profile?.preferences.ia_locale || keys.length > 0} surPageIa={page === 'ia'} />
+      <IaInvite
+        userId={userId}
+        pret={!!profile && keysLoaded}
+        configuree={!!profile?.preferences.ia_locale || keys.length > 0}
+        surPageIa={page === 'ia'}
+        masque={!!profile?.preferences.rappels_masques?.includes('ia-invite')}
+        onNePlusDemander={() => updatePrefs({ rappels_masques: [...new Set([...(profile?.preferences.rappels_masques ?? []), 'ia-invite'])] })}
+      />
     </div>
   );
 }
@@ -874,6 +882,14 @@ function SettingsPage(props: {
 
       <Section title="Notifications" hint="Un interrupteur général, puis un par genre. Retrouvé sur tous tes appareils.">
         <ReglagesNotifications prefs={prefsNotifs(p)} onChange={(notifications) => onPrefs({ notifications })} jeux={props.jeux} serveur={props.serveur} />
+        {!!p.rappels_masques?.length && (
+          <Row label="Rappels masqués">
+            <span className="p-muted">{p.rappels_masques.map((r) => RAPPELS[r] ?? r).join(', ')}</span>
+            <button className="p-btn small ghost" onClick={() => onPrefs({ rappels_masques: [] })}>
+              Réafficher
+            </button>
+          </Row>
+        )}
       </Section>
 
       <Section title="Mes applis" hint="Masque celles qui ne te servent pas et range-les dans ton ordre.">
