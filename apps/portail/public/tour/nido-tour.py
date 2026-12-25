@@ -2,30 +2,43 @@
 """Nido Tour : relie le serveur maison à l'onglet « Serveur » de Nido.
 
 - Aucun port ouvert : toutes les 15 secondes, ce programme APPELLE Nido, donne l'état de la tour et repart avec les ordres.
-- Il ne sait faire que les actions de la liste ACTIONS ci-dessous. Nido ne peut pas lui envoyer une commande :
-  les noms de service viennent d'une liste fixe, les conteneurs doivent déjà exister, et rien ne passe par un shell.
+- Ses boutons ne font que les actions de la liste ACTIONS ci-dessous : les noms de service viennent d'une liste fixe,
+  les conteneurs doivent déjà exister, et rien ne passe par un shell.
+- L'invite de commande est à part (service nido-terminal, lancé seulement quand l'admin l'ouvre avec son code) : elle donne
+  le compte ordinaire de la tour, jamais root. sudo y demande le mot de passe, comme en SSH.
 - Il ne se met jamais à jour tout seul : relancer l'installateur pour changer de version.
 
 Usage : nido-tour.py            boucle (lancée par systemd)
         nido-tour.py --etat     affiche ce qui serait envoyé à Nido
         nido-tour.py --arret    annonce l'arrêt (lancé par systemd)
+        nido-tour.py --terminal ouvre l'invite de commande attendue par Nido (lancé par systemd)
 """
+import base64
+import fcntl
 import glob
+import http.client
 import json
 import os
+import pty
 import pwd
 import queue
+import select
 import shutil
+import signal
+import struct
 import subprocess
 import sys
+import termios
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
-VERSION = '1.0'
+VERSION = '1.1'
 CONFIG = os.environ.get('NIDO_TOUR_CONFIG', '/etc/nido-tour/config.json')
 PERIODE = 15
+UNITE_TERMINAL = '/etc/systemd/system/nido-terminal.service'  # l'effacer suffit à interdire l'invite de commande
 SERVICES = ['ssh', 'docker', 'tailscaled', 'cron', 'systemd-timesyncd', 'nido-tour']
 # nido-tour n'est pas redémarrable d'ici : il couperait sa propre réponse.
 REDEMARRABLES = [s for s in SERVICES if s != 'nido-tour']
@@ -88,7 +101,7 @@ class Mesures:
         ok, sortie = lancer('ip', '-j', '-4', 'addr')
         if ok and sortie:
             adresses = {i['ifname']: [a['local'] for a in i.get('addr_info', [])] for i in json.loads(sortie)}
-        signal = {l.split(':')[0].strip(): int(float(l.split()[3])) for l in lire('/proc/net/wireless').splitlines()[2:]}
+        ondes = {l.split(':')[0].strip(): int(float(l.split()[3])) for l in lire('/proc/net/wireless').splitlines()[2:]}
         res = []
         for nom, (recu, envoye) in cartes.items():
             if not adresses.get(nom):
@@ -98,7 +111,7 @@ class Mesures:
                 dt = max(0.1, maintenant - avant[0])
                 debit = [max(0, round((recu - avant[1][nom][0]) / dt)), max(0, round((envoye - avant[1][nom][1]) / dt))]
             res.append({'nom': nom, 'adresses': adresses[nom], 'recu': recu, 'envoye': envoye, 'debit_recu': debit[0],
-                        'debit_envoye': debit[1], 'signal': signal.get(nom)})
+                        'debit_envoye': debit[1], 'signal': ondes.get(nom)})
         return res
 
     def tout(self):
@@ -109,7 +122,7 @@ class Mesures:
         return {'version': VERSION, 'cpu': sur(self.cpu, {}), 'memoire': sur(memoire, {}), 'temperature': sur(temperature),
                 'disques': sur(disques, []), 'reseau': sur(self.reseau, []), 'services': sur(services, []),
                 'pannes': sur(pannes, []), 'conteneurs': sur(conteneurs), 'gourmands': sur(gourmands, []),
-                'sessions': sur(sessions, []), **self.lent}
+                'sessions': sur(sessions, []), 'terminal': os.path.exists(UNITE_TERMINAL), **self.lent}
 
 
 def memoire():
@@ -177,10 +190,13 @@ def sessions():
     return sorted({l.split()[2] for l in sortie.splitlines() if len(l.split()) > 2}) if ok else []
 
 
+def compte_principal():
+    return next((u.pw_name for u in pwd.getpwall() if u.pw_uid == 1000), None)
+
+
 def systeme():
     d = dict(l.split('=', 1) for l in lire('/etc/os-release').splitlines() if '=' in l)
-    compte = next((u.pw_name for u in pwd.getpwall() if u.pw_uid == 1000), None)  # le premier compte, pour l'aide SSH
-    return {'nom': os.uname().nodename, 'compte': compte, 'version': d.get('PRETTY_NAME', '').strip('"'), 'noyau': os.uname().release}
+    return {'nom': os.uname().nodename, 'compte': compte_principal(), 'version': d.get('PRETTY_NAME', '').strip('"'), 'noyau': os.uname().release}
 
 
 def mises_a_jour():
@@ -286,12 +302,17 @@ def appeler(config, fonction, delai=20, **corps):
         raise OSError(f'{e.code} {texte}') from e
 
 
-def alerter(alerte):
+def notifier(canal, titre, texte, priorite='high'):
     """Notification sur les téléphones abonnés (service gratuit ntfy.sh). Le nom du canal est secret."""
-    req = urllib.request.Request('https://ntfy.sh/' + alerte['canal'], data=alerte['texte'].encode(),
-                                 headers={'Title': 'Nido : la tour est allumee', 'Priority': 'high', 'Tags': 'warning'})
+    req = urllib.request.Request('https://ntfy.sh/' + canal, data=texte.encode(),
+                                 headers={'Title': titre, 'Priority': priorite, 'Tags': 'warning'})
     with urllib.request.urlopen(req, timeout=15):
-        return alerte['id']
+        pass
+
+
+def alerter(alerte):
+    notifier(alerte['canal'], 'Nido : la tour est allumee', alerte['texte'])
+    return alerte['id']
 
 
 class Tour:
@@ -343,6 +364,12 @@ class Tour:
             else:
                 self.resultats.append({'id': o['id'], 'ok': False, 'texte': 'action inconnue de cette version : relance l\'installateur'})
 
+    def terminal(self):
+        """Un terminal est-il attendu ? Il tourne dans son propre service : celui-ci est bridé, il ne pourrait rien y faire."""
+        if os.path.exists(UNITE_TERMINAL) and appeler(self.config, 'serveur_terminal_attendu', p_jeton=self.config['jeton']):
+            print('ouverture de l\'invite de commande', flush=True)
+            lancer('systemctl', 'start', '--no-block', 'nido-terminal.service')
+
     def boucle(self):
         while True:
             debut = time.monotonic()
@@ -354,8 +381,135 @@ class Tour:
             except Exception as e:  # noqa: BLE001
                 print(f'Nido injoignable : {e}', file=sys.stderr, flush=True)
             # Un résultat prêt part vite, sinon on attend le prochain tour.
+            vu = debut
             while time.monotonic() - debut < (4 if self.resultats else PERIODE):
                 time.sleep(1)
+                if time.monotonic() - vu >= 4:
+                    vu = time.monotonic()
+                    try:
+                        self.terminal()
+                    except Exception as e:  # noqa: BLE001
+                        print(f'terminal : {e}', file=sys.stderr, flush=True)
+
+
+# ---------- Invite de commande ----------
+
+class Ligne:
+    """Une connexion gardée ouverte : chaque frappe ferait sinon une nouvelle poignée de main TLS."""
+
+    def __init__(self, config):
+        self.config, self.url, self.http = config, urllib.parse.urlsplit(config['url']), None
+
+    def appeler(self, fonction, **corps):
+        """Insiste une minute si Internet tombe. Les envois sont numérotés : en répéter un ne le compte pas deux fois."""
+        fin = time.monotonic() + 60
+        while True:
+            try:
+                if not self.http:
+                    genre = http.client.HTTPSConnection if self.url.scheme == 'https' else http.client.HTTPConnection
+                    self.http = genre(self.url.netloc, timeout=15)
+                self.http.request('POST', f'/rest/v1/rpc/{fonction}', json.dumps({'p_jeton': self.config['jeton'], **corps}).encode(),
+                                  {'apikey': self.config['cle'], 'content-type': 'application/json', 'user-agent': 'nido-tour/' + VERSION})
+                r = self.http.getresponse()
+                texte = r.read()
+                if r.status < 300:
+                    return json.loads(texte or b'null')
+                if b'tour inconnue' in texte:
+                    raise JetonRefuse
+                raise OSError(f'{r.status} {texte[:300]!r}')
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                if self.http:
+                    self.http.close()
+                self.http = None
+                if time.monotonic() > fin:
+                    raise
+                print(f'terminal, nouvel essai : {e}', file=sys.stderr, flush=True)
+                time.sleep(1)
+
+
+def regler_taille(fd, lignes, colonnes):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', lignes, colonnes, 0, 0))
+
+
+def terminal(config):
+    """Un vrai terminal (pty) avec le compte ordinaire, relié à Nido. Rend la main quand il est fermé d'un côté ou de l'autre."""
+    ecrit = Ligne(config)
+    s = ecrit.appeler('serveur_terminal_prendre')
+    if not s:
+        return
+    compte = compte_principal()
+    if not compte:
+        ecrit.appeler('serveur_terminal_tour_ecrire', p_terminal=s['id'], p_n=1, p_donnees='', p_fin='Aucun compte ordinaire sur la tour.')
+        return
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.environ.update(TERM='xterm-256color', LANG=os.environ.get('LANG', 'C.UTF-8'))
+        for k in ('NOTIFY_SOCKET', 'INVOCATION_ID', 'JOURNAL_STREAM'):
+            os.environ.pop(k, None)
+        # Python et systemd ignorent certains signaux, et le shell en hériterait : Ctrl+C ou « | head » n'arrêteraient rien.
+        for k in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE, signal.SIGHUP, signal.SIGTSTP):
+            signal.signal(k, signal.SIG_DFL)
+        os.execvp('su', ['su', '-l', compte])
+    regler_taille(fd, s['lignes'], s['colonnes'])
+    threading.Thread(target=lambda: sur(lambda: notifier(s['canal'], 'Nido : invite de commande ouverte',
+                                                         'Quelqu\'un vient d\'ouvrir l\'invite de commande de la tour depuis Nido. Si ce n\'est pas toi, éteins la tour et change ton mot de passe Nido.',
+                                                         'default')), daemon=True).start()
+    fini = threading.Event()
+
+    def frappes():
+        lit, recu, taille = Ligne(config), 0, (s['lignes'], s['colonnes'])
+        try:
+            while not fini.is_set():
+                r = lit.appeler('serveur_terminal_tour_lire', p_terminal=s['id'], p_recu=recu)
+                if r['ferme']:
+                    break
+                if (r['lignes'], r['colonnes']) != taille:
+                    taille = (r['lignes'], r['colonnes'])
+                    regler_taille(fd, *taille)
+                for e in r['entree']:
+                    recu, octets = e['n'], base64.b64decode(e['d'])
+                    while octets:
+                        # Ctrl+C part seul : bash mélange ce qui suit à la ligne annulée si tout arrive d'un coup.
+                        fin = octets.find(b'\x03') + 1 or len(octets)
+                        octets = octets[os.write(fd, octets[:fin]):]
+                        if octets:
+                            time.sleep(0.06)
+        except Exception as e:  # noqa: BLE001
+            print(f'terminal, lecture : {e}', file=sys.stderr, flush=True)
+        fini.set()
+
+    threading.Thread(target=frappes, daemon=True).start()
+    n = 0
+    try:
+        while not fini.is_set():
+            if not select.select([fd], [], [], 0.3)[0]:
+                continue
+            octets = b''
+            try:
+                octets = os.read(fd, 48000)
+                # Un long texte arrive par petits bouts : on les regroupe avant d'envoyer.
+                while octets and len(octets) < 44000 and select.select([fd], [], [], 0.01)[0]:
+                    octets += os.read(fd, 4096)
+            except OSError:  # plus personne au bout : « exit »
+                if not octets:
+                    break
+            if not octets:
+                break
+            n += 1
+            while not ecrit.appeler('serveur_terminal_tour_ecrire', p_terminal=s['id'], p_n=n, p_donnees=base64.b64encode(octets).decode()):
+                if fini.wait(0.2):
+                    break
+    finally:
+        # Comme une fenêtre qu'on ferme : ce qui tourne au premier plan s'arrête avec elle.
+        sur(lambda: ecrit.appeler('serveur_terminal_tour_ecrire', p_terminal=s['id'], p_n=n + 1, p_donnees='', p_fin='Terminal fermé.'))
+        os.close(fd)
+        for coup in (signal.SIGHUP, signal.SIGKILL):
+            for _ in range(20):
+                if os.waitpid(pid, os.WNOHANG)[0]:
+                    return
+                if _ == 0:
+                    os.kill(pid, coup)
+                time.sleep(0.1)
 
 
 def annoncer_arret(config):
@@ -378,5 +532,7 @@ if __name__ == '__main__':
         reglages = json.load(fichier)
     if '--arret' in sys.argv:
         sur(lambda: annoncer_arret(reglages))
+    elif '--terminal' in sys.argv:
+        terminal(reglages)
     else:
         Tour(reglages).boucle()

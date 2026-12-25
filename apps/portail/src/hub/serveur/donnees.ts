@@ -36,6 +36,7 @@ export type Etat = {
   systeme?: { nom: string; compte: string | null; version: string; noyau: string };
   mises_a_jour?: { nombre: number; securite: number; paquets: string[]; redemarrage: boolean } | null;
   occupe?: string | null;
+  terminal?: boolean;
 };
 export type Statut = 'en_attente' | 'pris' | 'fait' | 'echec' | 'expire' | 'annule';
 export type Ordre = { id: number; action: string; cible: string | null; par: string | null; cree_le: string; statut: Statut; resultat: string | null };
@@ -123,3 +124,22 @@ export function prochaine(heure: number, maintenant = new Date()): Date {
   if (d <= maintenant) d.setDate(d.getDate() + 1);
   return d;
 }
+
+/* ---------- Invite de commande (migration serveur_terminal) ---------- */
+
+export type Lecture = { sortie: { n: number; d: string }[]; statut: 'demande' | 'ouvert' | 'ferme'; raison: string | null };
+export const ouvrirTerminal = (lignes: number, colonnes: number) => rpc<string>('serveur_terminal_ouvrir', { p_lignes: lignes, p_colonnes: colonnes });
+export const lireTerminal = (id: string, recu: number) => rpc<Lecture>('serveur_terminal_lire', { p_terminal: id, p_recu: recu });
+export const ecrireTerminal = (id: string, n: number, texte: string, lignes: number, colonnes: number) =>
+  rpc<void>('serveur_terminal_ecrire', { p_terminal: id, p_n: n, p_donnees: enBase64(texte), p_lignes: lignes, p_colonnes: colonnes });
+export const fermerTerminal = (id: string) => rpc<void>('serveur_terminal_fermer', { p_terminal: id });
+
+export function enBase64(texte: string): string {
+  let s = '';
+  for (const o of new TextEncoder().encode(texte)) s += String.fromCharCode(o);
+  return btoa(s);
+}
+export const deBase64 = (b: string) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+
+/** « Ctrl » tactile : la lettre tapée ensuite devient un raccourci (Ctrl puis C = arrêter la commande). */
+export const avecCtrl = (touche: string) => (/^[a-z@[\\\]^_]$/i.test(touche) ? String.fromCharCode(touche.toUpperCase().charCodeAt(0) & 31) : touche);

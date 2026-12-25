@@ -8,14 +8,13 @@ _(rien)_
 
 ## Mise en prod
 
-- **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
-  alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
-  commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
+- **Serveur : invite de commande** (demande de Max, 25/12) : un vrai terminal sur la tour depuis Nido, PC ou iPhone, pour l'admin
+  seul, avec un code à 6 chiffres à chaque ouverture. Migration `20261225080000_serveur_terminal` à appliquer avant la fusion,
+  puis relancer l'installateur sur la tour. Mode d'emploi : `docs/serveur.md`.
 
 ## À faire
 
-- **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
-  `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
+- **Serveur : accès simple pour Léa**, avec l'alerte sur son téléphone (mis de côté par Max le 23/12, à lui reproposer).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
 - **Serveur : tour bloquée** : forcer la coupure du courant quand elle ne répond plus mais consomme encore (admin, avec avertissement).
 
@@ -38,6 +37,8 @@ _(rien)_
 
 ## Terminé
 
+- **Onglet Serveur** (demande de Max, PR 68) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa, alerte
+  si la tour s'allume sans demande. Essayé sur la vraie tour le 23/12, allumage par la prise Shelly le 25/12.
 - **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
   textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
   de Loisirs et la 3D de dIAy gardent leur propre zoom.

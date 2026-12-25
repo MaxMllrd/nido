@@ -136,8 +136,10 @@ La tour (serveur maison), pour l’admin et les personnes à qui il donne un **a
 - **Admin** (double authentification) : processeur, mémoire, température, disques et leur santé, courbes sur 30 jours, réseau,
   services, conteneurs Docker, mises à jour, journaux, commandes SSH à copier, taille de la base de Nido, qui a fait quoi.
 - **Alerte** si la tour s’allume sans demande depuis Nido (retour du courant, bouton) : dans Nido, et sur le téléphone avec ntfy.
-- **Aucun port ouvert** : un petit programme sur la tour appelle Nido toutes les 15 secondes et ne connaît qu’une liste
-  fermée d’actions. Allumer passe par une prise connectée Shelly. Détail : [docs/serveur.md](docs/serveur.md).
+- **Invite de commande** (admin) : un vrai terminal sur la tour, sur PC ou iPhone, avec un code à 6 chiffres à chaque ouverture.
+  Il a les droits du compte ordinaire ; `sudo` demande le mot de passe de la tour.
+- **Aucun port ouvert** : un petit programme sur la tour appelle Nido toutes les 15 secondes ; ses boutons ne connaissent
+  qu’une liste fermée d’actions. Allumer passe par une prise connectée Shelly. Détail : [docs/serveur.md](docs/serveur.md).
 
 ## dIAy, la menuiserie
 
@@ -340,7 +342,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 23 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 24 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 7 |
@@ -352,7 +354,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
-| **Total** | **0** | **4** | **69** | **102** |
+| **Total** | **0** | **4** | **69** | **103** |
 
 ### 🔨 En cours
 
@@ -362,9 +364,9 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
-  alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
-  commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
+- **Serveur : invite de commande** (demande de Max, 25/12) : un vrai terminal sur la tour depuis Nido, PC ou iPhone, pour l'admin
+  seul, avec un code à 6 chiffres à chaque ouverture. Migration `20261225080000_serveur_terminal` à appliquer avant la fusion,
+  puis relancer l'installateur sur la tour. Mode d'emploi : `docs/serveur.md`.
 
 **dIAy (menuiserie)**
 
@@ -388,8 +390,7 @@ _Rien pour l’instant._
 <details>
 <summary><b>Portail et Nido Core</b> · 10</summary>
 
-- **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
-  `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
+- **Serveur : accès simple pour Léa**, avec l'alerte sur son téléphone (mis de côté par Max le 23/12, à lui reproposer).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
 - **Serveur : tour bloquée** : forcer la coupure du courant quand elle ne répond plus mais consomme encore (admin, avec avertissement).
 - **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami

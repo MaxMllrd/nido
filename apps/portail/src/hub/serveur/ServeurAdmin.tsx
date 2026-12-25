@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { SITE_URL } from '../../config';
 import { useServeur } from '../../lib/serveur';
 import { loadUsers, type AdminUser } from '../admin/data';
@@ -21,6 +21,10 @@ import {
   type VueAdmin,
 } from './donnees';
 import { EtrePrevenu } from './ServeurPage';
+import { nettoyer, verifierCode } from '../DoubleAuth';
+
+const Terminal = lazy(() => import('./Terminal'));
+const COMMANDE = `curl -fsSL ${SITE_URL}/tour/installer.sh | sudo bash`;
 
 /** Tout ce que seul l'admin voit : la base refuse ces données à un accès simple. */
 type Suivi = { action: string; etat: 'attente' | 'ok' | 'erreur'; texte: string };
@@ -84,6 +88,7 @@ export function ServeurAdmin({ v, recharger }: { v: VueAdmin; recharger: () => P
           <pre className="s-journal">{journal.texte}</pre>
         </section>
       )}
+      {v.situation === 'allumee' && e && <InviteDeCommande prete={!!e.terminal} recharger={recharger} />}
       {!e && <div className="p-empty">En attente du premier état de la tour.</div>}
       {e && (
         <>
@@ -197,6 +202,70 @@ export function ServeurAdmin({ v, recharger }: { v: VueAdmin; recharger: () => P
       {v.canal && <EtrePrevenu canal={v.canal} />}
       <Relier recharger={recharger} relieeLe={v.reliee_le} version={e?.version} />
     </>
+  );
+}
+
+/** Un vrai terminal sur la tour. La base exige un code à 6 chiffres neuf à chaque ouverture. */
+function InviteDeCommande({ prete, recharger }: { prete: boolean; recharger: () => Promise<void> }) {
+  const [demande, setDemande] = useState(false);
+  const [code, setCode] = useState('');
+  const [ouvert, setOuvert] = useState(false);
+  const { faire, occupe, retour } = useAction(recharger);
+  const valider = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (await faire(() => verifierCode(code), '')) {
+      setOuvert(true);
+      setDemande(false);
+    }
+    setCode('');
+  };
+  return (
+    <section className="p-section s-invite">
+      <div className="p-section-head p-section-head-row">
+        <div>
+          <h2>Invite de commande</h2>
+          <p>{prete ? 'Parle directement à la tour, comme dans PowerShell avec « ssh nido ».' : 'Le programme de la tour doit d’abord être mis à jour, une seule fois. Sur la tour :'}</p>
+        </div>
+        {prete && !demande && (
+          <button className="p-btn" onClick={() => setDemande(true)}>
+            Ouvrir
+          </button>
+        )}
+      </div>
+      {!prete && <Copier texte={COMMANDE} />}
+      {demande && (
+        <form className="p-key-form s-code-form" onSubmit={valider}>
+          <input
+            aria-label="Code à 6 chiffres"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            required
+            autoFocus
+            placeholder="Code à 6 chiffres"
+            value={code}
+            onChange={(ev) => setCode(nettoyer(ev.target.value))}
+          />
+          <button className="p-btn small" disabled={occupe || code.length !== 6}>
+            Ouvrir
+          </button>
+          <button type="button" className="p-btn small ghost" onClick={() => setDemande(false)}>
+            Annuler
+          </button>
+        </form>
+      )}
+      {!ouvert && retour}
+      {ouvert && (
+        <Suspense fallback={<p className="p-muted">Ouverture…</p>}>
+          <Terminal
+            fermer={() => {
+              setOuvert(false);
+              void recharger();
+            }}
+          />
+        </Suspense>
+      )}
+    </section>
   );
 }
 
@@ -558,11 +627,10 @@ function Relier({ recharger, relieeLe, version }: { recharger: () => Promise<voi
   const [code, setCode] = useState<string | null>(null);
   const [sur, setSur] = useState(false);
   const { faire, occupe, retour } = useAction(recharger);
-  const base = `curl -fsSL ${SITE_URL}/tour/installer.sh | sudo bash`;
   return (
     <Bloc
       titre={relieeLe ? 'Programme de la tour' : 'Relier la tour'}
-      sous="Un petit programme qui appelle Nido toutes les 15 secondes. Aucun port ouvert, et il ne sait faire que les actions de cette page."
+      sous="Un petit programme qui appelle Nido toutes les 15 secondes. Aucun port ouvert, et ses boutons ne font que les actions de cette page."
     >
       {relieeLe && (
         <>
@@ -570,13 +638,13 @@ function Relier({ recharger, relieeLe, version }: { recharger: () => Promise<voi
             Reliée {depuis(relieeLe)}
             {version && `, version ${version}`}. Pour le mettre à jour, sur la tour :
           </p>
-          <Copier texte={base} />
+          <Copier texte={COMMANDE} />
         </>
       )}
       {code ? (
         <>
           <p>Connecte-toi à la tour, puis colle cette commande (valable 15 minutes, une seule fois) :</p>
-          <Copier texte={`${base} -s -- ${code}`} />
+          <Copier texte={`${COMMANDE} -s -- ${code}`} />
         </>
       ) : (
         <button className={`p-btn small ${relieeLe ? 'ghost' : ''}`} disabled={occupe} onClick={() => void faire(async () => setCode(await nouveauCode()))}>
