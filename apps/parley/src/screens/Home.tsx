@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { levelSuggestion } from '../lib/progress'
+import { masquerRappel, rappelMasque } from '../lib/ateliers'
 import type { Profile, Level, GameType } from '../lib/types'
 import { GAMES } from './Play'
 import { KeyNotice } from '../components/ui'
@@ -15,7 +16,8 @@ export default function Home() {
   const [suggest, setSuggest] = useState<{ dir: 'up' | 'down'; to: Level } | null>(null)
 
   useEffect(() => {
-    if (!sessionStorage.getItem('level-suggest-dismissed')) levelSuggestion(profile).then(setSuggest)
+    if (sessionStorage.getItem('level-suggest-dismissed')) return
+    void rappelMasque(profile.id, 'parley-niveau').then((masque) => { if (!masque) levelSuggestion(profile).then(setSuggest) })
   }, [profile.id])
 
   // Le serveur a raison : relu au retour sur l'appli, toutes les 3 min et après chaque changement.
@@ -82,7 +84,8 @@ export default function Home() {
           <h3>{suggest.dir === 'up' ? '🚀 Tu es prêt pour la suite ?' : '🧘 On ralentit un peu ?'}</h3>
           <p className="small">{suggest.dir === 'up' ? `Tes dernières parties sont excellentes. Passer en ${suggest.to} ?` : `Tes dernières parties étaient difficiles. Passer en ${suggest.to} pour consolider ?`}</p>
           <div className="row"><button className="btn sm" onClick={() => changeLevel(suggest.to)}>Passer en {suggest.to}</button>
-            <button className="btn sm line" onClick={() => { sessionStorage.setItem('level-suggest-dismissed', '1'); setSuggest(null) }}>Plus tard</button></div>
+            <button className="btn sm line" onClick={() => { sessionStorage.setItem('level-suggest-dismissed', '1'); setSuggest(null) }}>Plus tard</button>
+            <button className="btn sm line" onClick={() => { setSuggest(null); void masquerRappel(profile.id, 'parley-niveau') }}>Ne plus demander</button></div>
         </div>
       )}
 

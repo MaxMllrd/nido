@@ -16,7 +16,6 @@ _(rien)_
   2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
   enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
   Hors périmètre : Homy (à voir avec Léa) et Banque.
-
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -49,6 +48,9 @@ _(rien)_
 
 ## Terminé
 
+- **« Ne plus demander » sur les rappels** (demande de Max, PR 80, en ligne le 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
+  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
+  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
 - **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
   textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
   de Loisirs et la 3D de dIAy gardent leur propre zoom.

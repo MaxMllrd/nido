@@ -9,10 +9,11 @@ import { Echecs } from './Echecs'
 import { Nid } from './Nid'
 import type { SourceQuestions } from './Questions'
 import { Salon } from './Salon'
+import { Tarot } from './Tarot'
 
 /**
  * Essai en local sans serveur (npm run dev), dans deux onglets du même navigateur :
- *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur, &nid pour Notre nid)
+ *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur, &tarot pour le tarot, &nid pour Notre nid)
  * Absent de la version en ligne.
  */
 const GENS: Partenaire[] = [
@@ -30,8 +31,10 @@ export function Demo() {
   const hote = q.get('demo') !== 'invite'
   const [accueil, setAccueil] = useState(q.has('accueil'))
   const [seul, setSeul] = useState(q.has('seul'))
+  const [tarot, setTarot] = useState(q.has('tarot'))
   const [nid, setNid] = useState(q.has('nid'))
   const salon = q.get('salon') ?? 'demo'
+  if (tarot) return <Tarot nom="Max" avatar="🦊" quitter={() => { setTarot(false); setAccueil(true) }} />
   if (seul) return <Echecs nom="Max" quitter={() => { setSeul(false); setAccueil(true) }} />
   const [moiNom, luiNom] = hote ? ['Max', 'Léa'] : ['Léa', 'Max']
   const cleNid = `jeux-demo-nid:${salon}`, cleAlbum = `jeux-demo-album:${salon}`
@@ -50,7 +53,7 @@ export function Demo() {
         }}
         album={async () => JSON.parse(localStorage.getItem(cleAlbum) ?? '[]')} inviter={async () => {}} arrive={() => {}} quitter={() => { setNid(false); setAccueil(true) }} />
     )
-  if (accueil) return <VueAccueil nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={() => setSeul(true)} decliner={async () => {}} />
+  if (accueil) return <VueAccueil nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={(j) => (j === 'tarot' ? setTarot(true) : setSeul(true))} decliner={async () => {}} />
   const moi = hote ? 'hote' : 'invite'
   const source: SourceQuestions = {
     lire: async () => ecrites().map(({ de, ...x }) => ({ ...x, mienne: de === moi })),

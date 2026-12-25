@@ -1,0 +1,93 @@
+/* Table de tarot, toujours en paysage. Tenu debout, un téléphone montre la table couchée : il suffit de le tourner,
+   même si la rotation de l'écran est verrouillée. Tout est mesuré avec la scène (cqw, cqh), jamais avec l'écran. */
+body.ta-plein { overflow: hidden; overscroll-behavior: none; }
+.ta-scene { --g: env(safe-area-inset-left); --d: env(safe-area-inset-right); --b: env(safe-area-inset-bottom);
+  position: fixed; z-index: 2147483000; top: 0; left: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; container-type: size; overflow: hidden; color: #fff; background: #123c33; touch-action: none; font-size: 15px; }
+@media (orientation: portrait) {
+  .ta-scene { --g: env(safe-area-inset-top); --d: env(safe-area-inset-bottom); --b: env(safe-area-inset-left); width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
+}
+.ta-scene button { color: inherit; }
+.ta-scene :focus-visible { outline-color: #ffd86b; }
+.ta-tapis { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 80% at 50% 40%, #2f8a70, #1a5a4a 60%, #0f3830); }
+.ta-tapis::after { content: ''; position: absolute; inset: 11cqh 7cqw 34cqh; border: 2px solid #ffffff1c; border-radius: 50%; }
+.ta-face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 7% / 3.9%; }
+.ta-indice { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+.ta-signe { width: 1em; height: 1em; vertical-align: -.12em; }
+
+.ta-haut { position: absolute; z-index: 6; top: max(6px, 1.4cqh); left: calc(var(--g) + 10px); right: calc(var(--d) + 10px); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.ta-haut > button { pointer-events: auto; } .ta-pousse { flex: 1; }
+.ta-rond { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #0006; font-size: 1.3rem; line-height: 1; display: grid; place-items: center; }
+.ta-puce { border: 0; border-radius: 19px; background: #0006; padding: 0 13px; min-height: 38px; display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; font-size: .92rem; } .ta-contrat b { color: #ffd86b; }
+
+.ta-aire { position: absolute; inset: 0 var(--d) 0 var(--g); height: 62cqh; }
+.ta-siege { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, 0); display: grid; justify-items: center; gap: 2px; width: 104px; z-index: 2; }
+.ta-eventail { position: absolute; top: -9px; left: 50%; } .ta-eventail i { position: absolute; left: -13px; width: 26px; height: 44px; transform-origin: 50% 110%; transition: transform .3s; }
+.ta-avatar { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 1.55rem; font-weight: 700; color: #2a1b4d; background: #fdf6e3; border: 3px solid #fff; margin-top: 8px; box-shadow: 0 3px 10px #0006; }
+.ta-avatar em { position: absolute; right: -7px; bottom: -4px; width: 19px; height: 19px; border-radius: 50%; background: #ffd86b; color: #3b2a00; font: 700 .68rem/19px system-ui, sans-serif; text-align: center; }
+/* Les deux camps, une fois le contrat connu : or pour l'attaque, bleu pour la défense. */
+.ta-siege.attaque .ta-avatar { border-color: #ffc93c; } .ta-siege.defense .ta-avatar { border-color: #6cb8ff; } .ta-siege.attaque .ta-nom { background: #8a5a00e6; } .ta-siege.defense .ta-nom { background: #1c4f86e6; } .ta-siege.attaque small, .ta-siege.defense small { color: #fff; }
+.ta-appelee { display: inline-flex; align-items: center; justify-content: center; gap: 1px; background: #fdfaf2; color: #25222f; border-radius: 5px; border: 1.5px solid #ffc93c; padding: 0 4px; font: 700 .95rem/1.35 Georgia, serif; } .ta-appelee.rouge { color: #c93a2b; } .ta-avatar .ta-appelee { position: absolute; left: calc(100% - 7px); top: -7px; box-shadow: 0 2px 6px #0007; } .ta-role .ta-appelee { margin-left: 6px; }
+.ta-siege.joue .ta-avatar { animation: ta-halo 1.3s infinite; }
+@keyframes ta-halo { 0% { box-shadow: 0 0 0 0 #ffffffd0; } 80%, 100% { box-shadow: 0 0 0 14px #ffffff00; } }
+.ta-nom { font-weight: 650; font-size: .88rem; line-height: 1.15; text-align: center; background: #0007; border-radius: 11px; padding: 2px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ta-nom small { display: block; color: #d7ebe3; font-weight: 450; font-size: .76rem; }
+.ta-role { background: #ffd86b; color: #3b2a00; border-radius: 9px; padding: 1px 8px; font-size: .74rem; } .ta-role.defense { background: #bfe0ff; color: #0c3358; } .ta-actions .ta-role { display: inline-flex; align-items: center; min-height: 28px; font-size: .84rem; }
+.ta-revele { position: absolute; z-index: 8; left: 50%; top: 27px; transform: translate(-50%, -50%); background: #ffc93c; color: #3b2a00; font-weight: 750; font-size: 1.1rem; border-radius: 18px; padding: 8px 20px; white-space: nowrap; box-shadow: 0 8px 26px #0008; pointer-events: none; animation: ta-revele 3.2s ease both; } @keyframes ta-revele { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 8%, 88% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
+.ta-bulle { position: absolute; top: 100%; margin-top: 3px; background: #fff; color: #22223b; border-radius: 12px; padding: 4px 11px; font-weight: 650; font-size: .86rem; white-space: nowrap; box-shadow: 0 4px 12px #0005; animation: ta-surgit .25s cubic-bezier(.3, 1.5, .6, 1) both; } .ta-bulle.prend { background: #ffd86b; }
+@keyframes ta-surgit { from { opacity: 0; transform: scale(.6); } }
+
+/* Pli en cours */
+.ta-pli { position: absolute; left: 50%; top: 27cqh; z-index: 3; pointer-events: none; }
+.ta-pose { position: absolute; width: 17cqh; height: 30.6cqh; left: -8.5cqh; top: -11.3cqh; transform: translate(var(--px), var(--py)) rotate(var(--r)); animation: ta-pose .34s cubic-bezier(.2, .8, .3, 1) backwards; filter: drop-shadow(0 3px 5px #0006); will-change: transform; }
+@keyframes ta-pose { from { transform: translate(var(--sx), var(--sy)) scale(.75) rotate(calc(var(--r) * 6)); opacity: .3; } }
+.ta-pose.part { animation: ta-pose .34s cubic-bezier(.2, .8, .3, 1) backwards, ta-part calc(380ms * var(--k)) calc(1080ms * var(--k)) cubic-bezier(.5, 0, .8, .5) forwards; }
+@keyframes ta-part { to { transform: translate(var(--gx), var(--gy)) scale(.3); opacity: 0; } }
+.ta-pose.fort::after { content: ''; position: absolute; inset: -2px; border-radius: 9%/5%; box-shadow: 0 0 0 2.5px #ffd86b; }
+
+/* Milieu */
+.ta-centre { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 10px; padding-top: 9cqh; pointer-events: none; } .ta-centre > * { pointer-events: auto; }
+.ta-centre.bas { align-content: end; padding-bottom: 3cqh; }
+.ta-info { background: #0009; border-radius: 16px; padding: 8px 16px; max-width: min(520px, 62cqw); text-align: center; } .ta-info.petit { padding: 7px 13px; font-size: .9rem; }
+.ta-moi { font-size: .9rem; color: #d7ebe3; }
+.ta-encheres { display: flex; gap: 8px; justify-content: center; } .ta-encheres button { border: 0; border-radius: 14px; background: #fffdf6; color: #22223b; font-weight: 700; padding: 8px 13px; min-height: 54px; min-width: 88px; box-shadow: 0 4px 0 #0004; transition: transform .12s; }
+.ta-encheres button:not(:disabled):active { transform: translateY(3px); box-shadow: none; } .ta-encheres button:disabled { opacity: .35; } .ta-encheres small { display: block; font-weight: 450; font-size: .72rem; color: #5b5b70; } .ta-encheres .passe { background: #c93f3b; color: #fff; } .ta-encheres .conseil { background: #ffffff26; color: #fff; min-width: 58px; } .ta-encheres .conseil small { color: inherit; } .ta-encheres .dit { outline: 3px solid #ffd86b; outline-offset: 3px; }
+.ta-rangee { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; } .ta-rangee > * { width: 17cqh; min-width: 0; } .ta-rangee figure { margin: 0; text-align: center; font-size: .85rem; } .ta-rangee .ta-face { height: auto; }
+.ta-rangee button { border: 0; background: none; padding: 0; transition: transform .15s; } .ta-rangee button:hover { transform: translateY(-5px); } .ta-rangee.mini { align-items: center; } .ta-rangee.mini > * { width: 12cqh; } .ta-rangee.mini > small { color: #5b5b70; width: auto; }
+.ta-rangee.appel > * { width: 14.5cqh; } .ta-chien > * { width: 15cqh; } .ta-centre:has(.ta-chien) { gap: 6px; padding-bottom: 0; } .ta-chien { perspective: 900px; animation: ta-part calc(450ms * var(--k)) calc(5500ms * var(--k)) ease-in forwards; }
+.ta-rangee.appel small { color: #d7ebe3; }
+.ta-tourne { position: relative; height: 27cqh; transform-style: preserve-3d; animation: ta-tourne calc(480ms * var(--k)) calc((250ms + var(--i) * 130ms) * var(--k)) ease-out backwards; }
+.ta-tourne i { position: absolute; inset: 0; font-style: normal; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .ta-tourne i + i { transform: rotateY(180deg); }
+@keyframes ta-tourne { from { transform: rotateY(180deg); } }
+
+/* Ma main : les cartes se recouvrent juste assez pour tenir dans la largeur. */
+.ta-bas { position: absolute; z-index: 5; left: calc(var(--g) + 8px); right: calc(var(--d) + 8px); bottom: 0; height: 38cqh; }
+.ta-actions { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(100% + 1.8cqh); display: flex; gap: 8px; justify-content: center; align-items: center; pointer-events: none; } .ta-actions > * { pointer-events: auto; }
+.ta-btn { border: 0; border-radius: 13px; min-height: 40px; padding: 6px 16px; font-weight: 700; background: #ffd86b; color: #3b2a00 !important; box-shadow: 0 3px 0 #0004; white-space: nowrap; } .ta-btn:disabled { opacity: .45; } .ta-btn.doux { background: #fffffff0; color: #22223b !important; font-weight: 600; } .ta-btn.doux.on { background: #a7e8d0; }
+.ta-main { position: absolute; inset: 0; touch-action: none; /* assez étroites pour que chaque numéro reste lisible, même à 30 cartes */
+  --cl: min(23.5cqh, calc((100cqw - var(--g) - var(--d) - 16px) / (.37 * (var(--t) - 1) + 1))); --ch: calc(var(--cl) * 1.8); --pas: min(calc(var(--cl) * .8), calc((100% - var(--cl)) / (var(--n) - 1))); }
+.ta-carte { position: absolute; left: calc(50% - var(--cl) / 2 + var(--i) * var(--pas)); bottom: min(3cqh, calc(35.5cqh - var(--ch))); width: var(--cl); height: var(--ch); border: 0; padding: 0; background: none; cursor: default; transition: left .28s cubic-bezier(.3, .9, .4, 1), width .28s, height .28s, transform .16s ease-out, filter .2s; animation: ta-donne .38s calc(var(--d) * 26ms) cubic-bezier(.2, .8, .3, 1) backwards; will-change: transform; }
+.ta-carte .ta-face { filter: drop-shadow(-1px 0 1.5px #0005); }
+@keyframes ta-donne { from { transform: translate(calc(var(--i) * -18px), -60cqh) rotate(25deg); opacity: 0; } }
+.ta-main.active .ta-carte { cursor: pointer; } .ta-carte.non { filter: brightness(.62) saturate(.7); cursor: default !important; }
+.ta-carte.levee { transform: translateY(-5.5cqh); }
+@media (hover: hover) { .ta-main.active .ta-carte:not(.non):hover { transform: translateY(-5cqh); } }
+.ta-carte.refus { animation: ta-non .3s; } @keyframes ta-non { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Cartons : comptes, scores, réglages */
+.ta-voile { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #06201acc; animation: ta-fondu .25s; } @keyframes ta-fondu { from { opacity: 0; } }
+.ta-carton { position: relative; width: min(680px, calc(100cqw - var(--g) - var(--d) - 24px)); max-height: calc(100cqh - 16px); overflow: auto; touch-action: pan-x pan-y; background: #fffdf6; color: #22223b; border-radius: 22px; padding: 14px 20px; display: grid; gap: 10px; animation: ta-surgit .3s cubic-bezier(.3, 1.3, .6, 1); }
+.ta-carton h2 { font-size: 1.2rem; text-align: center; } .ta-carton h2.ok { color: #15803d; } .ta-carton h2.non { color: #b91c1c; } .ta-carton h3 { font-size: .9rem; } .ta-carton small { color: #5b5b70; }
+.ta-fermer { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #0000000d; font-size: 1.3rem; line-height: 1; }
+.ta-carton dl { margin: 0; display: grid; gap: 3px; } .ta-carton dl div { display: flex; justify-content: space-between; gap: 14px; } .ta-carton dd { margin: 0; font-weight: 600; text-align: right; }
+.ta-gains { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; } .ta-gains li { flex: 1; min-width: 0; display: grid; justify-items: center; border-radius: 13px; background: #0000000a; padding: 6px 4px; } .ta-gains span { font-size: .85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .ta-gains b { font-size: 1.25rem; } .ta-gains .plus b { color: #15803d; } .ta-gains .moins b { color: #b91c1c; }
+.ta-choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; } .ta-choix > button:not(.ta-btn) { border: 1.5px solid #0002; background: none; border-radius: 12px; padding: 7px 13px; min-height: 40px; } .ta-choix > button.on:not(.ta-btn) { border-color: #1a7a5e; background: #1a7a5e1c; font-weight: 700; }
+.ta-tableau { overflow: auto; } .ta-tableau table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; } .ta-tableau th, .ta-tableau td { padding: 4px 9px; text-align: right; border-bottom: 1px solid #0001; } .ta-tableau tr > :first-child { text-align: left; }
+.ta-podium { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 4px; min-width: 260px; } .ta-podium li { display: flex; gap: 12px; padding: 4px 12px; border-radius: 11px; } .ta-podium b { margin-left: auto; } .ta-podium .moi { background: #1a7a5e1c; }
+.cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Petite hauteur : un téléphone couché. */
+@container (max-height: 420px) {
+  .ta-avatar { width: 36px; height: 36px; font-size: 1.2rem; margin-top: 5px; } .ta-siege { width: 92px; } .ta-eventail i { width: 20px; height: 34px; left: -10px; } .ta-nom { font-size: .8rem; padding: 2px 6px; max-width: none; }
+  .ta-encheres button { min-height: 48px; padding: 5px 10px; min-width: 80px; font-size: .88rem; } .ta-carton { padding: 10px 16px; gap: 7px; border-radius: 18px; } .ta-carton h2 { font-size: 1.08rem; } .ta-btn { min-height: 36px; padding: 4px 13px; font-size: .88rem; } .ta-rond { width: 34px; height: 34px; } .ta-puce { min-height: 34px; font-size: .84rem; } .ta-info.petit { padding: 5px 11px; font-size: .84rem; }
+}
+@container (max-width: 700px) { .ta-encheres { gap: 5px; } .ta-encheres button { min-width: 70px; padding: 4px 7px; } }
+@media (prefers-reduced-motion: reduce) { .ta-carte, .ta-pose, .ta-tourne, .ta-bulle, .ta-carton, .ta-voile, .ta-siege.joue .ta-avatar { animation-duration: 1ms !important; animation-delay: 0ms !important; } }

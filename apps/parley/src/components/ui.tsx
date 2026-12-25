@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { hasGeminiKey } from '../lib/ateliers'
+import { hasGeminiKey, masquerRappel, rappelMasque } from '../lib/ateliers'
 import { canSpeak, speak } from '../lib/speech'
 import { PERIODE_AVEC_DIRECT, surveiller } from '../lib/serveur'
 
@@ -44,13 +44,15 @@ export function RichText({ text }: { text: string }) {
  */
 export function KeyNotice({ userId }: { userId: string }) {
   const [has, setHas] = useState<boolean | null>(true)
+  const [masque, setMasque] = useState(true)
+  useEffect(() => { void rappelMasque(userId, 'parley-cle').then(setMasque, () => setMasque(false)) }, [userId])
   useEffect(() => {
     let alive = true
     // Relu au retour sur l'appli (clé ajoutée dans le portail entre-temps) et toutes les 10 min.
     const s = surveiller(() => hasGeminiKey(userId).then((v) => { if (alive) setHas(v) }), { periode: PERIODE_AVEC_DIRECT })
     return () => { alive = false; s.arreter() }
   }, [userId])
-  if (has !== false) return null
+  if (has !== false || masque) return null
   return (
     <div className="card soft col">
       <h3>🔑 Ajoute ta clé Gemini</h3>
@@ -58,6 +60,7 @@ export function KeyNotice({ userId }: { userId: string }) {
       <div className="row wrap">
         <a className="btn sm" href="/#reglages">Ouvrir les réglages</a>
         <a className="btn sm line" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Créer ma clé</a>
+        <button className="btn sm line" onClick={() => { setMasque(true); void masquerRappel(userId, 'parley-cle') }}>Ne plus demander</button>
       </div>
     </div>
   )

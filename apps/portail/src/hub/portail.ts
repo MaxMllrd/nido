@@ -19,6 +19,15 @@ export type Preferences = {
   ia_locale?: { outil: 'ollama' | 'lmstudio'; url: string; modele: string } | null;
   /** Réglages › Notifications : interrupteur général + un par genre (voir Notifications.tsx). */
   notifications?: Partial<{ actives: boolean; messages: boolean; amis: boolean; groupes: boolean; jeux: boolean; trophees: boolean; serveur: boolean }>;
+  /** Fenêtres de rappel « Ne plus demander » (ex. 'ia-invite', 'parley-niveau'), sur tous les appareils. */
+  rappels_masques?: string[];
+};
+
+/** Libellés des rappels qu'on peut masquer (Réglages › Notifications › Rappels masqués). */
+export const RAPPELS: Record<string, string> = {
+  'ia-invite': 'Configurer une IA ou une clé API',
+  'parley-niveau': 'Parley : changer de niveau',
+  'parley-cle': 'Parley : ajouter sa clé Gemini',
 };
 export const DEFAULT_PREFS: Preferences = { theme: 'systeme', accent: '#6d5efc', menu: 'auto', densite: 'confort', animations: true };
 export const ACCENTS = ['#6d5efc', '#2f7cf6', '#0ea5a4', '#16a34a', '#f59e0b', '#ef4444', '#ec4899', '#7a5230'];

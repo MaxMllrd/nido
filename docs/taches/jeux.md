@@ -8,12 +8,11 @@ _(rien)_
 
 ## Mise en prod
 
-- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
-  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
-  avant la fusion : `20261223234500_jeux_mondes.sql`.
+_(rien)_
 
 ## À faire
 
+- **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
 - **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
@@ -22,6 +21,13 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot, premiers retours de Max** (en ligne le 25/12, PR 79) : vraies cartes du jeu Grimaud de 1898 (BnF, domaine public),
+  une carte se joue d'un seul toucher, chien montré plus longtemps et à revoir, camps en or et en bleu (à cinq, seulement
+  quand le roi appelé tombe), roi appelé affiché sur le preneur, niveaux moyen et difficile mieux séparés.
+- **Tarot contre l'ordinateur** (en ligne le 25/12, PR 78) : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs,
+  quatre forces, table en paysage, conseil, reprise de la partie.
+- **Notre nid, un jeu de vie à deux** (en ligne le 24/12, PR 72) : personnages, besoins, métiers, maison à construire et à
+  meubler, vie de couple, enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux.
 - **En ligne le 23/12** : PR 54, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
   et un autre pour la musique seule.

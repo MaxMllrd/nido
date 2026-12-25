@@ -186,3 +186,12 @@ progress { appearance: none; -webkit-appearance: none; height: 6px; border: 0; b
   .croix { margin-top: 4px; }
   .serrures { gap: 5px; font-size: 1.2rem; }
 }
+
+/* Tarot : page de réglages (la table est dans jeux/tarot/tarot.css) */
+.tarot-reprise { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; width: 100%; margin: 0 auto; } .tarot-reprise small { display: block; }
+.tarot-joueurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.tarot-joueurs button { display: grid; justify-items: center; align-content: start; gap: 3px; border: 2px solid var(--a-line, #0001); background: none; border-radius: 16px; padding: 12px 8px; text-align: center; } .tarot-joueurs button.on { border-color: var(--a-accent, #6d5efc); background: var(--a-accent-soft, #6d5efc22); }
+.tarot-joueurs svg { width: min(92px, 100%); } .tarot-joueurs ellipse { fill: #1f7a5f; } .tarot-joueurs circle { fill: var(--a-muted, #94a3b8); } .tarot-joueurs .moi { fill: var(--miel); } .tarot-joueurs strong { font-size: 1.05rem; } .tarot-joueurs small { line-height: 1.25; }
+.tarot-durees { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); } .tarot-durees button { justify-content: center; }
+.tarot-choix details { margin-top: 12px; } .tarot-choix summary { cursor: pointer; font-weight: 650; } .tarot-tourne { margin-top: 10px; }
+@media (hover: hover) and (min-width: 700px) { .tarot-tourne { display: none; } }

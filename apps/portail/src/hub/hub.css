@@ -3629,3 +3629,9 @@ a.p-btn {
   gap: 6px;
   flex-wrap: wrap;
 }
+.p-ia-invite-fin {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
