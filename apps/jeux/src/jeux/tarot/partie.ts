@@ -1,5 +1,5 @@
 import { alea } from '../../noyau/alea'
-import { EXCUSE, TOUTES, trier, type Carte } from './cartes'
+import { EXCUSE, TOUTES, estBout, trier, valeur, type Carte } from './cartes'
 import {
   CARTES_CHIEN, CARTES_MAIN, appelables, cartesPoignee, compter, ecartValide, jouables, maitre, petitSec, taillePoignee,
   type Compte, type Nombre, type Pli, type Pose,
@@ -169,6 +169,23 @@ export function campDe(v: Vue, j: number): Camp {
 }
 
 /** Ce qu'un joueur a le droit de voir. Les ordinateurs jouent avec cette vue, eux aussi : ils ne trichent pas. */
+/** Points visibles de chaque camp dans les plis déjà ramassés, en demi-points. Avant que le partenaire soit connu, « attaque » ne compte que le preneur. */
+export type PointsCamps = { attaque: number; reste: number; bouts: number; /** Les camps sont-ils tous connus ? */ surs: boolean }
+export function pointsCamps(v: Vue): PointsCamps {
+  const attaque = (j: number) => j === v.preneur || j === v.partenaire
+  const r = { attaque: 0, reste: 0, bouts: 0, surs: v.tailles.every((_, j) => campDe(v, j) !== null) }
+  const donner = (a: boolean, demis: number) => { if (a) r.attaque += demis; else r.reste += demis }
+  // Le preneur connaît son écart ; les autres le découvrent aux comptes.
+  if (v.moi === v.preneur && v.contrat <= 2) for (const c of v.ecart) donner(true, valeur(c))
+  for (const p of v.plis)
+    for (const { j, c } of p.cartes) {
+      const a = attaque(c === EXCUSE ? j : p.g) // l'Excuse reste à son camp, contre une petite carte
+      donner(a, valeur(c))
+      if (a && estBout(c)) r.bouts++
+      if (c === EXCUSE && a !== attaque(p.g)) { donner(a, -1); donner(!a, 1) }
+    }
+  return r
+}
 export type Vue = Omit<Etat, 'mains' | 'graine'> & { moi: number; main: Carte[]; tailles: number[]; /** Cartes jouables, si c'est à moi. */ ok: Carte[] }
 export function vuePour(e: Etat, moi: number): Vue {
   const { mains, graine: _g, ...s } = e

@@ -45,6 +45,17 @@ a { color: var(--a-accent, #6d5efc); }
 .jeu-accroche { font-size: .88rem; color: var(--a-ink-2, #3a3a48); flex: 1; }
 .jeu-bas { display: flex; justify-content: space-between; font-size: .85rem; }
 
+/* Jeux favoris */
+.favoris-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.favoris-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 6px; align-items: start; margin-top: 12px; } .favoris-liste > p { grid-column: 2 / -1; align-self: center; font-size: .95rem; }
+.favori { border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 7px; min-width: 0; } .favori strong { font-size: .9rem; line-height: 1.2; font-weight: 650; overflow-wrap: anywhere; }
+.favori > span { width: 68px; height: 68px; border-radius: 21px; display: grid; place-items: center; font-size: 2.1rem; background: linear-gradient(145deg, color-mix(in srgb, var(--c) 22%, var(--a-surface, #fff)), color-mix(in srgb, var(--c) 46%, var(--a-surface, #fff))); box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 26%, transparent); transition: transform .15s; } .favori:hover > span { transform: translateY(-3px); } .favori:active > span { transform: scale(.94); }
+.favori.ajouter > span { background: #16a34a; box-shadow: 0 4px 12px #16a34a55; } .favori svg, .choisir i svg { width: 32px; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.choisir { border: 0; padding: 0; background: none; color: inherit; width: min(520px, 100vw - 24px); max-height: min(720px, 100dvh - 40px); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px #0006; } .choisir[open] { animation: arrive .2s; } .choisir::backdrop { background: #0f0a1f99; }
+.choisir-corps { background: var(--a-surface, #fff); color: var(--a-ink, #111); max-height: inherit; overflow-y: auto; overscroll-behavior: contain; } .choisir header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--a-surface, #fff); border-bottom: 1px solid var(--a-line, #0001); }
+.choisir ul { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; } .choisir li button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; background: none; border-radius: 16px; padding: 9px 10px; } .choisir li .on { background: var(--a-accent-soft, #6d5efc18); }
+.choisir-emoji { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: color-mix(in srgb, var(--c) 26%, var(--a-surface, #fff)); } .choisir i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #16a34a; } .choisir i svg { width: 20px; } .choisir .on i { background: var(--a-accent, #6d5efc); }
+
 /* Salon */
 .salon-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .salon-jeu small { font-weight: 450; }
@@ -189,9 +200,17 @@ progress { appearance: none; -webkit-appearance: none; height: 6px; border: 0; b
 
 /* Tarot : page de réglages (la table est dans jeux/tarot/tarot.css) */
 .tarot-reprise { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; width: 100%; margin: 0 auto; } .tarot-reprise small { display: block; }
-.tarot-joueurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.tarot-joueurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
 .tarot-joueurs button { display: grid; justify-items: center; align-content: start; gap: 3px; border: 2px solid var(--a-line, #0001); background: none; border-radius: 16px; padding: 12px 8px; text-align: center; } .tarot-joueurs button.on { border-color: var(--a-accent, #6d5efc); background: var(--a-accent-soft, #6d5efc22); }
 .tarot-joueurs svg { width: min(92px, 100%); } .tarot-joueurs ellipse { fill: #1f7a5f; } .tarot-joueurs circle { fill: var(--a-muted, #94a3b8); } .tarot-joueurs .moi { fill: var(--miel); } .tarot-joueurs strong { font-size: 1.05rem; } .tarot-joueurs small { line-height: 1.25; }
-.tarot-durees { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); } .tarot-durees button { justify-content: center; }
-.tarot-choix details { margin-top: 12px; } .tarot-choix summary { cursor: pointer; font-weight: 650; } .tarot-tourne { margin-top: 10px; }
+.tarot-choix { display: grid; gap: 24px; } .tarot-choix > div:first-of-type { margin-top: -14px; } .tarot-joueurs .on { box-shadow: 0 6px 18px color-mix(in srgb, var(--a-accent, #6d5efc) 22%, transparent); }
+/* Un réglage et ses choix, sur la page et à table */
+.ta-reglage { display: grid; gap: 10px; } .ta-reglage-titre strong { font-size: 1.12rem; display: block; } .ta-reglage-titre small { display: block; font-size: .92rem; line-height: 1.35; margin-top: 2px; }
+.ta-segment { display: grid; grid-template-columns: repeat(var(--nb), minmax(0, 1fr)); gap: 8px; }
+.ta-segment button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 54px; padding: 9px 5px; text-align: center; line-height: 1.2; border-radius: 14px; border: 2px solid var(--a-line, #0001); background: none; transition: border-color .15s, background .15s; }
+.ta-segment span { font-size: 1.9rem; line-height: 1.25; } .ta-segment b { font-weight: 650; font-size: .98rem; } .ta-segment small { font-size: .84rem; color: var(--a-ink-2, #3a3a48); }
+.ta-segment .on { border-color: var(--a-accent, #6d5efc); background: var(--a-accent-soft, #6d5efc22); } .ta-segment .on b { font-weight: 800; }
+@media (max-width: 520px) { .tarot-choix .ta-segment { grid-template-columns: repeat(min(var(--nb), 3), minmax(0, 1fr)); } .tarot-choix .ta-segment:has(:nth-child(4)) { grid-template-columns: 1fr 1fr; } .tarot-choix .ta-segment:has(span) button { grid-template-columns: auto auto; column-gap: 10px; justify-content: start; justify-items: start; padding-left: 14px; } .tarot-choix .ta-segment span { grid-row: 1 / 3; } }
+.tarot-lancer { position: sticky; bottom: 0; z-index: 3; max-width: 640px; width: 100%; margin: 0 auto; padding: 10px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--a-bg, #f6f6f9) 30%); } .tarot-lancer .btn { margin: 0; font-size: 1.15rem; min-height: 54px; } .tarot-lancer .doux { background: var(--a-surface, #fff); border: 2px solid var(--a-accent, #6d5efc); color: var(--a-accent, #6d5efc); }
+.tarot-choix summary { cursor: pointer; font-weight: 650; }
 @media (hover: hover) and (min-width: 700px) { .tarot-tourne { display: none; } }
