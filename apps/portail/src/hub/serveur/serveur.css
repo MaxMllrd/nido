@@ -287,3 +287,107 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Invite de commande : tout l'écran, toujours sombre. */
+.s-code-form {
+  margin-top: 14px;
+}
+.s-terminal {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100dvh;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: #0d0e14;
+  color: #e6e6ee;
+  /* Chaque caractère doit garder exactement la largeur mesurée par xterm. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-feature-settings: normal;
+  letter-spacing: normal;
+}
+.s-terminal header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #262836;
+}
+.s-terminal header p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.s-terminal header .p-btn.ghost {
+  flex: none;
+  color: #e6e6ee;
+  border-color: #3a3d4f;
+  background: transparent;
+}
+.s-voyant {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8b8b9a;
+}
+.s-voyant.ouvert {
+  background: #22c55e;
+}
+.s-voyant.attente {
+  background: #f59e0b;
+  animation: s-voyant 1.2s ease-in-out infinite alternate;
+}
+.s-ecran {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Ici et pas sur le cadre : c'est cette marge que xterm retire pour compter les colonnes. */
+.s-ecran {
+  background: #0d0e14;
+}
+.s-ecran .xterm {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px 4px 0 10px;
+}
+.s-ecran .xterm-viewport,
+.s-ecran .xterm-scrollable-element {
+  background: transparent !important;
+}
+/* iOS agrandit la page quand un champ a une police de moins de 16 px. */
+.s-ecran .xterm-helper-textarea {
+  font-size: 16px;
+}
+.s-terminal footer {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #262836;
+}
+.s-terminal footer button {
+  flex: 1 0 auto;
+  min-width: 42px;
+  height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #232533;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.s-terminal footer button[aria-pressed='true'] {
+  background: #f59e0b;
+  color: #16130a;
+}
+.s-terminal footer button:disabled {
+  opacity: 0.4;
+}

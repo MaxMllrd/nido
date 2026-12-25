@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { morceaux, octets, prochaine } from './donnees';
+import { avecCtrl, deBase64, enBase64, morceaux, octets, prochaine } from './donnees';
 
 describe('onglet Serveur', () => {
   it('écrit les tailles lisiblement', () => {
@@ -15,5 +15,11 @@ describe('onglet Serveur', () => {
   it('programme ce soir, ou demain si l’heure est passée', () => {
     expect(prochaine(23, new Date(2026, 11, 23, 21, 0)).getDate()).toBe(23);
     expect(prochaine(23, new Date(2026, 11, 23, 23, 30)).getDate()).toBe(24);
+  });
+  it('transmet les accents et les raccourcis au terminal', () => {
+    expect(new TextDecoder().decode(deBase64(enBase64('écho « ça » 🐦\r')))).toBe('écho « ça » 🐦\r');
+    expect(avecCtrl('c')).toBe('\x03');
+    expect(avecCtrl('[')).toBe('\x1b');
+    expect(avecCtrl('é')).toBe('é');
   });
 });

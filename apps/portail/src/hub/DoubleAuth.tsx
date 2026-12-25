@@ -29,12 +29,24 @@ export function useAssurance(sessionId: string | null): [Assurance | null, () =>
   return [a, relire];
 }
 
-const nettoyer = (code: string) => code.replace(/\D/g, '').slice(0, 6);
+export const nettoyer = (code: string) => code.replace(/\D/g, '').slice(0, 6);
 
 async function premierFacteur(): Promise<string | null> {
   const { data, error } = await hubAuth().mfa.listFactors();
   if (error) throw error;
   return data.totp.find((f) => f.status === 'verified')?.id ?? null;
+}
+
+/** Redemande le code à 6 chiffres pour une action sensible (la session garde le moment de la vérification). */
+export async function verifierCode(code: string): Promise<void> {
+  try {
+    const factorId = await premierFacteur();
+    if (!factorId) throw new Error('Active d’abord la double authentification dans les réglages.');
+    const { error } = await hubAuth().mfa.challengeAndVerify({ factorId, code });
+    if (error) throw error;
+  } catch (err) {
+    throw new Error(messageCode((err as Error).message));
+  }
 }
 
 /** Écran affiché après le mot de passe, tant que le code n'est pas saisi. */

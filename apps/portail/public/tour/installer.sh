@@ -11,11 +11,13 @@ main() {
   local url="${NIDO_URL:-https://xekskwmyyafnjuumunqc.supabase.co}"
   local cle="sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq"  # clé publique de Nido, faite pour être visible
   local prog=/usr/local/lib/nido-tour/nido-tour.py conf=/etc/nido-tour/config.json unite=/etc/systemd/system/nido-tour.service
+  local terminal=/etc/systemd/system/nido-terminal.service
 
   [ "$(id -u)" -eq 0 ] || { echo "À lancer avec sudo." >&2; exit 1; }
   if [ "${1:-}" = "--retirer" ]; then
     systemctl disable --now nido-tour.service 2>/dev/null || true
-    rm -rf "$unite" /etc/nido-tour /usr/local/lib/nido-tour
+    systemctl stop nido-terminal.service 2>/dev/null || true
+    rm -rf "$unite" "$terminal" /etc/nido-tour /usr/local/lib/nido-tour
     systemctl daemon-reload
     echo "Retiré. Dans Nido, clique aussi sur « Couper le lien » (onglet Serveur)."
     exit 0
@@ -80,6 +82,17 @@ LockPersonality=yes
 
 [Install]
 WantedBy=multi-user.target
+UNITE
+  # L'invite de commande : jamais lancée au démarrage, seulement quand l'admin l'ouvre dans Nido avec son code.
+  # Pas bridée comme l'autre, sinon sudo n'y marcherait pas ; elle prend tout de suite le compte ordinaire.
+  cat > "$terminal" <<'UNITE'
+[Unit]
+Description=Nido Tour : invite de commande ouverte depuis Nido
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/nido-tour/nido-tour.py --terminal
+Restart=no
+TimeoutStopSec=10
 UNITE
   systemctl daemon-reload
   systemctl enable --quiet nido-tour.service
