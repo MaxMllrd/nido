@@ -3,9 +3,9 @@ import { jouer as son, useMusique } from '../../noyau/sons'
 import { CarteTarot, Dos, IconeSigne } from './Carte'
 import { EXCUSE, estBout, famille, nomCarte, valeur, type Carte } from './cartes'
 import { FORCES } from './ordi'
-import type { Action, Vue } from './partie'
+import { campDe, type Action, type Vue } from './partie'
 import { CARTES_CHIEN, CARTES_MAIN, CONTRATS, MULTIPLES, POIGNEES, SEUILS, appelables, ecartables, maitre, taillePoignee } from './regles'
-import { VITESSES, type Table, type VueTable } from './table'
+import { VITESSES, lenteurChien, type Table, type VueTable } from './table'
 import './tarot.css'
 
 /** Place d'un siège sur la table, en % du tapis, et d'où vient sa carte. Le premier est moi, puis on tourne vers la droite. */
@@ -22,6 +22,8 @@ const POSES: Record<number, [number, number, number][]> = {
 }
 const css = (o: Record<string, string | number>) => o as CSSProperties
 export const points = (demis: number) => `${Math.floor(demis / 2)}${demis % 2 ? ',5' : ''}`
+/** Le roi appelé (ou la dame, etc.) en petit : « R ♥ ». */
+const Appelee = ({ c }: { c: Carte }) => <span className={`ta-appelee${famille(c) % 2 ? ' rouge' : ''}`} role="img" aria-label={`Carte appelée : ${nomCarte(c)}`}>{'VCDR'[(c % 14) - 10]}<IconeSigne f={famille(c)} /></span>
 const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
 export function VueTarot({ table, quitter, vitesse, setVitesse, reglages }: {
@@ -33,7 +35,7 @@ export function VueTarot({ table, quitter, vitesse, setVitesse, reglages }: {
   useEffect(() => { document.body.classList.add('ta-plein'); return () => document.body.classList.remove('ta-plein') }, [])
   useMusique(v.phase !== 'fin' ? 'douce' : null)
   useSons(v)
-  const [panneau, setPanneau] = useState<'menu' | 'scores' | 'pli' | null>(null)
+  const [panneau, setPanneau] = useState<'menu' | 'scores' | 'pli' | 'chien' | null>(null)
   const nom = (j: number) => (j === t.moi ? 'Toi' : t.sieges[j].nom)
   const place = (j: number) => (j - t.moi + v.n) % v.n
   const k = VITESSES[vitesse].k
@@ -51,9 +53,10 @@ export function VueTarot({ table, quitter, vitesse, setVitesse, reglages }: {
       <div className="ta-aire">
         {t.sieges.map((_, j) => j !== t.moi && <Siege key={j} t={t} v={v} j={j} pos={PLACES[v.n][place(j)]} />)}
         <Pli v={v} place={place} />
-        <Centre v={v} t={t} nom={nom} place={place} table={table} />
+        <Centre v={v} t={t} nom={nom} place={place} table={table} k={lenteurChien(k)} />
+        <Revelation v={v} nom={nom} />
       </div>
-      <Main key={v.donne} v={v} table={table} conseil={t.conseil} dernier={() => setPanneau('pli')} />
+      <Main key={v.donne} v={v} table={table} conseil={t.conseil} ouvrir={setPanneau} />
 
       {v.phase === 'compte' && <Comptes v={v} t={t} nom={nom} pret={() => table.agir({ type: 'pret' })} />}
       {v.phase === 'fin' && <Fin v={v} nom={nom} rejouer={table.rejouer} quitter={quitter} />}
@@ -63,6 +66,7 @@ export function VueTarot({ table, quitter, vitesse, setVitesse, reglages }: {
             <button className="ta-fermer" onClick={() => setPanneau(null)} aria-label="Fermer">×</button>
             {panneau === 'scores' && <><h2>Scores</h2><Scores v={v} nom={nom} /></>}
             {panneau === 'pli' && <><h2>Dernier pli, {v.plis.at(-1)?.g === t.moi ? 'pour toi' : `pour ${nom(v.plis.at(-1)?.g ?? 0)}`}</h2><div className="ta-rangee">{v.plis.at(-1)?.cartes.map((p) => <figure key={p.c}><CarteTarot c={p.c} /><figcaption>{nom(p.j)}</figcaption></figure>)}</div></>}
+            {panneau === 'chien' && <><h2>Le chien</h2><div className="ta-rangee">{v.chien.map((c) => <figure key={c}><CarteTarot c={c} /></figure>)}</div></>}
             {panneau === 'menu' && <>
               <h2>Réglages</h2>
               <h3>Vitesse</h3>
@@ -84,7 +88,6 @@ function Contrat({ v, nom }: { v: Vue; nom: (j: number) => string }) {
   return (
     <span className="ta-puce ta-contrat">
       <b>{CONTRATS[v.contrat].replace(' le chien', '')}</b> · {nom(v.preneur)}{v.chelem && ' · chelem annoncé'}
-      {v.appelee !== null && <> · {['Roi', 'Dame', 'Cavalier', 'Valet'][13 - (v.appelee % 14)]} <IconeSigne f={famille(v.appelee)} />{v.partenaire !== null && v.partenaire !== v.preneur && ` ${nom(v.partenaire)}`}</>}
     </span>
   )
 }
@@ -94,13 +97,13 @@ function Siege({ t, v, j, pos }: { t: VueTable; v: Vue; j: number; pos: [number,
   const plis = v.plis.filter((p) => p.g === j).length
   const enchere = v.phase === 'encheres' || v.phase === 'passee' ? v.encheres[j] : null
   const poignee = v.poignees.find((p) => p.j === j)
+  const camp = campDe(v, j)
   return (
-    <div className={`ta-siege${v.tour === j ? ' joue' : ''}`} style={css({ '--x': `${pos[0]}%`, '--y': `${pos[1]}%` })}>
+    <div className={`ta-siege${v.tour === j ? ' joue' : ''}${camp ? ` ${camp}` : ''}`} style={css({ '--x': `${pos[0]}%`, '--y': `${pos[1]}%` })}>
       <div className="ta-eventail" aria-hidden="true">{Array.from({ length: Math.min(6, Math.ceil(v.tailles[j] / 4)) }, (_, i, l = Math.min(6, Math.ceil(v.tailles[j] / 4))) => <i key={i} style={{ transform: `rotate(${(i - (l - 1) / 2) * 11}deg)` }}><Dos /></i>)}</div>
-      <span className="ta-avatar">{s.avatar || s.nom.charAt(0).toUpperCase()}{v.donneur === j && <em title="Donneur">D</em>}</span>
-      <span className="ta-nom">{s.nom}<small>{v.phase === 'jeu' ? `${plis} pli${plis > 1 ? 's' : ''}` : signe(v.scores[j])}</small></span>
-      {v.preneur === j && v.phase !== 'encheres' && <b className="ta-role">Preneur</b>}
-      {v.partenaire === j && j !== v.preneur && <b className="ta-role allie">Partenaire</b>}
+      <span className="ta-avatar">{s.avatar || s.nom.charAt(0).toUpperCase()}{v.donneur === j && <em title="Donneur">D</em>}{v.preneur === j && v.appelee !== null && <Appelee c={v.appelee} />}</span>
+      <span className="ta-nom">{s.nom}<small>{camp === 'defense' && 'Défense · '}{v.phase === 'jeu' ? `${plis} pli${plis > 1 ? 's' : ''}` : signe(v.scores[j])}</small></span>
+      {camp === 'attaque' && <b className="ta-role">{v.preneur === j ? 'Preneur' : 'Partenaire'}</b>}
       {enchere !== null && <span className={`ta-bulle${enchere ? ' prend' : ''}`}>{CONTRATS[enchere].replace(' le chien', '')}</span>}
       {poignee && v.plis.length < 2 && <span className="ta-bulle prend">{['', 'Poignée', 'Double poignée', 'Triple poignée'][poignee.taille]}</span>}
     </div>
@@ -128,8 +131,25 @@ function Pli({ v, place }: { v: Vue; place: (j: number) => number }) {
   )
 }
 
+/** À cinq : annonce le partenaire au moment où la carte appelée tombe. */
+function Revelation({ v, nom }: { v: Vue; nom: (j: number) => string }) {
+  const [dit, setDit] = useState<string | null>(null)
+  const avant = useRef(v.devoile)
+  useEffect(() => {
+    const nouveau = v.devoile && !avant.current && v.phase === 'jeu' && v.preneur !== null
+    avant.current = v.devoile
+    if (!v.devoile) setDit(null)
+    if (!nouveau) return
+    const [a, p] = [nom(v.preneur!), v.partenaire === null ? null : nom(v.partenaire)]
+    setDit(p ? (p === 'Toi' ? `Tu joues avec ${a} !` : a === 'Toi' ? `${p} joue avec toi !` : `${p} joue avec ${a} !`) : a === 'Toi' ? 'Tu joues seul contre tous !' : `${a} joue sans partenaire !`)
+    son('plaque')
+  }, [v, nom])
+  useEffect(() => { if (!dit) return; const i = setTimeout(() => setDit(null), 3200); return () => clearTimeout(i) }, [dit])
+  return dit && <p className="ta-revele" role="status">{dit}</p>
+}
+
 /** Ce qui se passe au milieu : enchères, chien, appel, écart, attente. */
-function Centre({ v, t, nom, place, table }: { v: Vue; t: VueTable; nom: (j: number) => string; place: (j: number) => number; table: Table }) {
+function Centre({ v, t, nom, place, table, k }: { v: Vue; t: VueTable; k: number; nom: (j: number) => string; place: (j: number) => number; table: Table }) {
   const [demande, setDemande] = useState(false)
   const aMoi = v.tour === v.moi
   const dit = t.conseil?.type === 'encherir' ? t.conseil.e : null
@@ -156,10 +176,12 @@ function Centre({ v, t, nom, place, table }: { v: Vue; t: VueTable; nom: (j: num
     )
   if (v.phase === 'chien') {
     const [gx, gy] = PLACES[v.n][place(v.preneur!)]
+    const noms = t.sieges.map((_, j) => j).filter((j) => j !== v.preneur).map((j) => (j === v.moi ? 'toi' : nom(j)))
+    const contre = `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`
     return (
       <div className="ta-centre bas">
-        <div className="ta-rangee ta-chien" style={css({ '--gx': `${(gx - 50) * 0.9}cqw`, '--gy': `${(gy - 44) * 0.62}cqh` })}>{v.chien.map((c, i) => <span key={c} className="ta-tourne" style={css({ '--i': i })}><i><CarteTarot c={c} /></i><i><Dos /></i></span>)}</div>
-        <p className="ta-info petit">Le chien, pour {v.preneur === v.moi ? 'toi' : nom(v.preneur!)}</p>
+        <div className="ta-rangee ta-chien" style={css({ '--k': k, '--gx': `${(gx - 50) * 0.9}cqw`, '--gy': `${(gy - 44) * 0.62}cqh` })}>{v.chien.map((c, i) => <span key={c} className="ta-tourne" style={css({ '--i': i })}><i><CarteTarot c={c} /></i><i><Dos /></i></span>)}</div>
+        <p className="ta-info petit">Le chien, pour {v.preneur === v.moi ? 'toi' : nom(v.preneur!)}{v.n < 5 && `, ${v.preneur === v.moi ? 'contre' : 'qui joue contre'} ${contre}`}</p>
       </div>
     )
   }
@@ -170,7 +192,7 @@ function Centre({ v, t, nom, place, table }: { v: Vue; t: VueTable; nom: (j: num
 }
 
 /* ---------- Ma main ---------- */
-function Main({ v, table, conseil, dernier }: { v: Vue; table: Table; conseil: Action | null; dernier: () => void }) {
+function Main({ v, table, conseil, ouvrir }: { v: Vue; table: Table; conseil: Action | null; ouvrir: (p: 'pli' | 'chien') => void }) {
   const [levee, setLevee] = useState<Carte | null>(null)
   const [choix, setChoix] = useState<Carte[]>([])
   const [chelem, setChelem] = useState(false)
@@ -178,7 +200,7 @@ function Main({ v, table, conseil, dernier }: { v: Vue; table: Table; conseil: A
   const [demande, setDemande] = useState(false)
   const [refus, setRefus] = useState<Carte | null>(null)
   const zone = useRef<HTMLDivElement>(null)
-  const doigt = useRef<{ id: number; c: Carte; bouge: boolean; deja: boolean } | null>(null)
+  const doigt = useRef<{ id: number; c: Carte } | null>(null)
   const aMoi = v.tour === v.moi
   const ecart = v.phase === 'ecart' && aMoi && v.contrat <= 2
   const jeu = v.phase === 'jeu' && aMoi
@@ -209,31 +231,28 @@ function Main({ v, table, conseil, dernier }: { v: Vue; table: Table; conseil: A
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-c]')
     return el && zone.current?.contains(el) ? Number(el.dataset.c) : null
   }
-  /* Souris : un clic joue. Doigt : toucher lève la carte, la retoucher ou la glisser vers le tapis la joue ; glisser le long de la main change de carte. */
+  /* Un toucher ou un clic joue la carte. Doigt posé, la carte se lève ; glisser le long de la main en change avant de lâcher. */
   const bas = (e: PointerEvent) => {
     const c = sous(e)
-    if (c === null || e.button) return
-    doigt.current = { id: e.pointerId, c, bouge: false, deja: levee === c }
-    if (jeu && e.pointerType !== 'mouse') setLevee(c)
+    if (c === null || e.button || !(jeu || ecart)) return
+    doigt.current = { id: e.pointerId, c }
+    if (jeu) setLevee(c)
   }
   const glisse = (e: PointerEvent) => {
     const d = doigt.current
-    if (!d || d.id !== e.pointerId || !jeu || e.pointerType === 'mouse') return
+    if (!d || d.id !== e.pointerId || !jeu) return
     const c = sous(e)
-    if (c !== null && c !== d.c) { d.c = c; d.bouge = true; setLevee(c) }
+    if (c !== null && c !== d.c) { d.c = c; setLevee(c) }
   }
   const haut = (e: PointerEvent) => {
     const d = doigt.current
     doigt.current = null
     if (!d || d.id !== e.pointerId) return
-    const c = sous(e)
-    if (ecart) { if (c === d.c) basculer(c) } else if (jeu) {
-      if (e.pointerType === 'mouse') { if (c === d.c || c === null) poser(d.c) }
-      else if (c === null) poser(d.c)
-      else if (d.deja && !d.bouge) poser(c)
-    }
+    if (jeu) { setLevee(null); poser(d.c) } else if (ecart && sous(e) === d.c) basculer(d.c)
   }
   const n = v.main.length
+  const camp = campDe(v, v.moi)
+  const preneur = v.preneur !== null ? table.lire().sieges[v.preneur].nom : ''
   return (
     <div className="ta-bas">
       <div className="ta-actions">
@@ -243,12 +262,13 @@ function Main({ v, table, conseil, dernier }: { v: Vue; table: Table; conseil: A
         {v.phase === 'ecart' && aMoi && <button className={`ta-btn doux${chelem ? ' on' : ''}`} aria-pressed={chelem} onClick={() => setChelem(!chelem)}>{chelem ? '✓ ' : ''}Annoncer le chelem</button>}
         {taille > 0 && <button className={`ta-btn doux${montre ? ' on' : ''}`} aria-pressed={montre} onClick={() => setMontre(!montre)}>{montre ? '✓ ' : ''}{['', 'Montrer ma poignée', 'Montrer ma double poignée', 'Montrer ma triple poignée'][taille]}</button>}
         {(jeu || ecart) && <button className="ta-btn doux" disabled={demande} onClick={() => { setDemande(true); void table.conseiller() }}>{demande ? '…' : '💡 Conseil'}</button>}
-        {v.phase === 'jeu' && v.plis.length > 0 && <button className="ta-btn doux" onClick={dernier}>Dernier pli</button>}
+        {v.phase === 'jeu' && v.plis.length > 0 && <button className="ta-btn doux" onClick={() => ouvrir('pli')}>Dernier pli</button>}
+        {v.phase === 'jeu' && v.chien.length > 0 && <button className="ta-btn doux" onClick={() => ouvrir('chien')}>Chien</button>}
         {jeu && v.pli.length > 0 && <span className="ta-info petit">À toi de jouer</span>}
-        {(v.preneur === v.moi || v.partenaire === v.moi) && (v.phase === 'jeu' || v.phase === 'ecart') && <b className={`ta-role${v.preneur === v.moi ? '' : ' allie'}`}>{v.preneur === v.moi ? 'Tu prends' : 'Tu es le partenaire'}</b>}
+        {camp && v.phase !== 'chien' && <b className={`ta-role ${camp}`}>{v.preneur === v.moi ? 'Tu prends' : camp === 'attaque' ? `Avec ${preneur}` : `Contre ${preneur}`}{v.preneur === v.moi && v.appelee !== null && <Appelee c={v.appelee} />}</b>}
       </div>
       <div ref={zone} className={`ta-main${aMoi && (jeu || ecart) ? ' active' : ''}`} style={css({ '--n': Math.max(n, 9), '--t': CARTES_MAIN[v.n] + (v.preneur === v.moi && v.contrat <= 2 ? CARTES_CHIEN[v.n] : 0) })}
-        onPointerDown={bas} onPointerMove={glisse} onPointerUp={haut} onPointerCancel={() => { doigt.current = null }}>
+        onPointerDown={bas} onPointerMove={glisse} onPointerUp={haut} onPointerCancel={() => { doigt.current = null; setLevee(null) }}>
         {v.main.map((c, i) => (
           <button key={c} type="button" data-c={c} aria-label={nomCarte(c)} aria-pressed={ecart ? choix.includes(c) : undefined}
             className={`ta-carte${levee === c || choix.includes(c) ? ' levee' : ''}${possible && !possible.has(c) ? ' non' : ''}${refus === c ? ' refus' : ''}`}

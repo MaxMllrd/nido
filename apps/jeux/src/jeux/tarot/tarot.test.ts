@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { alea } from '../../noyau/alea'
 import { EXCUSE, PETIT, TOUTES, VINGT_ET_UN, roi, valeur } from './cartes'
 import { decider, imaginer } from './ordi'
-import { agir, creer, passage, passer, vuePour, type Etat } from './partie'
+import { agir, campDe, creer, passage, passer, vuePour, type Etat } from './partie'
 import { appelables, cartesPoignee, compter, ecartValide, ecartables, jouables, maitre, petitSec, taillePoignee, type Nombre, type Pli } from './regles'
 
 const p = (...c: number[]) => c.map((x, j) => ({ j, c: x }))
@@ -181,5 +181,32 @@ describe('ordinateurs', () => {
       expect(new Set([...m.mains.flat(), ...m.chien, ...v.plis.flatMap((x) => x.cartes.map((y) => y.c)), ...v.pli.map((x) => x.c)]).size).toBe(78)
       e = agir(e, { type: 'jouer', c: a.choix(v.ok) }, e.tour)
     }
+  })
+})
+
+describe('camps affichés', () => {
+  it('à quatre, tous connus dès le contrat ; rien avant', () => {
+    let e = creer(4, 3, 5)
+    expect([0, 1, 2, 3].map((j) => campDe(vuePour(e, 0), j))).toEqual([null, null, null, null])
+    while (e.phase === 'encheres') e = agir(e, { type: 'encherir', e: e.contrat ? 0 : 1 }, e.tour)
+    expect([0, 1, 2, 3].map((j) => campDe(vuePour(e, 0), j))).toEqual([0, 1, 2, 3].map((j) => (j === e.preneur ? 'attaque' : 'defense')))
+  })
+  it('à cinq, le partenaire reste secret pour les autres jusqu’à la carte appelée', () => {
+    let vus = 0
+    for (let g = 1; g < 40; g++) {
+      let e = creer(5, 3, g)
+      while (e.phase === 'encheres') e = agir(e, { type: 'encherir', e: e.contrat ? 0 : 3 }, e.tour)
+      e = agir(e, { type: 'appeler', c: appelables(e.mains[e.tour])[0] }, e.tour)
+      if (e.partenaire === null) continue
+      vus++
+      const temoin = [0, 1, 2, 3, 4].find((j) => j !== e.preneur && j !== e.partenaire)!
+      const autres = [0, 1, 2, 3, 4].filter((j) => j !== e.preneur && j !== temoin)
+      expect(autres.map((j) => campDe(vuePour(e, temoin), j))).toEqual([null, null, null])
+      expect(campDe(vuePour(e, e.preneur!), e.partenaire)).toBe(null)
+      expect(campDe(vuePour(e, e.partenaire), temoin)).toBe('defense')
+      const d = { ...e, devoile: true }
+      expect(autres.map((j) => campDe(vuePour(d, temoin), j))).toEqual(autres.map((j) => (j === e.partenaire ? 'attaque' : 'defense')))
+    }
+    expect(vus).toBeGreaterThan(5)
   })
 })

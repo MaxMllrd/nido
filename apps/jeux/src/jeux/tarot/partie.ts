@@ -134,7 +134,7 @@ export function gagnant(e: Etat): number {
 
 /** Ce que la table doit faire toute seule, et après combien de temps d'affichage. */
 export function passage(e: Etat): { p: Passage; ms: number } | null {
-  if (e.phase === 'chien') return { p: 'prendre-chien', ms: 3200 }
+  if (e.phase === 'chien') return { p: 'prendre-chien', ms: 6000 }
   if (e.phase === 'passee') return { p: 'redonner', ms: 2200 }
   if (e.phase === 'jeu' && e.pli.length === e.n) return { p: 'ramasser', ms: 1500 }
   return null
@@ -157,6 +157,15 @@ export function passer(e: Etat, p: Passage): Etat {
   if (p === 'suivante' && e.phase === 'compte')
     return e.total && e.donne >= e.total ? { ...e, phase: 'fin' } : donner({ ...e, donneur: suivant(e, e.donneur) })
   return e
+}
+
+export type Camp = 'attaque' | 'defense' | null
+/** Camp d'un joueur, tel que `v.moi` peut le connaître. À cinq, le partenaire reste secret (null) jusqu'à ce que la carte appelée se montre. */
+export function campDe(v: Vue, j: number): Camp {
+  if (v.preneur === null || v.phase === 'encheres' || v.phase === 'passee' || v.phase === 'appel') return null
+  if (j === v.preneur || j === v.partenaire) return 'attaque'
+  const connu = v.n < 5 || v.devoile || v.partenaire !== null || v.chien.includes(v.appelee!) || (v.moi === v.preneur && v.main.includes(v.appelee!))
+  return connu || j === v.moi ? 'defense' : null
 }
 
 /** Ce qu'un joueur a le droit de voir. Les ordinateurs jouent avec cette vue, eux aussi : ils ne trichent pas. */

@@ -13,6 +13,8 @@ export type Penseur = (v: Vue, force: number) => Promise<Action>
 
 export const ORDIS: Siege[] = [{ nom: 'Colette', avatar: '🦆' }, { nom: 'Marius', avatar: '🦜' }, { nom: 'Suzon', avatar: '🐧' }, { nom: 'Hector', avatar: '🦚' }]
 export const VITESSES = [{ nom: 'Tranquille', k: 1.5 }, { nom: 'Normale', k: 1 }, { nom: 'Rapide', k: 0.45 }]
+/** Le chien reste lisible même en vitesse rapide. */
+export const lenteurChien = (k: number) => Math.max(k, 0.75)
 const MOI = 0
 
 export const nouveauMonde = (reglages: Reglages, graine = nouvelleGraine()): Monde => ({ reglages, jeu: creer(reglages.n, reglages.total, graine) })
@@ -76,7 +78,7 @@ export class Table {
     const valable = () => !this.mort && this.monde.jeu === jeu
     const suite = (s: Etat) => { if (valable()) this.poser({ ...this.monde, jeu: s }) }
     const t = passage(jeu)
-    if (t) this.etape = setTimeout(() => suite(passer(jeu, t.p)), t.ms * k)
+    if (t) this.etape = setTimeout(() => suite(passer(jeu, t.p)), t.ms * (t.p === 'prendre-chien' ? lenteurChien(k) : k))
     else if (jeu.phase === 'compte' && jeu.prets.includes(MOI)) this.etape = setTimeout(() => suite(passer(jeu, 'suivante')), 150)
     else if (jeu.tour > MOI) {
       const j = jeu.tour
