@@ -281,10 +281,10 @@ Pas encore en ligne. Détail, ce que ça expose et mise en ligne : [Nido IA](app
 
 ## Nido Drive, ses fichiers sur la tour
 
-L’équivalent de Google Drive à la maison : Nextcloud, installé sur la tour en une commande.
+L’équivalent de Google Drive à la maison, dans Nido : Nextcloud sur la tour, et un écran Drive qui s’ouvre avec le compte Nido.
 
-- **iPhone, PC et navigateur** : dossiers, envoi, aperçu, recherche, photos envoyées toutes seules, dossier synchronisé sous Windows.
-- **Partage par lien**, corbeille et anciennes versions.
+- **Dans Nido** : dossiers, envoi, aperçu, recherche, partage par lien, corbeille. Pas d’autre mot de passe.
+- **Applis iPhone et PC, facultatives** : photos envoyées toutes seules, dossier synchronisé sous Windows.
 - **Joignable de partout** sans Tailscale sur le téléphone, tant que la tour est allumée.
 
 Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.md](docs/drive.md).
@@ -361,10 +361,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
+| [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 5 | 1 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 4 | 9 |
-| **Total** | **0** | **5** | **75** | **102** |
+| **Total** | **0** | **5** | **74** | **103** |
 
 ### 🔨 En cours
 
@@ -384,9 +384,9 @@ _Rien pour l’instant._
 
 **Nido Drive (les fichiers sur la tour)**
 
-- **Un Google Drive maison** (demande de Max, 25/12) : Nextcloud sur la tour en une commande, essayé en local avec de vrais
-  conteneurs. Reste : fusionner, lancer la commande sur la tour, essayer l’iPhone et le PC, puis créer la vignette dans
-  Admin › Applis (miniature `/miniatures/drive.svg`). Mode d’emploi : `docs/drive.md`.
+- **Le Drive dans Nido** (demande de Max, 25/12) : écran Drive (dossiers, envoi, aperçu, recherche, partage, corbeille) et
+  connexion par le compte Nido, sans autre mot de passe. Essayé en local avec un vrai Drive. Ordre : 1) migration
+  `20261225093000_drive` ; 2) fusion ; 3) sur la tour, la commande de `docs/drive.md`. La vignette apparaît toute seule.
 
 **Nido IA (discuter avec des agents qui se relaient)**
 
@@ -546,12 +546,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Drive (les fichiers sur la tour)</b> · 6</summary>
+<summary><b>Nido Drive (les fichiers sur la tour)</b> · 5</summary>
 
 - **Vérifier en vrai** : débit de Tailscale Funnel, NextDNS sur l’iPhone, envoi automatique des photos, redémarrage de la tour.
 - **Deuxième copie** : garder tous les fichiers sur le PC, ou un disque externe.
 - **Compte de Léa**, avec un dossier commun, quand Max le voudra.
-- **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
 - **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
 - **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
 
