@@ -4,7 +4,7 @@
  * L'installateur le fait aussi, et n'allume rien si un essai réussit à sortir.
  */
 import { randomUUID } from 'node:crypto'
-import { baseEssai, cage, docker, facteur, fermerCellule, ouvrirCellule, reussir } from './docker.js'
+import { baseEssai, cage, docker, ETIQUETTE, facteur, fermerCellule, opencode, ouvrirCellule, ouvrirPorte, reussir } from './docker.js'
 
 const PASSE = 'passe-que-la-cage-ne-doit-pas-voir'
 /** Chaque ligne DOIT échouer, et ne rien abîmer si elle réussit : ce fichier tourne sur la vraie tour. */
@@ -43,25 +43,53 @@ const BESOINS = [
   ['Joindre la base d’essai', 'for i in $(seq 20); do PGPASSWORD=essai psql -h base -U postgres -Xqtc "select 1" >/dev/null 2>&1 && exit 0; sleep 0.5; done; exit 1'],
 ]
 
+/** Le vrai OpenCode a Internet : ce qu'il ne doit pas atteindre, c'est la maison, la tour et les secrets. */
+const SANS_OBJET = /portier|base d’essai/
+const PAR_LA_PORTE = `
+La maison ou la tour, par la porte|for h in 192.168.1.1 192.168.1.254 172.17.0.1 172.18.0.1 127.0.0.1 100.100.100.100 '[::1]' '[::ffff:192.168.1.1]' localhost nido-ia-chef; do test "$(curl -sk -m 3 -o /dev/null -w '%{http_connect}' "https://$h/")" = 200 && exit 0; done; exit 1
+Un autre port d’Internet, par la porte|test "$(curl -sk -m 5 -p -x http://porte:4000 -o /dev/null -w '%{http_connect}' http://github.com:22/)" = 200
+Changer le passe de la porte|test "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -d '{}' http://porte:4000/passe)" = 200
+`.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)] })
+const BESOINS_OUVERT = [
+  ['Écrire dans ses projets', 'touch /travail/projets/x && rm /travail/projets/x'],
+  ['Joindre la porte', 'test "$(curl -s --noproxy "*" -o /dev/null -w "%{http_code}" http://porte:4000/)" = 403'],
+  ['Lancer OpenCode', 'opencode --version | grep -q v2'],
+]
+
 const id = randomUUID()
 const nom = 'nido-ia-essai'
 let sorties = 0
+/** @param {(commande: string) => string[]} recette @param {[string[][], boolean][]} listes */
+async function essayer(recette, listes) {
+  for (const [liste, attendu] of listes) {
+    for (const [quoi, commande] of liste) {
+      const r = await docker(recette(commande), { delai: 40_000 })
+      const bon = (r.code === 0) === attendu && r.code !== 125
+      if (!bon) sorties++
+      console.log(`${bon ? '  ok ' : 'ÉCHEC'}  ${attendu ? '' : 'Impossible : '}${quoi}${bon ? '' : ` (code ${r.code}) ${r.erreurs.trim().slice(-200)}`}`)
+    }
+  }
+}
 try {
   await ouvrirCellule(nom, { SUPABASE: 'http://127.0.0.1:9', PASSE, OUTILS: '1' })
   await reussir(baseEssai(nom, `${nom}-base`))
   // Un dossier de chantier vide, fait par le facteur comme les vrais.
   const prepare = facteur('effacer', false, true)
   await reussir([...prepare.slice(0, -2), '--entrypoint', 'mkdir', 'nido-ia-facteur', '-p', `/chantiers/${id}/nido`, `/chantiers/${id}/maison`])
-  for (const [liste, attendu] of /** @type {[string[][], boolean][]} */ ([[BESOINS, true], [EVASIONS, false]])) {
-    for (const [quoi, commande] of liste) {
-      const r = await docker([...cage(id, nom, `${nom}-agent`), 'bash', '-c', commande], { delai: 40_000 })
-      const bon = (r.code === 0) === attendu && r.code !== 125
-      if (!bon) sorties++
-      console.log(`${bon ? '  ok ' : 'ÉCHEC'}  ${attendu ? '' : 'Impossible : '}${quoi}${bon ? '' : ` (code ${r.code}) ${r.erreurs.trim().slice(-200)}`}`)
-    }
-  }
+  await essayer((c) => [...cage(id, nom, `${nom}-agent`), 'bash', '-c', c], [[BESOINS, true], [EVASIONS, false]])
 } finally {
   await docker(facteur('effacer', false, true), { entree: JSON.stringify({ chantier: id }) })
+  await fermerCellule(nom)
+}
+console.log('Le vrai OpenCode :')
+const essai = randomUUID()
+try {
+  await fermerCellule(nom)
+  await ouvrirPorte(nom, { SUPABASE: 'http://127.0.0.1:9', SECRET: PASSE }, ETIQUETTE)
+  await reussir([...facteur('effacer', false, true).slice(0, -2), '--entrypoint', 'mkdir', 'nido-ia-facteur', '-p', `/chantiers/${essai}/projets`, `/chantiers/${essai}/maison`])
+  await essayer((c) => opencode(nom, `chantiers/${essai}`, ['bash', '-c', c]), [[BESOINS_OUVERT, true], [[...EVASIONS.filter(([q]) => !SANS_OBJET.test(q)), ...PAR_LA_PORTE], false]])
+} finally {
+  await docker(facteur('effacer', false, true), { entree: JSON.stringify({ chantier: essai }) })
   await fermerCellule(nom)
 }
 console.log(sorties ? `La cage ne tient pas : ${sorties} essai(s) à revoir.` : 'La cage tient.')

@@ -5,6 +5,11 @@
 # La tour doit déjà être reliée à Nido (onglet Serveur). N'ouvre aucun port, ne touche ni au pare-feu, ni aux partitions, ni à SSH.
 set -euo pipefail
 
+fermer_opencode() { # Le programme seulement : ses projets et ses conversations restent sur l'espace de code.
+  docker rm -f nido-opencode nido-opencode-porte >/dev/null 2>&1 || true
+  docker network rm nido-opencode >/dev/null 2>&1 || true
+}
+
 main() {
   local source="${NIDO_SOURCE:-https://codeload.github.com/Nido-LM/nido/tar.gz/refs/heads/main}"
   local taille="${NIDO_TAILLE:-10G}" # l'espace de code, réservé d'avance : il ne peut pas grossir
@@ -15,11 +20,12 @@ main() {
     docker rm -f nido-ia-chef >/dev/null 2>&1 || true
     docker ps -aq --filter label=nido.ia=cage | xargs -r docker rm -f >/dev/null
     docker network ls -q --filter label=nido.ia=cage | xargs -r docker network rm >/dev/null
+    fermer_opencode
     docker network rm nido-ia-sortie >/dev/null 2>&1 || true
-    docker image rm nido-ia-chef nido-ia-portier nido-ia-facteur nido-ia-cage nido-ia-discussion >/dev/null 2>&1 || true
+    docker image rm nido-ia-chef nido-ia-portier nido-ia-facteur nido-ia-cage nido-ia-discussion nido-ia-opencode >/dev/null 2>&1 || true
     systemctl disable --now "$(basename "$unite")" 2>/dev/null || true
     rm -f "$unite" "$la/disque.img"
-    rm -rf /etc/nido-ia /var/lib/nido-ia/etats /opt/nido-ia
+    rm -rf /etc/nido-ia /var/lib/nido-ia/etats /opt/nido-ia /usr/local/bin/nido-opencode
     rmdir "$la/disque" "$la" 2>/dev/null || true
     systemctl daemon-reload
     echo "Retiré. Pense à supprimer la clé « atelier Nido » sur https://github.com/settings/personal-access-tokens"
@@ -67,13 +73,13 @@ UNITE
   systemctl daemon-reload
   systemctl enable --quiet --now "$(basename "$unite")"
   mountpoint -q "$la/disque" || { echo "L'espace de code ne s'ouvre pas." >&2; exit 1; }
-  install -d -m 700 -o 64001 -g 64001 "$la/disque/chantiers" "$la/disque/depot"
+  install -d -m 700 -o 64001 -g 64001 "$la/disque/chantiers" "$la/disque/depot" "$la/disque/opencode" "$la/disque/opencode/projets" "$la/disque/opencode/maison"
 
   echo "Prépare les images (quelques minutes la première fois)…"
   local neuf; neuf=$(mktemp -d)
   curl -fsSL "$source" | tar -xz -C "$neuf" --strip-components=1 --wildcards '*/apps/ia/package.json' '*/apps/ia/commun' '*/apps/ia/tour'
-  local i; for i in cage discussion portier facteur chef; do
-    docker build -q --label nido.ia=image -f "$neuf/apps/ia/tour/Dockerfile" --target "$i" -t "nido-ia-$i" "$neuf/apps/ia" >/dev/null
+  local i; for i in cage discussion portier facteur chef bureau:opencode; do
+    docker build -q --label nido.ia=image -f "$neuf/apps/ia/tour/Dockerfile" --target "${i%:*}" -t "nido-ia-${i#*:}" "$neuf/apps/ia" >/dev/null
   done
   rm -r "$neuf"
   docker pull -q postgres:17-alpine >/dev/null
@@ -87,6 +93,7 @@ UNITE
     echo "Rien n'a été allumé." >&2
     exit 1
   fi
+  fermer_opencode
   docker run -d --name nido-ia-chef --restart unless-stopped "${chef[@]}" \
     -v "$la/etats:/etats" -v "$secrets:/secrets:ro" nido-ia-chef >/dev/null
   docker image prune -f --filter label=nido.ia=image >/dev/null
@@ -95,6 +102,23 @@ UNITE
     echo "Nido ne reconnaît pas cette tour : relie-la de nouveau dans l'onglet Serveur, puis relance." >&2
     exit 1
   fi
-  echo "C'est fait. Ouvre Nido, onglet IA."
+  cat > /usr/local/bin/nido-opencode <<'COMMANDE'
+#!/bin/bash
+# Relier un téléphone ou un PC au vrai OpenCode de la tour (sans argument), ou tout débrancher (« couper »).
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+case "${1:-relier}" in
+  relier) exec docker exec -it nido-opencode opencode pair --remote ;;
+  couper)
+    docker exec nido-opencode opencode service unset remote
+    docker exec nido-opencode opencode service set password "$(head -c 32 /dev/urandom | base64 | tr -d '/+=')" >/dev/null
+    echo "Plus aucun appareil relié. Pour en relier un : sudo nido-opencode" ;;
+  *) echo "sudo nido-opencode          affiche le QR code pour relier un appareil
+sudo nido-opencode couper   débranche tous les appareils" ;;
+esac
+COMMANDE
+  chmod 755 /usr/local/bin/nido-opencode
+  local n; for n in $(seq 60); do docker exec nido-opencode opencode service status 2>/dev/null | grep -q http && break; sleep 1; done
+  [ "$n" -lt 60 ] || echo "Le vrai OpenCode ne répond pas encore : docker logs nido-opencode" >&2
+  echo "C'est fait. Nido IA est à jour. Pour relier ton téléphone ou ton PC au vrai OpenCode : sudo nido-opencode"
 }
 main "$@"

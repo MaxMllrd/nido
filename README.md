@@ -271,9 +271,10 @@ OpenCode tourne sur la tour ; les agents (Gemini, Mistral, les modèles offerts 
 - **Discuter** : un agent répond ; quand il n’a plus de quota, le suivant continue la même conversation.
 - **Coder** (admin) : on décrit un changement, l’IA le fait sur sa branche dans un espace fermé de 10 Go, avec de fausses données.
   « Valider » ouvre une pull request, « Jeter » efface tout. Elle ne voit aucune clé et ne met rien en ligne.
+- **Le vrai OpenCode** (prêt, pas encore installé) : le même écran que sur le PC, relié à l’iPhone par QR code, dans une cage sur la tour.
 - **Tour éteinte** : tout attend, rien n’est perdu.
 
-Pas encore en ligne. Détail, ce que ça expose et mise en ligne : [Nido IA](apps/ia/README.md).
+En ligne. Détail et ce que ça expose : [Nido IA](apps/ia/README.md).
 
 ## Homy, la maison
 
@@ -347,9 +348,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
+| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 2 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 2 | 9 |
-| **Total** | **0** | **3** | **67** | **102** |
+| **Total** | **0** | **4** | **67** | **102** |
 
 ### 🔨 En cours
 
@@ -373,6 +374,9 @@ _Rien pour l’instant._
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
   En ligne et installée sur la tour le 23/12. Mode d’emploi : [README de l’appli](../../apps/ia/README.md).
+- **Le vrai OpenCode 2 sur la tour** (demande de Max, 25/12) : même écran que sur son PC, relié à l’iPhone par QR code, enfermé
+  dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
+  Prêt, pas fusionné : migration `ia_tour_bureau`, fusion, puis relancer la commande sur la tour.
 
 ### 📋 À faire
 
@@ -523,6 +527,7 @@ _Rien pour l’instant._
 
 - **Vérifier en vrai** : une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
   modèles offerts d’OpenCode, un vrai envoi sur GitHub, un redémarrage de la tour, et l’iPhone.
+  Pour OpenCode 2 : le lien à distance, l’appli iPhone et celle du PC.
 - **Voir le résultat à l’écran avant de valider** : l’atelier montre le résumé, les fichiers et les tests, pas encore l’appli.
 - **Photos et documents** dans la discussion.
 - **Stockage de photos sur la tour** (250 à 300 Go, idée de Max du 23/12) : la place est laissée libre, rien n’est commencé.
