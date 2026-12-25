@@ -44,7 +44,9 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 - **Tarot** (`src/jeux/tarot`, `#tarot`, en solo) : `regles.ts` et `partie.ts` = règles de la Fédération française, en
   fonctions pures, à 3, 4 ou 5 ; `ordi.ts` = les adversaires, dans un worker. Ils ne reçoivent que `vuePour`, donc jamais
   les cartes cachées : les plus forts imaginent des donnes possibles et les jouent jusqu'au bout. `table.ts` fait avancer la
-  partie, `Carte.tsx` dessine les 78 cartes. La table est toujours en paysage : écran tenu debout, elle est affichée
+  partie. Les figures et les atouts (`images/`) viennent du tarot B.-P. Grimaud de 1898, du domaine public, scanné par la
+  BnF : garder la mention « Source gallica.bnf.fr / BnF » de l'écran de réglages (réutilisation gratuite si non
+  commerciale). `Carte.tsx` dessine les cartes de 1 à 10 et les indices des coins. La table est toujours en paysage : écran tenu debout, elle est affichée
   couchée, ce qui marche même si la rotation du téléphone est verrouillée. Partie et réglages restent sur l'appareil.
 
 | Dossier | Contenu |

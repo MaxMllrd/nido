@@ -82,6 +82,7 @@ export function Tarot({ nom, avatar, quitter }: { nom: string; avatar?: string; 
         <button className={`btn grand${monde ? ' doux' : ''}`} onClick={() => ouvrir(nouveauMonde(r))}>{monde ? 'Nouvelle partie (remplace celle en cours)' : 'Jouer'}</button>
         <p className="aide tarot-tourne">📱 La table est en paysage : tourne ton téléphone.</p>
         <details><summary>Les règles à {r.n}</summary><ul className="liste-regles">{regles(r.n).map((x) => <li key={x}>{x}</li>)}</ul></details>
+        <p className="aide">Cartes : jeu de tarot B.-P. Grimaud, 1898. Source <a href="https://gallica.bnf.fr/ark:/12148/btv1b10510159t" target="_blank" rel="noreferrer">gallica.bnf.fr</a> / BnF.</p>
       </section>
     </main>
   )

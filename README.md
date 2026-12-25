@@ -364,8 +364,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 1 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 10 |
-| **Total** | **0** | **5** | **76** | **103** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | · | 5 | 12 |
+| **Total** | **0** | **4** | **76** | **105** |
 
 ### 🔨 En cours
 
@@ -395,11 +395,6 @@ _Rien pour l’instant._
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
   Base, Edge Function et site en ligne le 23/12 ; restent l’installation sur la tour, puis l’activation dans Admin › Applis. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
-
-**Nido Jeux (jeux à deux)**
-
-- **Tarot contre l'ordinateur** : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs, quatre forces, table en
-  paysage, 78 cartes dessinées pour Nido, conseil, reprise de la partie. Aucune migration.
 
 ### 📋 À faire
 
