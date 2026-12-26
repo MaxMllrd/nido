@@ -12,11 +12,15 @@ select test.egal(public.ia_tour_allumee(), false, 'tour éteinte : l''appli le s
 select public.ia_demander_tour(null, 'Coucou') as conv \gset
 select test.refuse($$select public.ia_tour_prendre('jeton-tour', 'discussion')$$, 'une personne ne prend pas le travail de la tour');
 select test.refuse($$select public.ia_tour_cle('x', 'gemini')$$, 'une personne ne demande pas de clé');
+select test.refuse($$select public.ia_tour_bureau('jeton-tour')$$, 'une personne ne demande pas le passe d''OpenCode');
 select test.refuse($$select * from public.ia_passes$$, 'passes illisibles');
 reset role;
 select test.en_tant_que(null);
 select test.refuse($$select public.ia_tour_prendre('faux', 'discussion')$$, 'faux jeton refusé');
 select test.refuse($$select public.ia_tour_ecrire('faux', '00000000-0000-0000-0000-000000000000', 'x', 'x', '[]')$$, 'faux jeton : aucune réponse');
+select test.refuse($$select public.ia_tour_bureau('faux')$$, 'faux jeton : pas de passe pour OpenCode');
+select public.ia_tour_bureau('jeton-tour') as bureau \gset
+select test.egal(length(:'bureau'::jsonb ->> 'passe'), 64, 'le vrai OpenCode reçoit un passe, pas une clé');
 select public.ia_tour_prendre('jeton-tour', 'discussion') as t \gset
 select test.egal((:'t'::jsonb ->> 'personne')::uuid, :'lison'::uuid, 'la tour reçoit la question');
 select test.egal(:'t'::jsonb -> 'cles', '["gemini"]'::jsonb, 'le nom du fournisseur, pas la clé');
@@ -112,6 +116,13 @@ select test.egal((select count(*) from public.ia_chantiers) + (select count(*) f
 -- Remis comme avant pour les autres tests.
 update public.serveur_tour set jeton_hash = null, reliee_le = null;
 update public.ia_tour set signe_le = null;
+delete from public.ia_passes;
 delete from auth.users where id = :'lison';
 delete from test.personnes where nom = 'lison';
+
+-- Supabase refuse un UPDATE ou un DELETE sans WHERE dans un appel venu de l'extérieur (safeupdate), PostgreSQL seul l'accepte :
+-- on le vérifie donc dans le texte de toutes les fonctions de Nido.
+select test.egal((select string_agg(distinct p.proname, ', ') from pg_proc p,
+    regexp_matches(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '\m(?:update\s+public\.\w+(?:\s+\w+)?\s+set|delete\s+from\s+public\.)[^;]*;', 'gi') m
+  where p.pronamespace = 'public'::regnamespace and m[1] !~* '\mwhere\M'), null::text, 'aucune mise à jour sans condition');
 \echo Tous les tests de Nido IA sur la tour sont passés.

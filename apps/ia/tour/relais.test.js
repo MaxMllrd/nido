@@ -91,6 +91,18 @@ describe('le relais', () => {
     const o = await fauxOpenCode({ 'gemini-flash-latest': null, 'gemini-flash-lite-latest': null, 'mistral-small-latest': 'Là.' })
     expect(await relayer(o.ouvert, [gemini, mistral], FIL, () => {}, { attente: 80 })).toMatchObject({ texte: 'Là.', passages: [{ agent: 'gemini', raison: 'panne' }] })
   })
+  it('un modèle qui vient de lâcher n’est pas redemandé à la question suivante', async () => {
+    const o = await fauxOpenCode({ 'gemini-flash-latest': null, 'gemini-flash-lite-latest': 'Là.' })
+    await relayer(o.ouvert, [gemini, mistral], FIL, () => {}, { attente: 80 })
+    expect(await relayer(o.ouvert, [gemini, mistral], FIL, () => {}, { attente: 80 })).toMatchObject({ texte: 'Là.', agent: 'gemini' })
+    expect(o.questions.map((q) => q.split(' ')[0])).toEqual(['gemini/gemini-flash-latest', 'gemini/gemini-flash-lite-latest', 'gemini/gemini-flash-lite-latest'])
+  })
+  it('si tous ont lâché, la demande suivante les réessaie', async () => {
+    const o = await fauxOpenCode({ 'gemini-flash-latest': { code: 503, message: 'overloaded' }, 'gemini-flash-lite-latest': { code: 429, message: '' } })
+    await relayer(o.ouvert, [gemini], FIL, () => {})
+    await relayer(o.ouvert, [gemini], FIL, () => {})
+    expect(o.questions).toHaveLength(4)
+  })
   it('personne ne répond : il le dit', async () => {
     const o = await fauxOpenCode({ 'gemini-flash-latest': '', 'gemini-flash-lite-latest': { code: 503, message: 'overloaded' } })
     expect(await relayer(o.ouvert, [gemini], FIL, () => {})).toEqual({ texte: '', agent: null, passages: [{ agent: 'gemini', raison: 'panne' }] })

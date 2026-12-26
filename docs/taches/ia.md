@@ -11,12 +11,17 @@ _(rien)_
 - **Discuter et coder sur la tour** (demandes de Max, 23/12, à la place de Nido Mémoire, puis « go code ») : OpenCode sur la tour,
   relais entre Gemini, Mistral et les modèles offerts sans perdre le fil, pause quand elle est éteinte. Atelier de code : une
   branche par demande, espace fixe de 10 Go, fausses données, « Valider » ouvre la PR, « Jeter » efface tout.
-  Base, Edge Function et site en ligne le 23/12 ; restent l’installation sur la tour, puis l’activation dans Admin › Applis. Étapes : [README de l’appli](../../apps/ia/README.md#mettre-en-ligne).
+  En ligne et installée sur la tour le 23/12. Mode d’emploi : [README de l’appli](../../apps/ia/README.md).
+
+- **Le vrai OpenCode 2 sur la tour** (demande de Max, 25/12) : même écran que sur son PC, relié à l’iPhone par QR code, enfermé
+  dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
+  En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 
 ## À faire
 
-- **Vérifier en vrai après l’installation** : la tour elle-même, une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
+- **Vérifier en vrai** : une vraie clé Gemini, la clé Mistral (refusée le 23/12), les
   modèles offerts d’OpenCode, un vrai envoi sur GitHub, un redémarrage de la tour, et l’iPhone.
+  Pour OpenCode 2 : le lien à distance, l’appli iPhone et celle du PC.
 - **Voir le résultat à l’écran avant de valider** : l’atelier montre le résumé, les fichiers et les tests, pas encore l’appli.
 - **Photos et documents** dans la discussion.
 - **Stockage de photos sur la tour** (250 à 300 Go, idée de Max du 23/12) : la place est laissée libre, rien n’est commencé.

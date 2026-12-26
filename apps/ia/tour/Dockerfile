@@ -9,6 +9,17 @@ RUN npm install -g opencode-ai@1.19.6 && cp "$(npm root -g)/opencode-ai/bin/open
 FROM outils AS cage
 COPY --from=opencode /opencode /usr/local/bin/opencode
 
+# Le vrai OpenCode, le même que sur le PC, pour ses applis de bureau et de téléphone. Il a un terminal et Internet, pas la maison.
+FROM outils AS opencode2
+RUN npm install -g --force @opencode/cli-linux-x64@2.6.7 && cp "$(npm root -g)/@opencode/cli-linux-x64/bin/opencode" /opencode && chmod 755 /opencode
+
+FROM outils AS bureau
+RUN apt-get update && apt-get install -y --no-install-recommends curl python3 openssh-client && rm -rf /var/lib/apt/lists/*
+COPY --from=opencode2 /opencode /usr/local/bin/opencode
+COPY tour/bureau.sh /usr/local/bin/bureau
+ENV OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_CONFIG_CONTENT='{"update":"disable","model":"nido/nido","providers":{"nido":{"name":"Nido","package":"@opencode/ai/providers/openai-compatible","settings":{"baseURL":"http://porte:4000/nido/v1","apiKey":"aucune"},"models":{"nido":{"name":"Relais (Gemini, Mistral, offerts)","limit":{"context":200000,"output":16000}}}}}}'
+CMD ["bash", "/usr/local/bin/bureau"]
+
 # Là où l'IA discute : OpenCode et rien d'autre, pas même un terminal.
 FROM gcr.io/distroless/cc-debian12:nonroot AS discussion
 COPY --from=opencode /opencode /opencode

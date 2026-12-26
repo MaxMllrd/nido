@@ -37,11 +37,11 @@ export async function reussir(args, o) {
 }
 
 export const ETIQUETTE = 'nido.ia=cage'
-const IMAGES = { cage: 'nido-ia-cage', discussion: 'nido-ia-discussion', portier: 'nido-ia-portier', facteur: 'nido-ia-facteur', base: 'postgres:17-alpine' }
+const IMAGES = { cage: 'nido-ia-cage', discussion: 'nido-ia-discussion', portier: 'nido-ia-portier', facteur: 'nido-ia-facteur', base: 'postgres:17-alpine', opencode: 'nido-ia-opencode' }
 
-/** Aucun privilège, disque en lecture seule, pas d'escalade possible, mémoire et processeur comptés. @param {{ memoire: string, cpus: string, processus: number }} l */
-const durcir = (l) => ['--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', l.memoire, '--memory-swap', l.memoire,
-  '--cpus', l.cpus, '--pids-limit', String(l.processus), '--ulimit', 'core=0', '--log-opt', 'max-size=5m', '--log-opt', 'max-file=2', '--label', ETIQUETTE]
+/** Aucun privilège, disque en lecture seule, pas d'escalade possible, mémoire et processeur comptés. @param {{ memoire: string, cpus: string, processus: number }} l @param {string} [etiquette] */
+const durcir = (l, etiquette = ETIQUETTE) => ['--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', l.memoire, '--memory-swap', l.memoire,
+  '--cpus', l.cpus, '--pids-limit', String(l.processus), '--ulimit', 'core=0', '--log-opt', 'max-size=5m', '--log-opt', 'max-file=2', '--label', etiquette]
 /** Un compte qui n'existe pas sur la tour. */
 const PERSONNE = '64001:64001'
 const env = (/** @type {Record<string, string>} */ e) => Object.entries(e).flatMap(([k, v]) => ['-e', `${k}=${v}`])
@@ -72,7 +72,7 @@ export const facteur = (geste, reseau, chantiers) => ['run', '--rm', '-i', '--in
   ...env({ HOME: '/tmp', ...(process.env.NIDO_DEPOT && { NIDO_DEPOT: process.env.NIDO_DEPOT, NIDO_GITHUB: process.env.NIDO_GITHUB ?? '' }) }), IMAGES.facteur, geste]
 
 /** Un réseau sans issue, où même la tour n'a pas d'adresse. @param {string} nom */
-export const creerReseau = (nom) => reussir(['network', 'create', '--internal', '-o', 'com.docker.network.bridge.gateway_mode_ipv4=isolated', '--label', ETIQUETTE, nom])
+export const creerReseau = (nom, etiquette = ETIQUETTE) => reussir(['network', 'create', '--internal', '-o', 'com.docker.network.bridge.gateway_mode_ipv4=isolated', '--label', etiquette, nom])
 
 /** Ouvre un réseau fermé avec son portier. @param {string} nom @param {Record<string, string>} e */
 export async function ouvrirCellule(nom, e) {
@@ -96,4 +96,26 @@ export async function toutFermer() {
   const ids = (await docker(['ps', '-aq', '--filter', `label=${ETIQUETTE}`])).sortie.split('\n').filter(Boolean)
   if (ids.length) await docker(['rm', '-f', ...ids])
   await docker(['network', 'prune', '-f', '--filter', `label=${ETIQUETTE}`])
+}
+
+/** Le vrai OpenCode, celui du PC et du téléphone. Lui reste allumé, donc pas la même étiquette que les cages d'un moment. */
+export const OUVERT = 'nido.ia=opencode'
+
+/**
+ * Le vrai OpenCode : un terminal, ses projets sur l'espace à taille fixe, et Internet par la porte seulement.
+ * @param {string} nom @param {string} dossier  dans l'espace de code @param {string[]} [commande]  pour les essais d'évasion
+ */
+export const opencode = (nom, dossier, commande) => ['run', ...(commande ? ['--rm'] : ['-d', '--restart', 'unless-stopped']), '--init', '--name', commande ? `${nom}-agent` : nom,
+  ...durcir({ memoire: '2500m', cpus: '3', processus: 512 }, commande ? ETIQUETTE : OUVERT), '--user', PERSONNE, '--network', nom,
+  '--tmpfs', '/tmp:mode=1777,size=512m,nosuid,nodev', ...monter(dossier, '/travail'), '-w', '/travail/projets',
+  ...env({ HOME: '/travail/maison', HTTPS_PROXY: 'http://porte:4000', https_proxy: 'http://porte:4000', NODE_USE_ENV_PROXY: '1', NO_PROXY: 'porte,localhost,127.0.0.1', no_proxy: 'porte,localhost,127.0.0.1' }),
+  IMAGES.opencode, ...(commande ?? [])]
+
+/** Ouvre le réseau fermé d'OpenCode avec sa porte. @param {string} nom @param {Record<string, string>} e @param {string} [etiquette] */
+export async function ouvrirPorte(nom, e, etiquette = OUVERT) {
+  await creerReseau(nom, etiquette)
+  await reussir(['create', ...(etiquette === OUVERT ? ['--restart', 'unless-stopped'] : []), '--init', '--name', `${nom}-porte`, ...durcir({ memoire: '192m', cpus: '1', processus: 64 }, etiquette),
+    '--user', '64002:64002', '--network', 'nido-ia-sortie', ...env(e), '--entrypoint', 'node', IMAGES.portier, '/nido/tour/porte.js'])
+  await reussir(['network', 'connect', '--alias', 'porte', nom, `${nom}-porte`])
+  await reussir(['start', `${nom}-porte`])
 }
