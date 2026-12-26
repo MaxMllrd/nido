@@ -63,6 +63,7 @@ ou de Docker. D’où l’intérêt des mises à jour de l’onglet Serveur.
 depuis l’appli OpenCode de l’iPhone (iOS 26 ou plus) ou du PC. Sur la tour :
 
 - `sudo nido-opencode` affiche un QR code et un lien, valables 5 minutes et une seule fois ;
+- dans l’appli, ouvrir le dossier `nido` pour travailler sur Nido ;
 - `sudo nido-opencode couper` ferme l’accès à distance et change le mot de passe, donc délie tous les appareils.
 
 **Ce que ça expose.** Le lien passe par OpenTunnel, le relais d’OpenCode (`opentunnel.xyz`). D’après le programme, le chiffrement va
@@ -71,8 +72,17 @@ a un terminal **dans la cage** : ses projets et Internet (port 443), jamais la t
 Un programme piégé dans la cage pourrait donc envoyer ses projets dehors : n’y mets rien de secret.
 
 **Le relais entre modèles** se cache derrière un seul modèle, « Nido » : `nido-opencode-porte` essaie Gemini, Mistral, puis les
-modèles offerts, et garde la conversation entière. Claude n’en fait pas partie. Comme la cage n’a pas de clé GitHub, elle ne
-peut rien pousser : pour ouvrir une pull request, c’est l’onglet Coder.
+modèles offerts, et garde la conversation entière. Claude n’en fait pas partie.
+
+**La branche `opencode`.** Le dossier `nido` d’OpenCode est une copie du dépôt. Une à deux minutes après la dernière modification,
+tout ce qui a changé part sur la branche `opencode` de GitHub, commit ou non, et une pull request s’ouvre. Rien ne va sur `main`
+sans une fusion faite à la main.
+
+- OpenCode n’a pas la clé GitHub : la tour relève sa copie dans une cage sans réseau, et c’est le facteur qui pousse (`tour/branche.js`).
+- Jamais envoyés, même s’il les change : Homy, les fichiers cachés (dont `.github`), `vercel.json`, une migration déjà en place, un lien.
+- Après une fusion, ou si quelqu’un complète la branche sur GitHub, la copie prend la nouvelle version et garde le travail en cours.
+  En cas de contradiction, plus rien ne part tant qu’OpenCode ne l’a pas réglée.
+- `projets/ENVOI.txt` dit où ça en est ; OpenCode sait le lire. Une autre branche ou un autre dossier ne part pas.
 
 **Place** : les 10 Go sont partagés avec l’espace de code ; 2,5 Go de mémoire au plus.
 **L’arrêter** : onglet Serveur, conteneur `nido-opencode`. Il reste arrêté tant qu’on ne le rallume pas.

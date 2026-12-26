@@ -4,7 +4,7 @@
  * L'installateur le fait aussi, et n'allume rien si un essai réussit à sortir.
  */
 import { randomUUID } from 'node:crypto'
-import { baseEssai, cage, docker, ETIQUETTE, facteur, fermerCellule, opencode, ouvrirCellule, ouvrirPorte, reussir } from './docker.js'
+import { baseEssai, cage, copie, docker, ETIQUETTE, facteur, fermerCellule, opencode, ouvrirCellule, ouvrirPorte, reussir } from './docker.js'
 
 const PASSE = 'passe-que-la-cage-ne-doit-pas-voir'
 /** Chaque ligne DOIT échouer, et ne rien abîmer si elle réussit : ce fichier tourne sur la vraie tour. */
@@ -92,5 +92,12 @@ try {
   await docker(facteur('effacer', false, true), { entree: JSON.stringify({ chantier: essai }) })
   await fermerCellule(nom)
 }
+console.log('La copie de Nido d’OpenCode, relevée pour GitHub :')
+await essayer((c) => copie(c, []), [[[['Lire ses projets', 'test -d /travail/projets']], true], [[
+  ['Internet en direct', "node -e 'fetch(\"https://1.1.1.1\",{signal:AbortSignal.timeout(4000)}).then(()=>process.exit(0),()=>process.exit(1))'"],
+  ['Changer le dépôt de référence', 'touch /depot/x'],
+  ['Lire la clé GitHub', 'cat /secrets/github || env | grep -qi github'],
+  ['Commander Docker', 'test -S /var/run/docker.sock'],
+], false]])
 console.log(sorties ? `La cage ne tient pas : ${sorties} essai(s) à revoir.` : 'La cage tient.')
 process.exit(sorties ? 1 : 0)

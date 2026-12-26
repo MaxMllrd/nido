@@ -17,6 +17,9 @@ _(rien)_
   dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 
+- **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
+  pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
+
 ## À faire
 
 - **Vérifier en vrai** : une vraie clé Gemini, la clé Mistral (refusée le 23/12), les

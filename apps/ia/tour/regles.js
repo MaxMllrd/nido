@@ -22,6 +22,22 @@ export function refuser(appli, { chemin, etat, mode }) {
   return 'hors de l’appli choisie'
 }
 
+/** La branche où arrive tout ce que fait le vrai OpenCode. */
+export const BRANCHE_OPENCODE = 'opencode'
+
+/**
+ * Pour le vrai OpenCode : tout le dépôt, sauf ce qui est à Léa et ce qui décide de la mise en ligne.
+ * @param {Changement} c
+ */
+export function refuserOpencode({ chemin, etat, mode }) {
+  if (etat !== 'D' && mode !== '100644' && mode !== '100755') return 'lien ou sous-module'
+  if (/homy/i.test(chemin)) return 'Homy, l’appli de Léa'
+  if (chemin.split('/').some((b) => b.startsWith('.'))) return 'fichier de réglage caché'
+  if (/(^|\/)vercel\.json$/.test(chemin)) return 'réglage de mise en ligne'
+  if (chemin.startsWith('supabase/migrations/') && etat !== 'A') return 'migration déjà en place'
+  return null
+}
+
 /** Le nom de la branche, dérivé du titre : rien d'autre que des lettres, des chiffres et des tirets. @param {string} appli @param {string} titre @param {string} id */
 export function brancheDe(appli, titre, id) {
   const mots = titre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '')
