@@ -39,14 +39,14 @@ const configuration = (/** @type {string} */ appli) => ({
 /** Hors de la cage : l'IA ne peut pas changer ce qu'on sait d'elle. @param {string} id @returns {Etat | null} */
 const etatDe = (id) => { try { return JSON.parse(readFileSync(`${ETATS}/${id}.json`, 'utf8')) } catch { return null } }
 /** @param {string} nom @param {string} contenu */
-function garder(nom, contenu) {
+export function garder(nom, contenu) {
   mkdirSync(ETATS, { recursive: true })
   writeFileSync(`${ETATS}/${nom}.neuf`, contenu, { mode: 0o600 })
   renameSync(`${ETATS}/${nom}.neuf`, `${ETATS}/${nom}`)
 }
 
 /** @param {string} geste @param {object} demande @param {{ reseau?: boolean, chantiers?: boolean, delai?: number }} [o] */
-const demanderFacteur = async (geste, demande, { reseau = false, chantiers = false, delai = 2 * MINUTE } = {}) =>
+export const demanderFacteur = async (geste, demande, { reseau = false, chantiers = false, delai = 2 * MINUTE } = {}) =>
   JSON.parse(await reussir(facteur(geste, reseau, chantiers), { entree: JSON.stringify(demande), delai, max: 20_000_000 }))
 
 /** Ce que l'agent est en train de faire, en une ligne. @param {any} part */

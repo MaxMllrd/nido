@@ -71,6 +71,12 @@ export const facteur = (geste, reseau, chantiers) => ['run', '--rm', '-i', '--in
   '--tmpfs', '/tmp:mode=1777,size=512m', ...monter('depot', '/depot'), ...(chantiers ? monter('chantiers', '/chantiers') : []),
   ...env({ HOME: '/tmp', ...(process.env.NIDO_DEPOT && { NIDO_DEPOT: process.env.NIDO_DEPOT, NIDO_GITHUB: process.env.NIDO_GITHUB ?? '' }) }), IMAGES.facteur, geste]
 
+export const COPIE = 'nido-opencode-copie'
+/** Les gestes sur la copie du vrai OpenCode (copie.sh) : ni réseau, ni clé, et le dépôt pris sur GitHub en lecture seule. @param {string} script @param {string[]} args @param {Record<string, string>} e */
+export const copie = (script, args, e = {}) => ['run', '--rm', '-i', '--init', '--name', COPIE, ...durcir({ memoire: '1g', cpus: '1', processus: 128 }), '--user', PERSONNE, '--network', 'none',
+  '--tmpfs', '/tmp:mode=1777,size=256m,nosuid,nodev', ...monter('opencode', '/travail'), '--mount', `type=bind,source=${DISQUE}/depot,target=/depot,readonly`,
+  ...env({ HOME: '/tmp', ...e }), IMAGES.cage, 'bash', '-c', script, 'copie', ...args]
+
 /** Un réseau sans issue, où même la tour n'a pas d'adresse. @param {string} nom */
 export const creerReseau = (nom, etiquette = ETIQUETTE) => reussir(['network', 'create', '--internal', '-o', 'com.docker.network.bridge.gateway_mode_ipv4=isolated', '--label', etiquette, nom])
 

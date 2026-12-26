@@ -120,5 +120,6 @@ COMMANDE
   local n; for n in $(seq 60); do docker exec nido-opencode opencode service status 2>/dev/null | grep -q http && break; sleep 1; done
   [ "$n" -lt 60 ] || echo "Le vrai OpenCode ne répond pas encore : docker logs nido-opencode" >&2
   echo "C'est fait. Nido IA est à jour. Pour relier ton téléphone ou ton PC au vrai OpenCode : sudo nido-opencode"
+  echo "Dans OpenCode, ouvre le dossier nido : ce qui y change arrive tout seul sur la branche « opencode » de GitHub."
 }
 main "$@"

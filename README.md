@@ -280,6 +280,7 @@ OpenCode tourne sur la tour ; les agents (Gemini, Mistral, les modèles offerts 
 - **Coder** (admin) : on décrit un changement, l’IA le fait sur sa branche dans un espace fermé de 10 Go, avec de fausses données.
   « Valider » ouvre une pull request, « Jeter » efface tout. Elle ne voit aucune clé et ne met rien en ligne.
 - **Le vrai OpenCode** (à installer sur la tour) : le même écran que sur le PC, relié à l’iPhone par QR code, dans une cage sur la tour.
+  Tout ce qu’il modifie arrive sur la branche `opencode`, à relire avant de fusionner.
 - **Tour éteinte** : tout attend, rien n’est perdu.
 
 En ligne. Détail et ce que ça expose : [Nido IA](apps/ia/README.md).
@@ -367,9 +368,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 2 | 5 | · |
+| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
-| **Total** | **0** | **10** | **76** | **105** |
+| **Total** | **0** | **11** | **76** | **105** |
 
 ### 🔨 En cours
 
@@ -410,6 +411,8 @@ _Rien pour l’instant._
 - **Le vrai OpenCode 2 sur la tour** (demande de Max, 25/12) : même écran que sur son PC, relié à l’iPhone par QR code, enfermé
   dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
+- **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
+  pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
 
 **Nido Jeux (jeux à deux)**
 
