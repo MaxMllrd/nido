@@ -1,25 +1,47 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { JEUX, PAR_ID } from '../jeux'
+import { ecrireFavoris, lireFavoris, SUJET_FAVORIS } from '../lib/favoris'
 import { foyers, invitationVue, messageErreur, partenaires, SUJET, type Foyer, type Partenaire } from '../lib/salons'
-import { apresEcriture, useServeur } from '../lib/serveur'
+import { apresEcriture, signaler, useServeur } from '../lib/serveur'
 import { supabase } from '../lib/supabase'
 import { Oiseau } from '../noyau/outils'
+import { Favoris } from './Favoris'
 
-export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: () => void; nid: (salon: string) => void }) {
+export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; nid: (salon: string) => void }) {
   const gens = useServeur<Partenaire[]>(uid, partenaires, {
     client: supabase, ecoutes: [{ table: 'jeux_salons' }, { table: 'social_amities' }], sujets: [SUJET],
   })
   const nids = useServeur<Foyer[]>(uid, foyers, { sujets: [SUJET] })
-  return <VueAccueil gens={gens.donnees} nids={nids.donnees} nid={nid} erreur={erreur ?? (gens.erreur ? messageErreur(gens.erreur) : null)} jouer={jouer} seul={seul}
+  const fav = useServeur<string[]>(uid, () => lireFavoris(uid), { sujets: [SUJET_FAVORIS] })
+  // Affiché tout de suite, puis réaligné sur le serveur une fois la dernière écriture finie.
+  const [voulu, setVoulu] = useState<string[] | null>(null)
+  const [refus, setRefus] = useState<string | null>(null)
+  const file = useRef<Promise<unknown>>(Promise.resolve())
+  const dernier = useRef<string[] | null>(null)
+  const changer = (l: string[]) => {
+    setVoulu(l)
+    setRefus(null)
+    dernier.current = l
+    file.current = file.current.then(async () => {
+      if (dernier.current !== l) return
+      await ecrireFavoris(uid, l).catch((e) => { if (dernier.current === l) { setVoulu(null); setRefus(`Tes favoris n’ont pas été enregistrés. ${messageErreur(e)}`) } })
+      signaler(SUJET_FAVORIS)
+    })
+  }
+  useEffect(() => { if (voulu && fav.donnees && dernier.current === voulu && fav.donnees.join() === voulu.join()) setVoulu(null) }, [fav.donnees, voulu])
+  return <VueAccueil gens={gens.donnees} favoris={voulu ?? fav.donnees} changerFavoris={changer} nids={nids.donnees} nid={nid} erreur={refus ?? erreur ?? (gens.erreur ? messageErreur(gens.erreur) : null)} jouer={jouer} seul={seul}
     decliner={(s) => apresEcriture(() => invitationVue(s), SUJET).catch(() => {})} />
 }
 
-export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
+export function VueAccueil({ favoris, changerFavoris, gens, nids, nid, erreur, jouer, seul, decliner }: {
+  favoris: string[] | undefined; changerFavoris: (l: string[]) => void
   gens: Partenaire[] | undefined; nids: Foyer[] | undefined; nid: (salon: string) => void; erreur: string | null
-  jouer: (autre: string, jeu?: string) => Promise<void>; seul: () => void; decliner: (salon: string) => Promise<void>
+  jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; decliner: (salon: string) => Promise<void>
 }) {
   const [jeu, setJeu] = useState<string | null>(null)
   const [occupe, setOccupe] = useState<string | null>(null)
+  const avecQui = useRef<HTMLElement>(null)
+  const choisir = (id: string) => { setJeu(id); avecQui.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
   const lancer = async (p: Partenaire, j?: string) => {
     setOccupe(p.user_id)
     await jouer(p.user_id, j)
@@ -31,8 +53,9 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
     <main className="accueil">
       <header className="hero">
         <div className="duo"><Oiseau role={0} taille={76} /><Oiseau role={1} taille={76} face={-1} /></div>
-        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, et un nid à faire vivre. Chacun sur son écran, côte à côte ou à distance.</p></div>
+        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, un nid à faire vivre, et le tarot quand on est seul. Chacun sur son écran, côte à côte ou à distance.</p></div>
       </header>
+      <Favoris favoris={favoris} changer={changerFavoris} ouvrir={(id) => (id === 'tarot' ? seul('tarot') : choisir(id))} />
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
 
       {invitations.map((p) => (
@@ -59,7 +82,7 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
         </section>
       )}
 
-      <section className="carte">
+      <section className="carte" ref={avecQui}>
         <h2>Avec qui ?{jeu && <small> Pour {jeu === 'nid' ? '🏡 Notre nid' : `${PAR_ID[jeu].emoji} ${PAR_ID[jeu].nom}`} <button className="lien" onClick={() => setJeu(null)}>changer</button></small>}</h2>
         {!gens && !erreur && <p className="doux-texte">Chargement…</p>}
         {gens && !gens.length && <p className="doux-texte">Pour jouer, il faut un ami ou un membre d’un de tes groupes. <a href="/#social">Ajouter un ami dans Social</a></p>}
@@ -68,7 +91,7 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
             <li>
               <span className="avatar">🦉</span>
               <span className="nom">L’ordinateur<small>Seul, quatre forces</small></span>
-              <button className="btn" onClick={seul}>Jouer</button>
+              <button className="btn" onClick={() => seul('echecs')}>Jouer</button>
             </li>
           )}
           {autres.map((p) => (
@@ -82,14 +105,20 @@ export function VueAccueil({ gens, nids, nid, erreur, jouer, seul, decliner }: {
       </section>
 
       <section className="carte echecs-carte">
+        <span className="avatar">🃏</span>
+        <p><strong>Tarot</strong><small>Contre l’ordinateur, à 3, 4 ou 5 joueurs</small></p>
+        <button className="btn" onClick={() => seul('tarot')}>Jouer</button>
+      </section>
+
+      <section className="carte echecs-carte">
         <span className="avatar">♟️</span>
         <p><strong>Échecs</strong><small>Seul contre l’ordinateur, ou contre un ami</small></p>
-        <button className="btn" onClick={seul}>Jouer seul</button>
-        <button className="btn doux" onClick={() => { setJeu('echecs'); scrollTo({ top: 0, behavior: 'smooth' }) }}>À deux</button>
+        <button className="btn" onClick={() => seul('echecs')}>Jouer seul</button>
+        <button className="btn doux" onClick={() => choisir('echecs')}>À deux</button>
       </section>
 
       <h2 className="titre-jeux">Les jeux</h2>
-      <CartesJeux choisir={(id) => { setJeu(id); scrollTo({ top: 0, behavior: 'smooth' }) }} choisi={jeu} nid={() => { setJeu('nid'); scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      <CartesJeux choisir={choisir} choisi={jeu} nid={() => choisir('nid')} />
     </main>
   )
 }

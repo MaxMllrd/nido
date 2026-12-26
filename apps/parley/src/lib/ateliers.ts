@@ -43,3 +43,23 @@ export async function hasGeminiKey(userId: string): Promise<boolean | null> {
   if (error) return null
   return !!data
 }
+
+/**
+ * Rappels « Ne plus demander », gardés dans les réglages du compte Nido (portail_profiles.preferences.rappels_masques) :
+ * le choix suit sur tous les appareils et se réaffiche dans Nido › Réglages › Notifications.
+ */
+export async function rappelMasque(userId: string, id: string): Promise<boolean> {
+  const { data } = await supabase.from('portail_profiles').select('preferences').eq('user_id', userId).maybeSingle()
+  const liste = (data?.preferences as { rappels_masques?: unknown } | null)?.rappels_masques
+  return Array.isArray(liste) && liste.includes(id)
+}
+
+export async function masquerRappel(userId: string, id: string): Promise<void> {
+  const { data } = await supabase.from('portail_profiles').select('preferences').eq('user_id', userId).maybeSingle()
+  const prefs = (data?.preferences ?? {}) as { rappels_masques?: string[] } & Record<string, unknown>
+  const liste = Array.isArray(prefs.rappels_masques) ? prefs.rappels_masques : []
+  if (liste.includes(id)) return
+  const preferences = { ...prefs, rappels_masques: [...liste, id] }
+  if (data) await supabase.from('portail_profiles').update({ preferences }).eq('user_id', userId)
+  else await supabase.from('portail_profiles').insert({ user_id: userId, preferences })
+}

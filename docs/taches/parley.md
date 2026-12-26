@@ -8,7 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
+  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
 ## À faire
 

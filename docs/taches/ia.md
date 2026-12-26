@@ -15,7 +15,7 @@ _(rien)_
 
 - **Le vrai OpenCode 2 sur la tour** (demande de Max, 25/12) : même écran que sur son PC, relié à l’iPhone par QR code, enfermé
   dans sa cage, relais entre modèles derrière un seul modèle « Nido ». Et des réponses plus rapides quand un modèle est en panne.
-  Prêt, pas fusionné : migration `ia_tour_bureau`, fusion, puis relancer la commande sur la tour.
+  En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 
 ## À faire
 

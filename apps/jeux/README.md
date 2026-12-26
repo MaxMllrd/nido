@@ -4,7 +4,7 @@
 
 Dix petits jeux coopératifs pour deux personnes, chacune sur son appareil. On joue avec un ami du Social ou un membre
 de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre l'ordinateur,
-et **Notre nid**, un jeu de vie à deux qui dure. Adresse : `/jeux/`.
+**Notre nid**, un jeu de vie à deux qui dure, et le **tarot** contre l'ordinateur. Adresse : `/jeux/`.
 
 | Jeu | Principe | Niveaux |
 | --- | --- | :-: |
@@ -20,6 +20,7 @@ et **Notre nid**, un jeu de vie à deux qui dure. Adresse : `/jeux/`.
 | 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange (370 questions), et les questions du duo |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 | 🏡 Notre nid | un foyer à faire vivre, seul ou à deux | sans fin |
+| 🃏 Tarot | contre l'ordinateur, à 3, 4 ou 5 joueurs | 4 forces |
 
 ## Comment ça marche
 
@@ -39,6 +40,18 @@ et **Notre nid**, un jeu de vie à deux qui dure. Adresse : `/jeux/`.
   référence « perft » ; `ordi.ts` = l'adversaire (recherche alpha-bêta), qui tourne dans un worker sur l'appareil. La
   partie en solo est gardée dans le navigateur (`#echecs`). À deux, c'est un `duel` : pas d'étoiles, et les camps
   s'échangent à chaque revanche.
+
+- **Tarot** (`src/jeux/tarot`, `#tarot`, en solo) : `regles.ts` et `partie.ts` = règles de la Fédération française, en
+  fonctions pures, à 3, 4 ou 5 ; `ordi.ts` = les adversaires, dans un worker. Ils ne reçoivent que `vuePour`, donc jamais
+  les cartes cachées : les plus forts imaginent des donnes possibles et les jouent jusqu'au bout. `table.ts` fait avancer la
+  partie. Les figures et les atouts (`images/`) viennent du tarot B.-P. Grimaud de 1898, du domaine public, scanné par la
+  BnF : garder la mention « Source gallica.bnf.fr / BnF » de l'écran de réglages (réutilisation gratuite si non
+  commerciale). `Carte.tsx` dessine les cartes de 1 à 10 et les indices des coins. La table est toujours en paysage : écran tenu debout, elle est affichée
+  couchée, ce qui marche même si la rotation du téléphone est verrouillée. Partie et réglages restent sur l'appareil.
+  `ordi.ts` écarte d'abord les coups absurdes (`sensees`), puis choisit : à vue pour les deux premières forces, en
+  imaginant les mains cachées pour les deux autres. `personnages.ts` tire les adversaires au sort ; leurs portraits
+  (`portraits/`) sont créés par une IA et libres (CC0, `faker-js/assets-person-portrait`).
+- **Jeux favoris** (`lib/favoris.ts`, `ecrans/Favoris.tsx`) : gardés dans `portail_profiles.preferences.jeux_favoris`.
 
 | Dossier | Contenu |
 | --- | --- |
@@ -100,7 +113,7 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 ## Mise en ligne (22/12/2026)
 
 - Migration `20261222190000_jeux_coop.sql` puis `20261222200000_jeux_echecs.sql` : appliquées. `20261223030000_jeux_questions.sql` : appliquée le 23/12.
-- `20261223234500_jeux_mondes.sql` (Notre nid) : à appliquer avant de fusionner.
+- `20261223234500_jeux_mondes.sql` (Notre nid) : appliquée le 24/12.
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.

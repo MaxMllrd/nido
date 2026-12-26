@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Accueil } from './ecrans/Accueil'
 import { Echecs } from './ecrans/Echecs'
@@ -9,8 +9,11 @@ import { kit } from './lib/nido'
 import { messageErreur, invitationVue, lireAlbum, lireMonde, lireSalon, ouvrir, partenaires, sauverMonde, sauver, terminer, type Salon as TypeSalon } from './lib/salons'
 import { supabase } from './lib/supabase'
 
-/** #echecs : seul contre l'ordinateur. #salon=<id> : un salon ouvert. #nid=<id> : le foyer de ce duo dans « Notre nid ». ?avec=<id> : ouvrir le salon avec cette personne (bouton « Jouer » du Social). */
+const Tarot = lazy(() => import('./ecrans/Tarot').then((m) => ({ default: m.Tarot })))
+
+/** #echecs, #tarot : seul contre l'ordinateur. #salon=<id> : un salon ouvert. #nid=<id> : le foyer de ce duo dans « Notre nid ». ?avec=<id> : ouvrir le salon avec cette personne (bouton « Jouer » du Social). */
 const salonDansAdresse = () => /^#(?:salon|nid)=([0-9a-f-]{36})$/.exec(location.hash)?.[1] ?? null
+const seulA = () => (['echecs', 'tarot'] as const).find((j) => location.hash === `#${j}`) ?? null
 const auNid = () => location.hash.startsWith('#nid=')
 
 export function App() {
@@ -18,7 +21,7 @@ export function App() {
   const [, redessiner] = useState(0)
   const [id, setId] = useState(salonDansAdresse)
   const [nid, setNid] = useState(auNid)
-  const [seul, setSeul] = useState(() => location.hash === '#echecs')
+  const [seul, setSeul] = useState(seulA)
   const [salon, setSalon] = useState<TypeSalon | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -26,7 +29,7 @@ export function App() {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     const stop = kit()?.onChange(() => redessiner((n) => n + 1))
-    const adresse = () => { setId(salonDansAdresse()); setNid(auNid()); setSeul(location.hash === '#echecs') }
+    const adresse = () => { setId(salonDansAdresse()); setNid(auNid()); setSeul(seulA()) }
     addEventListener('hashchange', adresse)
     return () => { data.subscription.unsubscribe(); stop?.(); removeEventListener('hashchange', adresse) }
   }, [])
@@ -37,7 +40,7 @@ export function App() {
     else {
       history.pushState(null, '', location.pathname)
       setId(null)
-      setSeul(false)
+      setSeul(null)
     }
   }, [])
   const rejoindre = useCallback(async (autre: string, jeu?: string) => {
@@ -96,6 +99,7 @@ export function App() {
         nid={() => { void ouvrir(salon.autre, 'nid').catch(() => {}); aller(salon.id, 'nid') }}
       />
     )
+  if (seul === 'tarot') return <Suspense fallback={<p className="attente">On sort les cartes…</p>}><Tarot nom={kit()?.displayName() || 'Moi'} quitter={() => aller(null)} /></Suspense>
   if (seul) return <Echecs nom={kit()?.displayName() || 'Moi'} quitter={() => aller(null)} />
-  return <Accueil uid={uid!} erreur={erreur} jouer={rejoindre} nid={(s) => aller(s, 'nid')} seul={() => { location.hash = 'echecs' }} />
+  return <Accueil uid={uid!} erreur={erreur} jouer={rejoindre} nid={(s) => aller(s, 'nid')} seul={(j) => { location.hash = j }} />
 }
